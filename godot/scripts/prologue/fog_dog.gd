@@ -143,6 +143,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_animate(delta)
 
+func windup_frac() -> float: return clampf(_t / 0.75, 0.0, 1.0) if state == "windup" else -1.0
+
 func _go(s: String) -> void:
 	state = s; _t = 0.0; _hit_this = false
 	if s != "windup": telegraph.visible = false

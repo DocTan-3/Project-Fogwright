@@ -38,6 +38,7 @@ func _ready() -> void:
 			corners += fh._base(c + Vector2(u, v).rotated(a))
 		fh.pads.append([c, half, a, max(corners / 4.0, fh._base(c)) + 0.05])
 	fh.pads.append([fh.WELL, Vector2(6, 6), 0.0, fh._base(fh.WELL)])
+	fh._grade()   # the streets graded, and each house levelled with the street at its door
 	_paths_mask()
 	var t0 := Time.get_ticks_msec()
 	var o: Vector2 = fh.ORIGIN; var M: float = fh.MARGIN

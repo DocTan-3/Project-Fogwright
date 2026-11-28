@@ -114,11 +114,27 @@ func lesson(title_: String, text: String, key: String) -> void:
 	var vp := get_viewport().get_visible_rect().size
 	_lesson.set_anchors_preset(Control.PRESET_TOP_LEFT); _lesson.position = Vector2((vp.x - _lesson.size.x) * 0.5, 100.0)   # under the objective, clear of the fight
 
+## a cutscene: black bars top and bottom, and the playing HUD put away
+var _bars_cine: Array = []
+func cinema(on: bool) -> void:
+	if _bars_cine.is_empty():
+		for top in [true, false]:
+			var r := ColorRect.new(); r.color = Color.BLACK; r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			r.set_anchors_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE); r.custom_minimum_size = Vector2(0, 90)
+			r.offset_top = 0.0 if top else -90.0; r.offset_bottom = 90.0 if top else 0.0
+			tag_layer.get_parent().add_child(r); _bars_cine.append(r)
+	for r in _bars_cine: (r as ColorRect).visible = on
+	if on: _bars_was = bars.visible
+	for c in [compass, objective, hint, tag_layer, prompt]: (c as CanvasItem).visible = not on
+	bars.visible = false if on else _bars_was
+var _bars_was := false
+
 func set_tag(id: String, node: Node3D, name_: String, up := 2.05, foe := false) -> void:
 	tags[id] = {"node": node, "name": name_, "up": up, "quest": tags.get(id, {}).get("quest", false), "hp": tags.get(id, {}).get("hp", -1.0), "foe": foe}
 func clear_tag(id: String) -> void: tags.erase(id); _tag_seen.erase(id)
 func tag_quest(id: String, on: bool) -> void: if tags.has(id): tags[id].quest = on
 func tag_hp(id: String, frac: float) -> void: if tags.has(id): tags[id].hp = frac
+func tag_cast(id: String, frac: float) -> void: if tags.has(id): tags[id].cast = frac   # -1: not winding up
 
 func _physics_process(delta: float) -> void:   # which tags the camera can see (rays need the physics frame)
 	if camera == null: return
@@ -148,6 +164,9 @@ func _draw_tags() -> void:
 		var p := camera.unproject_position(at); var far := camera.global_position.distance_to(at)
 		var k := clampf(1.2 - far / 40.0, 0.55, 1.0)   # smaller further off
 		var y := p.y
+		if t.get("cast", -1.0) >= 0.0:   # winding up an attack: a small bar filling to the moment it comes
+			var cw := 56.0 * k; var cr := Rect2(p.x - cw / 2, y + 4.0, cw, 5.0 * k)
+			tag_layer.draw_rect(cr.grow(1.5), Color(0, 0, 0, 0.7 * a)); tag_layer.draw_rect(Rect2(cr.position, Vector2(cw * clampf(t.cast, 0, 1), cr.size.y)), Color(1.0, 0.78, 0.3, a))
 		if t.hp >= 0.0:   # a health bar
 			var w := 70.0 * k; var r := Rect2(p.x - w / 2, y - 6, w, 6.0 * k)
 			tag_layer.draw_rect(r.grow(1.5), Color(0, 0, 0, 0.6 * a)); tag_layer.draw_rect(Rect2(r.position, Vector2(w * clampf(t.hp, 0, 1), r.size.y)), Color(0.75, 0.16, 0.12, a))

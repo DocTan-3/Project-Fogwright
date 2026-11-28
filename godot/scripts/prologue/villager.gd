@@ -6,6 +6,7 @@ class_name PrologueVillager
 extends CharacterBody3D
 
 signal arrived
+signal struck                 # the hammer came down (the smith at the anvil): sparks and a ring
 var display_name := ""
 var model: Node3D
 var walk: VoxelWalk
@@ -16,6 +17,7 @@ var working := ""            # "hammer", "mend", "": an idle motion at their wor
 var greyed := 0.0            # 0..1
 var _t := 0.0
 var _twitch := 0.0
+var _stuck := 0.0; var _last := Vector3.ZERO; var _side := 1.0   # walking into something: step round it
 var _head: Node3D
 const GRAVITY := 14.0
 
@@ -27,7 +29,7 @@ static func make(people: String, sex: String, worn: Array, face: int, name_: Str
 	if m: holder.add_child(m)
 	v.model = holder
 	v.walk = VoxelWalk.new(); v.walk.name = "Walk"; v.add_child(v.walk)
-	v.collision_layer = 1; v.collision_mask = 1
+	v.collision_layer = 2; v.collision_mask = 1   # on their own layer: they walk round the world, not into each other or you
 	return v
 
 func _ready() -> void:
@@ -52,6 +54,13 @@ func _physics_process(delta: float) -> void:
 			var sp := speed
 			if greyed > 0.5: sp *= 0.55 + 0.45 * absf(sin(_t * 2.1))   # a dragged, uneven step
 			v = to.normalized() * sp
+			# no headway for a moment: something is in the way, so step aside round it (alternating sides) and go on
+			_stuck += delta
+			if _stuck > 0.6:
+				if global_position.distance_to(_last) < 0.25 * sp * 0.6:
+					var round_ := Vector3(-to.z, 0, to.x).normalized() * 1.4 * _side
+					route.push_front(global_position + round_ + to.normalized() * 0.6); _side = -_side
+				_stuck = 0.0; _last = global_position
 			model.rotation.y = lerp_angle(model.rotation.y, atan2(v.x, v.z), 1.0 - exp(-8.0 * delta))
 	velocity.x = lerpf(velocity.x, v.x, 1.0 - exp(-10.0 * delta)); velocity.z = lerpf(velocity.z, v.z, 1.0 - exp(-10.0 * delta))
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
@@ -66,8 +75,14 @@ func _pose(delta: float) -> void:
 			var local := wrapf(atan2(d.x, d.z) - model.rotation.y, -PI, PI)
 			ex["head"] = Vector3(0, clampf(rad_to_deg(local), -60, 60), 0)
 	match working:
-		"hammer":
-			var k := maxf(0.0, sin(_t * 4.0)); ex["arm_upper_r"] = Vector3(-60.0 - 60.0 * k, 0, 0); ex["arm_lower_r"] = Vector3(-40.0 * k, 0, 0)
+		"hammer":   # at the anvil: the hammer lifted high over the shoulder, a beat, brought down hard, a bounce, again
+			var c := fmod(_t, 1.15) / 1.15; var prev := fmod(_t - delta, 1.15) / 1.15
+			var up := smoothstep(0.0, 0.55, c) * (1.0 - smoothstep(0.62, 0.7, c))
+			var rest := smoothstep(0.7, 1.0, c) * 0.25
+			ex["arm_upper_r"] = Vector3(-45.0 - 120.0 * up + 20.0 * rest, 0, -12); ex["arm_lower_r"] = Vector3(-70.0 * up - 25.0, 0, 0)
+			ex["arm_upper_l"] = Vector3(-50, 0, 12); ex["arm_lower_l"] = Vector3(-55, 0, 0)   # the tongs, holding the work on the anvil
+			ex["torso"] = Vector3(12.0 - 10.0 * up, 0, 0)
+			if prev < 0.7 and c >= 0.7: struck.emit()
 		"mend":
 			ex["arm_upper_r"] = Vector3(-35 + 8 * sin(_t * 3.0), 0, -8); ex["arm_upper_l"] = Vector3(-35 + 8 * sin(_t * 3.0 + 1.5), 0, 8)
 			ex["arm_lower_r"] = Vector3(-50, 0, 0); ex["arm_lower_l"] = Vector3(-50, 0, 0)

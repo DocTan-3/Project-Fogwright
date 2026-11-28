@@ -160,21 +160,54 @@ func _npc(id: String, people_: String, sex_: String, worn: Array, face_: int, at
 	npcs[id] = v
 	return v
 
+## Dunn the smith at his anvil outside the smithy door: a bar of iron glowing on it, sparks and a ring at every blow
+func _forge() -> void:
+	var at := _door_out(4, 0, 2.0); var along := (_door_out(4, 0, 2.0, 1.0) - at).normalized()
+	var anvil := MeshInstance3D.new(); anvil.mesh = VoxelProps.mesh("anvil", 0.6, 0.4); anvil.name = "Anvil"; anvil.material_override = Vox.grain_material(0.05)
+	level.add_child(anvil); anvil.global_position = at; anvil.rotation.y = atan2(along.x, along.z) + PI * 0.5
+	var bar := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.36, 0.035, 0.05); bar.mesh = bm
+	var hot := StandardMaterial3D.new(); hot.albedo_color = Color(1.0, 0.55, 0.2); hot.emission_enabled = true; hot.emission = Color(1.0, 0.45, 0.12); hot.emission_energy_multiplier = 3.0
+	bar.material_override = hot; anvil.add_child(bar); bar.position = Vector3(0, 0.77, 0)
+	var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.55, 0.25); glow.light_energy = 1.2; glow.omni_range = 2.5; anvil.add_child(glow); glow.position = Vector3(0, 0.9, 0)
+	var stand := at + along * 0.85
+	var dunn := _npc("Dunn", "ferrin", "m", ["hammer"], 2, stand, 0.0, "hammer")
+	var d := at - stand; dunn.model.rotation.y = atan2(d.x, d.z)
+	var sparks := CPUParticles3D.new(); sparks.emitting = false; sparks.one_shot = true; sparks.amount = 18; sparks.lifetime = 0.45; sparks.explosiveness = 1.0
+	sparks.direction = Vector3.UP; sparks.spread = 70.0; sparks.initial_velocity_min = 2.0; sparks.initial_velocity_max = 4.0; sparks.gravity = Vector3(0, -9.8, 0)
+	var sm := SphereMesh.new(); sm.radius = 0.012; sm.height = 0.024; sm.radial_segments = 4; sm.rings = 2; sparks.mesh = sm
+	var spm := StandardMaterial3D.new(); spm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; spm.albedo_color = Color(1.0, 0.75, 0.3); sparks.material_override = spm
+	anvil.add_child(sparks); sparks.position = Vector3(0, 0.8, 0)
+	var ring := PackedFloat32Array(); ring.resize(int(22050 * 0.6))   # iron on iron: a bright ping that dies fast
+	for i in ring.size():
+		var t := float(i) / 22050.0
+		ring[i] = (0.5 * sin(TAU * 1180.0 * t) + 0.3 * sin(TAU * 2650.0 * t) + 0.2 * sin(TAU * 4100.0 * t)) * exp(-t * 9.0) * 0.5 + (randf() - 0.5) * exp(-t * 60.0) * 0.4
+	dunn.struck.connect(func():
+		if dunn.working != "hammer": return
+		sparks.restart(); sparks.emitting = true
+		if player.global_position.distance_to(at) < 30.0: _play(ring, at + Vector3(0, 0.8, 0), -6.0))
+	if beat >= 2: hot.emission_energy_multiplier = 0.6
+
 func _villagers() -> void:
 	_npc("Maren", "wayfolk", "f", [], 2, P(61.6, 48.2), 0.9)
 	_npc("Brann", "hrimfolk", "m", [], 3, _door_out(0, 0, 1.4), 1.6)
 	_npc("Hew", "ruadhan", "m", [], 4, _door_out(10, 0, 1.4, 1.5), 2.4, "mend")
-	_npc("Dunn", "ferrin", "m", ["hammer"], 2, _door_out(4, 0, 1.8, 1.2), 0.6, "hammer")
+	_forge()
 	_npc("Garr", "hrimfolk", "f", ["spear"], 1, P(64.6, 8.2), 0.0)
 	_npc("Ysolde", "ilvari", "f", [], 3, P(87.5, 90.0), PI * 0.5, "mend")
 	_npc("Tamsin", "zarhim", "f", [], 2, P(66.5, 47.0), -2.3)
 	_npc("Oro", "aurelan", "m", [], 1, P(57.5, 52.2), 2.0)
 
 ## the way down to the harbour along the roads, from the square (plan metres), then out along the pier to the ship
-const TO_SHIP := [Vector2(64, 50), Vector2(72, 58), Vector2(80, 66), Vector2(84, 74), Vector2(86.6, 79.5), Vector2(87.5, 90), Vector2(87.8, 99.8), Vector2(92.5, 101.0), Vector2(92.5, 103.6)]
+# the way to the ship: from the square (beside the well, not through it) down the harbour road, along the pier, over the
+# gangplank onto the deck; each villager then takes their own place on deck
+const TO_SHIP := [Vector2(66.5, 52.5), Vector2(72, 58), Vector2(80, 66), Vector2(84, 74), Vector2(86.6, 79.5), Vector2(87.5, 90), Vector2(87.6, 100.6), Vector2(91.2, 100.6), Vector2(91.2, 102.0), Vector2(91.2, 104.6)]
+const DECK_SPOTS := [Vector2(88.5, 105.4), Vector2(94.5, 105.4), Vector2(90.0, 106.6), Vector2(93.0, 106.6), Vector2(87.0, 106.2), Vector2(96.0, 106.2), Vector2(91.5, 107.0)]
+var _aboard := 0
 func _flee(id: String, from_index := 0, spd := 4.6) -> void:
 	var pts := []
+	if id == "Brann": pts.append(_door_out(0, 0, 3.0))   # out from his door first, clear of the inn's porch
 	for k in range(from_index, TO_SHIP.size()): pts.append(P(TO_SHIP[k].x, TO_SHIP[k].y))
+	var spot: Vector2 = DECK_SPOTS[_aboard % DECK_SPOTS.size()]; _aboard += 1; pts.append(P(spot.x, spot.y))
 	var v: PrologueVillager = npcs[id]; v.working = ""; v.go(pts, spd)
 
 # ---------------------------------------------------------------- things to take
@@ -205,7 +238,8 @@ func _process(_d: float) -> void:
 	var best := ""; var bd := 2.3; var label := ""
 	var me := player.global_position
 	for id in npcs: hud.tag_quest(id, talkable.has(id))
-	if is_instance_valid(dog) and dog.state != "dead": hud.tag_hp("dog", dog.hp / FogDog.MAX_HP)
+	if is_instance_valid(dog) and dog.state != "dead":
+		hud.tag_hp("dog", dog.hp / FogDog.MAX_HP); hud.tag_cast("dog", dog.windup_frac())
 	for id in talkable:
 		var v: Node3D = npcs[id]; var d := v.global_position.distance_to(me)
 		if d < bd: bd = d; best = id; label = talkable[id]
@@ -293,7 +327,7 @@ func _run() -> void:
 	checkpoint = player.global_position
 	if from_beat <= 1: await _beat1()
 	if from_beat <= 2: await _beat2()
-	else: _fog_rolls_in(0.5); pickups.hatchet.live = true
+	else: _fog_rolls_in(0.5); _shut_gate(0.05); pickups.hatchet.live = true
 	if from_beat <= 3: await _beat3()
 	else: pickups.hatchet.taken = true; pickups.hatchet.node.visible = false; eq.give("hatchet"); eq.equip("hatchet"); player.global_position = pickups.hatchet.node.global_position + Vector3(2, 0.3, 0)
 	if from_beat <= 4: await _beat4()
@@ -338,7 +372,7 @@ func _beat1() -> void:
 func _beat2() -> void:
 	beat = 2
 	var garr: PrologueVillager = npcs.Garr; garr.working = "ring"
-	_bell(); _fog_rolls_in(22.0)
+	_bell(); _fog_rolls_in(22.0); _shut_gate(4.0)   # the bell, and the gate swung shut and barred against the Fog
 	await _say([["", "(A bell. The gate bell, ringing and ringing.)"], ["Hew", "That's Garr on the bell. That's the Fog."],
 		["Hew", "Dunn keeps a hatchet in the block by the smithy. Take it. Then get to the ship - don't wait for me."]])
 	var hew: PrologueVillager = npcs.Hew; hew.go([_door_out(10, 0, 0.6), _door_out(10, 0, -1.0)], 1.4)   # inside, to bar his door
@@ -463,28 +497,42 @@ func _beat5() -> void:
 	hew.route.clear()
 
 func _beat6() -> void:
+	# a cutscene: the game takes the camera, and you watch it break the gate
 	beat = 6
 	var w := Wrought.new(); w.name = "Wrought"; level.add_child(w)
 	w.global_position = P(62.0, 0.5); w.rotation.y = 0.0; w.scale = Vector3.ONE * 1.5   # facing south, into the village: 16 m, over the roofs
-	w.position.y -= 3.0; create_tween().tween_property(w, "position:y", w.position.y + 3.0, 2.5).set_trans(Tween.TRANS_SINE)
+	w.position.y -= 3.0; w.visible = false
+	player.frozen = true; player.auto_dir = Vector3.ZERO
+	hud.cinema(true)
+	var cc := Camera3D.new(); cc.fov = 55.0; level.add_child(cc)
+	var gate := P(62, 4.3); var from := P(60.5, 27.0) + Vector3(0, 2.6, 0); var to := P(61.0, 19.0) + Vector3(0, 3.2, 0)
+	cc.global_position = from; cc.look_at(gate + Vector3(0, 6.0, 0)); cc.current = true
+	var push := create_tween(); push.tween_property(cc, "global_position", to, 9.0).set_trans(Tween.TRANS_SINE)
 	var ft := create_tween(); ft.tween_property(env, "fog_density", 0.011, 2.0)   # the mist parts enough to see it
-	player.frozen = true
-	await _wait(0.6)
-	_face_camera(P(62, 4) + Vector3(0, 6, 0)); rig.pitch = deg_to_rad(4.0)
+	await _wait(1.0)
+	w.visible = true; create_tween().tween_property(w, "position:y", w.position.y + 3.0, 2.5).set_trans(Tween.TRANS_SINE)
 	await _say([["Maren", "Gods. Oh, gods, look at it."]])
 	w.smash()
 	await w.smashed
 	_gate_falls(); _crash(); _shake(0.8)
-	await _shot("6a_wrought", P(62, 4) + Vector3(0, 9, 0))
+	await _wait(0.5)
+	await _shot("6a_wrought")
+	await _wait(1.5)
 	await _say([["Maren", "The ship! Run, child! Don't look back!"]])
+	push.kill(); cc.queue_free(); cam.current = true; hud.cinema(false)
 	create_tween().tween_property(env, "fog_density", 0.03, 3.0)
 	_flee("Maren", 0, 4.4); _flee("Dunn", 1, 4.4)
 	player.frozen = false
 
+func _shut_gate(secs: float) -> void:
+	for k in 2:
+		var h := level.find_child("Hinge%d" % k, true, false) as Node3D
+		if h: create_tween().tween_property(h, "rotation:y", 0.0, secs).set_trans(Tween.TRANS_SINE)
+
 func _beat7() -> void:
 	beat = 7
 	_fires()
-	var ship_at := P(92.5, 103.6)
+	var ship_at := P(91.2, 105.0)
 	_objective("Get to the last ship", ship_at + Vector3(0, 3, 0), "The ship")
 	hud.set_marker("thread", ship_at + Vector3(0, 3, 0), PrologueHUD.GOLD)
 	hud.show_hint("A thread of gold in the compass. Follow it.")
@@ -503,7 +551,12 @@ func _ending() -> void:
 	await _wait(7.0); hud.clear_card(); await _wait(1.0)
 	hud.card("Hollin's Cross", "Where the world opens.\n\nEnd of the demo. Thank you for playing.\n(Esc quits)")
 	await _shot("8_end")
-	if auto: get_tree().quit(); return
+	if auto:
+		await get_tree().create_timer(25.0).timeout   # tests: give the fleeing villagers time to get aboard, then say where they are
+		for id in npcs:
+			var v: PrologueVillager = npcs[id]
+			print("NPC %s %s, %d waypoints left at (%.1f, %.1f)" % [id, "aboard" if v.route.is_empty() and v.global_position.z + O().y > 104.0 else "NOT aboard", v.route.size(), v.global_position.x + O().x, v.global_position.z + O().y])
+		get_tree().quit(); return
 	await _until(func(): return Input.is_key_pressed(KEY_ESCAPE))
 	get_tree().quit()
 
@@ -518,7 +571,7 @@ func _on_downed() -> void:
 		create_tween().tween_property(l, "light_energy", 0.0, 3.0).finished.connect(l.queue_free)
 		await _say([["", "(A warmth, out of nowhere, like a hand under your arm. You are lifted to your feet.)"]])
 		fighter.revive(100.0); player.frozen = false
-		hud.set_marker("thread", P(92.5, 103.6) + Vector3(0, 3, 0), PrologueHUD.GOLD)
+		hud.set_marker("thread", P(91.2, 105.0) + Vector3(0, 3, 0), PrologueHUD.GOLD)
 		return
 	await hud.fade_to(1.0, 1.0).finished
 	player.global_position = checkpoint + Vector3(0, 0.5, 0); fighter.revive(100.0)

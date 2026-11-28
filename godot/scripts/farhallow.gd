@@ -72,6 +72,7 @@ func _ready() -> void:
 			corners += _base(c + Vector2(u, v).rotated(a))
 		pads.append([c, Vector2(b.w, b.h) * 0.5, a, max(corners / 4.0, _base(c)) + 0.05])
 	pads.append([WELL, Vector2(6, 6), 0.0, _base(WELL)])     # the square round the well is level
+	_grade()
 	_terrain()
 	_sea()
 	for b in BUILDINGS.size(): _build(b)
@@ -111,7 +112,76 @@ func _base(p: Vector2) -> float:          # the land before any terraces
 		return lerpf(0.25, land, smoothstep(0.0, 7.0, c))       # the beach rises from the waterline
 	return lerpf(0.25, -2.6, smoothstep(0.0, 9.0, -c))          # the seabed falls away
 
-func height(p: Vector2) -> float:          # with the terraces cut in
+func height(p: Vector2) -> float:          # with the terraces cut in, and the streets graded
+	var h := _height_raw(p)
+	if not _graded: _grade()
+	var c := (p - GRADE_O) / GRADE_S; var i := int(floor(c.x)); var j := int(floor(c.y))
+	if i < 0 or j < 0 or i >= _gnx - 1 or j >= _gny - 1: return h
+	var f := c - Vector2(i, j); var k := j * _gnx + i
+	var w := lerpf(lerpf(_gw[k], _gw[k + 1], f.x), lerpf(_gw[k + _gnx], _gw[k + _gnx + 1], f.x), f.y)
+	if w <= 0.0: return h
+	var gh := lerpf(lerpf(_gh[k], _gh[k + 1], f.x), lerpf(_gh[k + _gnx], _gh[k + _gnx + 1], f.x), f.y) / maxf(w, 1e-4)
+	return lerpf(h, gh, clampf(w, 0.0, 1.0))
+
+## streets are graded the way people make them: along each road and lane the ground is smoothed into an even slope (at
+## most 1 in 8), and the land either side eases into it, so no hump, terrace edge or knoll stands across a street
+const GRADE_O := Vector2(-40, -40); const GRADE_S := 0.5; const GRADE_MAX := 0.125
+var _graded := false; var _gw := PackedFloat32Array(); var _gh := PackedFloat32Array(); var _gnx := 0; var _gny := 0
+func _grade() -> void:
+	_graded = true
+	_gnx = int(220 / GRADE_S); _gny = int(190 / GRADE_S); _gw.resize(_gnx * _gny); _gh.resize(_gnx * _gny); _gw.fill(0.0); _gh.fill(0.0)
+	var best := PackedFloat32Array(); best.resize(_gnx * _gny); best.fill(1e9)
+	var streets: int = PLAN.roads.size() + PLAN.lanes.size()
+	for n in streets:
+		var path: Array = PATHS[n]; var hw: float = path[1] * 0.5
+		var pts := []   # every half metre along it
+		for k in path[0].size() - 1:
+			var a: Vector2 = path[0][k]; var b: Vector2 = path[0][k + 1]; var m := maxi(1, int(a.distance_to(b) / 0.5))
+			for t in m: pts.append(a.lerp(b, float(t) / m))
+		pts.append(path[0][-1])
+		var hs := PackedFloat32Array(); for q in pts: hs.append(_base(q))   # the lie of the land, before any terrace
+		var pin := {}   # where it meets a street already graded, it takes that street's level: no step at the junction
+		for k in pts.size():
+			var c0 := ((pts[k] as Vector2) - GRADE_O) / GRADE_S; var idx0 := int(round(c0.y)) * _gnx + int(round(c0.x))
+			if idx0 >= 0 and idx0 < _gw.size() and _gw[idx0] > 0.95: pin[k] = _gh[idx0] / _gw[idx0]; hs[k] = pin[k]
+		for pass_ in 8:   # smoothed: a running mean over 8 m
+			var out := hs.duplicate()
+			for k in hs.size():
+				var acc := 0.0; var cnt := 0
+				for d in range(-8, 9):
+					var kk := clampi(k + d, 0, hs.size() - 1); acc += hs[kk]; cnt += 1
+				out[k] = acc / cnt
+			hs = out
+			for k in pin: hs[k] = pin[k]
+		for k in range(1, hs.size()): hs[k] = clampf(hs[k], hs[k - 1] - GRADE_MAX * 0.5, hs[k - 1] + GRADE_MAX * 0.5)   # never steeper than 1 in 8
+		for k in range(hs.size() - 2, -1, -1): hs[k] = clampf(hs[k], hs[k + 1] - GRADE_MAX * 0.5, hs[k + 1] + GRADE_MAX * 0.5)
+		var reach := hw + 4.0
+		for k in pts.size():
+			var q: Vector2 = pts[k]; var c := (q - GRADE_O) / GRADE_S; var r := int(ceil(reach / GRADE_S))
+			for dj in range(-r, r + 1):
+				for di in range(-r, r + 1):
+					var i := int(c.x) + di; var j := int(c.y) + dj
+					if i < 0 or j < 0 or i >= _gnx or j >= _gny: continue
+					var cell := GRADE_O + Vector2(i, j) * GRADE_S; var d := cell.distance_to(q)
+					if d > reach: continue
+					var w := 1.0 - smoothstep(hw + 0.8, reach, d)
+					var idx := j * _gnx + i
+					if w > _gw[idx] + 1e-3 or (absf(w - _gw[idx]) <= 1e-3 and d < best[idx] and _gw[idx] < 0.999): _gw[idx] = w; best[idx] = d; _gh[idx] = hs[k] * w
+
+	# each house stands level with the street at its front door (as built: the street came first), so no house's
+	# terrace stands up over the street beside it
+	for sp in PLAN.spurs:
+		var i := int(sp.owner)
+		if i >= BUILDINGS.size() or i >= pads.size(): continue
+		var g := _grade_at(Vector2(sp.to[0], sp.to[1]))
+		if g.y > 0.5: pads[i][3] = clampf(pads[i][3], g.x, g.x + 0.3)
+
+func _grade_at(p: Vector2) -> Vector2:   # (graded height, weight) of the streets at p
+	var c := (p - GRADE_O) / GRADE_S; var i := int(round(c.x)); var j := int(round(c.y))
+	if i < 0 or j < 0 or i >= _gnx or j >= _gny: return Vector2.ZERO
+	var k := j * _gnx + i; return Vector2(_gh[k] / maxf(_gw[k], 1e-4), _gw[k])
+
+func _height_raw(p: Vector2) -> float:     # the land with the terraces, before the streets are graded
 	var h := _base(p)
 	for pad in pads:
 		var q: Vector2 = (p - pad[0]).rotated(-pad[2]); var e: Vector2 = pad[1] + Vector2(1.5, 1.5)   # a level apron round it

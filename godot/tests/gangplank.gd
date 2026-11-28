@@ -6,7 +6,7 @@ func _ready() -> void:
 	for k in 5: await get_tree().physics_frame
 	var player := s.find_child("Player", true, false) as CharacterBody3D
 	var ship := s.find_child("LastShip", true, false) as Node3D
-	var start := ship.to_global(Vector3(1.0, 1.4, -4.6)); var goal := ship.to_global(Vector3(1.0, 1.6, 0.5))
+	var start := ship.to_global(Vector3(-0.3, 1.4, -5.8)); var goal := ship.to_global(Vector3(-0.3, 1.6, 0.5))
 	player.global_position = start
 	var g := ship.find_child("Gangplank", true, false) as Node3D
 	for cs in g.find_children("*", "CollisionShape3D", true, false):
