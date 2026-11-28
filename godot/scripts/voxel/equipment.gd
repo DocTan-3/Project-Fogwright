@@ -27,13 +27,13 @@ const STANCES := {
 	"polearm": {"arm_upper_r": Vector3(-10, 0, 4), "arm_lower_r": Vector3(-18, 0, 0), "arm_lower_l": Vector3(-30, 0, 0),
 		"leg_upper_l": Vector3(0, 0, 4), "leg_upper_r": Vector3(0, 0, -4)},
 	# a long gun held like the crossbow, across the body in both hands (aimed in _hold_crossbow)
-	"longgun": {"arm_upper_r": Vector3(-14, 0, 0), "arm_lower_r": Vector3(-48, 0, 0), "arm_upper_l": Vector3(-30, 0, -4), "arm_lower_l": Vector3(-24, 0, 0),
+	"longgun": {"arm_upper_r": Vector3(-10, 0, 12), "arm_lower_r": Vector3(-40, 0, 0), "arm_upper_l": Vector3(-30, 0, -4), "arm_lower_l": Vector3(-24, 0, 0),
 		"leg_upper_l": Vector3(0, 0, 4), "leg_upper_r": Vector3(0, 0, -4)},
 	# a pistol held low at the side, the grip through the fist and the muzzle down at the ground
 	"pistol": {"arm_upper_r": Vector3(-6, 0, 4), "arm_lower_r": Vector3(-22, 0, 0), "leg_upper_l": Vector3(0, 0, 4), "leg_upper_r": Vector3(0, 0, -4)},
 	# a crossbow at rest in both hands (Doc Tan's references): the right fist at the grip before the right hip, the
 	# stock level and pointing across toward the left, the left hand under the fore-stock (aimed in _hold_crossbow)
-	"crossbow": {"arm_upper_r": Vector3(-14, 0, 0), "arm_lower_r": Vector3(-48, 0, 0), "arm_upper_l": Vector3(-30, 0, -4), "arm_lower_l": Vector3(-18, 0, 0),
+	"crossbow": {"arm_upper_r": Vector3(-10, 0, 12), "arm_lower_r": Vector3(-40, 0, 0), "arm_upper_l": Vector3(-30, 0, -4), "arm_lower_l": Vector3(-18, 0, 0),
 		"leg_upper_l": Vector3(0, 0, 4), "leg_upper_r": Vector3(0, 0, -4)},
 	# the off hand: a shield or tower shield held up on the forearm in front of the body; a bow at rest is
 	# held low across the body (_rest_bow)
@@ -77,7 +77,45 @@ static func _aim(root: Node3D) -> void:
 
 ## a crossbow at rest: the stock runs through the right fist along the hand's own +Z; the wrist turns it level and
 ## across toward the left side, CROSS_ACROSS degrees from straight ahead
-const CROSS_ACROSS := 55.0
+const CROSS_ACROSS := 78.0
+## the left hand reaches the fore-stock of a two-handed weapon held in the right: a small search over the left arm's
+## shoulder and elbow angles for the pose whose fist lands nearest the fore-stock, 0.16-0.5 m along the weapon from the right fist
+const REACH := 0.42
+static func _reach_left(root: Node3D, hand_r: Node3D, mi: MeshInstance3D, long_axis: int) -> void:
+	var up := root.find_child("arm_upper_l", true, false) as Node3D
+	var lo := root.find_child("arm_lower_l", true, false) as Node3D
+	var hl := root.find_child("hand_l", true, false) as MeshInstance3D
+	if up == null or lo == null or hl == null or not (hand_r is MeshInstance3D): return
+	var fist_r: Vector3 = _to_root(hand_r, root) * (hand_r as MeshInstance3D).get_aabb().get_center()
+	var box := mi.get_aabb(); var tw := _to_root(mi, root)
+	var l := Vector3.ZERO; l[long_axis] = 1.0
+	if box.end[long_axis] + box.position[long_axis] < 0.0: l = -l      # toward the muzzle, the longer side
+	var dir: Vector3 = (tw.basis * l).normalized()
+	var target := fist_r + dir * REACH + Vector3(0, -0.02, 0)
+	var a0 := fist_r + dir * 0.16 + Vector3(0, -0.02, 0); var seg := 0.34
+	var u0 := up.rotation_degrees; var l0 := lo.rotation_degrees
+	var c := hl.get_aabb().get_center()
+	var bx := 0.0; var by := 0.0; var bz := 0.0; var bl := 0.0; var near := INF
+	for pass_ in 2:                                                    # coarse, then fine about the best
+		var cx := bx; var cz := bz; var cl := bl
+		var st := 10 if pass_ == 0 else 2
+		var rx := range(-100, 21, st) if pass_ == 0 else range(int(cx) - 8, int(cx) + 9, st)
+		var rz := range(-70, 41, st) if pass_ == 0 else range(int(cz) - 8, int(cz) + 9, st)
+		var rl := range(-130, 1, st) if pass_ == 0 else range(int(cl) - 8, int(cl) + 9, st)
+		var ry := range(-60, 61, 20) if pass_ == 0 else range(int(by) - 10, int(by) + 11, 5)
+		for ux in rx:
+			for uy in ry:
+				for uz in rz:
+					up.rotation_degrees = Vector3(ux, uy, uz)
+					for lx in rl:
+						lo.rotation_degrees = Vector3(lx, l0.y, l0.z)
+						var q: Vector3 = _to_root(hl, root) * c
+						var t_ := clampf((q - a0).dot(dir), 0.0, seg)       # anywhere along the fore-stock
+						var d := q.distance_to(a0 + dir * t_)
+						if d < near: near = d; bx = ux; by = uy; bz = uz; bl = lx
+	up.rotation_degrees = Vector3(bx, by, bz); lo.rotation_degrees = Vector3(bl, l0.y, l0.z)
+	up.set_meta("rest", up.rotation_degrees); lo.set_meta("rest", lo.rotation_degrees)
+
 ## a pistol at rest: the muzzle forward and PISTOL_DOWN degrees down, the grip hanging below the barrel
 const PISTOL_DOWN := 35.0
 static func _hold_crossbow(root: Node3D, pistol := false, longgun := false) -> void:
@@ -105,6 +143,7 @@ static func _hold_crossbow(root: Node3D, pistol := false, longgun := false) -> v
 			if score < low: low = score; best = r
 		hand.basis = arm.basis.inverse() * best
 		hand.set_meta("rest", hand.rotation_degrees)
+		if not pistol: _reach_left(root, hand, node as MeshInstance3D, ax[0])
 
 ## a bow at rest, held low across the body (the user's reference): the grip in the lowered off hand before the hip,
 ## the bow nearly level, its upper limb rising toward the far side, the string up and toward the body. The bow turns in
