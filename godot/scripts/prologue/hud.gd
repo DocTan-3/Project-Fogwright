@@ -112,7 +112,7 @@ func lesson(title_: String, text: String, key: String) -> void:
 	(ls[0] as Label).text = title_; (ls[1] as Label).text = text; (ls[2] as Label).text = "[ " + key + " ]" if key != "" else ""
 	_lesson.visible = title_ != ""; _lesson.reset_size()
 	var vp := get_viewport().get_visible_rect().size
-	_lesson.set_anchors_preset(Control.PRESET_TOP_LEFT); _lesson.position = Vector2((vp.x - _lesson.size.x) * 0.5, 100.0)   # under the objective, clear of the fight
+	_lesson.set_anchors_preset(Control.PRESET_TOP_LEFT); _lesson.position = Vector2(40.0, vp.y * 0.3)   # on the left, where the hints are: clear of the fight in the middle
 
 ## a cutscene: black bars top and bottom, and the playing HUD put away
 var _bars_cine: Array = []
