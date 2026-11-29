@@ -831,6 +831,79 @@ def cyber_jaw(style):
             for d in range(-1, hd + 2): h.put(P, n, W, d, 23, 'copper'); h.put(P, n, W + 1, d, 23, 'copper_d')   # the fuel pipe, back to the hinge
         return P
     return fn
+def skull_plate(style):
+    """a skull plate with a lens array (cybernetic, the head; a passive buff, no skill). In the head's 1.25 cm voxels:
+      survey   - the survey crown (accuracy): a brass cap over the whole crown, a riveted band, lenses all round it and a
+                 ring track on top carrying six more;
+      seer     - the seer's lattice (critical rate): an ivory circlet with gilt lattice, gilt strips crossing over the
+                 crown, a great arc-lit lens over the brow;
+      surgeon  - the surgeon's plate (armour): bolted iron over the right half of the scalp, stitched scars along its
+                 edge, a cluster of three small lenses at the temple"""
+    def fn(F, Pb, Pc):
+        h = Head(F); P = {}; n = 'skull@head#2'; W, D, m = h.W, h.D, h.mid
+        def lens(c, d, v, out, rim='brass_l', glass='glass'):
+            """a small lens facing out of the face (out = (dc, dd)), its rim one voxel behind"""
+            h.put(P, n, c, d, v, rim); h.put(P, n, c + out[0], d + out[1], v, glass)
+        if style == 'survey':
+            for c in range(-1, W + 1):
+                for d in range(-1, D + 1):
+                    ring = int(((c - m + 0.5) ** 2 + (d - D / 2 + 0.5) ** 2) ** 0.5)
+                    h.put(P, n, c, d, -1, 'brass_d' if ring % 4 == 3 else 'brass')
+                    if c in (-1, W) or d in (-1, D):
+                        for v in range(0, 6): h.put(P, n, c, d, v, 'brass_d' if v == 5 else ('brass_l' if v == 4 and (c + d) % 3 == 0 else 'brass'))
+            for c in (m - 7, m - 1, m + 5):                              # lenses in the band: front, sides, back
+                lens(c, -2, 2, (0, -1)); lens(c + 1, -2, 2, (0, -1)); lens(c, D + 1, 2, (0, 1))
+            for d in range(2, D - 2, max(4, D // 4)): lens(-2, d, 2, (-1, 0)); lens(W + 1, d, 2, (1, 0))
+            r = min(W, D) / 2 - 2                                        # the ring track on top, six lenses on it
+            for k in range(48):
+                a = k * math.pi / 24
+                h.put(P, n, int(m + r * math.cos(a)), int(D / 2 + r * math.sin(a)), -2, 'steel')
+            for k in range(6):
+                a = k * math.pi / 3
+                c, d = int(m + r * math.cos(a)), int(D / 2 + r * math.sin(a))
+                h.put(P, n, c, d, -3, 'brass_l'); h.put(P, n, c, d, -4, 'glass_l' if k % 2 else 'glass')
+        elif style == 'seer':
+            for c in range(-1, W + 1):                                   # the circlet: ivory with a gilt lattice
+                for d in range(-1, D + 1):
+                    if not (c in (-1, W) or d in (-1, D)): continue
+                    for v in range(3, 8):
+                        t = (c + d + v) % 4 == 0 or (c - d + v) % 4 == 0
+                        h.put(P, n, c, d, v, 'gilt' if v in (3, 7) or t else 'ivory')
+            for d in range(-1, D + 1):                                   # gilt strips over the crown, front to back ...
+                for c in (m - 1, m): h.put(P, n, c, d, -1, 'gilt')
+                if d in (-1, D):
+                    for v in range(0, 3):
+                        for c in (m - 1, m): h.put(P, n, c, d, v, 'gilt')
+            for c in range(-1, W + 1):                                   # ... and side to side
+                h.put(P, n, c, D // 2, -1, 'gilt')
+                if c in (-1, W):
+                    for v in range(0, 3): h.put(P, n, c, D // 2, v, 'gilt')
+            for (c, d) in ((m - 1, D // 2), (m, D // 2)): h.put(P, n, c, d, -2, 'ivory'); h.put(P, n, c, d, -3, 'arc')
+            for c in range(m - 4, m + 4):                                # the great lens over the brow
+                for v in range(1, 10):
+                    q = ((c + 0.5 - m) ** 2 + (v + 0.5 - 5.5) ** 2) ** 0.5
+                    if q <= 3.6:
+                        h.put(P, n, c, -2, v, 'gilt' if q > 2.6 else 'arc_d'); 
+                        if q <= 2.6: h.put(P, n, c, -3, v, 'arc' if q > 1.2 else 'glass_l')
+        else:   # surgeon
+            c0 = m - 1
+            for c in range(c0, W + 1):                                   # the plate over the right half of the scalp
+                for d in range(0, D):
+                    edge = c == c0 or d in (0, D - 1)
+                    h.put(P, n, c, d, -1, 'iron_d' if edge else 'iron')
+                    if edge and (c + d) % 4 == 0: h.put(P, n, c, d, -2, 'brass_l')     # bolts
+                for d in range(0, D) if c == W else ():
+                    for v in range(0, 8): h.put(P, n, c, d, v, 'iron_d' if v == 7 or d in (0, D - 1) else 'iron')
+            for d in range(0, D, 2):                                     # the stitched scar along its edge
+                h.put(P, n, c0 - 1, d, -1, 'scar'); h.put(P, n, c0 - 2, d, -1, 'black_d' if d % 4 == 0 else 'scar_d')
+            for (dc, v) in ((0, 2), (2, 3), (1, 5)):                     # three small lenses at the temple
+                c = W - 3 + dc
+                h.put(P, n, c, -1, v, 'iron_d'); h.put(P, n, c, -2, v, 'glass' if dc != 2 else 'red')
+            for c in range(W - 5, W + 1): h.put(P, n, c, -1, 0, 'iron_d')
+            for v in range(0, 2):
+                for c in range(W - 5, W + 1): h.put(P, n, c, -1, v, 'iron')
+        return P
+    return fn
 def cyber_arm(style):
     """a cybernetic right arm (cosmetic, no skill; it still grips any weapon), thinner than a flesh arm and openly
     mechanical: a socket housing at the shoulder, two struts and a piston for the upper arm, a drum joint at the elbow,
@@ -3071,6 +3144,9 @@ ITEMS = {
     'fog_filter_jaw':     (cyber_jaw('filter'), 'cybernetic', ['mouth'], 9, ['beard*']),
     'bellows_jaw':        (cyber_jaw('bellows'), 'cybernetic', ['mouth'], 9, ['beard*']),
     'furnace_jaw':        (cyber_jaw('furnace'), 'cybernetic', ['mouth'], 9, ['beard*']),
+    'survey_crown':       (skull_plate('survey'), 'cybernetic', ['head'], 8, ['hair', 'hair_bun', 'hair_crown', 'hair_mane']),   # passive: accuracy
+    'seers_lattice':      (skull_plate('seer'), 'cybernetic', ['head'], 8, ['hair', 'hair_bun', 'hair_crown', 'hair_mane']),    # passive: critical rate
+    'surgeons_plate':     (skull_plate('surgeon'), 'cybernetic', ['head'], 8, ['hair*']),                                     # passive: armour
     'veteran_iron_arm':   (cyber_arm('veteran'), 'cybernetic', ['arm_r'], 9, []),      # the cyber arms: cosmetic, one per arm slot
     'clockwork_arm':      (cyber_arm('clockwork'), 'cybernetic', ['arm_r'], 9, []),
     'ferrin_piston_arm':  (cyber_arm('ferrin'), 'cybernetic', ['arm_r'], 9, []),

@@ -315,6 +315,45 @@
    ],
    "file": "res://assets/voxel/gear/furnace_jaw/%s_%s.vox"
   },
+  "survey_crown": {
+   "tier": "cybernetic",
+   "slots": [
+    "head"
+   ],
+   "order": 8,
+   "hides": [
+    "hair",
+    "hair_bun",
+    "hair_crown",
+    "hair_mane"
+   ],
+   "file": "res://assets/voxel/gear/survey_crown/%s_%s.vox"
+  },
+  "seers_lattice": {
+   "tier": "cybernetic",
+   "slots": [
+    "head"
+   ],
+   "order": 8,
+   "hides": [
+    "hair",
+    "hair_bun",
+    "hair_crown",
+    "hair_mane"
+   ],
+   "file": "res://assets/voxel/gear/seers_lattice/%s_%s.vox"
+  },
+  "surgeons_plate": {
+   "tier": "cybernetic",
+   "slots": [
+    "head"
+   ],
+   "order": 8,
+   "hides": [
+    "hair*"
+   ],
+   "file": "res://assets/voxel/gear/surgeons_plate/%s_%s.vox"
+  },
   "veteran_iron_arm": {
    "tier": "cybernetic",
    "slots": [
