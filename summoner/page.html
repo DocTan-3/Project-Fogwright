@@ -477,7 +477,7 @@ function drain() {
 }
 
 $('pause').onclick = () => { paused = !paused; hud(); };
-$('speed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; hud(); };
+$('speed').onclick = () => { speed = speed === 1 ? 2 : 1; /* 4× removed for now: too fast */ hud(); };
 addEventListener('keydown', e => { if (['1', '2', '3'].includes(e.key)) choose(+e.key - 1); });
 
 /* phones and tablets play sideways; the battle holds while the device is upright */
@@ -515,7 +515,7 @@ function boot(data) {
   const saved = load();
   meta = saved ? saved.meta : ACT.newMeta(); run = saved ? saved.run : ACT.newRun(meta, seed());
   stage();
-  if (data && data.s && data.s.v === 3) { ({ meta, run, s } = data); view = data.view; chosen = data.chosen || []; log = data.log || []; speed = data.speed || 1; paused = s.phase === 'battle'; }
+  if (data && data.s && data.s.v === 3) { ({ meta, run, s } = data); view = data.view; chosen = data.chosen || []; log = data.log || []; speed = Math.min(2, data.speed || 1); paused = s.phase === 'battle'; }
   syncCam(); render(); resize(); cam.z = baseZoom(); requestAnimationFrame(frame);
 }
 window.claude?.hot?.snapshot?.(() => ({ meta, run, s, view, chosen, log, speed }));

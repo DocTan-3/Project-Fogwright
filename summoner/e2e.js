@@ -21,7 +21,7 @@ const { chromium } = require('playwright'), fs = require('fs');
     const go = p.locator('#panel .go');
     if (await p.locator('#notice').isVisible()) { await shot('notice'); notices.push(await p.locator('#noticeTitle').innerText()); await p.locator('#noticeOk').click(); await p.clock.runFor(100); continue; }
     if (/^Act 1: /.test(h)) { await shot('map'); await go.click(); }
-    else if (/^Choose \d/.test(h)) { await shot('prep'); for (let i = 0; i < 3; i++) await p.locator('.card').nth(i).click(); await go.click(); await p.clock.runFor(300); await p.locator('#speed').evaluate(e => { while (e.textContent !== '4×') e.click(); }); }
+    else if (/^Choose \d/.test(h)) { await shot('prep'); for (let i = 0; i < 3; i++) await p.locator('.card').nth(i).click(); await go.click(); await p.clock.runFor(300); await p.locator('#speed').evaluate(e => { while (e.textContent !== '2×') e.click(); }); }
     else if (/battle waits/.test(h)) { await p.clock.runFor(500); await p.locator('.card').first().click(); await shot('pick'); await p.locator('.card').first().click(); }
     else if (/ falls$/.test(h) && !/Summoner/.test(h)) { trail.push('won'); await shot('reward'); await go.click(); }
     else if (/Summoner falls/.test(h)) { trail.push('lost'); await shot('lost'); await go.click(); }

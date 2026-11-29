@@ -1488,11 +1488,11 @@ const SIM = (() => {
   /* Act 1. wolves = pack size, grow = packs per extra wolf, lurk/howl = every nth pack (0 = never). */
   const BOSSES = [
     { name: 'Pack Alpha', place: 'Trenchworks', tests: 'Learning your picks', art: 'alpha', hp: 3000, bite: 8, wolves: 2, every: 14, grow: 8, lurk: 0, howl: 0, brute: 0, roar: true },
-    { name: 'Lurker Matriarch', place: 'Sunken Field', tests: 'Protecting yourself', art: 'matriarch', hp: 4200, bite: 9, wolves: 2, every: 11, grow: 8, lurk: 1, howl: 0, brute: 0, roar: false },
-    { name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 7000, bite: 9, wolves: 3, every: 11, grow: 7, lurk: 0, howl: 2, brute: 0, roar: true },
+    { name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 5200, bite: 9, wolves: 2, every: 11, grow: 7, lurk: 0, howl: 2, brute: 0, roar: true },
+    { name: 'Lurker Matriarch', place: 'Sunken Field', tests: 'Protecting yourself', art: 'matriarch', hp: 6000, bite: 9, wolves: 3, every: 11, grow: 8, lurk: 1, howl: 0, brute: 0, roar: false },
     { name: 'Many-Eyed Wolf', place: 'Fort Cinder', tests: 'Everything together', art: 'boss', hp: 8400, bite: 12, wolves: 3, every: 11, grow: 6, lurk: 3, howl: 3, brute: 40, roar: true },
   ];
-  const W = 960, DEPTH = 170, MID = 85, SUMMONER_X = 34, SPAWN_X = 72, BOSS_X = 905, STEP = 0.05, PICK_EVERY = 15, SIM_LO = 42, SIM_HI = 132, DANGER = 230, LURK_FROM = 35;
+  const W = 960, DEPTH = 170, MID = 85, SUMMONER_X = 34, SPAWN_X = 72, BOSS_X = 905, STEP = 0.05, PICK_EVERY = 15, SIM_LO = 42, SIM_HI = 132, DANGER = 230;
 
   /* foe stats for wolf-sized enemies are scaled by T in addUnit */
   const UNITS = {
@@ -1778,7 +1778,7 @@ const SIM = (() => {
     if (b.spawnT <= 0) {
       const n = B.wolves + Math.floor(b.packs / B.grow), y = 30 + rand(s) * (DEPTH - 60), k = b.packs + 1;
       for (let i = 0; i < n; i++) addUnit(s, 'wolf', BOSS_X - 60 + rand(s) * 30, y - 24 + rand(s) * 48);
-      if (B.lurk && s.t >= LURK_FROM && k % B.lurk === 0) addUnit(s, 'lurker', BOSS_X - 50, rand(s) < 0.5 ? 6 : DEPTH - 6);
+      if (B.lurk && k % B.lurk === 0) addUnit(s, 'lurker', BOSS_X - 50, rand(s) < 0.5 ? 6 : DEPTH - 6);
       if (B.howl && k % B.howl === 0) addUnit(s, 'howler', BOSS_X - 40, y);
       b.packs++; b.spawnT = B.every;
       say(s, 'A wolf pack comes out of the Fog.', { fx: 'pack', x: BOSS_X - 45, y });
@@ -1989,12 +1989,12 @@ const ACT = (() => {
     { title: 'A torn banner', text: 'A spirit still stands in the trench, holding what is left of his colours.', choices: [
       { label: 'Call him back', gain: 'The Fallen Bannerman joins your deck.', apply: run => give(run, 'banner') },
       { label: 'Let him rest', gain: 'You gain 20 health for this act.', apply: run => { run.bonusHp += 20; return "Merrith's thread holds you closer. +20 health."; } } ] },
-    { title: 'Voices in the mud', text: 'Survivors crawl out of the Sunken Field. Some can still hold a spear.', choices: [
-      { label: 'Rally them', gain: 'Another Spears card joins your deck.', apply: run => { run.deck.push('militia'); return 'Another Spears card joins your deck.'; } },
-      { label: 'Have them fletch arrows', gain: 'Bows grow stronger.', apply: run => give(run, 'archers') } ] },
     { title: 'The bridge at Gunhill', text: 'Adam stops at a narrow bridge and looks at it for a long while.', choices: [
       { label: 'Ask what he remembers', gain: 'Adam gains a random skill.', apply: run => learn(run) || 'Adam has nothing more to remember.' },
       { label: 'Cross and arm the Mauls', gain: 'Mauls grow stronger.', apply: run => give(run, 'heavies') } ] },
+    { title: 'Voices in the mud', text: 'Survivors crawl out of the Sunken Field. Some can still hold a spear.', choices: [
+      { label: 'Rally them', gain: 'Another Spears card joins your deck.', apply: run => { run.deck.push('militia'); return 'Another Spears card joins your deck.'; } },
+      { label: 'Have them fletch arrows', gain: 'Bows grow stronger.', apply: run => give(run, 'archers') } ] }
   ];
   function afterReward(run) {
     if (run.battle >= S.BOSSES.length - 1) run.stage = 'done';
@@ -2383,7 +2383,7 @@ function drain() {
 }
 
 $('pause').onclick = () => { paused = !paused; hud(); };
-$('speed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; hud(); };
+$('speed').onclick = () => { speed = speed === 1 ? 2 : 1; /* 4× removed for now: too fast */ hud(); };
 addEventListener('keydown', e => { if (['1', '2', '3'].includes(e.key)) choose(+e.key - 1); });
 
 /* phones and tablets play sideways; the battle holds while the device is upright */
@@ -2421,7 +2421,7 @@ function boot(data) {
   const saved = load();
   meta = saved ? saved.meta : ACT.newMeta(); run = saved ? saved.run : ACT.newRun(meta, seed());
   stage();
-  if (data && data.s && data.s.v === 3) { ({ meta, run, s } = data); view = data.view; chosen = data.chosen || []; log = data.log || []; speed = data.speed || 1; paused = s.phase === 'battle'; }
+  if (data && data.s && data.s.v === 3) { ({ meta, run, s } = data); view = data.view; chosen = data.chosen || []; log = data.log || []; speed = Math.min(2, data.speed || 1); paused = s.phase === 'battle'; }
   syncCam(); render(); resize(); cam.z = baseZoom(); requestAnimationFrame(frame);
 }
 window.claude?.hot?.snapshot?.(() => ({ meta, run, s, view, chosen, log, speed }));

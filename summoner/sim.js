@@ -4,11 +4,11 @@ const SIM = (() => {
   /* Act 1. wolves = pack size, grow = packs per extra wolf, lurk/howl = every nth pack (0 = never). */
   const BOSSES = [
     { name: 'Pack Alpha', place: 'Trenchworks', tests: 'Learning your picks', art: 'alpha', hp: 3000, bite: 8, wolves: 2, every: 14, grow: 8, lurk: 0, howl: 0, brute: 0, roar: true },
-    { name: 'Lurker Matriarch', place: 'Sunken Field', tests: 'Protecting yourself', art: 'matriarch', hp: 4200, bite: 9, wolves: 2, every: 11, grow: 8, lurk: 1, howl: 0, brute: 0, roar: false },
-    { name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 7000, bite: 9, wolves: 3, every: 11, grow: 7, lurk: 0, howl: 2, brute: 0, roar: true },
+    { name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 5200, bite: 9, wolves: 2, every: 11, grow: 7, lurk: 0, howl: 2, brute: 0, roar: true },
+    { name: 'Lurker Matriarch', place: 'Sunken Field', tests: 'Protecting yourself', art: 'matriarch', hp: 6000, bite: 9, wolves: 3, every: 11, grow: 8, lurk: 1, howl: 0, brute: 0, roar: false },
     { name: 'Many-Eyed Wolf', place: 'Fort Cinder', tests: 'Everything together', art: 'boss', hp: 8400, bite: 12, wolves: 3, every: 11, grow: 6, lurk: 3, howl: 3, brute: 40, roar: true },
   ];
-  const W = 960, DEPTH = 170, MID = 85, SUMMONER_X = 34, SPAWN_X = 72, BOSS_X = 905, STEP = 0.05, PICK_EVERY = 15, SIM_LO = 42, SIM_HI = 132, DANGER = 230, LURK_FROM = 35;
+  const W = 960, DEPTH = 170, MID = 85, SUMMONER_X = 34, SPAWN_X = 72, BOSS_X = 905, STEP = 0.05, PICK_EVERY = 15, SIM_LO = 42, SIM_HI = 132, DANGER = 230;
 
   /* foe stats for wolf-sized enemies are scaled by T in addUnit */
   const UNITS = {
@@ -294,7 +294,7 @@ const SIM = (() => {
     if (b.spawnT <= 0) {
       const n = B.wolves + Math.floor(b.packs / B.grow), y = 30 + rand(s) * (DEPTH - 60), k = b.packs + 1;
       for (let i = 0; i < n; i++) addUnit(s, 'wolf', BOSS_X - 60 + rand(s) * 30, y - 24 + rand(s) * 48);
-      if (B.lurk && s.t >= LURK_FROM && k % B.lurk === 0) addUnit(s, 'lurker', BOSS_X - 50, rand(s) < 0.5 ? 6 : DEPTH - 6);
+      if (B.lurk && k % B.lurk === 0) addUnit(s, 'lurker', BOSS_X - 50, rand(s) < 0.5 ? 6 : DEPTH - 6);
       if (B.howl && k % B.howl === 0) addUnit(s, 'howler', BOSS_X - 40, y);
       b.packs++; b.spawnT = B.every;
       say(s, 'A wolf pack comes out of the Fog.', { fx: 'pack', x: BOSS_X - 45, y });

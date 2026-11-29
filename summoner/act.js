@@ -79,12 +79,12 @@ const ACT = (() => {
     { title: 'A torn banner', text: 'A spirit still stands in the trench, holding what is left of his colours.', choices: [
       { label: 'Call him back', gain: 'The Fallen Bannerman joins your deck.', apply: run => give(run, 'banner') },
       { label: 'Let him rest', gain: 'You gain 20 health for this act.', apply: run => { run.bonusHp += 20; return "Merrith's thread holds you closer. +20 health."; } } ] },
-    { title: 'Voices in the mud', text: 'Survivors crawl out of the Sunken Field. Some can still hold a spear.', choices: [
-      { label: 'Rally them', gain: 'Another Spears card joins your deck.', apply: run => { run.deck.push('militia'); return 'Another Spears card joins your deck.'; } },
-      { label: 'Have them fletch arrows', gain: 'Bows grow stronger.', apply: run => give(run, 'archers') } ] },
     { title: 'The bridge at Gunhill', text: 'Adam stops at a narrow bridge and looks at it for a long while.', choices: [
       { label: 'Ask what he remembers', gain: 'Adam gains a random skill.', apply: run => learn(run) || 'Adam has nothing more to remember.' },
       { label: 'Cross and arm the Mauls', gain: 'Mauls grow stronger.', apply: run => give(run, 'heavies') } ] },
+    { title: 'Voices in the mud', text: 'Survivors crawl out of the Sunken Field. Some can still hold a spear.', choices: [
+      { label: 'Rally them', gain: 'Another Spears card joins your deck.', apply: run => { run.deck.push('militia'); return 'Another Spears card joins your deck.'; } },
+      { label: 'Have them fletch arrows', gain: 'Bows grow stronger.', apply: run => give(run, 'archers') } ] }
   ];
   function afterReward(run) {
     if (run.battle >= S.BOSSES.length - 1) run.stage = 'done';

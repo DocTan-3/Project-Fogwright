@@ -58,7 +58,7 @@ The owner asked early on for no guessing, so ask before settling anything that i
 - Army: Spears 4, Bows 3, Mauls 2, plus Adam.
 - Special moves, one soldier at a time: Spears **Brace** (stops a big enemy), Bows **Volley** (hits a bunched group),
   Mauls **Great Swing** (hits all around when surrounded).
-- Act 1, the Old Front: Trenchworks (Pack Alpha), Sunken Field (Lurker Matriarch), Gunhill (Elder Howler),
+- Act 1, the Old Front: Trenchworks (Pack Alpha), Gunhill (Elder Howler), Sunken Field (Lurker Matriarch),
   Fort Cinder (Many-Eyed Wolf). Card reward after wins, story events between battles, level 2 spells,
   level 3 reinforcements. A loss restarts the act and keeps experience.
 - Action, Overview and Free cameras with a mini map. Tap a card to read it, tap again to play it.
@@ -70,13 +70,14 @@ The owner asked early on for no guessing, so ask before settling anything that i
 - Rewards: one random card. A duplicate unit gives that type +12% health and damage.
 - Card experience: every 6 plays, +4% (up to 10 times).
 - Adam gains a random skill after each win: Bulwark, Heavy Arm, Quick Return, Wide Guard, Furnace Heart.
-- Three events: "A torn banner", "Voices in the mud", "The bridge at Gunhill".
+- Three events: "A torn banner", "The bridge at Gunhill", "Voices in the mud".
 - Level 2 adds Merrith's Mercy to the deck. Rallying Cry can appear as a reward.
 - Reinforcements apply to Spears and Bows. Volunteer Knives (assassin) and the Fallen Bannerman are rewards or events.
 - Foes within reach of the Summoner's side now call fighters back: Adam, anyone close, and at least three others.
   Lurkers are noticed from farther away. Cause of the old bug: Adam ignored lurkers and Spears barely saw them.
 - The second battle was retuned after those changes.
 - Upgrade notices cover duplicate-card upgrades, card experience, reinforcements and Adam's skills.
+- Speed: 1× and 2× only; the owner removed 4× for now (too fast).
 - Enemies: wolf, lurker, howler, elite brute. The first three bosses are enlarged, recolored wolf sprites.
 - Numbers live at the top of `sim.js`. A pick comes every 15 seconds. Adam returns after 10 seconds.
 - Progress is saved in the player's browser only.
@@ -94,9 +95,13 @@ The owner asked early on for no guessing, so ask before settling anything that i
 | Battle | First claimed | Second | Third or later |
 |---|---|---|---|
 | Pack Alpha | 100% | 100% | 100% |
-| Lurker Matriarch | 85% | 100% | 100% |
-| Elder Howler | 88% | 91% | 100% |
-| Many-Eyed Wolf | 42% | 47% | 65% |
+| Elder Howler (now 2nd) | 27% | 100% | 100% |
+| Lurker Matriarch (now 3rd) | 84% | 77% | 95% |
+| Many-Eyed Wolf | 36% | 41% | 58% |
+
+Battle order changed 2026-11-29: the Elder Howler at Gunhill now comes second and the Lurker Matriarch third, so lurkers
+appear later in the act. The 35-second lurker wait is gone. The Gunhill and Sunken Field events swapped places with their
+battles. The Elder Howler's first-run win rate (27%) has not been retuned yet.
 
 ## Not built or not decided
 
