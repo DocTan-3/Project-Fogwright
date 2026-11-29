@@ -123,8 +123,7 @@ moves and modifiers. The moves are quiet and strange, never fireballs. They shap
 | **Verdane**, the Living World | Gathering plants yields more | **Rain** (a small storm that slows enemies and heals allies), **Root** (vines hold enemies), **Grow** (raise a quick barrier of thorns) | Grow crops anywhere; read the weather days ahead |
 | **Galeth**, Protection (until he falls) | Your lantern's light is wider | **Ward** (a shield on an ally), **Lantern Flare** (push the Fog back hard for a while), **Stand Between** (taunt nearby enemies) | Light Vigil flames; make pusher coils |
 
-**Every spell costs energy and feeds the Fog** (design.md): each cast adds Fog pressure to the region you are in. Magic
-used inside a Freehold's walls raises that Freehold's pressure, so surges there grow harder. The quiet moves (passives,
+**Every spell costs energy and feeds the Fog** (design.md): each cast adds Fog pressure to the region you are in. The quiet moves (passives,
 crafting uses) add nothing.
 
 ## Grace: gods as world state
