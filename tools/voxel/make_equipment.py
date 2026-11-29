@@ -1773,6 +1773,36 @@ def bolt_case(F, Pb, Pc):
             for z in range(z1 + 1, z1 + 5): P[part][(x + 1, y, z)] = 'wood' if (i + y) % 2 else 'leather_l'   # vanes
     P[part][(x0 + 6, y1 + 2, z1 + 1)] = 'brass'                           # the lid's catch
     return P
+def warp_pouch(F, Pb, Pc):
+    """the warp pouch (everyone's inventory, its own slot at the right hip): a small leather satchel that opens into warp
+    space - why anyone can carry what they gather. A domed flap with a brass clasp shaped like a gate, two posts and an
+    arch with a blue keyhole, its seams glowing faintly blue where warp space leaks out, two loops up to the belt"""
+    P = {}; hip, TD = F['hip'], F['TD']; part = 'pouch@torso#2'; V = P.setdefault(part, {})
+    fy = 2 * min((y for (x, y, z) in Pc['torso'] if z == hip + 1), default=0)      # the hips' front, in fine voxels
+    x0, x1 = 2, 13; y0, y1 = fy - 7, fy - 1; z0, z1 = 2 * hip - 9, 2 * hip + 3
+    for x in range(x0, x1 + 1):
+        for y in range(y0, y1 + 1):
+            for z in range(z0, z1 + 1):
+                if ((x in (x0, x1)) + (y == y0) + (z == z0)) >= 2: continue       # rounded at the front and bottom
+                seam = (x in (x0, x1) or z == z0) and y == y0 + 1
+                V[(x, y, z)] = ('arc_d' if (x + z) % 2 else 'arc') if seam and (x + y + z) % 3 else ('leather_d' if z == z0 else 'leather')
+    for x in range(x0 - 1, x1 + 2):                      # the flap, over the top and down the front
+        for z in range(z1 - 5, z1 + 2):
+            V[(x, y0 - 1, z)] = 'leather_d' if (x in (x0 - 1, x1 + 1) or z == z1 - 5) else 'leather_l'
+        for y in range(y0 - 1, y1 + 1): V[(x, y, z1 + 1)] = 'leather_d' if x in (x0 - 1, x1 + 1) else 'leather_l'
+        if (x - x0) % 2 == 0: V[(x, y0 - 1, z1 - 6)] = 'arc'                          # light leaking under the flap
+    cx = (x0 + x1) // 2; cz = z1 - 5
+    for z in range(cz - 3, cz + 3):                      # the gate clasp: two posts, an arch, a blue keyhole
+        V[(cx - 2, y0 - 2, z)] = V[(cx + 2, y0 - 2, z)] = 'brass'
+    for x in range(cx - 2, cx + 3): V[(x, y0 - 2, cz + 3)] = 'brass_l'
+    V[(cx - 1, y0 - 2, cz + 2)] = V[(cx + 1, y0 - 2, cz + 2)] = 'brass'
+    for z in range(cz - 3, cz + 2): V[(cx - 1, y0 - 2, z)] = V[(cx + 1, y0 - 2, z)] = 'brass_d'
+    for z in (cz - 1, cz): V[(cx, y0 - 2, z)] = 'arc'
+    V[(cx, y0 - 2, cz - 3)] = 'brass_d'
+    for lx in (x0 + 1, x1 - 1):                          # the two loops up to the belt
+        for z in range(z1 + 2, 2 * hip + 7): V[(lx, y1, z)] = 'leather_d'
+        V[(lx, y1, 2 * hip + 5)] = 'brass'
+    return P
 def bullet_pouch(F, Pb, Pc):
     """bullet pouches for guns at the back of the belt: a stiff cartridge box with a flap and a brass badge, a round
     shot bag on a drawstring beside it, and a small brass powder flask"""
@@ -1917,6 +1947,34 @@ def tool_shape(kind, floor):
         b(-9, 9, -1, 1, 62, 64, 'iron_d')
         for u in (-8, 0, 8):
             b(u - 1, u + 1, -1, 1, 65, 84, lambda uu, w, h: 'iron_l' if h > 81 else 'iron')
+    if kind == 'pickaxe':                       # the miner's pick: a curved iron head, a point forward and a chisel back
+        haft(-12, 40)
+        for w in range(-17, 13):
+            hc = 40 - (abs(w) // 4 if w < 0 else abs(w) // 5)   # the head droops toward both ends
+            r = 1 if abs(w) < 11 else 0
+            col = 'iron_l' if w <= -15 or w >= 11 else ('iron_d' if abs(w) <= 2 else 'iron')
+            b(-r, r, w, w, hc - 1, hc + (1 if abs(w) < 8 else 0), col)
+        b(-2, 2, -2, 2, 36, 43, lambda u, w, h: 'iron_d' if h in (36, 43) else 'iron')   # the eye's collar round the haft
+        V[(0, 0, 44)] = 'brass'                                                          # the wedge
+    if kind == 'sickle':                        # the herb sickle: a short grip and a crescent blade, sharp on the inside
+        b(-1, 1, -1, 1, -8, 8, lambda u, w, h: 'wood_d' if h % 4 == 0 else 'wood')
+        b(-2, 2, -2, 2, 9, 10, 'brass')
+        for i in range(60):
+            a = math.radians(-15 + i * 3.6); t = i / 59
+            for dr in range(0, 3 if t < 0.6 else (2 if t < 0.85 else 1)):
+                r = 11 - dr; w, h = int(round(-9 + r * math.cos(a))), int(round(13 + r * math.sin(a)))
+                c = 'iron_l' if dr == (2 if t < 0.6 else (1 if t < 0.85 else 0)) else ('iron_d' if dr == 0 else 'iron')
+                V[(0, w, h)] = c
+                if t < 0.3: V[(1, w, h)] = V[(-1, w, h)] = 'iron_d' if dr == 0 else 'iron'
+    if kind == 'skinning_knife':                # the skinning knife: a bone grip, brass bolsters, a curved belly to the blade
+        b(-1, 1, -2, 1, -7, 6, lambda u, w, h: 'brass' if h in (-7, 6) else ('ivory_d' if (h + w) % 3 == 0 else 'ivory'))
+        b(-1, 1, -4, 2, 7, 7, 'brass_d')
+        for h in range(8, 27):
+            front = -3 - (2 if 13 <= h <= 20 else (1 if 11 <= h <= 22 else 0)) + max(0, h - 22)   # the belly, then up to the tip
+            back = 1 if h < 23 else 1 - (h - 22) // 2
+            if front > back: front = back
+            for w in range(front, back + 1):
+                V[(0, w, h)] = 'iron_l' if w == front else ('iron_d' if w == back else 'iron')
     return V
 def tool_item(kind, carry):
     def fn(F, Pb, Pc):
@@ -1950,7 +2008,8 @@ def tool_item(kind, carry):
             P['weapon@torso#2~z35'] = {(2 * cx + u, 2 * TD + 8 + w, 2 * (hip + 10) + h): c for (u, w, h), c in V.items()}
         return P
     return fn, fn_carried
-TOOLS = {'hatchet': 'hip', 'spear': 'back', 'hammer': 'hip', 'blade': 'hip', 'boathook': 'back', 'cleaver': 'hip', 'pitchfork': 'back'}
+TOOLS = {'hatchet': 'hip', 'spear': 'back', 'hammer': 'hip', 'blade': 'hip', 'boathook': 'back', 'cleaver': 'hip', 'pitchfork': 'back',
+         'pickaxe': 'hip', 'sickle': 'hip', 'skinning_knife': 'hip'}     # the gathering tools beside the hatchet (Doc Tan: no fishing rod for now)
 
 # ---------------------------------------------------------------- the Wayfolk common iron set (weapons.md, set 2)
 # The starter weapons bought and looted around Hollin's Cross and Aldrath: every type, in plain forged iron, ash wood,
@@ -3718,6 +3777,7 @@ ITEMS.update({
     'quiver':         (quiver, 'common', ['ammo'], 6, []),
     'bolt_case':      (bolt_case, 'common', ['ammo'], 6, []),
     'bullet_pouch':   (bullet_pouch, 'common', ['ammo'], 6, []),
+    'warp_pouch':     (warp_pouch, 'common', ['pouch'], 6, []),          # everyone's inventory: opens into warp space
     **{'%s_t%d' % (k, t): (ammo_tier(k, t), TIERS[t], ['ammo'], 6, []) for k in ('quiver', 'bolt_case', 'bullet_pouch') for t in (2, 3)},
 })
 for _k, _c in TOOLS.items():

@@ -900,6 +900,15 @@
    "hides": [],
    "file": "res://assets/voxel/gear/bullet_pouch/%s_%s.vox"
   },
+  "warp_pouch": {
+   "tier": "common",
+   "slots": [
+    "pouch"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/warp_pouch/%s_%s.vox"
+  },
   "quiver_t2": {
    "tier": "uncommon",
    "slots": [
@@ -1033,6 +1042,39 @@
    "file": "res://assets/voxel/gear/pitchfork/%s_%s.vox",
    "carried": "res://assets/voxel/gear/pitchfork_carried/%s_%s.vox",
    "stance": "polearm"
+  },
+  "pickaxe": {
+   "tier": "common",
+   "slots": [
+    "main_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/pickaxe/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/pickaxe_carried/%s_%s.vox",
+   "stance": "one_hand"
+  },
+  "sickle": {
+   "tier": "common",
+   "slots": [
+    "main_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/sickle/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/sickle_carried/%s_%s.vox",
+   "stance": "one_hand"
+  },
+  "skinning_knife": {
+   "tier": "common",
+   "slots": [
+    "main_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/skinning_knife/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/skinning_knife_carried/%s_%s.vox",
+   "stance": "one_hand"
   },
   "iron_sword": {
    "tier": "common",
