@@ -12,7 +12,7 @@ Names are working names. Numbers are placeholders.
 
 ## Size and shape (proposal)
 
-- **About 250 nodes** at launch *(decided 2026-11-29)*: roughly 200 small, 40 notables, and the keystones (many relic-locked). Room to grow with each homeland.
+- **About 500 nodes** at launch *(decided 2026-11-29)*: roughly 400 small, 90 notables, 15 or more keystones (many relic-locked). All regions kept. Room to grow with each homeland.
 - Each **region** is a cluster of about 15 to 25 nodes: small nodes leading to 2 to 4 notables, and at most one keystone
   at its outer edge.
 - **Rings by distance:** near the centre, general stats; the middle ring, the regions below; the outer ring, keystones
