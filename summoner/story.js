@@ -5,7 +5,8 @@
      card:<id>      puts that card in the deck (a pack card, or a sim.js card)
      lean:tech | lean:magic   moves the Summoner one step along the tech/magic scale
      hp:+N          more Summoner health for this act
-     flag:<name>    remembered for later story (e.g. flag:censure, flag:spared_witch)
+     lose:<id|any>  takes one such card (or a random one) out of the deck
+     flag:<name>    remembered for later story and battles (flag:redhook_powder, flag:defied, flag:silent, flag:spared_witch)
    Pack cards carry `need`: how far she must lean (tech or magic) before the card can appear.
    Wayfolk cards use `need` as the number of times she has chosen the Wayfolk. Names are working names. */
 const STORY = {
@@ -26,7 +27,7 @@ const STORY = {
       'Your gift is not fire. It is a call. The tired and the frightened hear it and pick up a spear, and stand beside you.',
       'And sometimes, faint as breath on glass, the dead you loved answer too. Merrith lends them back to you, for a while.' ] },
     { art: ['adam', 'summoner'], kicker: 'Prologue', title: 'The soldier at the waystone', body: [
-      'At a waystone on the old Concord road you find a soldier keeping the refugees moving. Grey beard, old scars, one hand of dull brass.',
+      'At a waystone on the old Concord road you find a soldier keeping the refugees moving. Grey beard, old scars, a soldier\'s patience.',
       'The Wayfolk call him Adam: the first man, the one who stands in front. He looks at your candle-mark and nods. "Hers too, then. Good."' ] },
   ],
 
@@ -49,7 +50,7 @@ const STORY = {
           'Where there are crowds of the desperate, there are wolves with two legs.' ] },
         { art: ['militia', 'archer'], kicker: 'Act 1', title: 'The roads', body: [
           'You walk with the caravans: refugees of every people, Wayfolk most of all. Your volunteers grow by a few at every camp.',
-          'Grey coats ride past on the way to the city. Their little bells stay quiet near you. A claimed of Merrith is within the law.' ] },
+          'Claimed of other gods ride past, hunting outlaw magic for the Ban. They nod to you and ride on. A claimed of Merrith is within the law.' ] },
         { art: ['adam'], kicker: 'Act 1', title: 'Smoke ahead', body: [
           'On the third morning there is smoke on the Concord road, and a cart on its side.',
           'Adam loosens his sword. "Bandits. They wait where the road is narrow and the people are tired." He walks to the front. He always does.' ] } ],
@@ -110,32 +111,32 @@ const STORY = {
         { title: 'Hollin\'s waystone', art: ['summoner', 'militia'],
           text: 'At a waystone of Hollin the Wayfarer, a Wayfolk caravan is camped: drovers, pedlars, a hundred children. They ask you to walk with them to the city. Behind you, Jack\'s carts still hold powder and iron.',
           choices: [
-            { label: 'Walk with the Wayfolk', gain: 'Opens the Wayfolk pack. Wayfolk Skirmishers join your deck.',
-              pack: 'wayfolk', lean: null, effect: 'pack:wayfolk;card:wayfolk_skirmishers' },
-            { label: 'Haul the powder to Aldrath\'s engineers', gain: 'You lean towards tech. A Gun Crew joins your deck.',
-              pack: 'tech', lean: 'tech', effect: 'lean:tech;card:tech_gun_crew' } ] },
+            { label: 'Walk with the Wayfolk', gain: 'Opens the Wayfolk pack. Wayfolk Skirmishers join your deck. But the powder stays on the road: Redhook\'s raiders take it, and an extra enforcer fights for him.',
+              pack: 'wayfolk', lean: null, effect: 'pack:wayfolk;card:wayfolk_skirmishers;flag:redhook_powder' },
+            { label: 'Haul the powder to Aldrath\'s engineers', gain: 'You lean towards tech. A Gun Crew joins your deck. But the caravan walks on alone and is ambushed: one Spears card leaves your deck.',
+              pack: 'tech', lean: 'tech', effect: 'lean:tech;card:tech_gun_crew;lose:militia' } ] },
 
         { title: 'The wounded by the millrace', art: ['summoner', 'mercy'],
           text: 'A refugee girl kneels over the deserters\' wounded, and her hands glow faintly green. Hedge magic, outlawed. A Wayfolk drover tells you he knows the goat paths round Redhook Keep.',
           choices: [
-            { label: 'Let her heal them, and keep watch for grey coats', gain: 'You lean towards magic. A Hedge Charm joins your deck.',
-              pack: 'magic', lean: 'magic', effect: 'lean:magic;card:magic_hedge_charm' },
-            { label: 'Stop her, and take the drover\'s road instead', gain: 'Opens the Wayfolk pack. A Supply Wagon joins your deck.',
-              pack: 'wayfolk', lean: null, effect: 'pack:wayfolk;card:wayfolk_wagon' } ] },
+            { label: 'Let her heal them, and keep watch for the claimed', gain: 'You lean towards magic. A Hedge Charm joins your deck. Outlaw magic spent beside you: \u221210 health for this act.',
+              pack: 'magic', lean: 'magic', effect: 'lean:magic;card:magic_hedge_charm;hp:-10' },
+            { label: 'Stop her, and take the drover\'s road instead', gain: 'Opens the Wayfolk pack. A Supply Wagon joins your deck. The wounded die by the millrace, and one of your volunteers walks away: you lose a random card.',
+              pack: 'wayfolk', lean: null, effect: 'pack:wayfolk;card:wayfolk_wagon;lose:any' } ] },
 
         { title: 'Hangman\'s Rise', art: ['summoner', 'adam'],
-          text: 'Within sight of the new city, the Censure has built its first gallows. A hedge-witch waits for the rope; she healed a village for ten years. The Censor captain offers powder and engineers against the Open Hand, if you stand aside.',
+          text: 'Within sight of the new city, the gods\' own claimed have built the Ban\'s first gallows. A hedge-witch waits for the rope; she healed a village for ten years. A claimed of Ostrak offers powder and engineers against the Open Hand, if you stand aside.',
           choices: [
-            { label: 'Cut her down and run', gain: 'You lean towards magic. The Hedge-Witch joins your deck. The Censure will remember.',
-              pack: 'magic', lean: 'magic', effect: 'lean:magic;card:magic_hedge_witch;flag:censure;flag:spared_witch' },
-            { label: 'Stand with the law and the engineers', gain: 'You lean towards tech. An Engineers\' Barricade joins your deck.',
-              pack: 'tech', lean: 'tech', effect: 'lean:tech;card:tech_barricade' } ] },
+            { label: 'Cut her down and run', gain: 'You lean towards magic. The Hedge-Witch joins your deck. The gods\' claimed will remember: two of them join Father Callow against you.',
+              pack: 'magic', lean: 'magic', effect: 'lean:magic;card:magic_hedge_witch;flag:defied;flag:spared_witch' },
+            { label: 'Stand with the law and the engineers', gain: 'You lean towards tech. An Engineers\' Barricade joins your deck. She hangs while you watch. Merrith goes silent: Adam learns nothing from your next win.',
+              pack: 'tech', lean: 'tech', effect: 'lean:tech;card:tech_barricade;flag:silent' } ] },
       ],
 
       outro: [
         { art: ['summoner', 'adam'], kicker: 'Act 1', title: 'Spent magic', body: [
           'The haze over the barrows is still there the next day, lying in the low places like water. Birds will not fly through it.',
-          'Merrith\'s voice is quiet in you. "Magic must go somewhere when it is spent," she says. "I do not know where this went."' ] },
+          'Merrith\'s voice is quiet in you. "When a claimed spends magic, it comes home to their god, like rain to the sea," she says. "His had no god to go home to. So where did it go?"' ] },
         { art: ['adam', 'militia'], kicker: 'Act 1', title: 'The years roll on', body: [
           'The roads grow safe. Aldrath grows tall. The Ban holds, and Hangman\'s Rise is busy.',
           'In the west, the Ruadhan and the heartland lords begin to quarrel over the fords of the Rede. Adam sharpens his sword. "Here we go again."' ] } ] },
@@ -157,7 +158,7 @@ const STORY = {
           text: 'Word goes down the road. The next regiment you call brings a wave of Wayfolk kin behind it.' },
       ] },
     tech: { name: 'Steam and Brass', lean: 'tech',
-      blurb: 'The engineers of the new age: powder, gears and iron. The further she leans, the more brass she carries, like Adam.',
+      blurb: 'The engineers of the new age: powder, gears and iron. The further she leans, the more brass she carries.',
       cards: [
         { id: 'tech_gun_crew', name: 'Gun Crew', short: 'Guns', type: 'Unit', need: 1, count: 2, art: 'archer',
           role: 'Slow, long-range artillery; heavy hits on groups, weak up close',
@@ -171,7 +172,7 @@ const STORY = {
           text: 'A wound brass gun on a tripod. It fires at any enemy that comes close to you, until its spring runs down.' },
       ] },
     magic: { name: 'Hedge Magic', lean: 'magic',
-      blurb: 'The outlawed magic of hedge-witches and wise women. It works. Every spell spent outside the law goes somewhere, and the Censure is listening.',
+      blurb: 'The outlawed magic of hedge-witches and wise women. It works. Every spell spent outside the law goes somewhere, and the gods\' claimed are listening.',
       cards: [
         { id: 'magic_hedge_charm', name: 'Hedge Charm', short: 'Charm', type: 'Spell', need: 1,
           role: 'Control spell; slows a group, small damage over time',

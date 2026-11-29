@@ -429,7 +429,7 @@ All names are working names. Map: `docs/references/main-continent-map.png`.
 
 | Place | Where | History and what it is |
 | --- | --- | --- |
-| **Tollford** | Aldwater ford, north of Aldrath | A toll on the Concord road's river crossing since the first age; now a mill town and the last inn before the mountains |
+| **Tollford** | Aldwater ford, north of Aldrath | A toll on the Concord road's river crossing since the first age; held early in the second age by Captain Osric Vane's deserters until the Summoner freed it *(2026-11-29)*; now a mill town and the last inn before the mountains |
 | **Copperhythe** | Kingsteeth foothills | Ferrin miners came in the second age to arm the Ford Wars; ore, coal, smithies |
 | **Vespers** | East of Aldrath | Grew round the Ordinal's seminary about 100 TA; Ordinants are trained here |
 | **Hearthstead** | South-west of Aldrath | The first farm of the third age (4 TA) |
@@ -449,8 +449,8 @@ All names are working names. Map: `docs/references/main-continent-map.png`.
 | --- | --- | --- |
 | **Ostrevan** | On the Scar | The Concord's great northern city, torn in two at the split; its fallen half lies in the chasm. The continent's great exploration zone |
 | **The Undervault** | Under Ostrevan | Persistent dungeon levels down the chasm face |
-| **Kingsbarrows** | South-west, by the Concord road | Burial mounds of Concord governors, with the oldest relics |
-| **Hangman's Rise** | West of Aldrath | Where the Ban's hangings were done in the second age; Echoes of the hanged |
+| **Kingsbarrows** | South-west, by the Concord road | Burial mounds of Concord governors, with the oldest relics. Early in the second age the Open Hand's witch-priest, Father Callow, fell here, and the first Fog anyone noticed rose where he lay *(2026-11-29)* |
+| **Hangman's Rise** | West of Aldrath | Where the Ban's hangings were done in the second age, first by the gods' own claimed, later by the Censure *(2026-11-29)*; Echoes of the hanged |
 | **Brannoch's Leap** | North-west coast | A sea cliff where, the Ruadhan say, Brannoch tamed the first horse; a shrine to him |
 | **The Beacon Line** | The east coast | Second-age signal towers that warned of raids by sea; most are dark |
 | **Mourning Abbey** | South-east coast | Built about 40 TA for Merrith; taken by the Fog in 287 TA; bells at dusk |
@@ -471,7 +471,7 @@ All names are working names. Map: `docs/references/main-continent-map.png`.
 | Place | Who | History and what it is |
 | --- | --- | --- |
 | **Fort Cinder** | The Unlit | The burned Ford Wars fort where the Unlit began; their biggest hold |
-| **Redhook Keep** | The Unlit | A ruined keep over the Rede, raiding barges and the west road |
+| **Redhook Keep** | The Unlit | A ruined keep over the Rede, raiding barges and the west road. Its first raider lord was Gorran Redhook, early in the second age *(2026-11-29)* |
 | **Saltreach Tower** | The Unlit | A Beacon Line tower on the Greying Coast, its light put out |
 | **Gull Rock** | The Unlit | A sea stack in the bay; they prey on ships out of Hollin's Cross |
 | **Briar Hollow** | Briarkin | A thorn-walled camp deep in the Redwold |

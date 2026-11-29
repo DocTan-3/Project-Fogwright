@@ -203,6 +203,7 @@ variant('elder', 'howler', 3, [225, 225, 200]);
 variant('vane', 'deserter', 2, [120, 110, 150]);
 variant('redhook', 'brute_h', 2, [170, 70, 50]);
 variant('strawman', 'dummy', 3, [230, 200, 120]);
+variant('rival', 'deserter', 1, [235, 200, 110]);
 /* a card's picture: its unit, its own art, or its pack's look */
 const ART_KEY = id => { const c = SIM.CARDS[id]; if (c.unit) return c.unit; if (ART[id]) return id; return { wayfolk: 'wagon', tech: 'turret', magic: 'witch' }[c.pack] || 'rally'; };
 const ART_KEY_OF = id => id === 'adam' ? 'adam' : ART_KEY(id);

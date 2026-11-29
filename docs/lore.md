@@ -45,6 +45,31 @@ The second age is the age of conquest: peoples advanced their cultures and techn
 - **Endless war.** Wars kept being fought and the world grew bleak.
 - **The birth of the Fog.** Magic used outside the law, by hedge-witches, desperate soldiers, cults and the dying, had no god to return to. It mixed with the smoke and fire of all that unrest, pooled and soured, and became the thick Fog that covered the world. **The Fog remembers:** it does not think, but it takes the shapes of what it touched and copies them badly. That is why a Fog wolf has the wrong number of eyes, and why a Fog-touched neighbour still hums the song she was singing.
 
+### The Summoner (second age) *(decided 2026-11-29)*
+
+The story of **The Summoner**, the side game in `summoner/`. It tells how the second age began and passed. Names are working names.
+
+**Who she is.** A claimed of Merrith in the second age, known in lore simply as **the Summoner**, and one of Adam's companions. She could appear in the Fogwright MMO.
+
+- **Her origin.** A field healer in the refugee camps after the Split. One night a boy died under her hands, and she kept calling his name long after it made sense. Merrith answered: a woman with a candle, kneeling beside her. "You call, and you do not stop calling. Then I claim you."
+- **Her gift is a call.** The frightened and the tired answer it and pick up spears. Sometimes the dead she loved answer too, and Merrith lends them back for a while. Her regular soldiers are living volunteers; her heroes are spirits Merrith calls back.
+- **Many lives.** Her story spans the whole second age. When she dies, Merrith puts her spirit in another claimed, so she lives many lives. Her story ends with her own sacrifice, just before Merrith's, at the end of the second age (0 TA).
+
+**Adam in the early second age.** Adam, the undying soldier, is still fully human: no machine parts yet. His first machine parts come later, in the Ford Wars or after. The Wayfolk already call him Adam. The Summoner meets him guarding refugees at a Wayfolk waystone of Hollin's on the old Concord road.
+
+**The Ban's first enforcers.** At first the Ban was enforced by the gods' own claimed. The chosen of each god rode the roads and did the hanging at **Hangman's Rise**, on its first gallows. Aldrath claims no one, so these claimed belonged to the other gods. **The Censure** (grey coats, sounding bells) was founded later, after the early second age, to take that work over; when is not set. This refines the Ordinal and the Censors (below).
+
+**Act 1 events, early second age.**
+
+- **Sallow Jack**, a bandit chief, preyed on refugees on the Concord road.
+- **Captain Osric Vane** and his deserters, from "a war that ended with the world" (the Concord's last war), held the old toll at **Tollford** on the Aldwater ford.
+- **Gorran Redhook**, a raider lord, held **Redhook Keep**, a broken Concord keep over the Rede where it meets the Aldwater. His raiders hooked barges and sold captives. He was the keep's first raider lord; history repeats when the Unlit take it again, about 250 TA.
+- **The Open Hand**, a hedge-witch cult, said the gods were "rationing the rain" and that magic belongs to everyone. Their witch-priest, **Father Callow**, worked spells among the **Kingsbarrows**, the tombs of Concord governors. When the Summoner defeated him, a grey haze rose where he fell and did not blow away: the first Fog anyone noticed.
+- Merrith, in the Summoner, suspected the truth early: magic must go somewhere when it is spent, and this magic had no god to go back to. An early hint of the Return.
+- Then came the Ford Wars.
+
+**The game's acts** (for reference): Prologue; Act 1, The Ban; Act 2, The Ford Wars (not yet written); Act 3, The Old Front greys (the first Fog beasts); Act 4, The Mourning (her sacrifice, then Merrith's).
+
 ## The third age
 
 The third age, when the game is set, is the war against the Fog.
@@ -125,6 +150,8 @@ The acts built on these are drafted in lore-proposals.md.
 ### The Ordinal and the Censors *(decided 2026-11-28)*
 
 Aldrath's faith is **the Ordinal**, the official church of the Rule. It runs the plaza of the twelve, the courts of the outer city and the licences of the chosen. Its priests, **Ordinants**, are judges, record keepers and preachers of order. Its arm, **the Censure**, enforces the Ban: grey-coated **Censors** hunt illegal magic, cogwitches and Briarkin, carrying sounding bells that ring near unlicensed magic. Most of the Ordinal are good people who believe in order and mercy; only a few at the very top know the truth.
+
+**The Censure came later** *(decided 2026-11-29)*: in the early second age the gods' own claimed enforced the Ban. The Censure was founded after that to take the work over (see The Summoner).
 
 ## Magic
 
@@ -339,6 +366,10 @@ The moons are lore and sky only: they do not change play *(decided 2026-11-28)*.
 - [ ] The endgame at Aumenor.
 
 - [ ] The Penitent's town: its name and where it stands.
+
+- [ ] When the Censure was founded (after the early second age; see The Summoner).
+
+- [ ] Who the Summoner's spirit lived in across the centuries of the second age.
 
 - [x] What is playable: **the main continent at launch**; the other homelands open later by ship. Three godless frontier regions fill it: the Greying Coast, the Old Front and Ostrevan *(decided 2026-11-28)*. Gods whose homelands are not yet playable are reached through **shrines in their people's quarters of Aldrath**. A Sennari warp-hall valley (the Doorless Vale) waits for a later update.
 

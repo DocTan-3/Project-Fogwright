@@ -88,8 +88,17 @@ const ACT = (() => {
     if (level(meta.xp) >= 2 && !run.deck.includes('mercy')) { run.deck.push('mercy'); return true; }
     return false;
   }
-  const setup = (meta, run) => ({ boss: bossIndex(run), deck: run.deck.slice(), ranks: { ...run.ranks }, uses: { ...meta.uses },
-    level: level(meta.xp), skills: run.skills.slice(), bonusHp: run.bonusHp });
+  /* choices that come back in battle: flag -> the battle it changes, the foes it adds and what the banner says */
+  const CONSEQUENCES = [
+    { flag: 'redhook_powder', battle: 'keep', foes: ['brute_h'], text: 'Redhook\'s raiders bring the powder you left on the road, and an extra enforcer.' },
+    { flag: 'defied', battle: 'barrows', foes: ['rival', 'rival'], text: 'Two claimed of other gods stand with Father Callow. They have not forgotten Hangman\'s Rise.' },
+  ];
+  const setup = (meta, run) => {
+    const id = actOf(run).battles[run.battle].id, hit = CONSEQUENCES.filter(c => c.battle === id && run.flags.includes(c.flag));
+    return { boss: bossIndex(run), deck: run.deck.slice(), ranks: { ...run.ranks }, uses: { ...meta.uses },
+      level: level(meta.xp), skills: run.skills.slice(), bonusHp: run.bonusHp,
+      extraFoes: hit.flatMap(c => c.foes), extraText: hit.map(c => c.text).join(' ') };
+  };
 
   /* a new copy of a unit you own empowers it; a card you lack joins the deck */
   function give(run, id) {
@@ -127,7 +136,8 @@ const ACT = (() => {
     unlock(meta, run);
     if (after >= 3 && before < 3) for (const id of ['militia', 'archers']) note(run.notices, id, `${S.CARDS[id].name} reinforced`, 'Two extra waves now follow when you play this card.');
     if (!won) { run.stage = 'lost'; run.report = lines; flush(meta, run); return; }
-    lines.push(learn(run));
+    if (run.flags.includes('silent')) { run.flags.splice(run.flags.indexOf('silent'), 1); lines.push('Merrith is silent. Adam learns nothing this time.'); }
+    else lines.push(learn(run));
     const pool = ['militia', 'archers', 'heavies', 'knives', ...openCards(run)];
     if (after >= 2) pool.push('mercy', 'rally');
     const id = pool[Math.floor(rand(run) * pool.length)];
@@ -152,7 +162,11 @@ const ACT = (() => {
       else if (k === 'lean') { run.lean[v]++; said.push(`You lean towards ${v} (${v} ${run.lean[v]}).`); }
       else if (k === 'card' && S.CARDS[v]) said.push(give(run, v));
       else if (k === 'deck' && S.CARDS[v]) { run.deck.push(v); said.push(`Another ${S.CARDS[v].short} card joins your deck.`); }
-      else if (k === 'hp') { run.bonusHp += parseInt(v, 10); said.push(`+${parseInt(v, 10)} health for this act.`); }
+      else if (k === 'hp') { const n = parseInt(v, 10); run.bonusHp += n; said.push(`${n > 0 ? '+' : '\u2212'}${Math.abs(n)} health for this act.`); }
+      else if (k === 'lose') {
+        const pool = v === 'any' ? run.deck.slice(0, -1) : run.deck.filter(id => id === v), id = pool[Math.floor(rand(run) * pool.length)];
+        if (id && run.deck.length > 5) { run.deck.splice(run.deck.indexOf(id), 1); said.push(`${S.CARDS[id].name} leave your deck.`); }
+      }
       else if (k === 'skill') said.push(learn(run) || 'Adam has nothing more to remember.');
       else if (k === 'flag') run.flags.push(v);
     }

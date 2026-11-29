@@ -57,6 +57,16 @@ The owner asked early on for no guessing, so ask before settling anything that i
   - **Steampunk tech or magic** is a **sliding scale**: each choice leans her one way, leaning further unlocks
     stronger cards of that side, and she can still pick up a few of the other.
   - Pack choices last **only within a run**; each run starts clean.
+- **Story review (2026-11-29), answered on cards.** Kept: the prologue (healer origin, Merrith's candle, the call),
+  all four Act 1 villains and the Open Hand, Redhook Keep's history repeating. Changed: Adam is fully human in Act 1;
+  the gods' own claimed enforce the Ban (the Censure is founded later); Merrith suspects at the end of Act 1 that spent
+  magic with no god has nowhere to go. Baked into `docs/lore.md` under "The Summoner (second age)".
+- **Every choice has a cost** (2026-11-29). Waystone: Wayfolk means Redhook gets an extra enforcer; powder to Aldrath
+  means losing a Spears card. Millrace: letting her heal costs 10 health for the act; stopping her loses a random card.
+  Hangman's Rise: cutting her down brings two rival claimed to the Kingsbarrows; standing with the law silences
+  Merrith, so Adam learns nothing from the next win.
+- **Keywords drive rules** (2026-11-29), like Duels Warstorm: uniform keywords on every unit and foe, explained on tap;
+  units are built from keywords and upgrades can add keywords.
 - Proposed with the packs, not yet confirmed: tech brings guns, turrets, traps and structures, and she slowly grows
   brass like Adam; magic brings spells and spirits, and outlaw magic she shelters feeds the Fog and draws the Censure.
   Ruadhan: beast riders, war hounds, tamers. Aurelans: pikes, builders, structures. Wayfolk: skirmishers, supply

@@ -15,7 +15,7 @@ const SIM = (() => {
       roster: { pack: ['deserter'], howl: 'raider_bow' }, packText: 'Deserters lock shields and cross the ford.' },
     { id: 'keep', name: 'Gorran Redhook', place: 'Redhook Keep', tests: 'Protecting yourself', art: 'redhook', hp: 7500, bite: 9, wolves: 3, every: 11, grow: 8, lurk: 1, howl: 0, brute: 50, roar: false,
       roster: { pack: ['bandit', 'raider_bow'], lurk: 'bandit', brute: 'brute_h' }, packText: 'Raiders drop from the keep walls.', bruteText: 'An enforcer shoulders out of the gate.' },
-    { id: 'barrows', name: 'Father Callow', place: 'The Kingsbarrows', tests: 'Everything together', art: 'witch_priest', hp: 10000, bite: 11, wolves: 3, every: 10, grow: 7, lurk: 0, howl: 2, brute: 45, roar: true,
+    { id: 'barrows', name: 'Father Callow', place: 'The Kingsbarrows', tests: 'Everything together', art: 'witch_priest', hp: 8500, bite: 11, wolves: 3, every: 10, grow: 7, lurk: 0, howl: 2, brute: 45, roar: true,
       roster: { pack: ['bandit', 'bandit', 'raider_bow'], howl: 'cultist', brute: 'brute_h' }, packText: 'The Open Hand come out from the tombs.', bruteText: 'An enforcer of the Open Hand joins the fight.', roarText: 'chants. The air thickens and his followers speed up.' },
     { id: 'alpha', name: 'Pack Alpha', place: 'Trenchworks', tests: 'Learning the Fog', art: 'alpha', hp: 7500, bite: 8, wolves: 3, every: 14, grow: 8, lurk: 0, howl: 0, brute: 0, roar: true },
     { id: 'elder', name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 10500, bite: 9, wolves: 3, every: 10, grow: 7, lurk: 0, howl: 2, brute: 0, roar: true },
@@ -45,6 +45,7 @@ const SIM = (() => {
     brute_h:    { name: 'Enforcer', hp: 1, dmg: 3.2, cd: 1.8, range: 20, speed: 21, big: 9, role: 'brute' },
     dummy:      { name: 'Straw dummy', hp: 1.2, dmg: 0, cd: 9, range: 0, speed: 0, role: 'dummy' },
     sparring:   { name: 'Sparring soldier', hp: 0.8, dmg: 0.35, cd: 1.2, range: 12, speed: 30 },
+    rival:      { name: 'Rival claimed', hp: 0.8, dmg: 2.2, cd: 1.2, range: 16, speed: 30, big: 6, role: 'brute' },
     /* allies from the themed packs */
     skirmisher: { name: 'Skirmisher', hp: 30, dmg: 7, cd: 1.0, range: 55, speed: 40, shoots: true },
     gunner:     { name: 'Gunner', hp: 30, dmg: 22, cd: 3.0, range: 140, speed: 22, shoots: true },
@@ -54,7 +55,7 @@ const SIM = (() => {
     barricade:  { name: 'Barricade', hp: 420, dmg: 0, cd: 9, range: 0, speed: 0, at: 250, big: 6 },
     turret:     { name: 'Clockwork turret', hp: 120, dmg: 8, cd: 0.7, range: 120, speed: 0, at: 70, shoots: true },
   };
-  const FOES = ['wolf', 'lurker', 'howler', 'brute', 'bandit', 'deserter', 'raider_bow', 'cultist', 'brute_h', 'dummy', 'sparring'];
+  const FOES = ['wolf', 'lurker', 'howler', 'brute', 'bandit', 'deserter', 'raider_bow', 'cultist', 'brute_h', 'dummy', 'sparring', 'rival'];
   const roleOf = kind => UNITS[kind].role || 'pack';
 
   const CARDS = {
@@ -163,6 +164,8 @@ const SIM = (() => {
     s.discard.push(...s.hand.filter((_, i) => !chosen.includes(i)));
     s.hand = []; s.phase = 'battle';
     addUnit(s, 'adam', SPAWN_X + 24, MID);
+    (s.cfg.extraFoes || []).forEach((k, i) => addUnit(s, k, BOSS_X - 70 - i * 14, MID - 20 + i * 40));
+    if (s.cfg.extraText) say(s, s.cfg.extraText, { fx: 'elite', x: BOSS_X - 70, y: MID });
     picks.forEach(card => play(s, card));
     return true;
   }
