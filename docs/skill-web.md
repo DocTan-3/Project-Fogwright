@@ -72,7 +72,7 @@ Regions: **Logging, Mining, Herbalism, Skinning, Fishing, Salvage, Farming** (cr
 carry weight while gathering), **Careful Hands** (salvage keeps relic fragments intact). Gathering mastery by use
 unlocks higher-tier spots (decided).
 
-## Utility wedge: the paths
+## Utility wedge: the paths *(all decided 2026-11-29)*
 
 *(2026-11-29: Fogstalker and Sapper paths removed.)*
 
