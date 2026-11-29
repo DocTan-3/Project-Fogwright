@@ -40,7 +40,7 @@ the wedges, so no wedge is more than a few points away.
 | **Support** | Heals, buffs, cleanses, shields, revives | **Steady Hands** (heals snap from farther), **Potion Toss** (throw potions at allies; decided), **Cleanse** (heals also clear poison, burn, Fog effects), **Barrier** (overheal becomes a shield), **Field Medic** (revive faster) | **Lifeline**: you cannot be downed while an ally you healed in the last 5 s stands |
 | **Engineer** (summons) | Drones, sentries, turrets | **Drone Bay** (+1 summon cap; several of these, since the cap starts at 0), **Sentry Hardening**, **Overclock** (summons hit harder, last shorter) | **Swarm**: +2 cap, each summon weaker |
 | **Technomancer** (the construct) | One big construct powered by an identified relic core | **Core Fitting** (fit stronger cores), **Second Hands** (the construct gathers beside you), **Role Frames** (switch the construct between fighter, guard and mender frames) | |
-| **Movement** | Advanced mobility | **Dash**, **Leap**, **Slide**, **Climb** (all decided as nodes) | Exclusive dodge forms: **Dash** or the default **Roll**, one only |
+| **Movement** | Advanced mobility | **Dash**, **Leap**, **Slide**, **Climb** (all decided as nodes) | Exclusive dodge forms *(decided 2026-11-29)*: the default **Roll**, **Dash** (fast, far), **Sidestep** (short, cheap, keep your aim) or **Blink** (needs a **warp relic**); one only |
 | **Armour training** | Light, medium, heavy | Proficiencies: wear heavier armour without its slow, plus small bonuses per weight | |
 
 ## Crafting wedge
@@ -123,3 +123,18 @@ Engineers and technomancers branch from one **decision node**, the **Mind's Fork
   technomancer's mind that they cannot run any engineer summons.
 - Switching sides uses the normal respec (the expensive respec NPC, design.md).
 - The construct **takes a party slot** *(decided 2026-11-29)*: it counts as a party member, so it can be tuned close to a player's strength. Great for solo players and small groups.
+
+## Relic locks *(decided 2026-11-29)*
+
+The strongest nodes are **locked behind relics** from specific quests and quest dungeons: you can only take the node once
+you own (or have fitted) the relic. Points alone are not enough.
+
+- **Blink** dodge: needs a warp relic.
+- **Advanced technomancy** (stronger constructs, bigger cores): needs a core from a quest dungeon.
+- More to come: most keystones and some notables should get a relic lock, each tied to a quest.
+
+## The back socket *(decided 2026-11-29)*
+
+The tutorial's first dungeon rewards an installable **back socket**, a cybernetic port for back arms. It gives every new
+player a reason to take the **Back Socket** node (fit and power a back arm) as one of their first nodes, and to fit
+their first back arm.
