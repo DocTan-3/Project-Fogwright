@@ -664,6 +664,18 @@
    "carried": "res://assets/voxel/gear/iron_musket_carried/%s_%s.vox",
    "stance": "longgun"
   },
+  "iron_rifle": {
+   "tier": "common",
+   "slots": [
+    "main_hand",
+    "off_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/iron_rifle/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/iron_rifle_carried/%s_%s.vox",
+   "stance": "longgun"
+  },
   "iron_shield": {
    "tier": "common",
    "slots": [
@@ -1284,6 +1296,54 @@
    "hides": [],
    "file": "res://assets/voxel/gear/musket_t5/%s_%s.vox",
    "carried": "res://assets/voxel/gear/musket_t5_carried/%s_%s.vox",
+   "stance": "longgun"
+  },
+  "rifle_t2": {
+   "tier": "uncommon",
+   "slots": [
+    "main_hand",
+    "off_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/rifle_t2/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/rifle_t2_carried/%s_%s.vox",
+   "stance": "longgun"
+  },
+  "rifle_t3": {
+   "tier": "rare",
+   "slots": [
+    "main_hand",
+    "off_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/rifle_t3/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/rifle_t3_carried/%s_%s.vox",
+   "stance": "longgun"
+  },
+  "rifle_t4": {
+   "tier": "epic",
+   "slots": [
+    "main_hand",
+    "off_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/rifle_t4/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/rifle_t4_carried/%s_%s.vox",
+   "stance": "longgun"
+  },
+  "rifle_t5": {
+   "tier": "legendary",
+   "slots": [
+    "main_hand",
+    "off_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/rifle_t5/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/rifle_t5_carried/%s_%s.vox",
    "stance": "longgun"
   }
  },

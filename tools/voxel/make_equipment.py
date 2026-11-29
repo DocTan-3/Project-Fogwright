@@ -959,7 +959,8 @@ IRON = {   # kind: (where it is carried, the hands it takes, its stance when dra
     'bow': ('back', 2, 'bow'),       # one bow; its damage to speed ratio is a stat, not a model
     'heavy_crossbow': ('back', 2, 'crossbow'),
     'pistol': ('holster', 1, 'pistol'),
-    'musket': ('back', 2, 'longgun'),         # the scrap pipe pistol at T1, a pepperbox at T3 (docs/weapons.md)
+    'musket': ('back', 2, 'longgun'),
+    'rifle': ('back', 2, 'longgun'),         # the scrap pipe pistol at T1, a pepperbox at T3 (docs/weapons.md)
     'shield': ('shield', 0, 'shield'), 'tower_shield': ('tower', 0, 'shield'),
 }
 # ---------------------------------------------------------------- tiers (one version per tier, by rarity: weapons.md)
@@ -1661,6 +1662,96 @@ def musket_shape(t):
         for k in range(5): r = 2 - k // 2; b(-r, r, WC - r, WC + r, L + 1 + k, L + 1 + k, 'arc' if k < 4 else 'arc_d')
     return V
 
+def rifle_shape(t):
+    """the rifle at tiers 1-5 (docs/weapons.md, Guns), in the musket's frame: a longer, slimmer, octagonal barrel and a
+    stock with a cheek piece. T1 a rough hunting rifle, T2 a long rifle with a brass patch box, T3 a Ferrin breech-
+    loader with a lever, T4 a Ferrin steam rifle with a coil, a pressure bottle and a long scope, T5 an arcane rifle
+    with a crystal-lensed scope and a rune rail"""
+    V = {}
+    def b(u0, u1, w0, w1, h0, h1, c):
+        for u in range(u0, u1 + 1):
+            for w in range(w0, w1 + 1):
+                for h in range(h0, h1 + 1): V[(u, w, h)] = c(u, w, h) if callable(c) else c
+    WC, L, BUTT = 4, {1: 78, 2: 88, 3: 84, 4: 86, 5: 88}[t], -42
+    wood, wood_d = {1: ('wood_d', 'black_d'), 2: ('wood', 'wood_d'), 3: ('black_d', 'wood_d'), 4: ('black', 'black_d'), 5: ('blued_d', 'blued')}[t]
+    metal, metal_d = {1: ('iron_d', 'iron'), 2: ('steel_d', 'steel'), 3: ('steel', 'steel_d'), 4: ('black', 'black_d'), 5: ('blued', 'blued_d')}[t]
+    trim = {1: 'iron_l', 2: 'brass', 3: 'steel_l', 4: 'brass', 5: 'gilt'}[t]
+    for h in range(-8, L + 1):                                         # the octagonal barrel
+        for u in range(-2, 3):
+            for w in range(WC - 2, WC + 3):
+                if abs(u) == 2 and abs(w - WC) >= 1 and not (abs(u) == 2 and w == WC): continue
+                if abs(u) + abs(w - WC) > 3: continue
+                V[(u, w, h)] = metal_d if (h + u) % 9 == 0 else metal
+    b(-1, 1, WC - 1, WC + 1, L, L, 'black_d')
+    for h in range(-12, L - 18):                                       # the slim fore-stock
+        b(-1, 1, 0, WC - 2, h, h, lambda u, w, hh: wood_d if hh % 13 == 0 else wood)
+    b(-2, 2, 0, WC - 2, L - 20, L - 18, trim)                          # the nose cap
+    for h in range(BUTT, -11):                                         # the wrist, the butt with its cheek piece
+        k = (-12 - h) / (-12 - BUTT)
+        top = WC + 1 - round(1 * k); bot = -1 - round(8 * k ** 1.3)
+        for w in range(bot, top + 1):
+            for u in range(-2, 3):
+                if abs(u) == 2 and (w in (bot, top) or (k < 0.35)): continue
+                V[(u, w, h)] = wood_d if ((h + w) % 10 == 0) else wood
+        if k > 0.45: b(-3, -3, top - 4, top - 1, h, h, wood_d)          # the cheek piece on the left
+    b(-2, 2, -10, WC, BUTT - 1, BUTT, trim if t > 1 else 'wood_d')      # the butt plate
+    for h in range(-6, 6): V[(0, -1, h)] = trim                        # the trigger guard
+    V[(0, 0, 6)] = V[(0, 0, -6)] = trim; V[(0, 0, 0)] = V[(0, 1, 0)] = 'iron_d'
+    b(0, 0, WC + 3, WC + 4, L - 3, L - 2, 'steel_l'); b(-1, 1, WC + 3, WC + 3, 6, 7, 'iron_d'); V[(0, WC + 3, 6)] = 'black_d'   # sights
+    if t == 1:      # a rough hunting rifle: a rawhide-bound wrist, a simple flint lock, a powder-stained breech
+        for h in range(-20, -12): b(-3, 3, -2, WC + 2, h, h, lambda u, w, hh: 'leather' if abs(u) == 3 or w in (-2, WC + 2) else V.get((u, w, hh)))
+        for k in list(V):
+            if V[k] is None: del V[k]
+        b(3, 3, 1, 5, -9, 1, 'iron_d'); b(4, 4, 5, 8, -6, -5, 'iron'); V[(4, 9, -4)] = 'iron_d'
+        b(-2, 2, WC - 2, WC + 2, -8, -5, 'black_d')
+    if t == 2:      # a long rifle: brass patch box and inlays, double set triggers, a fine lock
+        b(3, 3, -7, -2, -36, -24, 'brass'); V[(3, -5, -30)] = 'brass_l'; V[(3, -4, -27)] = 'brass_l'
+        for h in range(-22, 30, 8): V[(-2, 1, h)] = V[(2, 1, h)] = 'brass' if h > -12 else V.get((2, 1, h), wood)
+        V[(0, 0, -2)] = V[(0, 1, -2)] = 'iron_d'
+        b(3, 3, 0, 5, -11, 2, lambda u, w, h: 'brass' if (w, h) in ((0, -11), (5, 2)) else 'steel_d')
+        b(4, 4, 5, 8, -8, -7, 'steel_l'); V[(4, 9, -6)] = V[(4, 9, -5)] = 'iron_d'; b(4, 4, 5, 7, -2, -1, 'steel')
+    if t == 3:      # a Ferrin breech-loader: a steel receiver, a loading lever under the wrist, a tall rear sight, a sling
+        b(-3, 3, 0, WC + 2, -12, 0, lambda u, w, h: 'steel_d' if abs(u) == 3 or h in (-12, 0) else 'steel')
+        for h in range(-12, -1): V[(0, -2 - (h + 12) // 5, h)] = 'steel_d'   # the lever
+        b(0, 0, -5, -4, -2, -1, 'steel_d')
+        b(-1, 1, WC + 3, WC + 5, 4, 5, 'steel_l')
+        b(0, 0, -2, -1, -24, -23, 'iron_d'); b(0, 0, -2, -1, 50, 51, 'iron_d')
+        for h in range(-23, 51): V[(0, -5 - round(4 * (1 - ((h - 14) / 37) ** 2)), h)] = 'leather'
+    if t == 4:      # a Ferrin steam rifle: a black receiver, a copper coil round the barrel, a pressure bottle, a scope
+        b(-3, 3, 0, WC + 2, -12, 0, lambda u, w, h: 'black_d' if abs(u) == 3 else 'black')
+        import math
+        for h in range(4, 50):                                         # the coil
+            a = h * 0.9
+            V[(round(3 * math.cos(a)), WC + round(3 * math.sin(a)), h)] = 'copper'
+        for h in range(8, 40): b(-2, 2, -4, -1, h, h, lambda u, w, hh: 'copper_d' if hh % 8 == 0 or abs(u) == 2 else 'copper')   # the bottle
+        b(-1, 1, -4, -1, 40, 41, 'brass'); for_ = None
+        for dw in range(-3, 4):
+            for dh in range(-3, 4):
+                if dw * dw + dh * dh <= 10: V[(4, WC + dw, -6 + dh)] = 'brass' if dw * dw + dh * dh > 5 else 'glass_l'
+        V[(5, WC, -6)] = V[(5, WC + 1, -5)] = 'red'
+        for h in range(-10, 30):                                       # the long scope
+            for u in range(-1, 2):
+                for w in range(WC + 5, WC + 8):
+                    V[(u, w, h)] = 'brass' if (abs(u) == 1 or w != WC + 6) else 'brass_l'
+        b(-2, 2, WC + 4, WC + 9, -12, -10, 'brass'); b(-2, 2, WC + 4, WC + 9, 28, 30, 'brass')
+        V[(0, WC + 6, -13)] = V[(0, WC + 6, 31)] = 'glass_l'
+        b(0, 0, WC + 3, WC + 4, 0, 1, 'brass'); b(0, 0, WC + 3, WC + 4, 20, 21, 'brass')
+        for k in range(16): V[(2, -2 - k // 8, L - 22 - k)] = V[(-2, -2 - k // 8, L - 22 - k)] = 'black_d'   # the folded bipod
+    if t == 5:      # an arcane rifle: a crystal chamber, a rune rail on top, a crystal-lensed scope, a muzzle crystal
+        for h in range(-10, 2):
+            for u in range(-3, 4):
+                for w in range(WC - 3, WC + 4):
+                    if u * u + (w - WC) ** 2 <= 10: V[(u, w, h)] = 'arc' if (u + w + h) % 3 else 'arc_d'
+        for h in range(4, L - 4): V[(0, WC + 3, h)] = 'arc' if h % 4 == 0 else 'gilt'
+        for h in range(-8, 26):
+            for u in range(-1, 2):
+                for w in range(WC + 5, WC + 8): V[(u, w, h)] = 'gilt' if (abs(u) == 1 or w != WC + 6) else 'blued_d'
+        b(-2, 2, WC + 4, WC + 9, -10, -8, 'gilt'); b(-2, 2, WC + 4, WC + 9, 24, 26, 'gilt')
+        b(-1, 1, WC + 5, WC + 7, -11, -11, 'arc'); b(-1, 1, WC + 5, WC + 7, 27, 27, 'arc')
+        for h in range(-36, -14, 3): V[(2, -3, h)] = V[(-2, -3, h)] = 'arc'
+        for k in range(5): r = 2 - k // 2; b(-r, r, WC - r, WC + r, L + 1 + k, L + 1 + k, 'arc' if k < 4 else 'arc_d')
+    return V
+
 def iron_shape(kind, floor, tier=1):
     V = {}
     def b(u0, u1, w0, w1, h0, h1, c):
@@ -1683,6 +1774,8 @@ def iron_shape(kind, floor, tier=1):
                 b(-1 if thick else 0, 1 if thick else 0, w, w, h, h, col)
     if kind == 'musket':
         V.update(musket_shape(tier)); return V
+    if kind == 'rifle':
+        V.update(rifle_shape(tier)); return V
     if kind == 'pistol':                # in the hand the grip runs through the fist (along h), the muzzle down (-w)
         P_ = pistol_shape(tier)
         if floor == 999: V.update(P_); return V
@@ -1913,7 +2006,7 @@ for _k, (_c, _n, _st) in IRON.items():
     _slots = {0: ['off_hand'], 1: ['main_hand'], 2: ['main_hand', 'off_hand']}[_n]
     ITEMS['iron_' + _k] = (_h, 'common', _slots, 11, [], _cr)
 STANCE = {'iron_' + k: st for k, (_, _, st) in IRON.items()}
-TIERED = ['sword', 'greatsword', 'dagger', 'axe', 'greataxe', 'mace', 'hammer', 'warhammer', 'spear', 'bow', 'heavy_crossbow', 'pistol', 'musket']        # types built at tiers 2-5 so far (the item list)
+TIERED = ['sword', 'greatsword', 'dagger', 'axe', 'greataxe', 'mace', 'hammer', 'warhammer', 'spear', 'bow', 'heavy_crossbow', 'pistol', 'musket', 'rifle']        # types built at tiers 2-5 so far (the item list)
 for _k in TIERED:
     for _t, _r in TIERS.items():
         _h, _cr = iron_item(_k, _t)
