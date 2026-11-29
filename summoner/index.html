@@ -21,7 +21,7 @@ button:disabled{opacity:.45;cursor:default}
 button.go{background:var(--lamp);border-color:var(--lamp);color:#1a1408;font-family:var(--display);font-size:24px;padding:4px 22px;line-height:1.1}
 button.go:disabled{background:#4a4030;border-color:#5b4f36;color:#c9b98e;opacity:1}
 
-#game{position:fixed;inset:0;overflow:hidden}
+#game{position:fixed;inset:0;overflow:hidden;overflow:clip}
 #field{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:grab}
 #dim{position:absolute;inset:0;background:rgba(8,10,18,.5);pointer-events:none;opacity:0;transition:opacity .25s}
 #game.picking #dim{opacity:1}
@@ -66,6 +66,19 @@ color:var(--ink);text-shadow:0 2px 0 #000,0 0 12px #000;pointer-events:none;opac
 #tip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--ch) + var(--pad-b) + 20px);width:min(420px,46vw);text-align:center;font-size:13px;
 background:rgba(20,24,38,.92);border:1px solid var(--edge);padding:6px 10px;pointer-events:none}
 #tip:empty{display:none}
+/* card inspect panel: name and stats, one plain sentence, then one box per keyword (like Slay the Spire's keyword boxes) */
+#tip.inspect{width:min(560px,62vw);text-align:left;padding:8px 10px 9px;display:grid;gap:6px;border-color:#5a6584}
+.ins-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ins-head b{font-family:var(--display);font-weight:400;font-size:22px;line-height:1}
+.pill{font-size:10px;text-transform:uppercase;letter-spacing:.08em;border:1px solid var(--edge);color:var(--dim);padding:1px 6px}
+.pill.spell{border-color:var(--mercy);color:var(--mercy)}.pill.structure{border-color:#7fa6b8;color:#9fc3d4}.pill.spirit{border-color:var(--spirit);color:var(--spirit)}
+.stats{margin-left:auto;display:flex;gap:10px;font-variant-numeric:tabular-nums;font-size:13px}
+.stats span{white-space:nowrap}.stats i{font-style:normal;color:var(--dim);margin-right:3px}
+.ins-text{font-size:14px;line-height:1.35}
+.kwboxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:5px}
+.kwbox{background:#141929;border-left:3px solid var(--lamp);padding:3px 7px 4px;font-size:12px;line-height:1.3;color:var(--dim)}
+.kwbox b{display:block;color:var(--lamp);font-size:12px;letter-spacing:.03em}
+.kwbox.bonus{border-left-color:var(--edge);opacity:.8}.kwbox.bonus b{color:var(--ink)}
 
 /* cards */
 .card{position:relative;width:var(--cw);height:var(--ch);padding:6px 4px 5px;display:flex;flex-direction:column;align-items:center;gap:2px;
@@ -128,6 +141,7 @@ padding:max(14px,env(safe-area-inset-top,0px)) var(--pad-r) var(--pad-b) var(--p
   #hero{left:calc(var(--pad-l) + 52px);width:56px}#hero .face{width:46px;height:46px}#hero canvas{width:34px;height:34px}#hero .wait{font-size:20px}
   #go{right:calc(var(--pad-r) + 54px);font-size:19px;padding:2px 12px}
   #tip{font-size:12px;bottom:calc(var(--ch) + var(--pad-b) + 16px);padding:4px 8px}
+  #tip.inspect{width:min(600px,74vw);gap:4px;padding:5px 8px}.ins-head b{font-size:18px}.ins-text{font-size:12px}.kwboxes{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:3px}.kwbox,.kwbox b{font-size:10.5px}.stats{font-size:11px}
   #banner{font-size:20px;top:20%}
   .page{gap:16px}.page h2{font-size:28px}.page .body{font-size:13px;gap:6px}.choice{padding:5px 10px}.choice strong{font-size:14px}
   button.go{font-size:20px;padding:2px 16px}
@@ -4049,7 +4063,31 @@ function dealHand(cards, onTap) {
   hand.classList.remove('deal'); void hand.offsetWidth; hand.classList.add('deal');
 }
 const pressed = list => [...hand.children].forEach((b, i) => b.setAttribute('aria-pressed', list.includes(i)));
-const tip = t => { $('tip').textContent = t || ''; };
+const tip = t => { $('tip').className = ''; $('tip').textContent = t || ''; };
+/* the inspect panel for one card */
+function inspect(card) {
+  const c = SIM.CARDS[card.id], box = $('tip'), kws = kwOf(card.id);
+  box.className = 'inspect'; box.replaceChildren();
+  const head = el('div', 'ins-head'); head.append(el('b', '', c.name), el('span', 'pill ' + c.type.toLowerCase(), c.type));
+  if (c.unit) {
+    const u = SIM.UNITS[c.unit], m = (1 + .12 * (run.ranks[card.id] || 0)) * (1 + .04 * SIM.useLevel(meta.uses[card.id])), st = el('span', 'stats');
+    const stat = (k, v) => { const x = el('span'); x.append(el('i', '', k), String(v)); return x; };
+    st.append(stat('×', `${left(card)}/${c.count}`), stat('♥', Math.round(u.hp * m)));
+    if (u.dmg) st.append(stat('⚔', Math.round(u.dmg * SIM.T.ally * m)));
+    head.append(st);
+  }
+  box.append(head, el('p', 'ins-text', c.text));
+  const boxes = el('div', 'kwboxes');
+  for (const k of kws) {
+    const b = el('div', 'kwbox');
+    if (k === 'special' && c.move) { const [name, what] = c.move.split(': '); b.append(el('b', '', `Special · ${name}`), `${what.replace(/\.$/, '')}. The soldier who does it is exhausted for the battle.`); }
+    else b.append(el('b', '', kwName(k)), SIM.KEYWORDS[k].text);
+    boxes.append(b);
+  }
+  if (card.tired) { const b = el('div', 'kwbox'); b.append(el('b', '', 'Exhausted'), `${card.tired} of these soldiers won't come back this battle.`); boxes.append(b); }
+  if (c.bonus && !kws.includes(c.bonus)) { const b = el('div', 'kwbox bonus'); b.append(el('b', '', `2nd copy: + ${SIM.KEYWORDS[c.bonus].name}`), SIM.KEYWORDS[c.bonus].text); boxes.append(b); }
+  if (boxes.children.length) box.append(boxes);
+}
 const goBtn = (text, enabled, onClick) => { const b = $('go'); b.hidden = false; b.textContent = text; b.disabled = !enabled; b.onclick = onClick; };
 
 function showPrep() {
@@ -4057,7 +4095,7 @@ function showPrep() {
   const sync = () => { pressed(chosen); goBtn(chosen.length === need ? 'Start battle' : `Choose ${need} (${chosen.length}/${need})`, chosen.length === need, startBattle); };
   dealHand(s.hand, i => {
     if (chosen.includes(i)) chosen = chosen.filter(x => x !== i); else if (chosen.length < need) chosen.push(i);
-    tip(describe(s.hand[i])); sync();
+    inspect(s.hand[i]); sync();
   });
   const skills = s.cfg.skills.map(k => SIM.SKILLS[k].name).join(', ');
   tip(`Choose ${need} cards to start the battle. Adam fights beside you${skills ? ` (${skills})` : ''}. Tap a card to read it.`);
@@ -4068,7 +4106,7 @@ function confirmPick() { if (s.phase === 'pick' && s.offer[sel] && SIM.pick(s, s
 function choose(i) {
   if (waiting() || !s.offer[i]) return;
   if (sel === i) return confirmPick();
-  sel = i; pressed([i]); tip(describe(s.offer[i]) + ' Tap it again to play it.');
+  sel = i; pressed([i]); inspect(s.offer[i]);
   goBtn(`Play ${SIM.CARDS[s.offer[i].id].short}`, true, confirmPick);
 }
 function showPick() {
