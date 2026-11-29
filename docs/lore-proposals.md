@@ -486,16 +486,18 @@ flesh, kept alive by magic and a few relics. A towering veteran (an Adam Smasher
 NPC. **He is a good soldier**: a testament to how far humanity can push flesh to its limits without breaking.
 
 - **Why he is immortal: the one who held.** When the corrupted gods turned the Concord's legions on each other, he
-  refused. He held a bridge (or a gate of Aumenor) alone for three days so the people behind him could flee. The gods
-  rewarded him: he would not die while there were people left to protect. It was meant as a blessing.
+  refused. He held a bridge (or a gate of Aumenor) alone for three days so the people behind him could flee. **Merrith**,
+  kindest of the gods, blessed him *(decided 2026-11-29)*: he would not die while there were people left to protect.
+  It was meant as a blessing.
 - **Why it became a curse.** Every war since, some god or king has claimed him as their shield, and he went, because
-  people always needed protecting. Each war took a piece of him. *(Hidden truth, a clue for the reveal, if chosen:)* it
-  was the head of the gods who spoke the blessing, and who kept sending him into the wars that kept the gods weak.
-  Adam never knew. He is a good man used well by a bad god.
+  people always needed protecting. Each war took a piece of him. When Merrith poured herself into the Fog (0 TA), her
+  blessing did not end: her thread still runs through him, as it runs through the Fog. That is why he still lives and
+  why he still cares, and why he is drawn to wherever the chosen are. He is the oldest thing in the world that her
+  thread touches, and in a sense the first of her chosen.
 - **Why the name "Adam".** He has forgotten his own name. "Adam" is what the Wayfolk of Hollin's Cross call him: an
   old word for *the first man*, and for the one who stands in front. His true name is one of the memories players can
   give back.
-- **What keeps him alive.** A god's blessing, a few Concord relics, and will. Where his flesh was lost, relics and
+- **What keeps him alive.** Merrith's thread, a few Concord relics, and will. Where his flesh was lost, relics and
   steam-iron replaced it: a grafted brass torso, colossus arms, a furnace for a heart. What is left of the man is
   mostly his stubbornness and his kindness, and that is the point: the machine is only holding up a person who
   refuses to break.
