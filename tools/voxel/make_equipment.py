@@ -1133,7 +1133,9 @@ def auto_arm(head):
       mender - the welder's arm (repairs your drones and sentries by itself): a welding torch with a blue flame, sparks
                and a small dark visor, a gas hose down the arm to a brass bottle on the mount;
       medic  - the mist sprayer arm (heals the most hurt ally near you by itself): a flared copper nozzle puffing green
-               mist, fed from a tonic bottle on the mount"""
+               mist, fed from a tonic bottle on the mount;
+      cleanser - the douser arm (clears burning and poison off you by itself): a brass shower rose spraying water, fed
+               from a copper tank on the mount"""
     def fn(F, Pb, Pc):
         P = {}; n = 'autoarm@torso#2'; V = P.setdefault(n, {})
         top, TW, TD, cx = F['top'], F['TW'], F['TD'], F['cx']
@@ -1208,6 +1210,18 @@ def auto_arm(head):
             for (dx, dy, dz) in ((0, -10, 0), (1, -11, 1), (-1, -11, -1), (2, -12, 0), (-2, -12, 1), (0, -13, -1), (1, -13, 2), (-1, -14, 0), (3, -14, -1)):
                 V[(tx + dx, ty + dy, tz + dz)] = 'potion' if (dx + dz) % 2 == 0 else 'glass_l'
             feed('potion', 'glass', 'brass_l')                # a green tonic bottle
+        if head == 'cleanser':                                # the douser: a brass shower rose on a neck, water falling from it
+            for k in range(1, 5): ball((tx, ty - k, tz - k * 0.5), 1.3, 'brass')
+            rx, ry, rz = tx, ty - 6, tz - 3
+            for x in range(rx - 4, rx + 5):
+                for z in range(rz - 4, rz + 5):
+                    q = ((x - rx) ** 2 + (z - rz) ** 2) ** 0.5
+                    if q <= 4.3:
+                        V[(x, ry, z)] = 'brass_d' if q > 3.4 else ('black_d' if (x + z) % 2 == 0 else 'brass_l')   # the holes
+                        if q <= 3.2: V[(x, ry + 1, z)] = 'brass'
+            for (dx, dy, dz) in ((-2, -2, -5), (1, -3, -6), (3, -2, -7), (-1, -4, -8), (2, -4, -9), (0, -2, -4), (-3, -3, -7), (1, -1, -10)):
+                V[(rx + dx, ry + dy, rz + dz)] = 'glass_l' if (dx + dz) % 2 else 'glass'                     # the spray
+            feed('copper', 'copper_d', 'glass_l')             # the water tank, a glass level cap
         return P
     return fn
 def mirrored(fn):
@@ -3480,6 +3494,8 @@ ITEMS = {
     'welders_arm_right':  (mirrored(auto_arm('mender')), 'cybernetic', ['back_arm_r'], 7, []),
     'mist_sprayer_arm':   (auto_arm('medic'), 'cybernetic', ['back_arm_l'], 7, []),      # automated: heals the most hurt ally
     'mist_sprayer_arm_right': (mirrored(auto_arm('medic')), 'cybernetic', ['back_arm_r'], 7, []),
+    'douser_arm':         (auto_arm('cleanser'), 'cybernetic', ['back_arm_l'], 7, []),      # automated: clears burning, poison
+    'douser_arm_right':   (mirrored(auto_arm('cleanser')), 'cybernetic', ['back_arm_r'], 7, []),
     'veteran_iron_arm':   (cyber_arm('veteran'), 'cybernetic', ['arm_r', 'wrist_r', 'hand_r'], 9, []),      # the cyber arms: cosmetic, one per arm slot
     'veteran_iron_arm_left': (mirrored(cyber_arm('veteran')), 'cybernetic', ['arm_l', 'wrist_l', 'hand_l'], 9, []),
     'clockwork_arm':      (cyber_arm('clockwork'), 'cybernetic', ['arm_r', 'wrist_r', 'hand_r'], 9, []),
