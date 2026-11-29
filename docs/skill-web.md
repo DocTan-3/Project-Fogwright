@@ -65,9 +65,9 @@ NPCs do, in the field):
 own master keystone, **relic-locked** behind a master's relic earned at the end of that craft's questline. It unlocks the
 craft's **legendary recipes** (legendary crafts are locked this way), so true masters are rare and worth trading with.
 
-## Gathering wedge
+## Gathering wedge *(decided 2026-11-29)*
 
-Regions: **Logging, Mining, Herbalism, Skinning, Fishing, Salvage.** Small nodes for yield and speed. Notables:
+Regions: **Logging, Mining, Herbalism, Skinning, Fishing, Salvage, Farming** (crops in your warp-space home; pairs with Maelis). No keystone. Small nodes for yield and speed. Notables:
 **Prospector** (nearby spots show on the compass), **Rare Find** (chance of a rarer material), **Pack Mule** (more
 carry weight while gathering), **Careful Hands** (salvage keeps relic fragments intact). Gathering mastery by use
 unlocks higher-tier spots (decided).
