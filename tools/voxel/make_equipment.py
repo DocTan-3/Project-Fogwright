@@ -2417,6 +2417,264 @@ def iron_item(kind, tier=1):
         return P
     return fn, fn_carried
 
+# ---------------------------------------------------------------- armour sets for the open tiers (design: one set per
+# weight per tier). Light T3-T5, medium T1, T2, T4, T5, heavy T1, T2, T5; the five older sets keep their own tiers.
+# Most pieces are the older pieces recoloured (rc) for the tier's materials, with the tier's own parts added on top.
+def rc(P, m):
+    """the pieces with their colours swapped by m"""
+    return {part: {k: m.get(c, c) for k, c in v.items()} for part, v in P.items()}
+def helm_shell(F, part, vmax, col, open_from=None, thick=2, tail=0):
+    """a shell round the head from its crown down to row vmax (rows count from the top), thick voxels deep; the face
+    left open from row open_from down; a flared tail at the back (a sallet's) of tail voxels"""
+    h = Head(F); P = {part: {}}; W, D = h.W, h.D
+    for c in range(-thick, W + thick):
+        for d in range(-thick, D + thick):
+            for v in range(-thick, vmax + 1):
+                if 0 <= c < W and 0 <= d < D and v >= 0: continue
+                if open_from is not None and d < 0 and v >= open_from: continue
+                if ((c in (-thick, W + thick - 1)) + (d in (-thick, D + thick - 1)) + (v == -thick)) >= 2: continue
+                h.put(P, part, c, d, v, col(c, d, v))
+    for k in range(tail):                       # the tail flares out over the nape
+        for c in range(-thick, W + thick):
+            for v in (vmax - 1 + k, vmax + k):
+                h.put(P, part, c, D + thick + k, v, col(c, D + thick + k, v))
+    return P, h
+def kettle_helm(F, mat, mat_d, mat_l, part='helm@head#2'):
+    """a kettle hat: a round crown to the brow and a wide brim all round"""
+    P, h = helm_shell(F, part, 9, lambda c, d, v: mat_l if v == -2 else (mat_d if v == 6 else mat))
+    for c in range(-5, h.W + 5):
+        for d in range(-5, h.D + 5):
+            if -2 <= c < h.W + 2 and -2 <= d < h.D + 2: continue
+            if ((c < -3 or c >= h.W + 3) and (d < -3 or d >= h.D + 3)): continue
+            h.put(P, part, c, d, 9, mat_d if (c in (-5, h.W + 4) or d in (-5, h.D + 4)) else mat)
+    return P
+def sallet(F, mat, mat_d, mat_l, trim, part='helm@head#2'):
+    """a sallet: a rounded helm down over the ears and nape, open from the brow, a ridge over the crown, a flared tail"""
+    def col(c, d, v):
+        if v == -2 and abs(c - Head(F).mid + 0.5) < 1.5: return mat_l
+        if v == 8 and d < 0: return trim
+        return mat_d if (v % 6 == 5) else mat
+    P, h = helm_shell(F, part, Head(F).H - 6, col, open_from=9, tail=3)
+    for d in range(-2, h.D + 2): h.put(P, part, h.mid - 1, d, -3, mat_l); h.put(P, part, h.mid, d, -3, mat_l)   # the ridge
+    return P
+def leather_cap(F, mat, mat_d, stud=None, part='cap@head#2'):
+    """an arming cap of leather: a close crown, ear flaps, a band of studs"""
+    P, h = helm_shell(F, part, 8, lambda c, d, v: (stud if stud and v == 6 and (c + d) % 3 == 0 else (mat_d if v in (6, 8) else mat)), thick=1)
+    for c in (-1, h.W):
+        for d in range(4, h.D - 3):
+            for v in range(9, 19): h.put(P, part, c, d, v, mat_d if v == 18 else mat)
+    return P
+def half_mask(F, mat, mat_d, rivet, part='mask@head#2'):
+    """a half mask over nose and mouth, strapped behind"""
+    h = Head(F); P = {}; m = h.mid
+    for c in range(m - 8, m + 8):
+        for v in range(17, 29):
+            edge = c in (m - 8, m + 7) or v in (17, 28)
+            h.put(P, part, c, -2, v, mat_d if edge else mat); h.put(P, part, c, -1, v, mat_d)
+            if not edge and v in (19, 26) and (c - m) % 4 == 0: h.put(P, part, c, -3, v, rivet)
+    for d in range(-1, h.D): h.put(P, part, -1, d, 22, mat_d); h.put(P, part, h.W, d, 22, mat_d)
+    for c in range(-1, h.W + 1): h.put(P, part, c, h.D, 22, mat_d)
+    return P
+def eye_goggles(F, rim, glass, part='goggles@head#2'):
+    """goggles worn over the eyes (the Tinkerer's pushed-up goggles brought down nine rows)"""
+    G = goggles(F, None, None)['goggles@head#2']
+    G = {(x, y, z - 9): {'brass': rim, 'brass_d': rim, 'glass': glass}.get(c, c) for (x, y, z), c in G.items()}
+    return {part: G}
+def studded(F, Pc, base, base_d, stud, collar=None):
+    """a studded leather torso: rows of studs, darker seams, a collar band"""
+    top, hip, cx = F['top'], F['hip'], F['cx']
+    def col(x, y, z, front, back, xmin, xmax):
+        if z >= top - 1: return collar or base_d
+        if z <= hip + 2: return base_d
+        if (y in (front, back) or x in (xmin, xmax)) and (x + y) % 4 == 0 and z % 4 == 0: return stud
+        if y == front and x in (cx - 1, cx): return base_d
+        return base
+    return {'torso': paint(grow(Pc['torso']), col)}
+def mail(F, Pc, ring, ring_d, belt_c):
+    """a mail shirt: the rings in alternating rows, a leather belt over the hips"""
+    top, hip = F['top'], F['hip']
+    def col(x, y, z, front, back, xmin, xmax):
+        if z in (hip + 1, hip + 2): return belt_c
+        if z >= top - 1: return 'leather_d'
+        return ring if (x + y + z) % 2 else ring_d
+    return {'torso': paint(grow(Pc['torso']), col)}
+def chest_core(F, P, core, rim):
+    """a glowing core set in the chest's front"""
+    t = P['torso']; top, cx = F['top'], F['cx']
+    fy = min(y for (x, y, z) in t if z == top - 5)
+    for dx in range(-3, 3):
+        for dz in range(-3, 3):
+            d = (dx + 0.5) ** 2 + (dz + 0.5) ** 2
+            if d <= 9: t[(cx + dx, fy - 1, top - 6 + dz)] = core if d <= 3 else rim
+def bracer_line(F, Pb, mat, mat_d, trim, long=True, extra=None):
+    """bracers over the forearms (bare inside), long or short, a trim band and buckle; extra(P, s, frame) adds parts"""
+    P = {}; AW = F['AW']
+    for s in SIDES:
+        x0, x1, ay0, au0, al0, h0 = F['arms'][s]
+        P['arm_lower_' + s] = dict(Pb['arm_lower_' + s])
+        zt = au0 - 2 if long else al0 + 6
+        box(P, 'arm_lower_' + s, x0 - 1, x1 + 1, ay0 - 1, ay0 + AW, al0, zt, lambda x, y, z: trim if z in (al0, zt) else (mat_d if (x + z) % 5 == 0 else mat), bev=1)
+        P['arm_lower_' + s][((x0 + x1) // 2, ay0 - 2, al0 + 3)] = trim
+        if extra: extra(P, s, (x0, x1, ay0, au0, al0, h0, AW))
+    return P
+def armour_set(key, t):
+    """the pieces of one new set: [(item name, function, slots, order, hides)]"""
+    S = []
+    def add(n, fn, slots, order, hides=()): S.append((n, fn, slots, order, list(hides)))
+    if key == 'light' and t == 3:   # Ranger's tooled leathers
+        add('ranger_cowl', lambda F, Pb, Pc: {**rc(hood(F, Pb, Pc), {'wool': 'leather_d', 'wool_d': 'leather'}), **half_mask(F, 'leather', 'leather_d', 'brass_l')}, ['head', 'mouth'], 8, ['hair*', 'beard*'])
+        def tooled(F, Pb, Pc):
+            P = rc(jerkin(F, Pb, Pc), {'fur': 'fur_d', 'fur_d': 'leather_d', 'cord': 'brass'})
+            for (x, y, z), c in list(P['torso'].items()):
+                if c == 'leather' and (x + z) % 4 == 0 and (x - z) % 4 == 0: P['torso'][(x, y, z)] = 'leather_l'   # tooling
+            return P
+        add('ranger_jerkin', tooled, ['chest'], 2)
+        add('ranger_pads', lambda F, Pb, Pc: {k: ({kk: ('brass_l' if (kk[0] + kk[1]) % 3 == 0 and kk[2] == F['top'] + 1 else ('leather_d' if c == 'quilt_d' else 'leather')) for kk, c in v.items()}) for k, v in shoulder_pads(F, Pb, Pc).items()}, ['shoulder_l', 'shoulder_r'], 6)
+        add('ranger_bracers', lambda F, Pb, Pc: {**bracer_line(F, Pb, 'leather', 'leather_d', 'brass'), **leather_gloves(F, Pb, Pc)}, ['wrists', 'hands'], 4)
+        add('ranger_trousers', lambda F, Pb, Pc: rc(work_trousers(F, Pb, Pc), {'trousers': 'leather_d', 'trousers_d': 'black_d', 'leather': 'leather_l'}), ['legs'], 1)
+        add('ranger_boots', lambda F, Pb, Pc: rc(tall_boots(F, Pb, Pc), {'leather_l': 'fur_d', 'brass': 'brass_l'}), ['feet'], 1)
+    if key == 'light' and t == 4:   # the Fogrunner's oilskins (Ferrin, epic: working parts)
+        add('fogrunner_mask', lambda F, Pb, Pc: {**rc(respirator(F, Pb, Pc), {'brass': 'copper', 'rubber': 'black', 'iron': 'black_d', 'iron_d': 'glow'}), **eye_goggles(F, 'copper', 'glass')}, ['eyes', 'mouth'], 9)
+        def oilskin(F, Pb, Pc):
+            P = rc(long_coat(F, Pb, Pc), {'cloth_b': 'black', 'cloth_b_d': 'black_d', 'brass': 'copper'})
+            top, hip, TW = F['top'], F['hip'], F['TW']; part = 'coat@torso'
+            fy = {}
+            for (x, y, z) in P[part]: fy[(x, z)] = min(fy.get((x, z), 99), y)
+            for k in range(TW + 2):             # a bandolier of vials across the chest, right shoulder to left hip
+                x = k - 1; z = top - 1 - round(k * (top - hip - 6) / (TW + 1))
+                y = min([fy.get((x, zz), 99) for zz in (z - 1, z, z + 1)]) - 1
+                if y > 50: continue
+                for zz in (z, z - 1): P[part][(x, y, zz)] = 'leather_d'
+                if k % 3 == 1: P[part][(x, y - 1, z + 1)] = 'potion' if k % 2 else 'glow'; P[part][(x, y - 1, z)] = 'glass_l'
+            return P
+        add('fogrunner_coat', oilskin, ['coat'], 3)
+        def gauge_bracer(P, s, f):
+            x0, x1, ay0, au0, al0, h0, AW = f
+            if s != 'l': return
+            for dx in range(-2, 3):
+                for dz in range(-2, 3):
+                    if abs(dx) + abs(dz) <= 3: P['arm_lower_' + s][((x0 + x1) // 2 + dx, ay0 - 2, al0 + 9 + dz)] = 'copper' if abs(dx) == 2 or abs(dz) == 2 or abs(dx) + abs(dz) == 3 else 'glass_l'
+            P['arm_lower_' + s][((x0 + x1) // 2, ay0 - 3, al0 + 9)] = 'red'
+        add('fogrunner_bracers', lambda F, Pb, Pc: {**bracer_line(F, Pb, 'black', 'black_d', 'copper', extra=gauge_bracer), **rc(leather_gloves(F, Pb, Pc), {'leather': 'black', 'leather_d': 'black_d'})}, ['wrists', 'hands'], 4)
+        add('fogrunner_trousers', lambda F, Pb, Pc: rc(work_trousers(F, Pb, Pc), {'trousers': 'cloth_b_d', 'trousers_d': 'black_d', 'leather': 'copper'}), ['legs'], 1)
+        add('fogrunner_boots', lambda F, Pb, Pc: rc(tall_boots(F, Pb, Pc), {'leather': 'black', 'leather_d': 'black_d', 'leather_l': 'copper_d', 'brass': 'copper', 'boots': 'black', 'boots_d': 'black_d'}), ['feet'], 1)
+    if key == 'light' and t == 5:   # Shadeweave (arcane, legendary: glows)
+        def shade_hood(F, Pb, Pc):
+            P = rc(hood(F, Pb, Pc), {'wool': 'blued', 'wool_d': 'blued_d'})
+            for k, c in list(P['hood@head#2'].items()):
+                if c == 'blued_d' and (k[0] + k[2]) % 4 == 0: P['hood@head#2'][k] = 'arc'      # runes round the rim
+            for k, c in list(P['capelet@torso'].items()):
+                if c == 'blued_d': P['capelet@torso'][k] = 'gilt'
+            return P
+        add('shadeweave_hood', shade_hood, ['head'], 8, ['hair*'])
+        def shade_coat(F, Pb, Pc):
+            P = rc(long_coat(F, Pb, Pc), {'cloth_b': 'blued', 'cloth_b_d': 'blued_d', 'brass': 'gilt'})
+            for part, v in P.items():
+                lo = min(z for (_, _, z) in v)
+                for k, c in list(v.items()):
+                    if k[2] == lo: v[k] = 'arc'                    # a glowing hem
+            return P
+        add('shadeweave_coat', shade_coat, ['coat'], 3)
+        def rune(P, s, f):
+            x0, x1, ay0, au0, al0, h0, AW = f
+            for z in range(al0 + 2, au0 - 3, 2): P['arm_lower_' + s][((x0 + x1) // 2, ay0 - 2, z)] = 'arc'
+        add('shadeweave_wraps', lambda F, Pb, Pc: {**bracer_line(F, Pb, 'blued_d', 'blued', 'gilt', extra=rune), **rc(leather_gloves(F, Pb, Pc), {'leather': 'blued_d', 'leather_d': 'black_d'})}, ['wrists', 'hands'], 4)
+        add('shadeweave_trousers', lambda F, Pb, Pc: rc(work_trousers(F, Pb, Pc), {'trousers': 'blued_d', 'trousers_d': 'black_d', 'leather': 'gilt'}), ['legs'], 1)
+        add('shadeweave_boots', lambda F, Pb, Pc: rc(tall_boots(F, Pb, Pc), {'leather': 'blued_d', 'leather_d': 'black_d', 'leather_l': 'gilt', 'brass': 'arc', 'boots': 'blued_d', 'boots_d': 'black_d'}), ['feet'], 1)
+    if key == 'medium' and t == 1:  # the militia jack (common)
+        add('militia_cap', lambda F, Pb, Pc: leather_cap(F, 'leather', 'leather_d'), ['head'], 8)
+        def jack(F, Pb, Pc):
+            P = gambeson(F, Pb, Pc); top, hip, cx = F['top'], F['hip'], F['cx']
+            for (x, y, z), c in list(P['torso'].items()):
+                if z >= top - 6 and (x <= 3 or x >= F['TW'] - 4): P['torso'][(x, y, z)] = 'leather' if (x + z) % 3 else 'leather_d'   # leather on the shoulders
+            return P
+        add('militia_jack', jack, ['chest'], 2)
+        add('militia_gloves', leather_gloves, ['hands'], 4)
+        add('militia_trousers', lambda F, Pb, Pc: rc(work_trousers(F, Pb, Pc), {'leather': 'quilt'}), ['legs'], 1)
+        add('militia_boots', lambda F, Pb, Pc: rc(tall_boots(F, Pb, Pc), {'leather_l': 'leather_d', 'brass': 'iron'}), ['feet'], 1)
+    if key == 'medium' and t == 2:  # studded leather (uncommon: contrast trim)
+        add('studded_cap', lambda F, Pb, Pc: leather_cap(F, 'leather_d', 'black_d', stud='steel_l'), ['head'], 8)
+        add('studded_jerkin', lambda F, Pb, Pc: studded(F, Pc, 'leather', 'leather_d', 'steel_l', collar='red_d'), ['chest'], 2)
+        def spaulders(F, Pb, Pc):
+            P = {}
+            for s in SIDES: pauldron(F, P, s, 'leather', lames=2)
+            return rc(P, {'brass_l': 'steel_l'})
+        add('studded_spaulders', spaulders, ['shoulder_l', 'shoulder_r'], 6)
+        add('studded_bracers', lambda F, Pb, Pc: {**bracer_line(F, Pb, 'leather', 'leather_d', 'steel'), **leather_gloves(F, Pb, Pc)}, ['wrists', 'hands'], 4)
+        add('studded_leggings', lambda F, Pb, Pc: rc(greaves(F, Pb, Pc), {'brass': 'leather', 'brass_d': 'leather_d', 'leather': 'leather_d', 'glow': 'steel_l'}), ['legs'], 1)
+        add('studded_boots', lambda F, Pb, Pc: rc(tall_boots(F, Pb, Pc), {'leather_l': 'red_d', 'brass': 'steel_l'}), ['feet'], 1)
+    if key == 'medium' and t == 4:  # the Ferrin mechanist's harness (epic)
+        add('mechanist_mask', lambda F, Pb, Pc: {**eye_goggles(F, 'steel_d', 'glass'), **half_mask(F, 'black', 'black_d', 'copper')}, ['eyes', 'mouth'], 9)
+        def mech_brig(F, Pb, Pc):
+            P = rc(brigandine(F, Pb, Pc), {'red': 'black', 'red_d': 'black_d', 'brass_l': 'copper', 'leather_d': 'leather_d'})
+            chest_core(F, P, 'glow', 'copper'); return P
+        add('mechanist_brigandine', mech_brig, ['chest'], 2)
+        def mech_pair(F, Pb, Pc):
+            P = {}
+            for s in SIDES: pauldron(F, P, s, 'steel', lames=3, cog=True)
+            return rc(P, {'brass_l': 'glow'})
+        add('mechanist_pauldrons', mech_pair, ['shoulder_l', 'shoulder_r'], 6)
+        add('mechanist_gloves', lambda F, Pb, Pc: rc(work_gloves(F, Pb, Pc), {'leather': 'black', 'leather_d': 'black_d', 'leather_l': 'copper'}), ['hands'], 4)
+        add('mechanist_greaves', lambda F, Pb, Pc: rc(greaves(F, Pb, Pc), {'brass': 'black', 'brass_d': 'copper', 'leather': 'leather_d'}), ['legs'], 1)
+        add('mechanist_boots', lambda F, Pb, Pc: rc(tall_boots(F, Pb, Pc), {'leather': 'black', 'leather_d': 'black_d', 'leather_l': 'copper', 'brass': 'copper', 'boots': 'black', 'boots_d': 'black_d'}), ['feet'], 1)
+    if key == 'medium' and t == 5:  # the arcane brigandine (legendary)
+        add('runeguard_sallet', lambda F, Pb, Pc: sallet(F, 'blued', 'blued_d', 'gilt', 'arc'), ['head'], 8, ['hair*'])
+        def rune_brig(F, Pb, Pc):
+            P = rc(brigandine(F, Pb, Pc), {'red': 'blued', 'red_d': 'blued_d', 'brass_l': 'gilt'})
+            chest_core(F, P, 'arc', 'gilt'); return P
+        add('runeguard_brigandine', rune_brig, ['chest'], 2)
+        def rune_pair(F, Pb, Pc):
+            P = {}
+            for s in SIDES: pauldron(F, P, s, 'blued', lames=3, cog=True)
+            return rc(P, {'brass_l': 'arc', 'iron': 'gilt', 'iron_d': 'blued_d'})
+        add('runeguard_pauldrons', rune_pair, ['shoulder_l', 'shoulder_r'], 6)
+        add('runeguard_gauntlets', lambda F, Pb, Pc: rc(gauntlets(F, Pb, Pc), {'iron': 'blued', 'iron_d': 'blued_d', 'iron_l': 'gilt'}), ['hands'], 4)
+        add('runeguard_greaves', lambda F, Pb, Pc: rc(greaves(F, Pb, Pc), {'brass': 'blued', 'brass_d': 'gilt', 'leather': 'blued_d', 'glow': 'arc'}), ['legs'], 1)
+        add('runeguard_boots', lambda F, Pb, Pc: rc(tall_boots(F, Pb, Pc), {'leather': 'blued_d', 'leather_d': 'black_d', 'leather_l': 'gilt', 'brass': 'arc', 'boots': 'blued_d', 'boots_d': 'black_d'}), ['feet'], 1)
+    if key == 'heavy' and t == 1:   # scrap mail (common)
+        add('scrap_kettle', lambda F, Pb, Pc: kettle_helm(F, 'iron', 'iron_d', 'iron_l'), ['head'], 8)
+        add('scrap_mail', lambda F, Pb, Pc: mail(F, Pc, 'iron', 'iron_d', 'leather_d'), ['chest'], 2)
+        def mail_sleeves(F, Pb, Pc):
+            P = {}
+            for s in SIDES:
+                P['arm_upper_' + s] = paint(grow(Pb['arm_upper_' + s]), lambda x, y, z, f, b, a, m: 'iron' if (x + y + z) % 2 else 'iron_d')
+                pauldron(F, P, s, 'iron', lames=1)
+            return P
+        add('scrap_sleeves', mail_sleeves, ['shoulder_l', 'shoulder_r', 'arms'], 4)
+        add('scrap_gloves', work_gloves, ['hands'], 4)
+        add('scrap_splints', lambda F, Pb, Pc: rc(greaves(F, Pb, Pc), {'brass': 'iron', 'brass_d': 'iron_d', 'glow': 'iron_l'}), ['legs'], 1)
+        add('scrap_boots', lambda F, Pb, Pc: rc(tall_boots(F, Pb, Pc), {'leather_l': 'leather_d', 'brass': 'iron'}), ['feet'], 1)
+    if key == 'heavy' and t == 2:   # steel half-plate (uncommon)
+        add('halfplate_sallet', lambda F, Pb, Pc: sallet(F, 'steel', 'steel_d', 'steel_l', 'brass'), ['head'], 8, ['hair*'])
+        add('halfplate_breastplate', lambda F, Pb, Pc: rc(breastplate(F, Pb, Pc), {'iron': 'steel', 'iron_d': 'steel_d', 'iron_l': 'steel_l'}), ['chest'], 2)
+        def half_arms(F, Pb, Pc):
+            P = rc(plate_arms(F, Pb, Pc), {'iron': 'steel', 'iron_d': 'steel_d', 'iron_l': 'steel_l', 'copper': 'steel_d', 'copper_d': 'steel_d', 'brass': 'leather_d', 'brass_d': 'leather_d'})
+            return {k: v for k, v in P.items() if not k.startswith('piston')}
+        add('halfplate_arms', half_arms, ['shoulder_l', 'shoulder_r', 'arms'], 4)
+        add('halfplate_gauntlets', lambda F, Pb, Pc: rc(gauntlets(F, Pb, Pc), {'iron': 'steel', 'iron_d': 'steel_d', 'iron_l': 'brass'}), ['hands'], 4)
+        add('halfplate_legs', lambda F, Pb, Pc: rc(plate_legs(F, Pb, Pc), {'iron': 'steel', 'iron_d': 'steel_d', 'iron_l': 'steel_l', 'brass_l': 'brass'}), ['legs'], 1)
+        add('halfplate_sabatons', lambda F, Pb, Pc: rc(sabatons(F, Pb, Pc), {'iron': 'steel', 'iron_d': 'steel_d'}), ['feet'], 1)
+    if key == 'heavy' and t == 5:   # arcane full plate (legendary)
+        def crown_helm(F, Pb, Pc):
+            P = rc(full_helm(F, Pb, Pc), {'iron': 'blued', 'iron_d': 'blued_d', 'iron_l': 'gilt', 'rubber': 'arc', 'brass': 'gilt', 'brass_l': 'arc'})
+            h = Head(F); part = 'helm@head#2'
+            for i, c in enumerate(range(-2, h.W + 2, 3)):          # a crown of gilt points
+                for k in range(2 + (i % 2) * 2): h.put(P, part, c, -2, -3 - k, 'gilt' if k < 3 else 'arc')
+            return P
+        add('arcplate_helm', crown_helm, ['head', 'eyes', 'mouth'], 8, ['hair*', 'beard*'])
+        def arc_breast(F, Pb, Pc):
+            P = rc(breastplate(F, Pb, Pc), {'iron': 'blued', 'iron_d': 'blued_d', 'iron_l': 'gilt', 'brass_l': 'gilt'})
+            chest_core(F, P, 'arc', 'gilt'); return P
+        add('arcplate_breastplate', arc_breast, ['chest', 'coat'], 2)
+        add('arcplate_arms', lambda F, Pb, Pc: rc(plate_arms(F, Pb, Pc), {'iron': 'blued', 'iron_d': 'blued_d', 'iron_l': 'gilt', 'copper': 'arc', 'copper_d': 'arc_d', 'brass': 'gilt', 'brass_d': 'gilt', 'brass_l': 'arc'}), ['shoulder_l', 'shoulder_r', 'arms'], 4)
+        add('arcplate_gauntlets', lambda F, Pb, Pc: rc(gauntlets(F, Pb, Pc), {'iron': 'blued', 'iron_d': 'blued_d', 'iron_l': 'gilt'}), ['hands'], 4)
+        add('arcplate_legs', lambda F, Pb, Pc: rc(plate_legs(F, Pb, Pc), {'iron': 'blued', 'iron_d': 'blued_d', 'iron_l': 'gilt', 'brass_l': 'arc'}), ['legs'], 1)
+        add('arcplate_sabatons', lambda F, Pb, Pc: rc(sabatons(F, Pb, Pc), {'iron': 'blued', 'iron_d': 'gilt'}), ['feet'], 1)
+    return S
+NEW_SETS = {('light', 3): "Ranger's tooled leathers", ('light', 4): "Fogrunner's oilskins", ('light', 5): 'Shadeweave',
+            ('medium', 1): 'Militia jack', ('medium', 2): 'Studded leather', ('medium', 4): "Mechanist's harness", ('medium', 5): 'Runeguard brigandine',
+            ('heavy', 1): 'Scrap mail', ('heavy', 2): 'Steel half-plate', ('heavy', 5): 'Arcane full plate'}
+
 # ---------------------------------------------------------------- the catalogue
 # order: the fixed layering from the inside out (design doc): wardrobe, legs and feet, chest, coat, arms, belt,
 # shoulders, back, head; a later layer wins where two would take the same part.
@@ -2503,6 +2761,10 @@ SETS = {
     'basics': ('Basics: one common item in every slot', ['cloth_cap', 'spectacles', 'wool_scarf', 'shoulder_pads', 'armbands', 'gambeson', 'long_coat', 'wrist_wraps', 'leather_gloves', 'plain_belt', 'work_trousers', 'shoes', 'knapsack', 'hatchet']),
     'colossus': ('Colossus arms over light leathers', ['warden_jerkin', 'warden_boots', 'warden_belt', 'colossus_arms']),
 }
+for (_key, _t), _name in NEW_SETS.items():
+    _S = armour_set(_key, _t)
+    for _n, _fn, _slots, _order, _hides in _S: ITEMS[_n] = (_fn, _key, _slots, _order, _hides)
+    SETS['%s_t%d' % (_key, _t)] = (_name, [_n for _n, *_ in _S])
 
 if __name__ == '__main__':
     db = {'items': {}, 'sets': {k: {'name': n, 'items': v} for k, (n, v) in SETS.items()}}

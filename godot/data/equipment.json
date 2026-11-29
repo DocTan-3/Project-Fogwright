@@ -1612,6 +1612,551 @@
    "file": "res://assets/voxel/gear/power_gauntlets_t5/%s_%s.vox",
    "carried": "res://assets/voxel/gear/power_gauntlets_t5_carried/%s_%s.vox",
    "stance": "fists"
+  },
+  "ranger_cowl": {
+   "tier": "light",
+   "slots": [
+    "head",
+    "mouth"
+   ],
+   "order": 8,
+   "hides": [
+    "hair*",
+    "beard*"
+   ],
+   "file": "res://assets/voxel/gear/ranger_cowl/%s_%s.vox"
+  },
+  "ranger_jerkin": {
+   "tier": "light",
+   "slots": [
+    "chest"
+   ],
+   "order": 2,
+   "hides": [],
+   "file": "res://assets/voxel/gear/ranger_jerkin/%s_%s.vox"
+  },
+  "ranger_pads": {
+   "tier": "light",
+   "slots": [
+    "shoulder_l",
+    "shoulder_r"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/ranger_pads/%s_%s.vox"
+  },
+  "ranger_bracers": {
+   "tier": "light",
+   "slots": [
+    "wrists",
+    "hands"
+   ],
+   "order": 4,
+   "hides": [],
+   "file": "res://assets/voxel/gear/ranger_bracers/%s_%s.vox"
+  },
+  "ranger_trousers": {
+   "tier": "light",
+   "slots": [
+    "legs"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/ranger_trousers/%s_%s.vox"
+  },
+  "ranger_boots": {
+   "tier": "light",
+   "slots": [
+    "feet"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/ranger_boots/%s_%s.vox"
+  },
+  "fogrunner_mask": {
+   "tier": "light",
+   "slots": [
+    "eyes",
+    "mouth"
+   ],
+   "order": 9,
+   "hides": [],
+   "file": "res://assets/voxel/gear/fogrunner_mask/%s_%s.vox"
+  },
+  "fogrunner_coat": {
+   "tier": "light",
+   "slots": [
+    "coat"
+   ],
+   "order": 3,
+   "hides": [],
+   "file": "res://assets/voxel/gear/fogrunner_coat/%s_%s.vox"
+  },
+  "fogrunner_bracers": {
+   "tier": "light",
+   "slots": [
+    "wrists",
+    "hands"
+   ],
+   "order": 4,
+   "hides": [],
+   "file": "res://assets/voxel/gear/fogrunner_bracers/%s_%s.vox"
+  },
+  "fogrunner_trousers": {
+   "tier": "light",
+   "slots": [
+    "legs"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/fogrunner_trousers/%s_%s.vox"
+  },
+  "fogrunner_boots": {
+   "tier": "light",
+   "slots": [
+    "feet"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/fogrunner_boots/%s_%s.vox"
+  },
+  "shadeweave_hood": {
+   "tier": "light",
+   "slots": [
+    "head"
+   ],
+   "order": 8,
+   "hides": [
+    "hair*"
+   ],
+   "file": "res://assets/voxel/gear/shadeweave_hood/%s_%s.vox"
+  },
+  "shadeweave_coat": {
+   "tier": "light",
+   "slots": [
+    "coat"
+   ],
+   "order": 3,
+   "hides": [],
+   "file": "res://assets/voxel/gear/shadeweave_coat/%s_%s.vox"
+  },
+  "shadeweave_wraps": {
+   "tier": "light",
+   "slots": [
+    "wrists",
+    "hands"
+   ],
+   "order": 4,
+   "hides": [],
+   "file": "res://assets/voxel/gear/shadeweave_wraps/%s_%s.vox"
+  },
+  "shadeweave_trousers": {
+   "tier": "light",
+   "slots": [
+    "legs"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/shadeweave_trousers/%s_%s.vox"
+  },
+  "shadeweave_boots": {
+   "tier": "light",
+   "slots": [
+    "feet"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/shadeweave_boots/%s_%s.vox"
+  },
+  "militia_cap": {
+   "tier": "medium",
+   "slots": [
+    "head"
+   ],
+   "order": 8,
+   "hides": [],
+   "file": "res://assets/voxel/gear/militia_cap/%s_%s.vox"
+  },
+  "militia_jack": {
+   "tier": "medium",
+   "slots": [
+    "chest"
+   ],
+   "order": 2,
+   "hides": [],
+   "file": "res://assets/voxel/gear/militia_jack/%s_%s.vox"
+  },
+  "militia_gloves": {
+   "tier": "medium",
+   "slots": [
+    "hands"
+   ],
+   "order": 4,
+   "hides": [],
+   "file": "res://assets/voxel/gear/militia_gloves/%s_%s.vox"
+  },
+  "militia_trousers": {
+   "tier": "medium",
+   "slots": [
+    "legs"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/militia_trousers/%s_%s.vox"
+  },
+  "militia_boots": {
+   "tier": "medium",
+   "slots": [
+    "feet"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/militia_boots/%s_%s.vox"
+  },
+  "studded_cap": {
+   "tier": "medium",
+   "slots": [
+    "head"
+   ],
+   "order": 8,
+   "hides": [],
+   "file": "res://assets/voxel/gear/studded_cap/%s_%s.vox"
+  },
+  "studded_jerkin": {
+   "tier": "medium",
+   "slots": [
+    "chest"
+   ],
+   "order": 2,
+   "hides": [],
+   "file": "res://assets/voxel/gear/studded_jerkin/%s_%s.vox"
+  },
+  "studded_spaulders": {
+   "tier": "medium",
+   "slots": [
+    "shoulder_l",
+    "shoulder_r"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/studded_spaulders/%s_%s.vox"
+  },
+  "studded_bracers": {
+   "tier": "medium",
+   "slots": [
+    "wrists",
+    "hands"
+   ],
+   "order": 4,
+   "hides": [],
+   "file": "res://assets/voxel/gear/studded_bracers/%s_%s.vox"
+  },
+  "studded_leggings": {
+   "tier": "medium",
+   "slots": [
+    "legs"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/studded_leggings/%s_%s.vox"
+  },
+  "studded_boots": {
+   "tier": "medium",
+   "slots": [
+    "feet"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/studded_boots/%s_%s.vox"
+  },
+  "mechanist_mask": {
+   "tier": "medium",
+   "slots": [
+    "eyes",
+    "mouth"
+   ],
+   "order": 9,
+   "hides": [],
+   "file": "res://assets/voxel/gear/mechanist_mask/%s_%s.vox"
+  },
+  "mechanist_brigandine": {
+   "tier": "medium",
+   "slots": [
+    "chest"
+   ],
+   "order": 2,
+   "hides": [],
+   "file": "res://assets/voxel/gear/mechanist_brigandine/%s_%s.vox"
+  },
+  "mechanist_pauldrons": {
+   "tier": "medium",
+   "slots": [
+    "shoulder_l",
+    "shoulder_r"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/mechanist_pauldrons/%s_%s.vox"
+  },
+  "mechanist_gloves": {
+   "tier": "medium",
+   "slots": [
+    "hands"
+   ],
+   "order": 4,
+   "hides": [],
+   "file": "res://assets/voxel/gear/mechanist_gloves/%s_%s.vox"
+  },
+  "mechanist_greaves": {
+   "tier": "medium",
+   "slots": [
+    "legs"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/mechanist_greaves/%s_%s.vox"
+  },
+  "mechanist_boots": {
+   "tier": "medium",
+   "slots": [
+    "feet"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/mechanist_boots/%s_%s.vox"
+  },
+  "runeguard_sallet": {
+   "tier": "medium",
+   "slots": [
+    "head"
+   ],
+   "order": 8,
+   "hides": [
+    "hair*"
+   ],
+   "file": "res://assets/voxel/gear/runeguard_sallet/%s_%s.vox"
+  },
+  "runeguard_brigandine": {
+   "tier": "medium",
+   "slots": [
+    "chest"
+   ],
+   "order": 2,
+   "hides": [],
+   "file": "res://assets/voxel/gear/runeguard_brigandine/%s_%s.vox"
+  },
+  "runeguard_pauldrons": {
+   "tier": "medium",
+   "slots": [
+    "shoulder_l",
+    "shoulder_r"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/runeguard_pauldrons/%s_%s.vox"
+  },
+  "runeguard_gauntlets": {
+   "tier": "medium",
+   "slots": [
+    "hands"
+   ],
+   "order": 4,
+   "hides": [],
+   "file": "res://assets/voxel/gear/runeguard_gauntlets/%s_%s.vox"
+  },
+  "runeguard_greaves": {
+   "tier": "medium",
+   "slots": [
+    "legs"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/runeguard_greaves/%s_%s.vox"
+  },
+  "runeguard_boots": {
+   "tier": "medium",
+   "slots": [
+    "feet"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/runeguard_boots/%s_%s.vox"
+  },
+  "scrap_kettle": {
+   "tier": "heavy",
+   "slots": [
+    "head"
+   ],
+   "order": 8,
+   "hides": [],
+   "file": "res://assets/voxel/gear/scrap_kettle/%s_%s.vox"
+  },
+  "scrap_mail": {
+   "tier": "heavy",
+   "slots": [
+    "chest"
+   ],
+   "order": 2,
+   "hides": [],
+   "file": "res://assets/voxel/gear/scrap_mail/%s_%s.vox"
+  },
+  "scrap_sleeves": {
+   "tier": "heavy",
+   "slots": [
+    "shoulder_l",
+    "shoulder_r",
+    "arms"
+   ],
+   "order": 4,
+   "hides": [],
+   "file": "res://assets/voxel/gear/scrap_sleeves/%s_%s.vox"
+  },
+  "scrap_gloves": {
+   "tier": "heavy",
+   "slots": [
+    "hands"
+   ],
+   "order": 4,
+   "hides": [],
+   "file": "res://assets/voxel/gear/scrap_gloves/%s_%s.vox"
+  },
+  "scrap_splints": {
+   "tier": "heavy",
+   "slots": [
+    "legs"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/scrap_splints/%s_%s.vox"
+  },
+  "scrap_boots": {
+   "tier": "heavy",
+   "slots": [
+    "feet"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/scrap_boots/%s_%s.vox"
+  },
+  "halfplate_sallet": {
+   "tier": "heavy",
+   "slots": [
+    "head"
+   ],
+   "order": 8,
+   "hides": [
+    "hair*"
+   ],
+   "file": "res://assets/voxel/gear/halfplate_sallet/%s_%s.vox"
+  },
+  "halfplate_breastplate": {
+   "tier": "heavy",
+   "slots": [
+    "chest"
+   ],
+   "order": 2,
+   "hides": [],
+   "file": "res://assets/voxel/gear/halfplate_breastplate/%s_%s.vox"
+  },
+  "halfplate_arms": {
+   "tier": "heavy",
+   "slots": [
+    "shoulder_l",
+    "shoulder_r",
+    "arms"
+   ],
+   "order": 4,
+   "hides": [],
+   "file": "res://assets/voxel/gear/halfplate_arms/%s_%s.vox"
+  },
+  "halfplate_gauntlets": {
+   "tier": "heavy",
+   "slots": [
+    "hands"
+   ],
+   "order": 4,
+   "hides": [],
+   "file": "res://assets/voxel/gear/halfplate_gauntlets/%s_%s.vox"
+  },
+  "halfplate_legs": {
+   "tier": "heavy",
+   "slots": [
+    "legs"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/halfplate_legs/%s_%s.vox"
+  },
+  "halfplate_sabatons": {
+   "tier": "heavy",
+   "slots": [
+    "feet"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/halfplate_sabatons/%s_%s.vox"
+  },
+  "arcplate_helm": {
+   "tier": "heavy",
+   "slots": [
+    "head",
+    "eyes",
+    "mouth"
+   ],
+   "order": 8,
+   "hides": [
+    "hair*",
+    "beard*"
+   ],
+   "file": "res://assets/voxel/gear/arcplate_helm/%s_%s.vox"
+  },
+  "arcplate_breastplate": {
+   "tier": "heavy",
+   "slots": [
+    "chest",
+    "coat"
+   ],
+   "order": 2,
+   "hides": [],
+   "file": "res://assets/voxel/gear/arcplate_breastplate/%s_%s.vox"
+  },
+  "arcplate_arms": {
+   "tier": "heavy",
+   "slots": [
+    "shoulder_l",
+    "shoulder_r",
+    "arms"
+   ],
+   "order": 4,
+   "hides": [],
+   "file": "res://assets/voxel/gear/arcplate_arms/%s_%s.vox"
+  },
+  "arcplate_gauntlets": {
+   "tier": "heavy",
+   "slots": [
+    "hands"
+   ],
+   "order": 4,
+   "hides": [],
+   "file": "res://assets/voxel/gear/arcplate_gauntlets/%s_%s.vox"
+  },
+  "arcplate_legs": {
+   "tier": "heavy",
+   "slots": [
+    "legs"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/arcplate_legs/%s_%s.vox"
+  },
+  "arcplate_sabatons": {
+   "tier": "heavy",
+   "slots": [
+    "feet"
+   ],
+   "order": 1,
+   "hides": [],
+   "file": "res://assets/voxel/gear/arcplate_sabatons/%s_%s.vox"
   }
  },
  "sets": {
@@ -1741,6 +2286,113 @@
     "warden_boots",
     "warden_belt",
     "colossus_arms"
+   ]
+  },
+  "light_t3": {
+   "name": "Ranger's tooled leathers",
+   "items": [
+    "ranger_cowl",
+    "ranger_jerkin",
+    "ranger_pads",
+    "ranger_bracers",
+    "ranger_trousers",
+    "ranger_boots"
+   ]
+  },
+  "light_t4": {
+   "name": "Fogrunner's oilskins",
+   "items": [
+    "fogrunner_mask",
+    "fogrunner_coat",
+    "fogrunner_bracers",
+    "fogrunner_trousers",
+    "fogrunner_boots"
+   ]
+  },
+  "light_t5": {
+   "name": "Shadeweave",
+   "items": [
+    "shadeweave_hood",
+    "shadeweave_coat",
+    "shadeweave_wraps",
+    "shadeweave_trousers",
+    "shadeweave_boots"
+   ]
+  },
+  "medium_t1": {
+   "name": "Militia jack",
+   "items": [
+    "militia_cap",
+    "militia_jack",
+    "militia_gloves",
+    "militia_trousers",
+    "militia_boots"
+   ]
+  },
+  "medium_t2": {
+   "name": "Studded leather",
+   "items": [
+    "studded_cap",
+    "studded_jerkin",
+    "studded_spaulders",
+    "studded_bracers",
+    "studded_leggings",
+    "studded_boots"
+   ]
+  },
+  "medium_t4": {
+   "name": "Mechanist's harness",
+   "items": [
+    "mechanist_mask",
+    "mechanist_brigandine",
+    "mechanist_pauldrons",
+    "mechanist_gloves",
+    "mechanist_greaves",
+    "mechanist_boots"
+   ]
+  },
+  "medium_t5": {
+   "name": "Runeguard brigandine",
+   "items": [
+    "runeguard_sallet",
+    "runeguard_brigandine",
+    "runeguard_pauldrons",
+    "runeguard_gauntlets",
+    "runeguard_greaves",
+    "runeguard_boots"
+   ]
+  },
+  "heavy_t1": {
+   "name": "Scrap mail",
+   "items": [
+    "scrap_kettle",
+    "scrap_mail",
+    "scrap_sleeves",
+    "scrap_gloves",
+    "scrap_splints",
+    "scrap_boots"
+   ]
+  },
+  "heavy_t2": {
+   "name": "Steel half-plate",
+   "items": [
+    "halfplate_sallet",
+    "halfplate_breastplate",
+    "halfplate_arms",
+    "halfplate_gauntlets",
+    "halfplate_legs",
+    "halfplate_sabatons"
+   ]
+  },
+  "heavy_t5": {
+   "name": "Arcane full plate",
+   "items": [
+    "arcplate_helm",
+    "arcplate_breastplate",
+    "arcplate_arms",
+    "arcplate_gauntlets",
+    "arcplate_legs",
+    "arcplate_sabatons"
    ]
   }
  }
