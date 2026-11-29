@@ -121,3 +121,4 @@ Engineers and technomancers branch from one **decision node**, the **Mind's Fork
 - **Technomancer side:** one **construct**, powered by an identified relic core (licensed technomancy, see lore.md Magic).
   It acts almost like another player: it can gather, fight, and fill different roles in a party. It takes so much of the
   technomancer's mind that they cannot run any engineer summons.
+- Switching sides uses the normal respec (the expensive respec NPC, design.md).
