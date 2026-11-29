@@ -1,6 +1,6 @@
 <title>The Summoner</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="A deck-building autobattler in Fogwright's second age">
+<meta name="description" content="A deck-building autobattler in Fogwright's second age: the prologue, Act 1 and Act 3">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 <style>
 /* Layout: full screen, landscape on PC and phones. The battlefield fills the whole screen; a thin HUD sits on top,
@@ -70,7 +70,7 @@ background:rgba(20,24,38,.92);border:1px solid var(--edge);padding:6px 10px;poin
 .card{position:relative;width:var(--cw);height:var(--ch);padding:6px 4px 5px;display:flex;flex-direction:column;align-items:center;gap:2px;
 background:linear-gradient(#2c3149,#1f2335);border:2px solid #8c7a52;border-radius:6px;box-shadow:0 4px 10px rgba(0,0,0,.5);
 transform:translateY(calc(var(--y,0) * 1px)) rotate(calc(var(--r,0) * 1deg));transition:transform .15s,border-color .15s;transform-origin:50% 120%}
-.card.spell{border-color:var(--mercy)}.card.spirit{border-color:var(--spirit)}
+.card.spell{border-color:var(--mercy)}.card.spirit{border-color:var(--spirit)}.card.structure{border-color:#7fa6b8}
 .card strong{font-family:var(--display);font-weight:400;font-size:19px;line-height:1;text-align:center;max-width:100%;overflow:hidden;white-space:nowrap}
 .card canvas{flex:1;min-height:0;width:100%;object-fit:contain;image-rendering:pixelated;background:radial-gradient(#3a3f5c,#262a40 70%);border:1px solid #11131c}
 .card small{font-size:11px;color:var(--lamp);line-height:1.1;min-height:12px}
@@ -200,7 +200,11 @@ function variant(name, from, scale, tint) {
 variant('alpha', 'brute', 2, [150, 60, 50]);
 variant('matriarch', 'lurker', 3, [130, 70, 160]);
 variant('elder', 'howler', 3, [225, 225, 200]);
-const ART_KEY = id => SIM.CARDS[id].unit || id;
+variant('vane', 'deserter', 2, [120, 110, 150]);
+variant('redhook', 'brute_h', 2, [170, 70, 50]);
+variant('strawman', 'dummy', 3, [230, 200, 120]);
+/* a card's picture: its unit, its own art, or its pack's look */
+const ART_KEY = id => { const c = SIM.CARDS[id]; if (c.unit) return c.unit; if (ART[id]) return id; return { wayfolk: 'wagon', tech: 'turret', magic: 'witch' }[c.pack] || 'rally'; };
 const ART_KEY_OF = id => id === 'adam' ? 'adam' : ART_KEY(id);
 function icon(key, size) {
   const s = sprite(key, 'stand'), c = document.createElement('canvas');
@@ -225,7 +229,7 @@ function scene(keys, fog) {
   return c;
 }
 
-const SAVE = 'summoner-act1-v1';
+const SAVE = 'summoner-run-v2';
 let meta, run, s, view = 'map', chosen = [], sel = -1, paused = false, speed = 1, fx = [], log = [], shownKey = '', clock = 0, toastT = 0;
 const cam = { mode: 'action', x: 130, y: SIM.MID, z: 1.4 };
 let focus = null, quiet = 0;
@@ -234,8 +238,7 @@ function save() { try { localStorage.setItem(SAVE, JSON.stringify({ meta, run })
 function load() { try { const d = JSON.parse(localStorage.getItem(SAVE)); return d && d.meta && d.run ? d : null; } catch (e) { return null; } }
 /* a new battlefield, shown behind the act map until you prepare */
 function stage() {
-  const next = Math.min(run.battle, SIM.BOSSES.length - 1);
-  s = SIM.create(seed(), ACT.setup(meta, Object.assign({}, run, { battle: next })));
+  s = SIM.create(seed(), ACT.setup(meta, run));
   chosen = []; sel = -1; paused = false; fx = []; log = []; shownKey = ''; focus = null; quiet = 0; view = 'map';
   Object.assign(cam, { mode: cam.mode === 'free' ? 'action' : cam.mode, x: SIM.BOSS_X - 60, y: SIM.MID });
 }
@@ -537,38 +540,44 @@ function page({ art, kicker, title, body = [], actions = [], extra = [] }) {
   (actions[0] || text).focus?.({ preventScroll: true });
 }
 function hidePage() { screenEl.hidden = true; screenEl.replaceChildren(); }
+const bossOf = b => SIM.BOSSES[SIM.BOSS_INDEX[b.id]];
+function showStory() {
+  const pg = run.pages[0], last = run.pages.length === 1;
+  page({ art: scene(pg.art || ['summoner'], /grey|fog|haze|Fog/.test(pg.title + pg.body.join(' '))), kicker: pg.kicker, title: pg.title, body: pg.body,
+    actions: [button('go', last ? 'Continue' : 'Next', () => { ACT.turnPage(run); save(); render(); })] });
+}
 function showMap() {
-  const lv = ACT.level(meta.xp), next = ACT.LEVEL_XP[lv], base = ACT.LEVEL_XP[lv - 1];
+  const lv = ACT.level(meta.xp), next = ACT.LEVEL_XP[lv], base = ACT.LEVEL_XP[lv - 1], act = ACT.actOf(run);
   const bar = el('div', 'xp'), fill = el('i'); fill.style.width = next ? ((meta.xp - base) / (next - base) * 100) + '%' : '100%'; bar.append(fill);
   const ol = el('ol', 'path');
-  SIM.BOSSES.forEach((B, i) => {
-    const li = el('li', i < run.battle ? 'done' : i === run.battle ? 'now' : ''), node = el('span', 'node'); node.append(icon(B.art, 24));
+  act.battles.forEach((bt, i) => {
+    const B = bossOf(bt), li = el('li', i < run.battle ? 'done' : i === run.battle ? 'now' : ''), node = el('span', 'node'); node.append(icon(B.art, 24));
     li.append(node, el('span', '', `${i < run.battle ? '✓ ' : ''}${B.place}`)); ol.append(li);
   });
-  const B = SIM.BOSSES[run.battle];
-  page({ art: scene(['summoner', 'adam', B.art], true), kicker: `Act 1 · Level ${lv} · Claimed #${meta.claimed}`, title: 'The Old Front',
-    body: [run.note, `Next: ${B.place}, where the ${B.name} waits. ${B.tests}.`], extra: [ol, bar],
-    actions: [button('go', `Prepare: ${B.place}`, () => { view = 'prep'; hidePage(); render(); })] });
+  const B = boss(), packs = [...Object.keys(run.packs).map(k => STORY.packs[k].name), ...['tech', 'magic'].filter(k => run.lean[k]).map(k => `${k === 'tech' ? 'Tech' : 'Magic'} ${run.lean[k]}`)];
+  page({ art: scene(['summoner', 'adam', B.art], act.id === 'greys'), kicker: `${act.name} · Level ${lv} · Claimed #${meta.claimed}`, title: B.place,
+    body: [run.note, `${B.name} waits here. ${B.tests}.`, packs.length ? el('p', 'dim', `Your path: ${packs.join(', ')}.`) : ''], extra: [ol, bar],
+    actions: [button('go', B.training ? 'Begin the drill' : `Prepare for battle`, () => { view = 'prep'; run.note = ''; hidePage(); render(); })] });
 }
 function showReward() {
-  page({ art: scene([ART_KEY(run.reward.id), 'summoner']), kicker: 'Victory', title: `The ${boss().name} falls`,
-    body: [run.reward.text, ...run.report.map(t => { const p = el('p', 'dim', t); return p; })],
+  page({ art: scene([ART_KEY(run.reward.id), 'summoner']), kicker: 'Victory', title: `${boss().name} falls`,
+    body: [run.reward.text, ...run.report.map(t => el('p', 'dim', t))],
     actions: [button('go', 'Continue', () => { ACT.afterReward(run); save(); render(); })] });
 }
 function showEvent() {
-  const ev = ACT.EVENTS[run.battle];
-  page({ art: scene(['summoner', 'adam'], true), kicker: 'Between battles', title: ev.title, body: [ev.text],
-    actions: ev.choices.map((c, i) => { const b = button('choice', '', () => { ACT.choose(meta, run, i); save(); stage(); render(); }); b.append(el('strong', '', c.label), el('small', '', c.gain)); return b; }) });
+  const ev = ACT.eventOf(run);
+  page({ art: scene(ev.art || ['summoner', 'adam']), kicker: 'A choice', title: ev.title, body: [ev.text],
+    actions: ev.choices.map((c, i) => { const b = button('choice', '', () => { ACT.choose(meta, run, i); save(); render(); }); b.append(el('strong', '', c.label), el('small', '', c.gain)); return b; }) });
 }
 function showLost() {
   page({ art: scene(['summoner'], true), kicker: 'Defeat', title: 'The Summoner falls',
-    body: ['Merrith picks another claimed and puts your spirit in them. The act begins again. Your level and card experience stay.', ...run.report.map(t => el('p', 'dim', t))],
-    actions: [button('go', 'Answer her call', () => { run = ACT.nextClaimed(meta, seed()); save(); stage(); render(); })] });
+    body: [`Merrith picks another claimed and puts your spirit in them. ${ACT.actOf(run).name} begins again, as it began. Your level and card experience stay.`, ...run.report.map(t => el('p', 'dim', t))],
+    actions: [button('go', 'Answer her call', () => { ACT.restartAct(meta, run); save(); render(); })] });
 }
 function showDone() {
-  page({ art: scene(['summoner', 'adam']), kicker: 'Act 1 complete', title: 'The Old Front holds',
-    body: ['Fort Cinder is quiet, for now. The Fog is still growing.', el('p', 'dim', `Claimed #${meta.claimed} cleared the Old Front at level ${ACT.level(meta.xp)}.`)],
-    actions: [button('go', 'Play Act 1 again', () => { run = ACT.newRun(meta, seed()); save(); stage(); render(); })] });
+  page({ art: scene(['summoner', 'adam']), kicker: 'The story so far', title: 'The Old Front holds',
+    body: ['Fort Cinder is quiet, for now. The Fog is still growing. Act 4, the Mourning, is still to come.', el('p', 'dim', `Claimed #${meta.claimed} reached the end of the story so far at level ${ACT.level(meta.xp)}.`)],
+    actions: [button('go', 'Begin a new run', () => { run = ACT.newRun(meta, seed()); save(); stage(); render(); })] });
 }
 
 /* ---------- piles, Adam, notices ---------- */
@@ -629,12 +638,14 @@ function hud() {
 function render() {
   const over = s.phase === 'won' || s.phase === 'lost';
   if (over && !s.scored) { s.scored = true; ACT.finish(meta, run, s); save(); }
-  const screen = s.phase === 'pick' ? 'pick' + s.nextPick : s.phase === 'battle' ? 'battle' : s.phase === 'prep' && run.stage === 'map' ? view : run.stage + run.battle;
+  /* a fresh battlefield whenever the story has moved on to a battle that is not set up yet */
+  if ((run.stage === 'map' || run.stage === 'story') && (s.phase === 'won' || s.phase === 'lost' || s.cfg.boss !== ACT.setup(meta, run).boss)) stage();
+  const screen = s.phase === 'pick' ? 'pick' + s.nextPick : s.phase === 'battle' ? 'battle' : s.phase === 'prep' && run.stage === 'map' ? view + run.act + run.battle : run.stage + run.act + run.battle + run.pages.length;
   if (screen !== shownKey) {
     shownKey = screen;
     if (s.phase === 'pick') showPick(); else if (s.phase === 'battle') showBattle();
     else if (run.stage === 'map') { if (view === 'prep') { hidePage(); showPrep(); } else { showBattle(); showMap(); } }
-    else { showBattle(); ({ reward: showReward, event: showEvent, lost: showLost, done: showDone })[run.stage](); }
+    else { showBattle(); ({ story: showStory, reward: showReward, event: showEvent, lost: showLost, done: showDone })[run.stage](); }
   }
   hud();
   showNotice();
@@ -645,6 +656,7 @@ function drain() {
       log.push(e.text); if (log.length > 40) log.splice(0, 20); toastT = 2.6;
       if (e.fx) { noteMoment(e); fx.push({ kind: e.fx, x: e.x, y: e.y, rad: e.rad, age: 0, life: e.fx === 'move' ? .8 : 1.2 }); }
     } else if (e.type === 'arrow') fx.push({ ...e, kind: 'arrow', age: 0, life: .3 });
+    else if (e.type === 'heal') fx.push({ kind: 'heal', x: e.x, y: e.y + 10, age: 0, life: .7 });
     else if (e.type === 'death') fx.push({ ...e, kind: 'death', age: 0, life: .6 });
     else if (e.type === 'summonerHit') noteMoment({ fx: 'summonerhit', x: SIM.SUMMONER_X + 40 });
   }
@@ -696,7 +708,7 @@ $('reset').onclick = () => {
 };
 function boot(data) {
   const saved = load();
-  meta = saved ? saved.meta : ACT.newMeta(); run = saved ? saved.run : ACT.newRun(meta, seed());
+  meta = saved ? saved.meta : ACT.newMeta(); run = saved && saved.run.lean ? saved.run : ACT.newRun(meta, seed());
   stage();
   if (data && data.s && data.s.v === 3) { ({ meta, run, s } = data); view = data.view; chosen = data.chosen || []; log = data.log || []; speed = Math.min(2, data.speed || 1); paused = s.phase === 'battle'; }
   syncCam(); render(); resize(); cam.z = baseZoom(); requestAnimationFrame(frame);

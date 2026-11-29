@@ -21,17 +21,19 @@ const { chromium } = require('playwright'), fs = require('fs');
     const onPage = await p.locator('#screen').isVisible(), h = onPage ? await p.locator('#screen h2').first().innerText() : '';
     const go = p.locator('#screen .go'), goBtn = p.locator('#go');
     const handN = await p.locator('#hand .card').count(), goText = await goBtn.isVisible() ? await goBtn.innerText() : '';
-    if (onPage && /^The Old Front$/.test(h)) { await shot('map'); await go.click(); await p.clock.runFor(600); }
+    const goTxt = onPage && await go.count() ? await go.first().innerText() : '';
+    if (onPage && /^(Next|Continue)$/.test(goTxt) && !/ falls$/.test(h)) { await shot('story-' + trail.length); await go.click(); await p.clock.runFor(100); }
+    else if (onPage && /^(Prepare|Begin the drill)/.test(goTxt)) { await shot('map-' + trail.length); await go.click(); await p.clock.runFor(600); }
     else if (onPage && / falls$/.test(h) && !/Summoner/.test(h)) { trail.push('won'); await shot('reward'); await go.click(); }
     else if (onPage && /Summoner falls/.test(h)) { trail.push('lost'); await shot('lost'); await go.click(); }
     else if (onPage && await p.locator('#screen .choice').count()) { await shot('event'); await p.locator('#screen .choice').first().click(); }
-    else if (onPage && /holds|complete/.test(h)) { await shot('done'); trail.push('ACT'); seen.done = 1; }
-    else if (handN && /^Choose|Start battle/.test(goText)) { await shot('prep'); for (let i = 0; i < 3; i++) await p.locator('#hand .card').nth(i).click(); await shot('prep3'); await goBtn.click(); await p.clock.runFor(300); await p.locator('#speed').evaluate(e => { while (e.textContent !== '2×') e.click(); }); }
-    else if (handN && /Pick a card/.test(goText)) { await p.clock.runFor(500); await p.locator('#hand .card').first().click(); await shot('pick'); await p.locator('#hand .card').first().click(); }
+    else if (onPage && /Begin a new run/.test(goTxt)) { await shot('done'); trail.push('ACT'); seen.done = 1; }
+    else if (handN && /^Choose|Start battle/.test(goText)) { await shot('prep-' + trail.length); for (let i = 0; i < 3; i++) await p.locator('#hand .card').nth(i).click(); await shot('prep3'); await goBtn.click(); await p.clock.runFor(300); await p.locator('#speed').evaluate(e => { while (e.textContent !== '2×') e.click(); }); }
+    else if (handN && /Pick a card/.test(goText)) { await p.clock.runFor(500); await p.locator('#hand .card').first().click(); await shot('pick-' + trail.length); await p.locator('#hand .card').first().click(); }
     else { await p.clock.runFor(4000); await shot(trail.length ? 'battle2' : 'battle'); }
     await p.clock.runFor(200);
   }
-  const m = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth - innerWidth, sh: document.documentElement.scrollHeight - innerHeight,  saved: localStorage.getItem('summoner-act1-v1')?.slice(0, 90) }));
+  const m = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth - innerWidth, sh: document.documentElement.scrollHeight - innerHeight,  saved: localStorage.getItem('summoner-run-v2')?.slice(0, 90) }));
   await p.reload(); await p.clock.runFor(500);
   console.log(name, JSON.stringify({ notices, trail, seen: Object.keys(seen), ...m, afterReload: await p.locator('#screen h2').first().innerText().catch(() => '(no page)'), errs }));
   await b.close();
