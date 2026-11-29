@@ -1142,7 +1142,9 @@ def auto_arm(head):
                from a copper tank on the mount;
       gunloader  - the cartridge wheel (reloads your guns by itself): a turning brass drum with rounds round its rim, a
                    box of rounds on the mount;
-      boltloader - the bolt crank (winds your crossbow by itself): a big brass gear and crank handle, a box of bolts"""
+      boltloader - the bolt crank (winds your crossbow by itself): a big brass gear and crank handle, a box of bolts;
+      stinger - the scorpion tail (stabs the nearest enemy by itself, poisoning it): a curl of riveted brass segments,
+                each a little smaller, a venom bulb and a long steel needle dripping green, fed from a venom flask"""
     def fn(F, Pb, Pc):
         P = {}; n = 'autoarm@torso#2'; V = P.setdefault(n, {})
         top, TW, TD, cx = F['top'], F['TW'], F['TD'], F['cx']
@@ -1264,6 +1266,19 @@ def auto_arm(head):
             for z in range(gz - 4, gz + 1): V[(gx, gy - 4, z)] = 'steel'                    # the crank's arm
             V[(gx, gy - 5, gz - 4)] = 'wood_d'; V[(gx, gy - 6, gz - 4)] = 'wood_d'          # and its wooden grip
             crate(lambda x, y, z: [V.__setitem__((x, y, z + k), 'ash' if k < 2 else ('red' if (x + y) % 2 else 'canvas')) for k in range(4)] if (x + y) % 2 == 0 else None)   # bolts standing in the box
+        if head == 'stinger':                                 # the scorpion tail: segments curling up and over, then a needle
+            segs = [(0, -1, 2, 3.4), (0, -4, 6, 3.2), (0, -8, 8, 3.0), (0, -13, 9, 2.8), (0, -17, 7, 2.6), (0, -20, 4, 2.4), (0, -22, 0, 2.2)]
+            for i, (dx, dy, dz, r) in enumerate(segs):        # overlapping plates: a dark ring where each meets the next
+                c = (tx + dx, ty + dy, tz + dz)
+                if i: rod(((tx + segs[i - 1][0]), ty + segs[i - 1][1], tz + segs[i - 1][2]), c, r - 1.0, ('steel_d', 'steel_d'))
+                ball(c, r, lambda x, y, z, c=c, r=r: 'brass_l' if (z - c[2]) > r - 1.0 else ('brass' if i % 2 == 0 else 'brass_d'))
+                for k in (0, 1): V[(int(c[0]), int(c[1]), int(c[2] + r - 0.5) + 1 + k)] = 'steel_l' if k else 'steel'   # a spine spike on each
+            bx, by, bz = tx, ty - 24, tz - 2                  # the venom bulb: brass ribs over green glass
+            ball((bx, by, bz), 2.8, lambda x, y, z: 'brass_d' if (y - by) % 2 == 0 else 'potion')
+            rod((bx, by - 2, bz - 2), (bx, by - 6, bz - 7), 1.3, ('steel', 'steel'))   # the needle, thick at the root, curving down and back
+            rod((bx, by - 6, bz - 7), (bx, by - 8, bz - 12), 0.8, ('steel_l', 'steel_l'))
+            V[(bx, by - 8, bz - 13)] = 'potion'; V[(bx, by - 8, bz - 15)] = 'potion'
+            feed('potion', 'glass', 'brass_d')                # the venom flask
         return P
     return fn
 def grafted_torso(weight):
@@ -3707,6 +3722,8 @@ ITEMS = {
     'cartridge_wheel_arm_right': (mirrored(auto_arm('gunloader')), 'cybernetic', ['back_arm_r'], 7, []),
     'bolt_crank_arm':     (auto_arm('boltloader'), 'cybernetic', ['back_arm_l'], 7, []),     # automated: winds crossbows
     'bolt_crank_arm_right': (mirrored(auto_arm('boltloader')), 'cybernetic', ['back_arm_r'], 7, []),
+    'scorpion_tail':      (auto_arm('stinger'), 'cybernetic', ['back_arm_l'], 7, []),        # automated: stings and poisons the nearest enemy
+    'scorpion_tail_right': (mirrored(auto_arm('stinger')), 'cybernetic', ['back_arm_r'], 7, []),
     'veteran_iron_arm':   (cyber_arm('veteran'), 'cybernetic', ['arm_r', 'wrist_r', 'hand_r'], 9, []),      # the cyber arms: cosmetic, one per arm slot
     'veteran_iron_arm_left': (mirrored(cyber_arm('veteran')), 'cybernetic', ['arm_l', 'wrist_l', 'hand_l'], 9, []),
     'clockwork_arm':      (cyber_arm('clockwork'), 'cybernetic', ['arm_r', 'wrist_r', 'hand_r'], 9, []),

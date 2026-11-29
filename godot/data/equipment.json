@@ -557,6 +557,24 @@
    "hides": [],
    "file": "res://assets/voxel/gear/bolt_crank_arm_right/%s_%s.vox"
   },
+  "scorpion_tail": {
+   "tier": "cybernetic",
+   "slots": [
+    "back_arm_l"
+   ],
+   "order": 7,
+   "hides": [],
+   "file": "res://assets/voxel/gear/scorpion_tail/%s_%s.vox"
+  },
+  "scorpion_tail_right": {
+   "tier": "cybernetic",
+   "slots": [
+    "back_arm_r"
+   ],
+   "order": 7,
+   "hides": [],
+   "file": "res://assets/voxel/gear/scorpion_tail_right/%s_%s.vox"
+  },
   "veteran_iron_arm": {
    "tier": "cybernetic",
    "slots": [
