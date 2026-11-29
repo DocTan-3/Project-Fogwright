@@ -80,7 +80,7 @@ const ACT = (() => {
   function newRun(meta, seed) {
     const run = { seed: seed | 0, act: meta.prologueDone ? 1 : 0, battle: 0, step: 0, deck: S.STARTER.slice(), ranks: {}, plus: {}, kws: {}, skills: [],
       hp: maxHpOf(meta), maxHp: maxHpOf(meta), packs: {}, lean: { tech: 0, magic: 0 }, flags: [], stage: 'map', pages: [], then: 'map',
-      offers: null, skillOffers: null, note: '', grace: 0, won: 0 };
+      offers: null, skillOffers: null, note: '', grace: 0, won: 0, xp: 0 };
     if (level(meta.xp) >= 2) run.deck.push('mercy');
     if (blessed(meta, 'veterans')) run.ranks.militia = 1;
     if (level(meta.xp) >= 9) { const o = upgradeOffers(meta, run, 1)[0]; if (o) run.note = 'A gift for the road: ' + take(meta, run, o); }
@@ -187,15 +187,14 @@ const ACT = (() => {
   /* call once when a battle ends */
   function finish(meta, run, battle) {
     run.notices = run.notices || [];
-    const before = level(meta.xp), won = battle.phase === 'won', boss = isBossStage(run), training = S.BOSSES[battle.cfg.boss].training;
+    const won = battle.phase === 'won', boss = isBossStage(run), training = S.BOSSES[battle.cfg.boss].training;
     const gained = training ? 30 : won ? (boss ? 40 + 15 * run.battle + 30 * (run.act - 1) : 15 + 5 * run.battle) : 10;
-    meta.xp += gained;
-    const after = level(meta.xp), lines = [`+${gained} experience.`];
-    for (let lv = before + 1; lv <= after; lv++) { lines.push(`Level ${lv}: ${LEVEL_REWARDS[lv]}`); note(run.notices, 'summoner', `Level ${lv}`, LEVEL_REWARDS[lv]); }
+    /* experience is banked in the run; the Summoner's level only changes when the run ends */
+    run.xp = (run.xp || 0) + gained;
+    const lines = [`+${gained} experience (${run.xp} this run).`];
     run.hp = Math.max(0, Math.round(battle.summoner.hp));
     if (!won) {
-      run.grace = run.won + 1; meta.grace = (meta.grace || 0) + run.grace; meta.runs = (meta.runs || 0) + 1;
-      run.stage = 'lost'; run.report = lines; flush(meta, run); return;
+      run.stage = 'lost'; endRun(meta, run); run.report = lines; flush(meta, run); return;
     }
     run.won += boss ? 2 : 1;
     if (training) meta.prologueDone = true;
@@ -265,6 +264,15 @@ const ACT = (() => {
     if (run.skillOffers && run.skillOffers.length) { run.stage = 'skill'; run.afterSkill = 'next'; return; }
     proceed(run, 'next');
   }
+  /* a run is over (lost, or the story so far is done): bank experience and Grace, level up */
+  function endRun(meta, run) {
+    if (run.ended) return; run.ended = true;
+    const before = level(meta.xp);
+    meta.xp += run.xp || 0;
+    run.grace = run.won + 1; meta.grace = (meta.grace || 0) + run.grace; meta.runs = (meta.runs || 0) + 1;
+    run.levels = [];
+    for (let lv = before + 1; lv <= level(meta.xp); lv++) { run.levels.push(lv); note(meta.notices = meta.notices || [], 'summoner', `Level ${lv}`, LEVEL_REWARDS[lv]); }
+  }
   /* between runs: spend Grace on a blessing */
   function bless(meta, id) {
     const b = BLESSINGS.find(x => x.id === id), lv = blessed(meta, id), cost = b && b.cost[lv];
@@ -272,7 +280,7 @@ const ACT = (() => {
     meta.grace -= cost; (meta.blessings = meta.blessings || {})[id] = lv + 1; return true;
   }
 
-  return { TYPE_LEVEL, outcomes, LEVEL_XP, LEVEL_REWARDS, BLESSINGS, ACTS, level, blessed, newMeta, newRun, setup, finish, takeReward, takeSkill, afterReward, choose, bless,
+  return { endRun, TYPE_LEVEL, outcomes, LEVEL_XP, LEVEL_REWARDS, BLESSINGS, ACTS, level, blessed, newMeta, newRun, setup, finish, takeReward, takeSkill, afterReward, choose, bless,
     turnPage, eventOf, actOf, placeOf, stagesOf, stageId, isBossStage, offerText, openCards, apply, maxHpOf };
 })();
 if (typeof module !== 'undefined') module.exports = ACT;

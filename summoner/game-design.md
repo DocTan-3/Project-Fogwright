@@ -90,6 +90,8 @@ The owner asked early on for no guessing, so ask before settling anything that i
   Upgrades: +1 soldier (twice per card), strength +1 (+12%, up to 4), or the card's keyword (Spears Guard, Bows
   Hunter, Mauls Swift, Knives Breaker, Bannerman Guard, Skirmishers Flanker, Caravan Swift, Gun Crew Guard, Witch
   Mend, Spirit Swift). A card you already have gives strength instead. Rest heals 30% (offered under 70% health).
+- **The Summoner's level only changes between runs** (owner, 2026-11-29): experience is banked during a run and
+  added when it ends, so levels and their unlocks never change mid-run.
 - **Levels 1–10** (experience from every stage): 2 Spells unlock (Mercy joins the starting deck), 3 reinforcements,
   4 Structures unlock, 5 +10 health and Knives, 6 Spirits unlock, 7 +10 health, 8 four reward choices, 9 a free upgrade
   at the start of each run, 10 +10 health. A choice that gives a locked type gives strength to a card instead.

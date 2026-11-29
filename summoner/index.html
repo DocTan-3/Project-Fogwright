@@ -120,7 +120,7 @@ padding:max(14px,env(safe-area-inset-top,0px)) var(--pad-r) var(--pad-b) var(--p
 .blessing div{display:grid}.blessing small{color:var(--dim)}.blessing.owned{border-color:#5e7a5a}
 .out .gain{color:#a8dca2}.out .gain::before{content:'+'}
 .out .cost{color:#f09a9f}.out .cost::before{content:'\2212'}
-.xp{height:7px;background:#0c0f18;border:1px solid var(--edge)}.xp i{display:block;height:100%;background:var(--lamp)}
+.xp{height:7px;background:#0c0f18;border:1px solid var(--edge);display:flex}.xp i{display:block;height:100%;background:var(--lamp)}.xp i.bank{background:repeating-linear-gradient(45deg,#8a6a2c 0 3px,#5a4a2c 3px 6px)}
 .path{list-style:none;margin:0;padding:0;display:flex;gap:0;align-items:flex-start}
 .path li{flex:1;display:grid;justify-items:center;gap:4px;text-align:center;font-size:12px;color:var(--dim);position:relative}
 .path li::before{content:'';position:absolute;top:22px;left:-50%;right:50%;height:2px;background:var(--edge);z-index:-1}
@@ -4333,7 +4333,7 @@ const ACT = (() => {
   function newRun(meta, seed) {
     const run = { seed: seed | 0, act: meta.prologueDone ? 1 : 0, battle: 0, step: 0, deck: S.STARTER.slice(), ranks: {}, plus: {}, kws: {}, skills: [],
       hp: maxHpOf(meta), maxHp: maxHpOf(meta), packs: {}, lean: { tech: 0, magic: 0 }, flags: [], stage: 'map', pages: [], then: 'map',
-      offers: null, skillOffers: null, note: '', grace: 0, won: 0 };
+      offers: null, skillOffers: null, note: '', grace: 0, won: 0, xp: 0 };
     if (level(meta.xp) >= 2) run.deck.push('mercy');
     if (blessed(meta, 'veterans')) run.ranks.militia = 1;
     if (level(meta.xp) >= 9) { const o = upgradeOffers(meta, run, 1)[0]; if (o) run.note = 'A gift for the road: ' + take(meta, run, o); }
@@ -4440,15 +4440,14 @@ const ACT = (() => {
   /* call once when a battle ends */
   function finish(meta, run, battle) {
     run.notices = run.notices || [];
-    const before = level(meta.xp), won = battle.phase === 'won', boss = isBossStage(run), training = S.BOSSES[battle.cfg.boss].training;
+    const won = battle.phase === 'won', boss = isBossStage(run), training = S.BOSSES[battle.cfg.boss].training;
     const gained = training ? 30 : won ? (boss ? 40 + 15 * run.battle + 30 * (run.act - 1) : 15 + 5 * run.battle) : 10;
-    meta.xp += gained;
-    const after = level(meta.xp), lines = [`+${gained} experience.`];
-    for (let lv = before + 1; lv <= after; lv++) { lines.push(`Level ${lv}: ${LEVEL_REWARDS[lv]}`); note(run.notices, 'summoner', `Level ${lv}`, LEVEL_REWARDS[lv]); }
+    /* experience is banked in the run; the Summoner's level only changes when the run ends */
+    run.xp = (run.xp || 0) + gained;
+    const lines = [`+${gained} experience (${run.xp} this run).`];
     run.hp = Math.max(0, Math.round(battle.summoner.hp));
     if (!won) {
-      run.grace = run.won + 1; meta.grace = (meta.grace || 0) + run.grace; meta.runs = (meta.runs || 0) + 1;
-      run.stage = 'lost'; run.report = lines; flush(meta, run); return;
+      run.stage = 'lost'; endRun(meta, run); run.report = lines; flush(meta, run); return;
     }
     run.won += boss ? 2 : 1;
     if (training) meta.prologueDone = true;
@@ -4518,6 +4517,15 @@ const ACT = (() => {
     if (run.skillOffers && run.skillOffers.length) { run.stage = 'skill'; run.afterSkill = 'next'; return; }
     proceed(run, 'next');
   }
+  /* a run is over (lost, or the story so far is done): bank experience and Grace, level up */
+  function endRun(meta, run) {
+    if (run.ended) return; run.ended = true;
+    const before = level(meta.xp);
+    meta.xp += run.xp || 0;
+    run.grace = run.won + 1; meta.grace = (meta.grace || 0) + run.grace; meta.runs = (meta.runs || 0) + 1;
+    run.levels = [];
+    for (let lv = before + 1; lv <= level(meta.xp); lv++) { run.levels.push(lv); note(meta.notices = meta.notices || [], 'summoner', `Level ${lv}`, LEVEL_REWARDS[lv]); }
+  }
   /* between runs: spend Grace on a blessing */
   function bless(meta, id) {
     const b = BLESSINGS.find(x => x.id === id), lv = blessed(meta, id), cost = b && b.cost[lv];
@@ -4525,7 +4533,7 @@ const ACT = (() => {
     meta.grace -= cost; (meta.blessings = meta.blessings || {})[id] = lv + 1; return true;
   }
 
-  return { TYPE_LEVEL, outcomes, LEVEL_XP, LEVEL_REWARDS, BLESSINGS, ACTS, level, blessed, newMeta, newRun, setup, finish, takeReward, takeSkill, afterReward, choose, bless,
+  return { endRun, TYPE_LEVEL, outcomes, LEVEL_XP, LEVEL_REWARDS, BLESSINGS, ACTS, level, blessed, newMeta, newRun, setup, finish, takeReward, takeSkill, afterReward, choose, bless,
     turnPage, eventOf, actOf, placeOf, stagesOf, stageId, isBossStage, offerText, openCards, apply, maxHpOf };
 })();
 if (typeof module !== 'undefined') module.exports = ACT;
@@ -4950,7 +4958,11 @@ function showStory() {
 }
 function showMap() {
   const lv = ACT.level(meta.xp), next = ACT.LEVEL_XP[lv], base = ACT.LEVEL_XP[lv - 1], act = ACT.actOf(run), place = ACT.placeOf(run);
-  const bar = el('div', 'xp'), fill = el('i'); fill.style.width = next ? ((meta.xp - base) / (next - base) * 100) + '%' : '100%'; bar.append(fill);
+  /* level bar: what you have, plus this run's banked experience (it counts when the run ends) */
+  const bar = el('div', 'xp'), fill = el('i'), bank = el('i', 'bank'), span = next ? next - base : 1;
+  fill.style.width = next ? ((meta.xp - base) / span * 100) + '%' : '100%'; bank.style.width = next ? Math.min(100 - (meta.xp - base) / span * 100, (run.xp || 0) / span * 100) + '%' : '0';
+  bar.append(fill, bank);
+  const xpLine = el('p', 'dim', `Level ${lv}. This run has earned ${run.xp || 0} experience; it counts when the run ends.`);
   const ol = el('ol', 'path');
   act.battles.forEach((bt, i) => {
     const B = bossOf(bt), li = el('li', i < run.battle ? 'done' : i === run.battle ? 'now' : ''), node = el('span', 'node'); node.append(icon(B.art, 24));
@@ -4965,7 +4977,7 @@ function showMap() {
   const hpLine = el('p', 'dim', `Your health: ${run.hp} / ${run.maxHp}. It carries over from battle to battle.`);
   page({ art: scene(['summoner', 'adam', B.art], act.id === 'greys'), kicker: `${act.name} · Run ${meta.claimed} · Level ${lv}`, title: bossOf(place).place,
     body: [run.note, `${stages.length > 1 ? (ACT.isBossStage(run) ? 'The boss: ' : `Stage ${run.step + 1} of ${stages.length}: `) : ''}${B.name}. ${B.tests || ''}`, hpLine, packs.length ? el('p', 'dim', `Your path: ${packs.join(', ')}.`) : ''],
-    extra: [stages.length > 1 ? pips : null, foes, ol, bar].filter(Boolean),
+    extra: [stages.length > 1 ? pips : null, foes, ol, bar, xpLine].filter(Boolean),
     actions: [button('go', B.training ? 'Begin the drill' : `Prepare for battle`, () => { view = 'prep'; run.note = ''; hidePage(); render(); })] });
 }
 /* a row of big choice buttons: { title, lines, art } */
@@ -4993,7 +5005,7 @@ function showSkill() {
 }
 function showLost() {
   page({ art: scene(['summoner'], true), kicker: 'Defeat', title: 'The Summoner falls',
-    body: ['This run is over. Merrith takes your spirit back and will put it in a new claimed.', el('p', 'dim', `+${run.grace} Grace (you have ${meta.grace}). ${run.report.join(' ')}`)],
+    body: ['This run is over. Merrith takes your spirit back and will put it in a new claimed.', el('p', 'dim', `+${run.xp} experience and +${run.grace} Grace from this run.${run.levels.length ? ` You reach level ${ACT.level(meta.xp)}.` : ''}`)],
     actions: [button('go', "Merrith's blessings", () => { run.stage = 'blessings'; save(); render(); })] });
 }
 function showBlessings() {
@@ -5010,9 +5022,10 @@ function showBlessings() {
     actions: [button('go', 'Answer her call: begin a new run', () => { meta.claimed++; run = ACT.newRun(meta, seed()); save(); stage(); render(); })] });
 }
 function showDone() {
+  ACT.endRun(meta, run); save();
   page({ art: scene(['summoner', 'adam']), kicker: 'The story so far', title: 'The Old Front holds',
     body: ['Fort Cinder is quiet, for now. The Fog is still growing. Act 4, the Mourning, is still to come.', el('p', 'dim', `Run ${meta.claimed} reached the end of the story so far at level ${ACT.level(meta.xp)}.`)],
-    actions: [button('go', 'Begin a new run', () => { meta.claimed++; run = ACT.newRun(meta, seed()); save(); stage(); render(); })] });
+    actions: [button('go', "Merrith's blessings", () => { run.stage = 'blessings'; save(); render(); })] });
 }
 function showEvent() {
   const ev = ACT.eventOf(run);

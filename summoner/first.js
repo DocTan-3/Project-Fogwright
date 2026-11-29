@@ -16,14 +16,14 @@ for (let p = 0; p < players; p++) {
         ACT.takeReward(meta, run, best.i); if (run.act === 2 && run.battle === 0 && run.step === 0) { cleared = true; break; } continue;
       }
       if (run.stage === 'skill') { ACT.takeSkill(run, 0); continue; }
-      if (run.stage === 'done') { cleared = true; break; }
+      if (run.stage === 'done') { ACT.endRun(meta, run); cleared = true; break; }
       if (run.stage === 'lost') { const k = ACT.stageId(run); deaths[k] = (deaths[k] || 0) + 1; break; }
       if (run.stage !== 'map') { console.log('stuck', run.stage); break; }
       const id = ACT.stageId(run), s = battle(ACT.setup(meta, run), p * 1009 + n * 17 + runs);
       ACT.finish(meta, run, s);
       if (s.phase === 'won') stageWins[id] = (stageWins[id] || 0) + 1;
       if (run.act === 1 && ACT.isBossStage(run) && run.battle === 3 && s.phase === 'won') cleared = true;
-      if (cleared) break;
+      if (cleared) { ACT.endRun(meta, run); break; }
     }
     /* spend Grace: cheapest blessing first */
     for (let again = true; again;) { again = false; for (const b of ACT.BLESSINGS.slice().sort((x, y) => x.cost[0] - y.cost[0])) if (ACT.bless(meta, b.id)) again = true; }
