@@ -111,6 +111,22 @@ transform:translateY(calc(var(--y,0) * 1px)) rotate(calc(var(--r,0) * 1deg));tra
 #screen{position:fixed;inset:0;z-index:10;background:rgba(10,12,22,.9);display:grid;place-items:center;
 padding:max(14px,env(safe-area-inset-top,0px)) var(--pad-r) var(--pad-b) var(--pad-l);overflow:auto}
 .page{width:min(980px,100%);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:center}
+/* story: a page of a book. Parchment, the picture across the top, serif text, a quiet page-turn link */
+.page.story{width:min(720px,100%);grid-template-columns:1fr;gap:0;background:#e8dcc0;color:#2a2018;border:1px solid #b9a67e;box-shadow:0 10px 40px rgba(0,0,0,.6);padding:0}
+.page.story .art{aspect-ratio:3/1;height:auto;max-height:34vh;width:100%;object-fit:cover;object-position:50% 85%;border:0;border-bottom:3px double #8a7652}
+.page.story .text{padding:16px 26px 14px;gap:8px}
+.page.story .kicker{color:#8a5a2a;font-family:Georgia,'Times New Roman',serif;font-style:italic;letter-spacing:.05em;text-transform:none;font-size:14px}
+.page.story h2{color:#2a2018;font-size:34px}
+.page.story .body{font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.5}
+.page.story .actions{align-items:flex-end}
+button.turn{background:none;border:0;color:#6a4a20;font-family:Georgia,serif;font-style:italic;font-size:17px;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+button.turn:hover{color:#2a2018}
+/* pick: reward or skill cards, centered, no scene */
+.page.pick{grid-template-columns:1fr;width:min(860px,100%);justify-items:center;text-align:center}
+.page.pick .text{align-items:center;width:100%}.page.pick .actions{width:100%}.page.pick .choices{grid-template-columns:repeat(auto-fit,minmax(150px,200px));justify-content:center;gap:14px;width:100%}
+.page.pick .choice{min-height:190px;justify-content:flex-start;border:2px solid #8c7a52;border-radius:8px;background:linear-gradient(#2c3149,#1f2335);box-shadow:0 6px 16px rgba(0,0,0,.5);padding:14px 12px;transition:transform .12s}
+.page.pick .choice:hover{transform:translateY(-6px);border-color:var(--lamp)}
+.page.pick .choice canvas{width:64px;height:64px}.page.pick .choice strong{font-family:var(--display);font-weight:400;font-size:22px}
 .page .art{width:100%;aspect-ratio:3/2;image-rendering:pixelated;border:2px solid var(--edge);background:#232a44;display:block}
 .page .text{display:flex;flex-direction:column;gap:10px;min-width:0}
 .page .kicker{color:var(--lamp);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
@@ -170,6 +186,8 @@ padding:max(14px,env(safe-area-inset-top,0px)) var(--pad-r) var(--pad-b) var(--p
   #banner{font-size:20px;top:20%}
   #armed{bottom:calc(var(--pad-b) + 70px)}.waiting{font-size:10.5px;padding:2px 5px 2px 3px}.waiting small{font-size:9px}.waiting canvas{width:16px;height:16px}
   #foeNext{top:calc(max(8px,env(safe-area-inset-top,0px)) + 26px)}.upnext{font-size:10px}.upnext canvas{width:14px;height:14px}
+  .page.story .art{max-height:30vh}.page.story .text{padding:10px 18px 8px;gap:4px}.page.story h2{font-size:24px}.page.story .body{font-size:14px;line-height:1.4}button.turn{font-size:15px}
+  .page.pick .choice{min-height:140px;padding:8px}.page.pick .choice canvas{width:40px;height:40px}.page.pick .choice strong{font-size:17px}.page.pick h2{font-size:24px}
   .page{gap:16px}.page h2{font-size:28px}.page .body{font-size:13px;gap:6px}.choice{padding:5px 9px;gap:4px}.choice strong{font-size:13px}.out{font-size:11.5px;gap:1px}
   button.go{font-size:20px;padding:2px 16px}
   .path .node{width:36px;height:36px}.path .node canvas{width:28px;height:28px}.path li::before{top:18px}.path li{font-size:11px}
@@ -269,18 +287,18 @@ function icon(key, size) {
   return c;
 }
 /* a little pixel scene for full-screen pages: figures standing on a strip of ground under a dusk sky */
-function scene(keys, fog) {
-  const c = document.createElement('canvas'); c.width = 150; c.height = 100; c.className = 'art';
+function scene(keys, fog, W2) {
+  const SW = W2 || 150, c = document.createElement('canvas'); c.width = SW; c.height = 100; c.className = 'art';
   const x = c.getContext('2d'), sky = x.createLinearGradient(0, 0, 0, 70);
   sky.addColorStop(0, '#1a1e3a'); sky.addColorStop(.7, '#464266'); sky.addColorStop(1, '#8a6670');
-  x.fillStyle = sky; x.fillRect(0, 0, 150, 70);
-  x.fillStyle = '#e8e4d8'; x.fillRect(24, 14, 6, 6); x.fillStyle = '#a78bd0'; x.fillRect(96, 22, 3, 3); x.fillStyle = '#c9c2c0'; x.fillRect(120, 10, 2, 5); x.fillRect(123, 11, 2, 4);
-  x.fillStyle = '#35334f'; for (let i = 0; i < 150; i += 3) { const h = 8 + 4 * Math.sin(i / 17) + 2 * Math.sin(i / 5); x.fillRect(i, 70 - h, 3, h); }
-  x.fillStyle = '#4b4238'; x.fillRect(0, 70, 150, 30); x.fillStyle = '#5a4f40'; x.fillRect(0, 70, 150, 2);
-  for (let i = 0; i < 40; i++) { x.fillStyle = i % 3 ? '#3d352e' : '#5c5143'; x.fillRect((i * 37) % 150, 74 + (i * 13) % 24, 2 + i % 4, 1); }
-  if (fog) for (let i = 0; i < 14; i++) { x.fillStyle = `rgba(178,184,204,${.06 + (i % 4) * .03})`; x.fillRect(60 + (i * 29) % 90, 50 + (i * 11) % 44, 30 + i % 20, 3 + i % 3); }
+  x.fillStyle = sky; x.fillRect(0, 0, SW, 70);
+  x.fillStyle = '#e8e4d8'; x.fillRect(SW * .16 | 0, 14, 6, 6); x.fillStyle = '#a78bd0'; x.fillRect(SW * .64 | 0, 22, 3, 3); x.fillStyle = '#c9c2c0'; x.fillRect(SW * .8 | 0, 10, 2, 5); x.fillRect((SW * .8 | 0) + 3, 11, 2, 4);
+  x.fillStyle = '#35334f'; for (let i = 0; i < SW; i += 3) { const h = 8 + 4 * Math.sin(i / 17) + 2 * Math.sin(i / 5); x.fillRect(i, 70 - h, 3, h); }
+  x.fillStyle = '#4b4238'; x.fillRect(0, 70, SW, 30); x.fillStyle = '#5a4f40'; x.fillRect(0, 70, SW, 2);
+  for (let i = 0; i < 40; i++) { x.fillStyle = i % 3 ? '#3d352e' : '#5c5143'; x.fillRect((i * 37) % SW, 74 + (i * 13) % 24, 2 + i % 4, 1); }
+  if (fog) for (let i = 0; i < 14; i++) { x.fillStyle = `rgba(178,184,204,${.06 + (i % 4) * .03})`; x.fillRect(SW * .4 + (i * 29) % (SW * .6), 50 + (i * 11) % 44, 30 + i % 20, 3 + i % 3); }
   const imgs = keys.map(k => sprite(k, 'stand')), total = imgs.reduce((a, s) => a + s.width, 0) + (imgs.length - 1) * 6;
-  let px = Math.max(2, Math.round((150 - total) / 2));
+  let px = Math.max(2, Math.round((SW - total) / 2));
   imgs.forEach(s => { x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(px + 2, 86, s.width - 4, 2); x.drawImage(s, px, 87 - s.height); px += s.width + 6; });
   return c;
 }
@@ -655,13 +673,14 @@ function showBattle() { hand.replaceChildren(); tip(''); $('go').hidden = true; 
 function prepTap(i) { if (s.phase === 'prep' && view === 'prep') hand.children[i]?.click(); else if (s.phase === 'pick') choose(i); }
 
 /* ---------- full-screen pages ---------- */
-function page({ art, kicker, title, body = [], actions = [], extra = [] }) {
+/* kind: 'story' (a page of a book), 'pick' (reward or skill cards), or the default (map, choices, defeat) */
+function page({ art, kicker, title, body = [], actions = [], extra = [], kind = '' }) {
   const text = el('div', 'text');
   if (kicker) text.append(el('p', 'kicker', kicker));
   text.append(el('h2', '', title));
   const b = el('div', 'body'); b.append(...body.filter(Boolean).map(t => typeof t === 'string' ? el('p', '', t) : t)); text.append(b, ...extra);
   const a = el('div', 'actions'); a.append(...actions); text.append(a);
-  const p = el('div', 'page'); p.append(art, text);
+  const p = el('div', 'page' + (kind ? ' ' + kind : '')); if (art) p.append(art); p.append(text);
   screenEl.replaceChildren(p); screenEl.hidden = false; screenEl.scrollTop = 0;
   (actions[0] || text).focus?.({ preventScroll: true });
 }
@@ -669,8 +688,8 @@ function hidePage() { screenEl.hidden = true; screenEl.replaceChildren(); }
 const bossOf = b => SIM.BOSSES[SIM.BOSS_INDEX[b.id]];
 function showStory() {
   const pg = run.pages[0], last = run.pages.length === 1;
-  page({ art: scene(pg.art || ['summoner'], /grey|fog|haze|Fog/.test(pg.title + pg.body.join(' '))), kicker: pg.kicker, title: pg.title, body: pg.body,
-    actions: [button('go', last ? 'Continue' : 'Next', () => { ACT.turnPage(run); save(); render(); })] });
+  page({ kind: 'story', art: scene(pg.art || ['summoner'], /grey|fog|haze|Fog/.test(pg.title + pg.body.join(' ')), 300), kicker: pg.kicker, title: pg.title, body: pg.body,
+    actions: [button('turn', last ? 'Continue ▸' : 'Next page ▸', () => { ACT.turnPage(run); save(); render(); })] });
 }
 function showMap() {
   const lv = ACT.level(meta.xp), next = ACT.LEVEL_XP[lv], base = ACT.LEVEL_XP[lv - 1], act = ACT.actOf(run), place = ACT.placeOf(run);
@@ -709,13 +728,13 @@ function choiceRow(items, onPick) {
 }
 function showReward() {
   const items = run.offers.map(o => Object.assign(ACT.offerText(meta, run, o), { art: o.kind === 'rest' ? 'mercy' : o.id ? ART_KEY(o.id) : null }));
-  page({ art: scene(['summoner', 'adam']), kicker: 'Victory · choose one', title: `${boss().name} falls`,
+  page({ kind: 'pick', kicker: `Victory: ${boss().name} falls`, title: 'Choose a reward',
     body: [el('p', 'dim', `Health ${run.hp} / ${run.maxHp}. ${run.report.join(' ')}`)],
     actions: [choiceRow(items, i => { ACT.takeReward(meta, run, i); save(); render(); })] });
 }
 function showSkill() {
   const items = run.skillOffers.map(k => ({ title: `${SKILL_ICON[k]} ${SIM.SKILLS[k].name}`, lines: [SIM.SKILLS[k].text + '.'], art: null }));
-  page({ art: scene(['adam']), kicker: 'Adam remembers', title: 'Choose what he remembers',
+  page({ kind: 'pick', kicker: 'Adam remembers', title: 'Choose a skill for Adam',
     body: [run.note, 'One skill for the rest of this run. You decide what kind of soldier he becomes.'],
     actions: [choiceRow(items, i => { ACT.takeSkill(run, i); save(); render(); })] });
 }

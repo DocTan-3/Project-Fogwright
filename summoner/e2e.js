@@ -22,10 +22,10 @@ const { chromium } = require('playwright'), fs = require('fs');
     const go = p.locator('#screen .go'), goBtn = p.locator('#go');
     const handN = await p.locator('#hand .card').count(), goText = await goBtn.isVisible() ? await goBtn.innerText() : '';
     const goTxt = onPage && await go.count() ? await go.first().innerText() : '';
-    if (onPage && /^(Next|Continue)$/.test(goTxt) && !/ falls$/.test(h)) { await shot('story-' + trail.length); await go.click(); await p.clock.runFor(100); }
+    if (onPage && await p.locator('#screen .turn').count()) { await shot('story-' + trail.length); await p.locator('#screen .turn').click(); await p.clock.runFor(100); }
     else if (onPage && /^(Prepare|Begin the drill)/.test(goTxt)) { await shot('map-' + trail.length); await go.click(); await p.clock.runFor(600); }
-    else if (onPage && / falls$/.test(h) && !/Summoner/.test(h)) { trail.push('won'); await shot('reward'); await p.locator('#screen .choice').first().click(); }
-    else if (onPage && /Choose what he remembers/.test(h)) { await shot('skill'); await p.locator('#screen .choice').first().click(); }
+    else if (onPage && /Choose a reward/.test(h)) { trail.push('won'); await shot('reward'); await p.locator('#screen .choice').first().click(); }
+    else if (onPage && /Choose a skill/.test(h)) { await shot('skill'); await p.locator('#screen .choice').first().click(); }
     else if (onPage && /blessings/.test(h)) { await shot('blessings'); await go.click(); }
     else if (onPage && /Summoner falls/.test(h)) { trail.push('lost'); await shot('lost'); await go.click(); }
     else if (onPage && await p.locator('#screen .choice').count()) { await shot('event'); await p.locator('#screen .choice').first().click(); }

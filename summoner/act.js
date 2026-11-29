@@ -156,8 +156,12 @@ const ACT = (() => {
       if ((run.ranks[id] || 0) < 4) all.push({ kind: 'str', id });
       if (c.bonus && !(run.kws[id] || []).includes(c.bonus) && !S.UNITS[c.unit].kw.includes(c.bonus)) all.push({ kind: 'kw', id, kw: c.bonus });
     }
+    /* prefer upgrades for different cards */
     const out = [];
-    while (out.length < n && all.length) out.push(all.splice(Math.floor(rand(run) * all.length), 1)[0]);
+    while (out.length < n && all.length) {
+      const fresh = all.filter(o => !out.some(x => x.id === o.id)), from = fresh.length ? fresh : all, o = from[Math.floor(rand(run) * from.length)];
+      out.push(o); all.splice(all.indexOf(o), 1);
+    }
     return out;
   }
   function makeOffers(meta, run) {
@@ -165,7 +169,8 @@ const ACT = (() => {
     const fresh = pool.filter(id => !run.deck.includes(id));
     out.push({ kind: 'card', id: pickOne(run, fresh.length && rand(run) < .7 ? fresh : pool) });
     if (run.hp < run.maxHp * .7) out.push({ kind: 'rest' });
-    out.push(...upgradeOffers(meta, run, n - out.length));
+    out.push(...upgradeOffers(meta, run, n - out.length).filter(u => !out.some(x => x.id === u.id)));
+    if (out.length < n) out.push(...upgradeOffers(meta, run, n - out.length).filter(u => !out.some(x => x.kind === u.kind && x.id === u.id)));
     while (out.length < n) { const id = pickOne(run, pool); if (!out.some(o => o.kind === 'card' && o.id === id)) out.push({ kind: 'card', id }); else break; }
     return out;
   }
