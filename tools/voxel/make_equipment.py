@@ -1131,7 +1131,9 @@ def auto_arm(head):
     forward over it, and the arm's head. The mount and arm are the same for every head. Finer voxels (#2) on the torso.
     Heads:
       mender - the welder's arm (repairs your drones and sentries by itself): a welding torch with a blue flame, sparks
-               and a small dark visor, a gas hose down the arm to a brass bottle on the mount"""
+               and a small dark visor, a gas hose down the arm to a brass bottle on the mount;
+      medic  - the mist sprayer arm (heals the most hurt ally near you by itself): a flared copper nozzle puffing green
+               mist, fed from a tonic bottle on the mount"""
     def fn(F, Pb, Pc):
         P = {}; n = 'autoarm@torso#2'; V = P.setdefault(n, {})
         top, TW, TD, cx = F['top'], F['TW'], F['TD'], F['cx']
@@ -1184,16 +1186,44 @@ def auto_arm(head):
                 V[(ex + dx, ey + dy, ez + dz)] = 'glow' if (dx + dz) % 2 else 'gilt'   # sparks
             for x in range(tx - 3, tx + 4):                   # the little visor over it
                 for z in range(tz - 2, tz + 2): V[(x, ty - 5, z)] = 'black' if abs(x - tx) < 3 else frd
-            by, bz = backy + 2, Zt - 12                        # the gas bottle on the mount, its red valve
-            for z in range(bz, bz + 9): ball((2 * cx - 3, by + 1, z), 2.2, 'brass' if z % 4 else 'brass_d')
-            V[(2 * cx - 3, by + 1, bz + 10)] = 'red'; V[(2 * cx - 2, by + 1, bz + 10)] = 'red'
+        def feed(body, body_d, cap):
+            """a bottle on the mount feeding the head, its hose up the arm"""
+            by, bz = backy + 2, Zt - 12
+            for z in range(bz, bz + 9): ball((2 * cx - 3, by + 1, z), 2.2, body if z % 4 else body_d)
+            V[(2 * cx - 3, by + 1, bz + 10)] = cap; V[(2 * cx - 2, by + 1, bz + 10)] = cap
             hose = [(2 * cx - 3, by + 2, bz + 10), (2 * cx + 2, by + 4, Zt + 2), j1, (j1[0] + 1, (j1[1] + j2[1]) // 2, j2[2] - 2), j2, (tx + 2, ty + 2, tz)]
             for a, b in zip(hose, hose[1:]):
                 L = int(max(abs(b[k] - a[k]) for k in range(3))) + 1
                 for i in range(L + 1):
                     t = i / L; V[tuple(int(a[k] + (b[k] - a[k]) * t) + (2 if k == 0 else 0) for k in range(3))] = 'rubber'
+        if head == 'mender': feed('brass', 'brass_d', 'red')               # the gas bottle, its red valve
+        if head == 'medic':                                   # the mist sprayer: a copper nozzle flaring forward, a green mist
+            for k in range(1, 9):
+                r = 1.3 + (k - 1) * 0.28 if k > 3 else 1.6
+                for x in range(int(tx - r) - 1, int(tx + r) + 2):
+                    for z in range(int(tz - r) - 1, int(tz + r) + 2):
+                        q = ((x + 0.5 - tx) ** 2 + (z + 0.5 - tz) ** 2) ** 0.5
+                        if q <= r and (k <= 3 or q > r - 1.1 or k == 8):
+                            V[(x, ty - k, z)] = ('copper_d' if k == 8 and q < r - 1 else ('brass' if k in (4, 8) else 'copper'))
+            for (dx, dy, dz) in ((0, -10, 0), (1, -11, 1), (-1, -11, -1), (2, -12, 0), (-2, -12, 1), (0, -13, -1), (1, -13, 2), (-1, -14, 0), (3, -14, -1)):
+                V[(tx + dx, ty + dy, tz + dz)] = 'potion' if (dx + dz) % 2 == 0 else 'glass_l'
+            feed('potion', 'glass', 'brass_l')                # a green tonic bottle
         return P
     return fn
+def mirrored(fn):
+    """an item built for one side, mirrored onto the other: across the body's centre, its left and right parts swapped"""
+    def m(F, Pb, Pc):
+        xs = [p[0] for p in Pb['torso']]; S = min(xs) + max(xs)
+        def sw(n):
+            out = []
+            for tok in n.split('@'):
+                core, sep, rest = tok.partition('#')
+                if core.endswith('_r'): core = core[:-2] + '_l'
+                elif core.endswith('_l'): core = core[:-2] + '_r'
+                out.append(core + sep + rest)
+            return '@'.join(out)
+        return {sw(k): {((2 * S + 1 - x) if '#2' in k else (S - x), y, z): c for (x, y, z), c in v.items()} for k, v in fn(F, Pb, Pc).items()}
+    return m
 def cyber_arm(style):
     """a cybernetic right arm (cosmetic, no skill; it still grips any weapon), thinner than a flesh arm and openly
     mechanical: a socket housing at the shoulder, two struts and a piston for the upper arm, a drum joint at the elbow,
@@ -3446,11 +3476,18 @@ ITEMS = {
     'jumpers_heels':      (spring_heels('jumper'), 'cybernetic', ['heels'], 3, []),
     'pouncers_heels':     (spring_heels('pouncer'), 'cybernetic', ['heels'], 3, []),
     'featherfall_heels':  (spring_heels('feather'), 'cybernetic', ['heels'], 3, []),
-    'welders_arm':        (auto_arm('mender'), 'cybernetic', ['back'], 7, []),      # automated: repairs your summons
-    'veteran_iron_arm':   (cyber_arm('veteran'), 'cybernetic', ['arm_r'], 9, []),      # the cyber arms: cosmetic, one per arm slot
-    'clockwork_arm':      (cyber_arm('clockwork'), 'cybernetic', ['arm_r'], 9, []),
-    'ferrin_piston_arm':  (cyber_arm('ferrin'), 'cybernetic', ['arm_r'], 9, []),
-    'arcane_bone_arm':    (cyber_arm('arcane'), 'cybernetic', ['arm_r'], 9, []),
+    'welders_arm':        (auto_arm('mender'), 'cybernetic', ['back_arm_l'], 7, []),      # automated: repairs your summons
+    'welders_arm_right':  (mirrored(auto_arm('mender')), 'cybernetic', ['back_arm_r'], 7, []),
+    'mist_sprayer_arm':   (auto_arm('medic'), 'cybernetic', ['back_arm_l'], 7, []),      # automated: heals the most hurt ally
+    'mist_sprayer_arm_right': (mirrored(auto_arm('medic')), 'cybernetic', ['back_arm_r'], 7, []),
+    'veteran_iron_arm':   (cyber_arm('veteran'), 'cybernetic', ['arm_r', 'wrist_r', 'hand_r'], 9, []),      # the cyber arms: cosmetic, one per arm slot
+    'veteran_iron_arm_left': (mirrored(cyber_arm('veteran')), 'cybernetic', ['arm_l', 'wrist_l', 'hand_l'], 9, []),
+    'clockwork_arm':      (cyber_arm('clockwork'), 'cybernetic', ['arm_r', 'wrist_r', 'hand_r'], 9, []),
+    'clockwork_arm_left': (mirrored(cyber_arm('clockwork')), 'cybernetic', ['arm_l', 'wrist_l', 'hand_l'], 9, []),
+    'ferrin_piston_arm':  (cyber_arm('ferrin'), 'cybernetic', ['arm_r', 'wrist_r', 'hand_r'], 9, []),
+    'ferrin_piston_arm_left': (mirrored(cyber_arm('ferrin')), 'cybernetic', ['arm_l', 'wrist_l', 'hand_l'], 9, []),
+    'arcane_bone_arm':    (cyber_arm('arcane'), 'cybernetic', ['arm_r', 'wrist_r', 'hand_r'], 9, []),
+    'arcane_bone_arm_left': (mirrored(cyber_arm('arcane')), 'cybernetic', ['arm_l', 'wrist_l', 'hand_l'], 9, []),
     'colossus_gauntlets': (colossus_gauntlets, 'heavy', ['wrists', 'hands', 'main_hand', 'off_hand'], 4, []),
     'colossus_arms':      (colossus_arms, 'heavy', ['shoulder_l', 'shoulder_r', 'arms', 'wrists', 'hands', 'main_hand', 'off_hand'], 6, []),
 }

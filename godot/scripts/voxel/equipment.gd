@@ -208,14 +208,18 @@ static func set_items(tier: String) -> Array: return db().sets[tier].items
 
 ## look: the creator's hair, beard and hair_col ([r, g, b] 0-255); anything left out comes from the face preset
 ## (data/faces.json). Hair "shaved" and beard null (clean-shaven) leave none.
+## pair slots and the one-sided slots they cover (a cyber arm takes arm_r, wrist_r and hand_r; gloves take both hands)
+const SLOT_SIDES := {"eyes": ["eye_l", "eye_r"], "hands": ["hand_l", "hand_r"], "wrists": ["wrist_l", "wrist_r"], "arms": ["arm_l", "arm_r"], "shoulders": ["shoulder_l", "shoulder_r"]}
+
 static func dress(people: String, sex: String, worn: Array, wardrobe := true, drawn := true, face := 0, height := 0.0, bulk := 0.0, look := {}) -> Node3D:
 	var items: Dictionary = db().items
 	var taken := {}
 	for n in worn:
 		if not items.has(n): push_error("no item " + n); return null
-		for s in items[n].slots:
-			if taken.has(s): push_error("%s and %s both take the %s slot" % [taken[s], n, s]); return null
-			taken[s] = n
+		for s0 in items[n].slots:
+			for s in SLOT_SIDES.get(s0, [s0]):   # a pair slot ("hands") takes both sides, so it clashes with one-sided gear
+				if taken.has(s): push_error("%s and %s both take the %s slot" % [taken[s], n, s]); return null
+				taken[s] = n
 	var order := worn.duplicate()
 	order.sort_custom(func(a, b): return items[a].order < items[b].order)
 	var layers := []
