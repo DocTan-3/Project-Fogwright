@@ -169,7 +169,7 @@ ruins.
 | 2 | Mist | Night in the wilds; Fogtouched appear |
 | 3 | Fog | The far coasts; needs a lantern of tier 1 or better; the map stops filling in |
 | 4 | Deep Fog | Breaches open; Wrought roam; needs a tier 2 lantern |
-| 5 | The Wall | The Sundering; needs a tier 3 lantern (or a Fogstalker's) |
+| 5 | The Wall | The Sundering; needs a tier 3 lantern |
 
 ### Gating, not a meter (decided)
 

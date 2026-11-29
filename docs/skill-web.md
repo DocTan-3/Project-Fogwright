@@ -74,14 +74,14 @@ unlocks higher-tier spots (decided).
 
 ## Utility wedge: the paths
 
+*(2026-11-29: Fogstalker and Sapper paths removed.)*
+
 The eight working paths, updated to fit what has been decided since (freeholds dropped, magic rare, fast travel only
 between cities, taming for mounts only):
 
 | Path | Utility | Notables (examples) | Keystone |
 | --- | --- | --- | --- |
 | **Lanternbearer** | Pushes back the Fog round the group | **Wide Light**, **Long Burn** (oil lasts longer), **Fogward** (the group treats Fog as one density lower) | **Beacon** *(decided 2026-11-29)*: your lantern is a group lantern of one tier higher, but Fog creatures target you first |
-| **Fogstalker** | Endures thick Fog | **Grey Cloak** (Fog creatures notice you later), **Fog Sense** (see Fog creatures through walls) *(decided 2026-11-29)* | None (Fog-walker removed: lantern tiers always gate Fog density) |
-| **Sapper** | Blasts open shortcuts | **Demolition** (break marked walls), **Satchel Charge**, **Tripwire** | |
 | **Ironclad** | Becomes cover | **Bulwark** (stand still to become cover for allies), **Brace for Impact** | Later: rig pilot nodes (rigs are a system for later) |
 | **Beastbinder** | Mounts (taming is for mounts only) | **Tamer** (tame faster), **Rider** (mount moves cost less), **Sure Footing** (mounts climb steeper) | |
 | **Warpwalker** | Warp craft (no new fast travel) | **Deep Pockets** (warp bag holds more), **Anchor** (a party respawn point in the wild, one at a time), **Reach Home** (open your warp space's storage briefly in the field) | |
@@ -105,8 +105,6 @@ Each pick grants one or two mechanic-changing nodes (decided):
 | Pick | Starting node |
 | --- | --- |
 | Lanternbearer | Wide Light |
-| Fogstalker | Grey Cloak |
-| Sapper | Satchel Charge |
 | Ironclad | Bulwark |
 | Beastbinder | Tamer (and a T1 mount at Hollin's Cross) |
 | Warpwalker | Deep Pockets |
