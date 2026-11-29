@@ -117,6 +117,16 @@ The owner asked early on for no guessing, so ask before settling anything that i
 - Phones and tablets held upright get a "Turn your device sideways" screen (with a fullscreen button), and the battle
   holds until they turn. Narrow desktop windows fall back to one column.
 
+## Keywords (Claude, 2026-11-29, open to change)
+
+Behaviour comes from keywords (`KEYWORDS` in `sim.js`); cards show them, a tap explains them, the menu has a glossary
+and the act map lists each foe's keywords. A second copy of a unit card (rank 2) adds its bonus keyword.
+
+- Ally: Ranged, Swift, Slow, Flanker, Breaker (+50% vs elites and bosses), Hunter, Guard, Healer, Mend, Inspire, Taunt,
+  Structure, Fades, Hero, Special, Reinforce. Enemy: Shooter, Chanter, Assassin, Elite, Training.
+- Bonus keywords: Spears Guard, Bows Hunter, Mauls Swift, Knives Breaker, Bannerman Guard, Skirmishers Flanker,
+  Gun Crew Taunt, Hedge-Witch Mend, Wild Spirit Swift.
+
 ## Simulated difficulty (computer player)
 
 | Battle | First claimed | Second | Third or later |

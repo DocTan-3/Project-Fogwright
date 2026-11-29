@@ -15,67 +15,93 @@ const SIM = (() => {
       roster: { pack: ['deserter'], howl: 'raider_bow' }, packText: 'Deserters lock shields and cross the ford.' },
     { id: 'keep', name: 'Gorran Redhook', place: 'Redhook Keep', tests: 'Protecting yourself', art: 'redhook', hp: 7500, bite: 9, wolves: 3, every: 11, grow: 8, lurk: 1, howl: 0, brute: 50, roar: false,
       roster: { pack: ['bandit', 'raider_bow'], lurk: 'bandit', brute: 'brute_h' }, packText: 'Raiders drop from the keep walls.', bruteText: 'An enforcer shoulders out of the gate.' },
-    { id: 'barrows', name: 'Father Callow', place: 'The Kingsbarrows', tests: 'Everything together', art: 'witch_priest', hp: 8500, bite: 11, wolves: 3, every: 10, grow: 7, lurk: 0, howl: 2, brute: 45, roar: true,
+    { id: 'barrows', name: 'Father Callow', place: 'The Kingsbarrows', tests: 'Everything together', art: 'witch_priest', hp: 9800, bite: 11, wolves: 3, every: 10, grow: 7, lurk: 0, howl: 2, brute: 45, roar: true,
       roster: { pack: ['bandit', 'bandit', 'raider_bow'], howl: 'cultist', brute: 'brute_h' }, packText: 'The Open Hand come out from the tombs.', bruteText: 'An enforcer of the Open Hand joins the fight.', roarText: 'chants. The air thickens and his followers speed up.' },
     { id: 'alpha', name: 'Pack Alpha', place: 'Trenchworks', tests: 'Learning the Fog', art: 'alpha', hp: 7500, bite: 8, wolves: 3, every: 14, grow: 8, lurk: 0, howl: 0, brute: 0, roar: true },
     { id: 'elder', name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 10500, bite: 9, wolves: 3, every: 10, grow: 7, lurk: 0, howl: 2, brute: 0, roar: true },
     { id: 'matriarch', name: 'Lurker Matriarch', place: 'Sunken Field', tests: 'Protecting yourself', art: 'matriarch', hp: 11500, bite: 9, wolves: 3, every: 10, grow: 7, lurk: 1, howl: 0, brute: 0, roar: false },
-    { id: 'boss', name: 'Many-Eyed Wolf', place: 'Fort Cinder', tests: 'Everything together', art: 'boss', hp: 12000, bite: 12, wolves: 4, every: 11, grow: 6, lurk: 3, howl: 3, brute: 40, roar: true },
+    { id: 'boss', name: 'Many-Eyed Wolf', place: 'Fort Cinder', tests: 'Everything together', art: 'boss', hp: 14000, bite: 12, wolves: 4, every: 11, grow: 6, lurk: 3, howl: 3, brute: 40, roar: true },
   ].map(B => Object.assign({}, WOLF_TEXT, B, { roster: Object.assign({}, WOLVES, B.roster && { lurk: null, howl: null, brute: null }, B.roster) }));
   const BOSS_INDEX = Object.fromEntries(BOSSES.map((B, i) => [B.id, i]));
   const W = 960, DEPTH = 170, MID = 85, SUMMONER_X = 34, SPAWN_X = 72, BOSS_X = 905, STEP = 0.05, PICK_EVERY = 15, SIM_LO = 42, SIM_HI = 132, DANGER = 230;
 
+  /* Keywords: every unit's behaviour comes from its keywords, and the cards show them.
+     A second copy of a unit card (rank 2) adds that card's bonus keyword. */
+  const KEYWORDS = {
+    ranged:    { name: 'Ranged', text: 'Attacks from a distance and stays behind the front line.' },
+    swift:     { name: 'Swift', text: 'Moves 35% faster.' },
+    slow:      { name: 'Slow', text: 'Moves 25% slower.' },
+    flanker:   { name: 'Flanker', text: 'Goes round the edge of the field to reach its target.' },
+    breaker:   { name: 'Breaker', text: 'Seeks elites and the boss, and deals +50% damage to them.' },
+    hunter:    { name: 'Hunter', text: 'Seeks enemy supports: shooters and chanters.' },
+    guard:     { name: 'Guard', text: 'Always turns back to protect the Summoner when enemies come close.' },
+    healer:    { name: 'Healer', text: 'Heals the most hurt ally nearby instead of fighting.' },
+    mend:      { name: 'Mend', text: 'Allies close by slowly heal.' },
+    inspire:   { name: 'Inspire', text: 'Follows your largest group. Allies close by deal +30% damage.' },
+    taunt:     { name: 'Taunt', text: 'Enemies close by attack this first.' },
+    structure: { name: 'Structure', text: 'Holds its slot on the field and never moves.' },
+    fades:     { name: 'Fades', text: 'Loses health over time.' },
+    hero:      { name: 'Hero', text: 'Stands again some seconds after falling.' },
+    special:   { name: 'Special', text: 'Has a special move. Doing it exhausts one soldier for the rest of the battle.' },
+    reinforce: { name: 'Reinforce', text: 'Extra waves of the same soldiers follow (the number says how many).' },
+    /* enemy keywords */
+    shooter:   { name: 'Shooter', text: 'An enemy that attacks from a distance.', foe: true },
+    chanter:   { name: 'Chanter', text: 'Hangs back. Enemies close to it move and attack faster.', foe: true },
+    assassin:  { name: 'Assassin', text: 'Creeps round the edge and goes for the Summoner. Hard to spot.', foe: true },
+    elite:     { name: 'Elite', text: 'A big, tough enemy that hits hard.', foe: true },
+    training:  { name: 'Training', text: 'Practice only. Barely hurts.', foe: true },
+  };
   /* foe stats for wolf-sized enemies are scaled by T in addUnit */
   const UNITS = {
-    militia: { name: 'Spear', hp: 40, dmg: 6, cd: 1.0, range: 12, speed: 30 },
-    archer:  { name: 'Bow', hp: 24, dmg: 6, cd: 1.4, range: 120, speed: 28 },
-    heavy:   { name: 'Maul', hp: 110, dmg: 17, cd: 1.7, range: 15, speed: 24 },
-    knives:  { name: 'Knife', hp: 38, dmg: 13, cd: 0.8, range: 11, speed: 52 },
-    banner:  { name: 'Bannerman', hp: 110, dmg: 5, cd: 1.3, range: 14, speed: 30 },
-    adam:    { name: 'Adam', hp: 320, dmg: 18, cd: 1.2, range: 20, speed: 27, big: 8 },
-    wolf:    { name: 'Wolf', hp: 1, dmg: 1, cd: 1.0, range: 12, speed: 36 },
-    lurker:  { name: 'Lurker', hp: 1.1, dmg: 1.2, cd: 0.9, range: 12, speed: 44, role: 'lurk' },
-    howler:  { name: 'Howler', hp: 1.5, dmg: 0.6, cd: 1.6, range: 12, speed: 30, role: 'howl' },
-    brute:   { name: 'Elite brute', hp: 1, dmg: 3.5, cd: 1.8, range: 20, speed: 21, big: 9, role: 'brute' },
+    militia: { name: 'Spear', hp: 40, dmg: 6, cd: 1.0, range: 12, speed: 30 , kw: [] },
+    archer:  { name: 'Bow', hp: 24, dmg: 6, cd: 1.4, range: 120, speed: 28 , kw: ['ranged'] },
+    heavy:   { name: 'Maul', hp: 110, dmg: 17, cd: 1.7, range: 15, speed: 24 , kw: ['breaker'] },
+    knives:  { name: 'Knife', hp: 38, dmg: 13, cd: 0.8, range: 11, speed: 39 , kw: ['hunter', 'flanker', 'swift'] },
+    banner:  { name: 'Bannerman', hp: 110, dmg: 5, cd: 1.3, range: 14, speed: 30 , kw: ['inspire'] },
+    adam:    { name: 'Adam', hp: 320, dmg: 18, cd: 1.2, range: 20, speed: 27, big: 8 , kw: ['hero', 'guard'] },
+    wolf:    { name: 'Wolf', hp: 1, dmg: 1, cd: 1.0, range: 12, speed: 36 , kw: [] },
+    lurker:  { name: 'Lurker', hp: 1.1, dmg: 1.2, cd: 0.9, range: 12, speed: 33 , kw: ['assassin', 'swift'] },
+    howler:  { name: 'Howler', hp: 1.5, dmg: 0.6, cd: 1.6, range: 12, speed: 30 , kw: ['chanter'] },
+    brute:   { name: 'Elite brute', hp: 1, dmg: 3.5, cd: 1.8, range: 20, speed: 21, big: 9 , kw: ['elite'] },
     /* people of the second age (foes) */
-    bandit:     { name: 'Bandit', hp: 1, dmg: 1, cd: 1.0, range: 12, speed: 32 },
-    deserter:   { name: 'Deserter', hp: 1.5, dmg: 1.1, cd: 1.1, range: 14, speed: 26 },
-    raider_bow: { name: 'Raider bow', hp: 0.8, dmg: 0.8, cd: 1.6, range: 95, speed: 28, role: 'shoot' },
-    cultist:    { name: 'Cultist', hp: 1.3, dmg: 0.5, cd: 1.6, range: 12, speed: 28, role: 'howl' },
-    brute_h:    { name: 'Enforcer', hp: 1, dmg: 3.2, cd: 1.8, range: 20, speed: 21, big: 9, role: 'brute' },
-    dummy:      { name: 'Straw dummy', hp: 1.2, dmg: 0, cd: 9, range: 0, speed: 0, role: 'dummy' },
-    sparring:   { name: 'Sparring soldier', hp: 0.8, dmg: 0.35, cd: 1.2, range: 12, speed: 30 },
-    rival:      { name: 'Rival claimed', hp: 0.8, dmg: 2.2, cd: 1.2, range: 16, speed: 30, big: 6, role: 'brute' },
+    bandit:     { name: 'Bandit', hp: 1, dmg: 1, cd: 1.0, range: 12, speed: 32 , kw: [] },
+    deserter:   { name: 'Deserter', hp: 1.5, dmg: 1.1, cd: 1.1, range: 14, speed: 26 , kw: [] },
+    raider_bow: { name: 'Raider bow', hp: 0.8, dmg: 0.8, cd: 1.6, range: 95, speed: 28 , kw: ['shooter'] },
+    cultist:    { name: 'Cultist', hp: 1.3, dmg: 0.5, cd: 1.6, range: 12, speed: 28 , kw: ['chanter'] },
+    brute_h:    { name: 'Enforcer', hp: 1, dmg: 3.2, cd: 1.8, range: 20, speed: 21, big: 9 , kw: ['elite'] },
+    dummy:      { name: 'Straw dummy', hp: 1.2, dmg: 0, cd: 9, range: 0, speed: 0, role: 'dummy' , kw: ['training'] },
+    sparring:   { name: 'Sparring soldier', hp: 0.8, dmg: 0.35, cd: 1.2, range: 12, speed: 30 , kw: ['training'] },
+    rival:      { name: 'Rival claimed', hp: 0.8, dmg: 2.2, cd: 1.2, range: 16, speed: 30, big: 6 , kw: ['elite'] },
     /* allies from the themed packs */
-    skirmisher: { name: 'Skirmisher', hp: 30, dmg: 7, cd: 1.0, range: 55, speed: 40, shoots: true },
-    gunner:     { name: 'Gunner', hp: 30, dmg: 22, cd: 3.0, range: 140, speed: 22, shoots: true },
-    witch:      { name: 'Hedge-witch', hp: 28, dmg: 3, cd: 1.5, range: 70, speed: 26, heals: 12 },
-    spirit:     { name: 'Wild spirit', hp: 150, dmg: 20, cd: 1.1, range: 14, speed: 34, fades: 3.2 },
-    wagon:      { name: 'Supply wagon', hp: 160, dmg: 0, cd: 9, range: 0, speed: 0, at: 58, aura: 2.5 },
-    barricade:  { name: 'Barricade', hp: 420, dmg: 0, cd: 9, range: 0, speed: 0, at: 250, big: 6 },
-    turret:     { name: 'Clockwork turret', hp: 120, dmg: 8, cd: 0.7, range: 120, speed: 0, at: 70, shoots: true },
+    skirmisher: { name: 'Skirmisher', hp: 30, dmg: 7, cd: 1.0, range: 55, speed: 30 , kw: ['ranged', 'swift'] },
+    gunner:     { name: 'Gunner', hp: 30, dmg: 22, cd: 3.0, range: 140, speed: 29 , kw: ['ranged', 'slow', 'breaker'] },
+    witch:      { name: 'Hedge-witch', hp: 28, dmg: 3, cd: 1.5, range: 70, speed: 26, heals: 12 , kw: ['healer'] },
+    spirit:     { name: 'Wild spirit', hp: 150, dmg: 20, cd: 1.1, range: 14, speed: 34, fades: 3.2 , kw: ['fades'] },
+    wagon:      { name: 'Supply wagon', hp: 160, dmg: 0, cd: 9, range: 0, speed: 0, at: 58, aura: 2.5 , kw: ['structure', 'mend'] },
+    barricade:  { name: 'Barricade', hp: 420, dmg: 0, cd: 9, range: 0, speed: 0, at: 250, big: 6 , kw: ['structure', 'taunt'] },
+    turret:     { name: 'Clockwork turret', hp: 120, dmg: 8, cd: 0.7, range: 120, speed: 0, at: 70 , kw: ['structure', 'ranged'] },
   };
   const FOES = ['wolf', 'lurker', 'howler', 'brute', 'bandit', 'deserter', 'raider_bow', 'cultist', 'brute_h', 'dummy', 'sparring', 'rival'];
-  const roleOf = kind => UNITS[kind].role || 'pack';
+  const roleOf = kind => { const k = UNITS[kind].kw; return UNITS[kind].role || (k.includes('assassin') ? 'lurk' : k.includes('chanter') ? 'howl' : k.includes('shooter') ? 'shoot' : k.includes('elite') ? 'brute' : 'pack'); };
 
   const CARDS = {
-    militia: { name: 'Volunteer Spears', short: 'Spears', type: 'Unit', unit: 'militia', count: 4, text: 'Line fighters who march straight ahead.', move: 'Brace: stops a big enemy.' },
-    archers: { name: 'Volunteer Bows', short: 'Bows', type: 'Unit', unit: 'archer', count: 3, text: 'Archers who shoot the weakest enemy in range.', move: 'Volley: hits a bunched group.' },
-    heavies: { name: 'Volunteer Mauls', short: 'Mauls', type: 'Unit', unit: 'heavy', count: 2, text: 'Breakers who head for elites and bosses.', move: 'Great Swing: hits all around when surrounded.' },
-    knives:  { name: 'Volunteer Knives', short: 'Knives', type: 'Unit', unit: 'knives', count: 2, text: 'Assassins who slip around the edge to kill enemy supports.' },
-    banner:  { name: 'Fallen Bannerman', short: 'Bannerman', type: 'Spirit', unit: 'banner', count: 1, text: 'A spirit who follows your largest group. Nearby allies deal +30% damage.' },
+    militia: { bonus: 'guard', name: 'Volunteer Spears', short: 'Spears', type: 'Unit', unit: 'militia', count: 4, text: 'Line fighters who march straight ahead.', move: 'Brace: stops a big enemy.' },
+    archers: { bonus: 'hunter', name: 'Volunteer Bows', short: 'Bows', type: 'Unit', unit: 'archer', count: 3, text: 'Archers who shoot the weakest enemy in range.', move: 'Volley: hits a bunched group.' },
+    heavies: { bonus: 'swift', name: 'Volunteer Mauls', short: 'Mauls', type: 'Unit', unit: 'heavy', count: 2, text: 'Breakers who head for elites and bosses.', move: 'Great Swing: hits all around when surrounded.' },
+    knives:  { bonus: 'breaker', name: 'Volunteer Knives', short: 'Knives', type: 'Unit', unit: 'knives', count: 2, text: 'Assassins who slip around the edge to kill enemy supports.' },
+    banner:  { bonus: 'guard', name: 'Fallen Bannerman', short: 'Bannerman', type: 'Spirit', unit: 'banner', count: 1, text: 'A spirit who follows your largest group. Nearby allies deal +30% damage.' },
     mercy:   { name: "Merrith's Mercy", short: 'Mercy', type: 'Spell', text: 'Waits, then fully heals a regiment that drops below half health.' },
     rally:   { name: 'Rallying Cry', short: 'Rally', type: 'Spell', text: 'Waits until enemies reach midfield, then your army attacks faster for 8s.' },
     /* themed packs (story.js says which choices open them) */
-    wayfolk_skirmishers: { name: 'Wayfolk Skirmishers', short: 'Skirmish', type: 'Unit', unit: 'skirmisher', count: 3, pack: 'wayfolk', text: 'Drovers with slings and javelins. Fast, they harass from a short distance.' },
+    wayfolk_skirmishers: { bonus: 'flanker', name: 'Wayfolk Skirmishers', short: 'Skirmish', type: 'Unit', unit: 'skirmisher', count: 3, pack: 'wayfolk', text: 'Drovers with slings and javelins. Fast, they harass from a short distance.' },
     wayfolk_wagon:   { name: 'Supply Wagon', short: 'Wagon', type: 'Structure', unit: 'wagon', count: 1, pack: 'wayfolk', text: 'A wagon behind your line. Allies near it slowly heal.' },
     wayfolk_road_kin:{ name: 'Kin of the Road', short: 'Road Kin', type: 'Spell', pack: 'wayfolk', text: 'The next regiment you call brings an extra wave of Wayfolk kin behind it.' },
-    tech_gun_crew:   { name: 'Gun Crew', short: 'Guns', type: 'Unit', unit: 'gunner', count: 2, pack: 'tech', text: 'Long iron barrels. Slow to load, very long range, heavy hits.' },
+    tech_gun_crew:   { bonus: 'taunt', name: 'Gun Crew', short: 'Guns', type: 'Unit', unit: 'gunner', count: 2, pack: 'tech', text: 'Long iron barrels. Slow to load, very long range, heavy hits.' },
     tech_barricade:  { name: "Engineers' Barricade", short: 'Barricade', type: 'Structure', unit: 'barricade', count: 1, pack: 'tech', text: 'Timber and sandbags at midfield. Enemies must break it or go round.' },
     tech_turret:     { name: 'Clockwork Turret', short: 'Turret', type: 'Structure', unit: 'turret', count: 1, pack: 'tech', text: 'A brass gun near you. It fires at any enemy that comes close.' },
     magic_hedge_charm: { name: 'Hedge Charm', short: 'Charm', type: 'Spell', pack: 'magic', text: 'Waits until enemies bunch up, then thorns bind their feet for 3 seconds.' },
-    magic_hedge_witch: { name: 'The Hedge-Witch', short: 'Witch', type: 'Unit', unit: 'witch', count: 1, pack: 'magic', text: 'She stays at the back and heals the most hurt soldier near her.' },
-    magic_wild_spirit: { name: 'Wild Spirit', short: 'Spirit', type: 'Spirit', unit: 'spirit', count: 1, pack: 'magic', text: 'Called by outlaw magic, not by Merrith. Hits hard, then fades.' },
+    magic_hedge_witch: { bonus: 'mend', name: 'The Hedge-Witch', short: 'Witch', type: 'Unit', unit: 'witch', count: 1, pack: 'magic', text: 'She stays at the back and heals the most hurt soldier near her.' },
+    magic_wild_spirit: { bonus: 'swift', name: 'Wild Spirit', short: 'Spirit', type: 'Spirit', unit: 'spirit', count: 1, pack: 'magic', text: 'Called by outlaw magic, not by Merrith. Hits hard, then fades.' },
   };
   const SKILLS = {
     bulwark: { name: 'Bulwark', text: '+35% health' },
@@ -84,6 +110,15 @@ const SIM = (() => {
     guard:   { name: 'Wide Guard', text: 'Draws enemies from farther away' },
     furnace: { name: 'Furnace Heart', text: 'Slowly repairs himself' },
   };
+  /* the keywords a card shows: its unit's, plus Special, Reinforce and the rank-2 bonus */
+  const MOVES = { militia: 1, archers: 1, heavies: 1 };
+  function cardKeywords(id, cfg) {
+    const c = CARDS[id], list = c.unit ? UNITS[c.unit].kw.slice() : [];
+    if (c.unit && c.bonus && (cfg.ranks[id] || 0) >= 2 && !list.includes(c.bonus)) list.push(c.bonus);
+    if (MOVES[id]) list.push('special');
+    if (reinforced(cfg.level, id)) list.push('reinforce');
+    return list;
+  }
   const STARTER = ['militia', 'militia', 'militia', 'archers', 'heavies'];
   const MOVE_WAIT = 10, WAVE_EVERY = 20;
   /* duplicates empower a card; every 6 plays also strengthens it */
@@ -119,7 +154,8 @@ const SIM = (() => {
     const hp = UNITS[kind].role === 'brute' ? T.bruteHp : foe ? d.hp * T.wolfHp : d.hp;
     let dmg = foe ? d.dmg * T.wolfDmg : d.dmg * T.ally;
     const u = Object.assign({ id: s.nextId++, kind, team: foe ? 'foe' : 'ally', x, y: clamp(y, 2, DEPTH - 2), hp, max: hp, dmg,
-      cd: rand(s) * 0.5, reach: d.range + rand(s) * 4, atk: 0, moving: false, edge: 0, off: rand(s) * 80, role: foe ? roleOf(kind) : kind }, extra);
+      cd: rand(s) * 0.5, reach: d.range + rand(s) * 4, atk: 0, moving: false, edge: 0, off: rand(s) * 80, role: foe ? roleOf(kind) : kind, kw: UNITS[kind].kw.slice() }, extra);
+    if (!foe && extra && extra.card) { const c = CARDS[extra.card]; if (c.bonus && (s.cfg.ranks[extra.card] || 0) >= 2 && !u.kw.includes(c.bonus)) u.kw.push(c.bonus); }
     if (!foe) {
       let m = 1;
       if (extra && extra.card) m = power(s.cfg.ranks[extra.card], s.cfg.uses[extra.card]);
@@ -130,7 +166,7 @@ const SIM = (() => {
       if (k.includes('bulwark')) { u.hp *= 1.35; u.max *= 1.35; }
       if (k.includes('arm')) u.dmg *= 1.35;
     }
-    if (kind === 'knives' || u.role === 'lurk') u.edge = rand(s) < 0.5 ? 6 : DEPTH - 6;
+    if (u.kw.includes('flanker') || u.role === 'lurk') u.edge = rand(s) < 0.5 ? 6 : DEPTH - 6;
     s.units.push(u);
     return u;
   }
@@ -249,27 +285,29 @@ const SIM = (() => {
       if (e) return { target: e };
     }
     const bossNear = bossT && dist(u, bossT) <= u.reach ? bossT : null;
-    if (UNITS[u.kind].at) { const e = nearest(u, c.foes, u.reach); return e && u.dmg > 0 ? { target: e } : {}; }
-    switch (u.kind) {
-      case 'witch': {
+    const has = k => u.kw.includes(k);
+    if (has('structure')) { const e = nearest(u, c.foes, u.reach); return e && u.dmg > 0 ? { target: e } : {}; }
+    const brain = u.team === 'foe' ? 'foe' : has('healer') ? 'healer' : has('hero') ? 'hero' : has('inspire') ? 'inspire'
+      : has('ranged') ? 'ranged' : has('hunter') ? 'hunter' : has('breaker') ? 'breaker' : 'line';
+    switch (brain) {
+      case 'healer': {
         let low = null;
         for (const a of c.allies) if (a !== u && a.hp < a.max * 0.85 && dist(u, a) < 160 && (!low || a.hp / a.max < low.hp / low.max)) low = a;
         if (low) return { heal: low };
         const hold = Math.max(SPAWN_X, c.front - 60);
         return Math.abs(u.x - hold) > 10 ? { go: { x: hold, y: u.y } } : (inReach ? { target: inReach } : {});
       }
-      case 'spirit':
-      case 'militia': {
+      case 'line': {
         const e = nearest(u, c.foes.filter(f => f.role !== 'lurk' || dist(u, f) < 60), 95); // lurkers are hard to spot
         if (e) return { target: e };
         if (bossT && bossT.x - u.x < 110) return { target: bossT };
         return { go: { x: W, y: u.y } };
       }
-      case 'skirmisher':
-      case 'gunner':
-      case 'archer': {
-        let weak = null;
-        for (const e of c.foes) if (e.hp > 0 && dist(u, e) <= u.reach && (!weak || e.hp < weak.hp)) weak = e;
+      case 'ranged': {
+        /* ranged units pick the weakest foe in reach; Hunters prefer supports, Breakers prefer elites */
+        const pref = has('hunter') ? c.howlers : has('breaker') ? c.brutes : null;
+        let weak = pref ? nearest(u, pref, u.reach) : null;
+        if (!weak) for (const e of c.foes) if (e.hp > 0 && dist(u, e) <= u.reach && (!weak || e.hp < weak.hp)) weak = e;
         if (weak) return { target: weak };
         if (bossNear) return { target: bossNear };
         const limit = c.melee ? front - 46 : W;
@@ -277,27 +315,27 @@ const SIM = (() => {
         const e = nearest(u, c.foes, 170);
         return e ? { go: { x: Math.min(e.x, limit), y: e.y } } : {};
       }
-      case 'heavy': {
+      case 'breaker': {
         const big = nearest(u, c.brutes, 330) || bossT;
         if (big && dist(u, big) <= u.reach) return { target: big };
         if (inReach && (inReach.role === 'brute' || u.hp < u.max * 0.6)) return { target: inReach };
         return big ? { go: big } : (inReach ? { target: inReach } : { go: { x: W, y: u.y } });
       }
-      case 'knives': {
+      case 'hunter': {
         const prey = nearest(u, c.howlers);
         const goal = prey || bossT;
         if (prey && dist(u, prey) <= u.reach) return { target: prey };
-        if (goal && Math.abs(goal.x - u.x) > 80) return { go: { x: goal.x, y: u.edge }, edge: true };
+        if (goal && Math.abs(goal.x - u.x) > 80) return has('flanker') ? { go: { x: goal.x, y: u.edge }, edge: true } : { go: goal };
         if (prey) return { go: prey };
         const e = nearest(u, c.foes, 60);
         return e ? { target: e } : (bossT ? { target: bossT } : {});
       }
-      case 'banner': {
+      case 'inspire': {
         if (inReach) return { target: inReach };
         if (c.crowd) return { go: { x: c.crowd.x - 16, y: c.crowd.y } };
         return { go: { x: Math.min(front, 300), y: MID } };
       }
-      case 'adam': {
+      case 'hero': {
         if (inReach) return { target: inReach };
         let threat = null;
         for (const e of c.foes) if (e.hp > 0 && e.role !== 'lurk' && e.x < front + 90 && (!threat || e.x < threat.x)) threat = e;
@@ -305,10 +343,12 @@ const SIM = (() => {
         if (bossT && bossT.x - u.x < 120) return { target: bossT };
         return { go: { x: c.melee > 1 ? front : W, y: MID } };
       }
-      default: { /* wolves */
+      default: { /* every foe */
         const summ = c.summ;
         const adam = c.adam;
         if (adam && dist(u, adam) < c.guard) return { target: adam };
+        const taunt = c.taunts.find(t => t.hp > 0 && dist(u, t) < 70);
+        if (taunt && u.role !== 'dummy') return { target: taunt };
         if (u.role === 'dummy') return {};
         if (u.role === 'shoot') {
           const e = inReachOf(u, c.allies);
@@ -419,7 +459,7 @@ const SIM = (() => {
 
   function context(s) {
     const allies = s.units.filter(u => u.team === 'ally'), foes = s.units.filter(u => u.team === 'foe');
-    const melee = allies.filter(u => u.kind === 'militia' || u.kind === 'heavy' || u.kind === 'adam' || u.kind === 'spirit');
+    const melee = allies.filter(u => !u.kw.some(k => k === 'ranged' || k === 'healer' || k === 'structure' || k === 'inspire' || k === 'hunter'));
     const xs = melee.map(u => u.x).sort((a, b) => b - a);
     const front = xs.length ? xs[Math.floor(xs.length * 0.2)] : 200;
     let crowd = null, most = 0;
@@ -434,11 +474,11 @@ const SIM = (() => {
       const gapTo = a => Math.min(...intruders.map(f => dist(a, f)));
       const able = allies.map(a => ({ a, d: gapTo(a) })).sort((p, q) => p.d - q.d);
       const wanted = Math.max(3, intruders.length * 2);
-      for (const { a, d } of able) if (a.kind === 'adam' || d < 220 || (defenders.size < wanted && !UNITS[a.kind].shoots && !UNITS[a.kind].at && a.kind !== 'witch')) defenders.add(a.id);
+      for (const { a, d } of able) if (a.kw.includes('guard') || d < 220 || (defenders.size < wanted && !a.kw.some(k => k === 'ranged' || k === 'structure' || k === 'healer'))) defenders.add(a.id);
     }
     return { intruders, defenders, allies, foes, front, crowd, melee: xs.length, allyFront: xs.length ? front : SPAWN_X, guard: s.cfg.skills.includes('guard') ? 95 : 58,
       brutes: foes.filter(u => u.role === 'brute'), howlers: foes.filter(u => u.role === 'howl' || u.role === 'shoot'), chanters: foes.filter(u => u.role === 'howl'),
-      adam: allies.find(u => u.kind === 'adam'), banners: allies.filter(u => u.kind === 'banner'),
+      adam: allies.find(u => u.kind === 'adam'), banners: allies.filter(u => u.kw.includes('inspire')), taunts: allies.filter(u => u.kw.includes('taunt')),
       boss: s.boss.hp > 0 ? { boss: true, x: BOSS_X - 34, y: MID, hp: s.boss.hp } : null,
       summ: { summoner: true, x: SUMMONER_X + 8, y: MID, hp: s.summoner.hp } };
   }
@@ -456,15 +496,15 @@ const SIM = (() => {
       const d = UNITS[u.kind], ally = u.team === 'ally';
       const howled = !ally && (s.boss.howling > 0 || (u.role !== 'howl' && c.chanters.some(h => h.hp > 0 && dist(h, u) < 120)));
       if (u.stun > 0) { u.stun -= dt; u.atk = 0; u.moving = false; continue; }
-      const haste = howled ? 1.35 : ally && s.rally > 0 ? 1.5 : 1;
+      const haste = howled ? 1.35 : ally && s.rally > 0 ? 1.5 : 1, pace = haste * (u.kw.includes('swift') ? 1.35 : u.kw.includes('slow') ? 0.75 : 1);
       u.cd -= dt * haste; u.atk = Math.max(0, u.atk - dt); u.moving = false;
-      if (d.fades) u.hp -= d.fades * dt;
-      if (d.aura) for (const a of c.allies) if (a !== u && a.hp > 0 && a.hp < a.max && dist(a, u) < 70) a.hp = Math.min(a.max, a.hp + d.aura * dt);
+      if (u.kw.includes('fades')) u.hp -= (d.fades || 3) * dt;
+      if (u.kw.includes('mend')) for (const a of c.allies) if (a !== u && a.hp > 0 && a.hp < a.max && dist(a, u) < 70) a.hp = Math.min(a.max, a.hp + (d.aura || 2) * dt);
       const plan = think(s, u, c);
       if (plan.heal) {
         const h = plan.heal;
         if (dist(u, h) <= u.reach) { if (u.cd <= 0) { h.hp = Math.min(h.max, h.hp + d.heals * (u.dmg / d.dmg)); u.cd = d.cd; u.atk = 0.22; s.events.push({ type: 'heal', x: h.x, y: h.y }); } }
-        else u.moving = walk(u, h, d.speed * haste, dt);
+        else u.moving = walk(u, h, d.speed * pace, dt);
         continue;
       }
       let t = plan.target;
@@ -476,12 +516,13 @@ const SIM = (() => {
         if (gap <= u.reach) {
           if (u.cd <= 0) {
             let dmg = u.dmg;
-            if (ally && u.kind !== 'banner' && c.banners.some(f => f.hp > 0 && dist(f, u) < 75)) dmg *= 1.3;
+            if (t.boss || t.role === 'brute') { if (u.kw.includes('breaker')) dmg *= 1.5; }
+            if (ally && !u.kw.includes('inspire') && c.banners.some(f => f.hp > 0 && dist(f, u) < 75)) dmg *= 1.3;
             hurt(s, t, dmg); u.cd = d.cd; u.atk = 0.22;
-            if (u.kind === 'archer' || d.shoots || u.role === 'shoot') s.events.push({ type: 'arrow', x: u.x, y: u.y, tx: t.x, ty: t.y });
+            if (u.kw.includes('ranged') || u.role === 'shoot') s.events.push({ type: 'arrow', x: u.x, y: u.y, tx: t.x, ty: t.y });
           }
-        } else if (d.speed) u.moving = walk(u, t, d.speed * haste, dt);
-      } else if (plan.go && d.speed) u.moving = walk(u, plan.go, d.speed * haste, dt, plan.edge);
+        } else if (d.speed) u.moving = walk(u, t, d.speed * pace, dt);
+      } else if (plan.go && d.speed) u.moving = walk(u, plan.go, d.speed * pace, dt, plan.edge);
     }
     /* keep bodies from stacking on one spot */
     const by = s.units.slice().sort((a, b) => a.x - b.x);
@@ -508,6 +549,6 @@ const SIM = (() => {
     }
   }
 
-  return { T, W, DEPTH, MID, SUMMONER_X, BOSS_X, STEP, PICK_EVERY, UNITS, CARDS, BOSSES, BOSS_INDEX, SKILLS, STARTER, FOES, create, start, pick, step, cardsLeft, reinforced, useLevel };
+  return { KEYWORDS, cardKeywords, T, W, DEPTH, MID, SUMMONER_X, BOSS_X, STEP, PICK_EVERY, UNITS, CARDS, BOSSES, BOSS_INDEX, SKILLS, STARTER, FOES, create, start, pick, step, cardsLeft, reinforced, useLevel };
 })();
 if (typeof module !== 'undefined') module.exports = SIM;

@@ -75,6 +75,9 @@ transform:translateY(calc(var(--y,0) * 1px)) rotate(calc(var(--r,0) * 1deg));tra
 .card canvas{flex:1;min-height:0;width:100%;object-fit:contain;image-rendering:pixelated;background:radial-gradient(#3a3f5c,#262a40 70%);border:1px solid #11131c}
 .card small{font-size:11px;color:var(--lamp);line-height:1.1;min-height:12px}
 .card em{font-style:normal;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.card .kw{font-size:10px;line-height:1.15;color:#cfd6ea;text-align:center;max-width:100%}
+.kwlist{display:grid;gap:4px;text-align:left;font-size:13px;max-height:52vh;overflow:auto}.kwlist b{color:var(--lamp)}
+.foes{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--dim)}.foes span{border:1px solid var(--edge);padding:1px 6px}.foes b{color:#ff9aa4;font-weight:400}
 .card[aria-pressed="true"]{transform:translateY(-22px) rotate(0);border-color:var(--lamp);box-shadow:0 0 0 2px var(--lamp),0 8px 16px rgba(0,0,0,.6);z-index:2}
 .card:hover{z-index:3}
 #hand.deal .card{animation:deal .35s backwards}
@@ -103,6 +106,7 @@ padding:max(14px,env(safe-area-inset-top,0px)) var(--pad-r) var(--pad-b) var(--p
 .path li.now .node{border-color:var(--lamp);box-shadow:0 0 0 3px rgba(242,185,80,.3)}.path li.now{color:var(--ink)}
 
 /* overlays */
+#menu .box{max-width:520px}
 #notice,#pileView,#menu{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(8,10,18,.82);padding:16px var(--pad-r) 16px var(--pad-l)}
 .box{background:var(--panel);border:2px solid var(--lamp);width:100%;max-width:340px;box-sizing:border-box;padding:18px;display:grid;gap:10px;justify-items:center;text-align:center}
 #notice canvas{width:112px;height:112px;image-rendering:pixelated}
@@ -118,7 +122,7 @@ padding:max(14px,env(safe-area-inset-top,0px)) var(--pad-r) var(--pad-b) var(--p
 @media (max-height:500px){
   :root{--cw:66px;--ch:92px}
   .hud{gap:8px;padding-bottom:10px}.bar b{font-size:11px}.bar i{height:6px}#mini{height:20px}.tools button{padding:2px 6px;min-width:30px;font-size:12px}#cam{min-width:62px}
-  .card{padding:3px 2px;border-radius:5px}.card strong{font-size:14px}.card small{font-size:9px;min-height:10px}.card em{display:none}
+  .card{padding:3px 2px;border-radius:5px}.card strong{font-size:14px}.card small{font-size:9px;min-height:10px}.card em{display:none}.card .kw{font-size:8.5px}
   .pile{width:48px;height:62px}.pile b{font-size:20px}.pile small{font-size:10px}
   #hero{left:calc(var(--pad-l) + 52px);width:56px}#hero .face{width:46px;height:46px}#hero canvas{width:34px;height:34px}#hero .wait{font-size:20px}
   #go{right:calc(var(--pad-r) + 54px);font-size:19px;padding:2px 12px}
@@ -161,7 +165,8 @@ padding:max(14px,env(safe-area-inset-top,0px)) var(--pad-r) var(--pad-b) var(--p
 </div>
 <div id="menu" role="dialog" aria-modal="true" aria-labelledby="menuTitle" hidden>
   <div class="box"><h2 id="menuTitle">The Summoner</h2>
-    <p class="status">Camera: Action follows the fighting, Overview shows the whole field, Free lets you drag and pinch. Keys: 1–5 pick a card, Enter plays, Space pauses.</p>
+    <p class="status">Tap a card to read its keywords. Camera: Action follows the fighting, Overview shows the whole field, Free lets you drag and pinch. Keys: 1–5 pick a card, Enter plays, Space pauses.</p>
+    <div class="kwlist" id="glossary"></div>
     <button type="button" id="reset">Reset progress</button><button type="button" class="go" id="menuOk">Back to the battle</button></div>
 </div>
 <div id="rotate" hidden><div><b>Turn your device sideways</b><p>The Summoner plays in landscape.</p><button type="button" id="fsBtn">Go fullscreen</button></div></div>
@@ -367,9 +372,9 @@ function drawSprite(key, x, y, frame, alpha) {
 /* what the boss does next, for the intent icon above it */
 function intent() {
   const b = s.boss, B = boss(), k = b.packs + 1, list = [];
-  list.push({ t: b.spawnT, art: B.howl && k % B.howl === 0 ? 'howler' : B.lurk && k % B.lurk === 0 ? 'lurker' : 'wolf', label: 'Pack' });
+  list.push({ t: b.spawnT, art: B.howl && k % B.howl === 0 ? 'howler' : B.lurk && k % B.lurk === 0 ? 'lurker' : 'wolf', label: 'Wave' });
   if (B.brute) list.push({ t: b.bruteT, art: 'brute', label: 'Brute' });
-  if (B.roar) list.push({ t: b.howlT, art: null, label: 'Howl' });
+  if (B.roar) list.push({ t: b.howlT, art: null, label: 'Roar' });
   return list.sort((a, c) => a.t - c.t)[0];
 }
 function draw() {
@@ -483,14 +488,18 @@ const left = card => SIM.CARDS[card.id].count - card.tired;
 function cardEl(card, onClick) {
   const c = SIM.CARDS[card.id], b = el('button', 'card ' + c.type.toLowerCase()); b.type = 'button';
   const tags = [c.unit ? `${left(card)}/${c.count}` : '', stars(card.id), s && SIM.reinforced(s.cfg.level, card.id) ? '⚑' : ''].filter(Boolean).join(' ');
-  b.append(el('strong', '', c.short), icon(ART_KEY(card.id), 24), el('small', '', tags), el('em', '', c.type));
+  const kws = kwOf(card.id);
+  b.append(el('strong', '', c.short), icon(ART_KEY(card.id), 24), el('small', '', tags), kws.length ? el('span', 'kw', kws.map(kwName).join(' · ')) : el('em', '', c.type));
   b.setAttribute('aria-label', describe(card)); b.setAttribute('aria-pressed', 'false');
   if (onClick) b.onclick = onClick;
   return b;
 }
+const kwOf = id => s ? SIM.cardKeywords(id, s.cfg) : [];
+const kwName = k => k === 'reinforce' ? 'Reinforce 2' : SIM.KEYWORDS[k].name;
+const kwText = list => list.map(k => `${kwName(k)}: ${SIM.KEYWORDS[k].text}`).join(' ');
 function describe(card) {
-  const c = SIM.CARDS[card.id];
-  return [`${c.name}: ${c.text}`, c.move || '', card.tired ? `${card.tired} exhausted this battle.` : '', s && SIM.reinforced(s.cfg.level, card.id) ? '⚑ Two waves of reinforcements follow.' : ''].filter(Boolean).join(' ');
+  const c = SIM.CARDS[card.id], kws = kwOf(card.id).filter(k => k !== 'reinforce'), bonus = c.bonus && !kws.includes(c.bonus) ? `A second copy adds ${SIM.KEYWORDS[c.bonus].name}.` : '';
+  return [`${c.name} (${c.type}): ${c.text}`, c.move || '', kwText(kws), bonus, card.tired ? `${card.tired} exhausted this battle.` : '', s && SIM.reinforced(s.cfg.level, card.id) ? '⚑ Two waves of reinforcements follow.' : ''].filter(Boolean).join(' ');
 }
 const button = (cls, text, onClick) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = onClick; return b; };
 /* lay the cards out in a gentle fan */
@@ -556,8 +565,10 @@ function showMap() {
     li.append(node, el('span', '', `${i < run.battle ? '✓ ' : ''}${B.place}`)); ol.append(li);
   });
   const B = boss(), packs = [...Object.keys(run.packs).map(k => STORY.packs[k].name), ...['tech', 'magic'].filter(k => run.lean[k]).map(k => `${k === 'tech' ? 'Tech' : 'Magic'} ${run.lean[k]}`)];
+  const R = B.roster, kinds = [...new Set([...R.pack, R.lurk && B.lurk ? R.lurk : null, R.howl && B.howl ? R.howl : null, R.brute && B.brute ? R.brute : null, ...(ACT.setup(meta, run).extraFoes || [])].filter(Boolean))];
+  const foes = el('div', 'foes'); foes.append(...kinds.map(k => { const sp = el('span', '', SIM.UNITS[k].name + ' '), kw = SIM.UNITS[k].kw.map(x => SIM.KEYWORDS[x].name).join(', '); if (kw) sp.append(el('b', '', kw)); return sp; }));
   page({ art: scene(['summoner', 'adam', B.art], act.id === 'greys'), kicker: `${act.name} · Level ${lv} · Claimed #${meta.claimed}`, title: B.place,
-    body: [run.note, `${B.name} waits here. ${B.tests}.`, packs.length ? el('p', 'dim', `Your path: ${packs.join(', ')}.`) : ''], extra: [ol, bar],
+    body: [run.note, `${B.name} waits here. ${B.tests}.`, packs.length ? el('p', 'dim', `Your path: ${packs.join(', ')}.`) : ''], extra: [foes, ol, bar],
     actions: [button('go', B.training ? 'Begin the drill' : `Prepare for battle`, () => { view = 'prep'; run.note = ''; hidePage(); render(); })] });
 }
 function showReward() {
@@ -666,6 +677,7 @@ function drain() {
 
 $('pause').onclick = () => { paused = !paused; hud(); };
 $('speed').onclick = () => { speed = speed === 1 ? 2 : 1; /* 4× removed for now: too fast */ hud(); };
+$('glossary').replaceChildren(el('h3', '', 'Keywords'), ...Object.values(SIM.KEYWORDS).map(k => { const p = el('p'); p.append(el('b', '', k.name + (k.foe ? ' (enemy)' : '') + ': '), k.text); return p; }));
 $('menuBtn').onclick = () => { $('menu').hidden = false; game.inert = true; $('menuOk').focus(); };
 $('menuOk').onclick = () => { $('menu').hidden = true; game.inert = false; };
 addEventListener('keydown', e => {

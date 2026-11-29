@@ -103,7 +103,8 @@ const ACT = (() => {
   /* a new copy of a unit you own empowers it; a card you lack joins the deck */
   function give(run, id) {
     if (run.deck.includes(id)) { run.ranks[id] = (run.ranks[id] || 0) + 1;
-      note(run.notices = run.notices || [], id, `${S.CARDS[id].name} upgraded`, `A duplicate card empowered them: +${run.ranks[id] * 12}% from duplicates. ${gainText(id)}`);
+      const kw = run.ranks[id] === 2 && S.CARDS[id].bonus ? ` They gain the keyword ${S.KEYWORDS[S.CARDS[id].bonus].name}: ${S.KEYWORDS[S.CARDS[id].bonus].text}` : '';
+      note(run.notices = run.notices || [], id, `${S.CARDS[id].name} upgraded`, `A duplicate card empowered them: +${run.ranks[id] * 12}% from duplicates. ${gainText(id)}${kw}`);
       return `${S.CARDS[id].name} grow stronger (+${run.ranks[id] * 12}%).`.replace("Mercy grow ", "Mercy grows ").replace("Cry grow ", "Cry grows ").replace("Bannerman grow ", "Bannerman grows "); }
     run.deck.push(id);
     return `${S.CARDS[id].name} joins your deck.`;
