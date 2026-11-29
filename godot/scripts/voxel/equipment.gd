@@ -40,12 +40,14 @@ const STANCES := {
 	# power gauntlets: both fists up a little in front, a loose guard
 	"fists": {"arm_upper_r": Vector3(-10, 0, 4), "arm_lower_r": Vector3(-55, 0, 0), "arm_upper_l": Vector3(-10, 0, -4), "arm_lower_l": Vector3(-55, 0, 0),
 		"leg_upper_l": Vector3(0, 0, 4), "leg_upper_r": Vector3(0, 0, -4)},
+	# a parrying dagger in the off hand, held low at the waist, the point out in front
+	"parry": {"arm_upper_l": Vector3(-8, 0, 0), "arm_lower_l": Vector3(-15, 0, 0)},
 	"shield": {"arm_upper_l": Vector3(-20, 0, -6), "arm_lower_l": Vector3(-70, 0, 0)},
 	"bow": {"arm_upper_l": Vector3(-12, 0, 0), "arm_lower_l": Vector3(-30, 0, 0), "arm_lower_r": Vector3(-8, 0, 0),
 		"leg_upper_l": Vector3(0, 0, 4), "leg_upper_r": Vector3(0, 0, -4)},
 }
 ## stances that hold the off hand win over the main hand's for the left arm (a sword's stance with a shield's)
-const OFF_STANCES := ["shield", "bow"]
+const OFF_STANCES := ["shield", "bow", "parry"]
 
 ## a drawn polearm, carried low: its point slants down and forward, turned this far across the body toward the off side,
 ## at most POLE_DOWN below level; the slant eases if the point would come within POLE_CLEAR of the ground (short bodies)

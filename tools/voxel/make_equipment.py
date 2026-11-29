@@ -1042,6 +1042,7 @@ IRON = {   # kind: (where it is carried, the hands it takes, its stance when dra
     'pistol': ('holster', 1, 'pistol'),
     'rifle': ('back', 2, 'longgun'),
     'blunderbuss': ('back', 2, 'longgun'),
+    'parrying_dagger': ('hip_r', 0, 'parry'),     # the off-hand blade, sheathed at the right hip
     'shield': ('shield', 0, 'shield'), 'tower_shield': ('tower', 0, 'shield'),
 }
 # ---------------------------------------------------------------- tiers (one version per tier, by rarity: weapons.md)
@@ -1833,6 +1834,214 @@ def rifle_shape(t):
         for k in range(5): r = 2 - k // 2; b(-r, r, WC - r, WC + r, L + 1 + k, L + 1 + k, 'arc' if k < 4 else 'arc_d')
     return V
 
+def shield_tier(V, t):
+    """the round shield at tiers 2-5 (T1 is the iron set's plank shield), its face forward (-w), the grip at the centre.
+    T2 a painted round shield with a steel rim, brass boss and a ring of studs, T3 a steel-faced heater shield with a
+    riveted border, a raised spine and a painted chevron, T4 a Ferrin steam shield (iris plates, a copper boiler boss
+    with a gauge, glowing vents round the rim), T5 an arcane shield of blued steel, gilt rim, a ring of runes and a
+    crystal boss"""
+    import math
+    def boss(Bs, c, c_l, c_d=None):
+        for u in range(-Bs, Bs + 1):
+            for h in range(-Bs, Bs + 1):
+                d2 = u * u + h * h
+                if d2 <= Bs * Bs: V[(u, -1, h)] = c_d or c; V[(u, -2, h)] = c_l if d2 <= (Bs - 3) ** 2 else c
+                if d2 <= (Bs - 2) ** 2: V[(u, -3, h)] = c_l
+    if t == 2:
+        R = 26
+        for u in range(-R, R + 1):
+            for h in range(-R, R + 1):
+                d2 = u * u + h * h
+                if d2 > R * R: continue
+                r = d2 ** 0.5; a = math.atan2(h, u)
+                if r > R - 2.2: col = 'steel_l' if r > R - 1 else 'steel'
+                elif (u > 0) == (h > 0): col = 'red' if u % 8 not in (0, 1) else 'red_d'       # quartered paint
+                else: col = 'wood' if u % 8 not in (0, 1) else 'wood_d'
+                V[(u, 0, h)] = col; V[(u, 1, h)] = 'wood_d'
+                if R - 2.2 < r: V[(u, -1, h)] = 'steel'
+        for k in range(12):                                      # a ring of brass studs
+            a = k * math.pi / 6; u, h = round((R - 5) * math.cos(a)), round((R - 5) * math.sin(a))
+            V[(u, -1, h)] = 'brass_l'
+        boss(6, 'brass', 'brass_l', 'brass_d')
+    if t == 3:      # a heater shield: flat top, sides curving to a point at the bottom
+        HW, HT, HB = 22, 26, -36
+        for h in range(HB, HT + 1):
+            k = (HT - h) / (HT - HB)
+            hw = HW if k < 0.45 else round(HW * (1 - ((k - 0.45) / 0.55) ** 1.6))
+            for u in range(-hw, hw + 1):
+                edge = abs(u) >= hw - 1 or h >= HT - 1
+                inner = abs(u) >= hw - 3 or h >= HT - 3
+                if edge: col = 'steel_d'
+                elif (h - HB) * 0 + abs(u) <= 1: col = 'steel_l'                                # the raised spine
+                elif abs(h - (6 - abs(u) * 0.9)) < 2.6: col = 'ivory'                          # the chevron
+                elif inner: col = 'steel'
+                else: col = 'blued_d' if h > 6 - abs(u) * 0.9 else 'steel'
+                V[(u, 0, h)] = col; V[(u, 1, h)] = 'leather_d'
+                if edge: V[(u, -1, h)] = 'steel_d'
+                if abs(u) <= 1 and not edge: V[(u, -1, h)] = 'steel_l'
+                if inner and not edge and (u + h) % 4 == 0: V[(u, -1, h)] = 'brass_l'        # rivets in the border
+    if t == 4:      # the Ferrin steam shield: iris plates, a boiler boss, vents
+        R = 28
+        for u in range(-R, R + 1):
+            for h in range(-R, R + 1):
+                d2 = u * u + h * h
+                if d2 > R * R: continue
+                r = d2 ** 0.5; a = math.atan2(h, u) + r * 0.03
+                seam = (a * 8 / math.pi) % 2 < 0.18
+                col = 'copper' if r > R - 1.5 else ('black_d' if seam or abs(r - 18) < 0.6 else 'black')
+                V[(u, 0, h)] = col; V[(u, 1, h)] = 'black_d'
+                if r > R - 2: V[(u, -1, h)] = 'copper_d' if (u + h) % 3 == 0 else 'copper'
+        for k in range(8):                                       # vents and radial pipes
+            a = k * math.pi / 4 + math.pi / 8
+            for rr in range(9, R - 3):
+                u, h = round(rr * math.cos(a)), round(rr * math.sin(a))
+                V[(u, -1, h)] = 'brass' if rr < R - 6 else 'glow'
+        boss(8, 'copper', 'copper_d', 'copper_d')
+        for u in range(-4, 5):
+            for h in range(-4, 5):
+                if u * u + h * h <= 16: V[(u, -4, h)] = 'brass' if u * u + h * h > 9 else 'glass_l'
+        for k in range(3): V[(k, -5, k)] = 'red'                       # the needle
+        V[(0, -5, 0)] = 'iron_d'
+    if t == 5:      # arcane: blued steel, a gilt rim, a ring of runes, gilt rays, a crystal boss
+        R = 28
+        for u in range(-R, R + 1):
+            for h in range(-R, R + 1):
+                d2 = u * u + h * h
+                if d2 > R * R: continue
+                r = d2 ** 0.5; a = math.atan2(h, u)
+                if r > R - 2.2: col = 'gilt'
+                elif abs(r - 19) < 1.2 and (a * 12 / math.pi) % 2 > 0.4: col = 'arc'           # runes in a ring
+                elif (a * 6 / math.pi) % 2 < 0.12 and r > 10: col = 'gilt'
+                else: col = 'blued' if (u + h) % 7 else 'blued_l'
+                V[(u, 0, h)] = col; V[(u, 1, h)] = 'blued_d'
+                if r > R - 2.2: V[(u, -1, h)] = 'gilt'
+                if col == 'arc': V[(u, -1, h)] = 'arc_d'
+        boss(7, 'gilt', 'gilt')
+        for k in range(5):
+            r = 4 - k
+            for u in range(-r, r + 1):
+                for h in range(-r, r + 1):
+                    if u * u + h * h <= r * r: V[(u, -3 - k, h)] = 'arc' if k % 2 == 0 else 'arc_d'
+def tower_tier(V, t):
+    """the tower shield at tiers 2-5, curved round its bearer, its face forward (-w), the grip at h 0. T2 planks faced
+    with steel bands, brass studs and a painted stripe, T3 a riveted steel pavise with a vision slit and a spiked foot,
+    T4 a Ferrin steam pavise (copper pipes, a gauge, glowing vents, folding side wings), T5 an arcane wall of blued steel
+    in gilt, a column of runes and a crystal at the crown"""
+    HW, HB, HT = {2: (20, -50, 42), 3: (21, -52, 44), 4: (22, -52, 44), 5: (22, -54, 46)}[t]
+    face, face_d, rimc = {2: ('ash', 'ash_d', 'steel'), 3: ('steel', 'steel_d', 'steel_d'), 4: ('black', 'black_d', 'copper'), 5: ('blued', 'blued_d', 'gilt')}[t]
+    for u in range(-HW, HW + 1):
+        bend = round(4 * (u / HW) ** 2)
+        for h in range(HB, HT + 1):
+            peak = HT - round(abs(u) * 0.25) if t >= 3 else HT       # a peaked crown from T3
+            if h > peak: continue
+            cut = t == 2 and HT - h < 6 and abs(u) > HW - 6 and (abs(u) - (HW - 6)) ** 2 + (h - (HT - 6)) ** 2 > 36
+            if cut: continue
+            rim = abs(u) >= HW - 1 or h <= HB + 1 or peak - h <= 1
+            if rim: col = rimc
+            elif t == 2:
+                col = 'steel' if h in (HB + 14, HB + 15, HT - 16, HT - 15) else ('red' if abs(u) <= 3 else (face_d if u % 7 in (0, 1) else face))
+            elif t == 3:
+                col = 'steel_d' if (h - HB) % 16 == 0 or abs(u) == HW // 2 else face
+                if HT - 14 <= h <= HT - 12 and abs(u) <= 8: col = 'black_d'                       # the vision slit
+            elif t == 4:
+                col = 'black_d' if (h - HB) % 12 == 0 else face
+                if (h - HB) % 12 == 6 and abs(u) <= 10 and u % 3 == 0: col = 'glow'               # vent slits
+            else:
+                col = 'gilt' if (h - HB) % 20 == 0 and abs(u) < HW - 2 else (face if (u + h) % 9 else 'blued_l')
+                if abs(u) <= 1 and HB + 6 < h < HT - 10 and h % 3: col = 'arc'                    # the rune column
+            V[(u, bend, h)] = col; V[(u, bend + 1, h)] = face_d
+            if rim: V[(u, bend - 1, h)] = rimc
+            if t == 3 and not rim and ((h - HB) % 16 in (2, 14)) and u % 4 == 0: V[(u, bend - 1, h)] = 'iron_l'   # rivets
+            if t == 2 and col == 'steel' and u % 5 == 0: V[(u, bend - 1, h)] = 'brass_l'
+    def boss(Bs, c, c_l):
+        for u in range(-Bs, Bs + 1):
+            for h in range(-Bs, Bs + 1):
+                d2 = u * u + h * h
+                if d2 <= Bs * Bs: V[(u, -1, h)] = c
+                if d2 <= (Bs * 0.6) ** 2: V[(u, -2, h)] = c_l
+    boss(4, {2: 'brass', 3: 'steel_d', 4: 'copper', 5: 'gilt'}[t], {2: 'brass_l', 3: 'steel_l', 4: 'glass_l', 5: 'arc'}[t])
+    if t == 3:      # a spiked foot to plant it
+        for h in range(HB - 8, HB):
+            r = (h - HB + 8) // 3
+            for u in range(-r, r + 1): V[(u, 1, h)] = 'steel_d'
+    if t == 4:
+        for su in (-HW + 4, HW - 4):          # copper pipes up both sides, a gauge
+            for h in range(HB + 4, HT - 4): V[(su, round(4 * (su / HW) ** 2) - 1, h)] = 'copper' if h % 8 else 'brass'
+        for u in range(-3, 4):
+            for h in range(-3, 4):
+                if u * u + h * h <= 9: V[(u, -3, h + 20)] = 'brass' if u * u + h * h > 4 else 'glass_l'
+        V[(1, -4, 21)] = 'red'
+        for su in (-1, 1):                    # folding side wings, swept back
+            for k in range(1, 7):
+                for h in range(HB + 10, HT - 10):
+                    V[(su * (HW + k), 4 + k, h)] = 'black' if (h - HB) % 12 else 'copper'
+    if t == 5:
+        for k in range(5):                    # a crystal at the crown
+            r = 3 - k // 2
+            for u in range(-r, r + 1): V[(u, 0, HT + 1 + k)] = 'arc' if k % 2 == 0 else 'arc_d'
+        for su in (-1, 1):                    # gilt filigree curls at the shoulders
+            for k in range(8): V[(su * (HW - 4 - k // 2), -1, HT - 6 - k)] = 'gilt'
+def parry_tier(V, b, t, blade, pommel):
+    """the parrying dagger at tiers 1-5 (off hand), in the dagger's frame: h along the blade, the guard along w, u its
+    thickness. T1 an iron main gauche with long straight quillons and a side ring, T2 steel with a brass shell guard and
+    quillons swept toward the blade, T3 a sword-breaker with a comb of teeth on its back edge and a knuckle bow, T4 a
+    Ferrin trident dagger whose sprung side blades stand open, T5 an arcane dagger of blued steel with a glowing
+    fuller, a gilt sail guard and a crystal pommel"""
+    g = 6; L = {1: 36, 2: 38, 3: 40, 4: 40, 5: 42}[t]
+    grip = {1: 'leather', 2: 'leather', 3: 'leather_d', 4: 'black', 5: 'blued_d'}[t]
+    wrap = {1: 'leather_d', 2: 'brass', 3: 'brass', 4: 'copper', 5: 'gilt'}[t]
+    b(-1, 1, -1, 1, -g, g, lambda u, w, h: wrap if h % 3 == 0 else grip)
+    if t == 5:
+        for dh in range(-4, 0):
+            r = 2 if dh in (-4, -1) else 3
+            b(-r + 1, r - 1, -r, r, -g - 1 + dh + 1, -g - 1 + dh + 1, 'arc' if abs(dh + 2) < 2 else 'arc_d')
+    else: pommel(-g - 1)
+    if t > 1:
+        for k in list(V):
+            if V[k] == 'iron_d' and k[2] < -g: V[k] = {2: 'brass', 3: 'steel_d', 4: 'black_d'}[t]
+    metal, metal_l, metal_d = {1: ('iron', 'iron_l', 'iron_d'), 2: ('steel', 'steel_l', 'steel_d'), 3: ('steel', 'steel_l', 'steel_d'), 4: ('black', 'steel_l', 'black_d'), 5: ('blued', 'blued_l', 'blued_d')}[t]
+    hw = 3
+    for h in range(g + 4, L + 1):              # the blade
+        w_ = hw if h < L - 9 else round(hw * (L - h) / 9)
+        for w in range(-w_, w_ + 1):
+            thick = abs(w) < max(1, w_ - 1) and h < L - 2
+            col = (('arc' if t == 5 else metal_d) if (w == 0 and h < L - 11) else (metal_l if abs(w) == w_ else metal))
+            b(-1 if thick else 0, 1 if thick else 0, w, w, h, h, col)
+    gw = {1: 11, 2: 10, 3: 9, 4: 8, 5: 10}[t]
+    gc = {1: 'iron_d', 2: 'brass', 3: 'brass', 4: 'copper', 5: 'gilt'}[t]
+    for w in range(-gw, gw + 1):               # the quillons: straight at T1, swept toward the blade above
+        dh = 0 if t == 1 else round(((abs(w) - 3) / (gw - 3)) ** 2 * 4) if abs(w) > 3 else 0
+        b(-1, 1, w, w, g + 1 + dh, g + 2 + dh, gc)
+    for w in (-gw - 1, gw + 1): b(-1, 1, w, w, g + 1 + (0 if t == 1 else 4), g + 3 + (0 if t == 1 else 4), gc)
+    if t == 1:                                 # a side ring
+        for a in range(16):
+            import math
+            u_, h_ = round(4 * math.cos(a * math.pi / 8)), round(3 * math.sin(a * math.pi / 8))
+            if u_ >= 0: V[(u_ + 1, 0, g + 2 + h_)] = 'iron_d'
+    if t == 2:                                 # a brass shell guard round the ricasso
+        for u in range(-5, 6):
+            for w in range(-6, 7):
+                if u * u / 25 + w * w / 36 <= 1 and not (abs(u) <= 1 and abs(w) <= 1): V[(u, w, g + 3)] = 'brass' if u * u / 25 + w * w / 36 < 0.7 else 'brass_l'
+    if t == 3:                                 # the comb on the back edge, and a knuckle bow
+        for h in range(g + 6, L - 10):
+            if (h - g) % 3 == 0:
+                for w in range(-hw - 4, -hw + 1): V[(0, w, h)] = metal
+        for h in range(g + 6, L - 10): V[(0, -hw - 4, h)] = metal_d
+        for h in range(-g - 2, g + 6): V[(0, gw, h)] = 'brass'           # the knuckle bow, from the quillon tip to the pommel
+        for w in range(2, gw): V[(0, w, -g - 2)] = 'brass'
+    if t == 4:                                 # two side blades sprung open, the release button on the grip
+        for side in (-1, 1):
+            for k in range(0, 22):
+                w = side * (hw + 1 + round(k * 0.45)); h = g + 4 + k
+                bw = 1 if k < 18 else 0
+                b(0, 0, w - bw if side > 0 else w, w if side > 0 else w + bw, h, h, 'steel_l' if k > 15 else 'black')
+            b(-1, 1, side * hw, side * (hw + 1), g + 3, g + 5, 'copper')
+        V[(2, 0, 2)] = V[(2, 0, 3)] = 'red'
+    if t == 5:                                 # a gilt sail guard, a plate on one side of the hand
+        for w in range(-gw, gw + 1):
+            for h in range(g - 4, g + 2):
+                if abs(w) <= gw - (g + 1 - h): V[(2, w, h)] = 'gilt' if abs(w) > gw - (g + 1 - h) - 2 or h == g - 4 else 'blued_d'
+        V[(3, 0, g - 1)] = 'arc'
 def blunderbuss_shape(t):
     """the blunderbuss at tiers 1-5 (docs/weapons.md, Guns), in the long-gun frame: h forward along the barrel from the
     fist, w up (the barrel on top), u across. A short gun whose barrel flares to a wide bell. T1 a scrap nail blunderbuss,
@@ -1957,6 +2166,12 @@ def iron_shape(kind, floor, tier=1):
         V.update(musket_shape(tier) if tier <= 2 else rifle_shape(tier)); return V   # Ferrin rifles from T3
     if kind == 'blunderbuss':
         V.update(blunderbuss_shape(tier)); return V
+    if kind == 'shield' and tier > 1:
+        shield_tier(V, tier); return V
+    if kind == 'tower_shield' and tier > 1:
+        tower_tier(V, tier); return V
+    if kind == 'parrying_dagger':
+        parry_tier(V, b, tier, blade, pommel); return V
     if kind == 'pistol':                # in the hand the grip runs through the fist (along h), the muzzle down (-w)
         P_ = pistol_shape(tier)
         if floor == 999: V.update(P_); return V
@@ -2086,6 +2301,12 @@ def iron_item(kind, tier=1):
             else:                     # the shield on the forearm's front, facing forward once the forearm is raised
                 P['weapon_off@hand_l#2'] = {(gx + u, gy - h, gz - AW - 2 + w): c for (u, w, h), c in V.items()}
             return P
+        if carry == 'hip_r':          # the parrying dagger in the off hand, gripped like a main-hand blade
+            x0, x1, ay0, au0, al0, h0 = F['arms']['l']; AW = F['AW']
+            gx, gy, gz = x0 + x1 + 1, 2 * ay0 + AW, h0 + al0
+            V = iron_shape(kind, gz - 2, tier)
+            P['weapon_off@hand_l#2'] = {(gx + u, gy - h, gz + w): c for (u, w, h), c in V.items()}
+            return P
         x0, x1, ay0, au0, al0, h0 = F['arms']['r']; AW = F['AW']
         gx, gy, gz = x0 + x1 + 1, 2 * ay0 + AW, h0 + al0
         V = iron_shape(kind, 52 if stance == 'polearm' else gz - 2, tier)
@@ -2097,8 +2318,8 @@ def iron_item(kind, tier=1):
         hl = max(h for (_, _, h) in V); lo = min(h for (_, _, h) in V)
         where = carry
         if where == 'hip' and kind in ('sword', 'dagger') and 2 * (hip + 4) - hl < 6: where = 'back'    # too long for this hip
-        if where == 'hip' and kind in ('sword', 'dagger'):     # sheathed at the left hip, hilt up
-            g = {'sword': 8, 'dagger': 6}[kind]
+        if where in ('hip', 'hip_r') and kind in ('sword', 'dagger', 'parrying_dagger'):     # sheathed at the left (or right) hip, hilt up
+            g = {'sword': 8, 'dagger': 6, 'parrying_dagger': 6}[kind]
             hc = g + 3 + (4 if tier >= 4 else 2 if tier == 3 else 0)       # the hilt and guard stand out of the sheath
             sw = max(5, max(abs(k[1]) for k in V if k[2] > hc + 4) + 1)   # the sheath fits the blade's width
             W_ = {k: c for k, c in V.items() if k[2] <= hc}
@@ -2106,7 +2327,8 @@ def iron_item(kind, tier=1):
                 for w in range(-sw, sw + 1):
                     for u in (-2, -1, 0, 1, 2):
                         if abs(w) == sw or abs(u) == 2: W_[(u, w, h)] = 'leather_d' if h > hl - 3 or h < g + 7 else 'leather'
-            P['weapon_hip@torso#2'] = {(2 * TW - 4 + u, 2 * TD + 4 + w, 2 * (hip + 4) - h): c for (u, w, h), c in W_.items()}
+            hx = 2 * TW - 4 if where == 'hip' else 4
+            P['weapon_hip@torso#2' if where == 'hip' else 'weapon_hipr@torso#2'] = {(hx + u, 2 * TD + 4 + w, 2 * (hip + 4) - h): c for (u, w, h), c in W_.items()}
         elif where == 'holster':      # a leather holster at the right hip, the muzzle down, the grip up and forward
             W_ = dict(V); hl0 = max(h for (_, _, h) in V)
             for h in range(4, hl0 + 2):
@@ -2187,7 +2409,7 @@ for _k, (_c, _n, _st) in IRON.items():
     _slots = {0: ['off_hand'], 1: ['main_hand'], 2: ['main_hand', 'off_hand']}[_n]
     ITEMS['iron_' + _k] = (_h, 'common', _slots, 11, [], _cr)
 STANCE = {'iron_' + k: st for k, (_, _, st) in IRON.items()}
-TIERED = ['sword', 'greatsword', 'dagger', 'axe', 'greataxe', 'mace', 'hammer', 'warhammer', 'spear', 'bow', 'heavy_crossbow', 'pistol', 'rifle', 'blunderbuss']        # types built at tiers 2-5 so far (the item list)
+TIERED = ['sword', 'greatsword', 'dagger', 'axe', 'greataxe', 'mace', 'hammer', 'warhammer', 'spear', 'bow', 'heavy_crossbow', 'pistol', 'rifle', 'blunderbuss', 'shield', 'tower_shield', 'parrying_dagger']        # types built at tiers 2-5 so far (the item list)
 for _k in TIERED:
     for _t, _r in TIERS.items():
         _h, _cr = iron_item(_k, _t)

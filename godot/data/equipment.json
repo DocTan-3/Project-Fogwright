@@ -676,6 +676,17 @@
    "carried": "res://assets/voxel/gear/iron_blunderbuss_carried/%s_%s.vox",
    "stance": "longgun"
   },
+  "iron_parrying_dagger": {
+   "tier": "common",
+   "slots": [
+    "off_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/iron_parrying_dagger/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/iron_parrying_dagger_carried/%s_%s.vox",
+   "stance": "parry"
+  },
   "iron_shield": {
    "tier": "common",
    "slots": [
@@ -1345,6 +1356,138 @@
    "file": "res://assets/voxel/gear/blunderbuss_t5/%s_%s.vox",
    "carried": "res://assets/voxel/gear/blunderbuss_t5_carried/%s_%s.vox",
    "stance": "longgun"
+  },
+  "shield_t2": {
+   "tier": "uncommon",
+   "slots": [
+    "off_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/shield_t2/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/shield_t2_carried/%s_%s.vox",
+   "stance": "shield"
+  },
+  "shield_t3": {
+   "tier": "rare",
+   "slots": [
+    "off_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/shield_t3/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/shield_t3_carried/%s_%s.vox",
+   "stance": "shield"
+  },
+  "shield_t4": {
+   "tier": "epic",
+   "slots": [
+    "off_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/shield_t4/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/shield_t4_carried/%s_%s.vox",
+   "stance": "shield"
+  },
+  "shield_t5": {
+   "tier": "legendary",
+   "slots": [
+    "off_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/shield_t5/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/shield_t5_carried/%s_%s.vox",
+   "stance": "shield"
+  },
+  "tower_shield_t2": {
+   "tier": "uncommon",
+   "slots": [
+    "off_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/tower_shield_t2/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/tower_shield_t2_carried/%s_%s.vox",
+   "stance": "shield"
+  },
+  "tower_shield_t3": {
+   "tier": "rare",
+   "slots": [
+    "off_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/tower_shield_t3/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/tower_shield_t3_carried/%s_%s.vox",
+   "stance": "shield"
+  },
+  "tower_shield_t4": {
+   "tier": "epic",
+   "slots": [
+    "off_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/tower_shield_t4/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/tower_shield_t4_carried/%s_%s.vox",
+   "stance": "shield"
+  },
+  "tower_shield_t5": {
+   "tier": "legendary",
+   "slots": [
+    "off_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/tower_shield_t5/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/tower_shield_t5_carried/%s_%s.vox",
+   "stance": "shield"
+  },
+  "parrying_dagger_t2": {
+   "tier": "uncommon",
+   "slots": [
+    "off_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/parrying_dagger_t2/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/parrying_dagger_t2_carried/%s_%s.vox",
+   "stance": "parry"
+  },
+  "parrying_dagger_t3": {
+   "tier": "rare",
+   "slots": [
+    "off_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/parrying_dagger_t3/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/parrying_dagger_t3_carried/%s_%s.vox",
+   "stance": "parry"
+  },
+  "parrying_dagger_t4": {
+   "tier": "epic",
+   "slots": [
+    "off_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/parrying_dagger_t4/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/parrying_dagger_t4_carried/%s_%s.vox",
+   "stance": "parry"
+  },
+  "parrying_dagger_t5": {
+   "tier": "legendary",
+   "slots": [
+    "off_hand"
+   ],
+   "order": 11,
+   "hides": [],
+   "file": "res://assets/voxel/gear/parrying_dagger_t5/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/parrying_dagger_t5_carried/%s_%s.vox",
+   "stance": "parry"
   },
   "iron_power_gauntlets": {
    "tier": "common",
