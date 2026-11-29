@@ -11,6 +11,7 @@ extends CanvasLayer
 var camera: Camera3D
 var markers := {}             # id -> {"pos": Vector3, "col": Color, "label": String}
 var compass: Control
+var compass_on := false       # the compass first appears on the crossing, with Merrith's thread (lore: onboarding)
 var objective: Label
 var prompt: Label
 var hint: Label
@@ -42,7 +43,7 @@ func _ready() -> void:
 	var root := Control.new(); root.set_anchors_preset(Control.PRESET_FULL_RECT); root.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(root)
 	compass = Control.new(); compass.name = "Compass"; compass.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	compass.set_anchors_preset(Control.PRESET_CENTER_TOP); compass.custom_minimum_size = Vector2(640, 40)
-	compass.position = Vector2(-320, 14); compass.size = Vector2(640, 40); compass.draw.connect(_draw_compass); root.add_child(compass)
+	compass.position = Vector2(-320, 14); compass.size = Vector2(640, 40); compass.draw.connect(_draw_compass); root.add_child(compass); compass.visible = compass_on
 	objective = _label(root, 20, Control.PRESET_CENTER_TOP, Vector2(-400, 60), Vector2(800, 30), HORIZONTAL_ALIGNMENT_CENTER)
 	prompt = _label(root, 22, Control.PRESET_CENTER, Vector2(-300, 70), Vector2(600, 34), HORIZONTAL_ALIGNMENT_CENTER)
 	hint = _label(root, 19, Control.PRESET_CENTER_LEFT, Vector2(40, -60), Vector2(420, 120), HORIZONTAL_ALIGNMENT_LEFT)
@@ -126,6 +127,7 @@ func cinema(on: bool) -> void:
 	for r in _bars_cine: (r as ColorRect).visible = on
 	if on: _bars_was = bars.visible
 	for c in [compass, objective, hint, tag_layer, prompt]: (c as CanvasItem).visible = not on
+	compass.visible = compass_on and not on
 	bars.visible = false if on else _bars_was
 var _bars_was := false
 

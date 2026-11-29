@@ -363,78 +363,11 @@ func _boat(c: Vector2, a: float, length: float, seed_: int) -> void:
 ## the last ship out: the trader's brig from Hollin's Cross, moored along the pier's head (16 m, 10 cm voxels): a deep
 ## tarred hull with a painted band, a deck with a raised stern castle and its cabin, rails, two masts with their yards and
 ## sails furled, the rigging as rope lines, and a gangplank to the pier
-func _ship(c: Vector2, a: float) -> void:
-	var v := VBox.new(0.1); var C := VoxelProps.C; var L := 16.0; var beam := 4.6; var depth := 3.2
-	var nl := int(L / 0.1); var nh := int(depth / 0.1); var band := Color8(150, 112, 62)
-	var deck_y := 2.4
-	for i in nl:
-		var t := float(i) / nl
-		var rise := 0.6 * pow(absf(t - 0.45) * 2.0, 3)
-		for j in nh + 1:
-			var h := float(j) / nh
-			var hb := _half(t, h, beam)
-			for s in [-1, 1]:
-				var col: Color = C.tar_d if j < 12 else (band if j > nh - 4 and j < nh - 1 else (C.tar if j % 4 else C.tar_l))
-				v.put(Vector3i(i - nl / 2, j + int(rise / 0.1) - 10, int(round(s * hb / 0.1))), col, 0.03, 9)
-		var db := _half(t, deck_y / depth, beam)
-		for k in range(-int(db / 0.1), int(db / 0.1) + 1):   # the deck
-			v.put(Vector3i(i - nl / 2, int(deck_y / 0.1) - 10, k), C.drift if (k / 2) % 2 else C.drift_d, 0.03)
-			if t < 0.22: v.put(Vector3i(i - nl / 2, int(deck_y / 0.1) - 10 + 10, k), C.drift_d, 0.03)   # the stern castle's deck
-		for s in [-1, 1]:   # rails
-			if s < 0 and i - nl / 2 >= -8 and i - nl / 2 <= 2 and t >= 0.22: continue   # the gangway: a gap in the rail where the plank comes aboard
-			for y in 5: if y == 4 or i % 6 == 0: v.put(Vector3i(i - nl / 2, int(deck_y / 0.1) - 10 + 1 + y + (10 if t < 0.22 else 0), int(round(s * db / 0.1))), C.tar_l, 0.03)
-	for i in int(0.22 * nl):   # the stern castle's walls and a door forward
-		var t := float(i) / nl; var db := _half(t, deck_y / depth, beam) - 0.2
-		for y in 10:
-			for s in [-1, 1]: v.put(Vector3i(i - nl / 2, int(deck_y / 0.1) - 9 + y, int(round(s * db / 0.1))), C.board_d, 0.03)
-	for k in range(-18, 19):
-		for y in 10:
-			if absi(k) < 4 and y < 8: continue
-			v.put(Vector3i(int(0.22 * nl) - nl / 2, int(deck_y / 0.1) - 9 + y, k), C.board, 0.03)
-	for mx in [-1.5, 3.5]:   # two masts with yards
-		v.box(Vector3(mx - 0.12, deck_y - 1.0, -0.12), Vector3(mx + 0.12, deck_y + 11.0, 0.12), C.drift_d)
-		for yy in [deck_y + 4.0, deck_y + 8.0]: v.box(Vector3(mx - 0.08, yy, -3.0), Vector3(mx + 0.08, yy + 0.16, 3.0), C.drift_d)
-	v.box(Vector3(L * 0.45, deck_y + 0.4, -0.08), Vector3(L * 0.45 + 3.0, deck_y + 0.56, 0.08), C.drift_d)   # the bowsprit
-	var mi := v.node(Vector3.ZERO, "LastShip"); root.add_child(mi)
+func _ship(c: Vector2, a: float) -> void:   # the last ship: scripts/voxel/ship_kit.gd builds it
+	var mi := ShipKit.build(DECK); root.add_child(mi)
 	mi.position = W(c, -0.0); mi.rotation.y = -a
-	# sails furled on the yards (cloth, low-poly) and the rigging (rope lines)
-	var sm := StandardMaterial3D.new(); sm.albedo_color = Color8(186, 170, 140); sm.roughness = 1.0
-	for mx in [-1.5, 3.5]:
-		for yy in [deck_y + 4.0, deck_y + 8.0]:
-			var s := MeshInstance3D.new(); var cm := CapsuleMesh.new(); cm.radius = 0.22; cm.height = 5.6; cm.radial_segments = 6; cm.rings = 2
-			s.mesh = cm; s.material_override = sm; s.rotation.x = PI / 2; s.position = Vector3(mx, yy + 0.32, 0); mi.add_child(s)
-	var rope := ImmediateMesh.new(); rope.surface_begin(Mesh.PRIMITIVE_LINES)
-	for mx in [-1.5, 3.5]:
-		for k in 5:
-			for s in [-1, 1]:
-				rope.surface_add_vertex(Vector3(mx, deck_y + 10.5, 0)); rope.surface_add_vertex(Vector3(mx - 1.2 + k * 0.6, deck_y + 0.5, s * 2.2))
-	rope.surface_add_vertex(Vector3(3.5, deck_y + 10.8, 0)); rope.surface_add_vertex(Vector3(L * 0.45 + 3.0, deck_y + 0.5, 0))
-	rope.surface_add_vertex(Vector3(-1.5, deck_y + 10.8, 0)); rope.surface_add_vertex(Vector3(3.5, deck_y + 10.8, 0))
-	rope.surface_end()
-	var rm := MeshInstance3D.new(); rm.mesh = rope; var rmat := StandardMaterial3D.new(); rmat.albedo_color = Color8(60, 52, 44); rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rm.material_override = rmat; mi.add_child(rm)
-	# collision: the hull as a box, the deck walkable, the stern castle
-	var sb := StaticBody3D.new(); mi.add_child(sb)
-	var top := (int(deck_y / 0.1) - 10 + 1) * 0.1   # the deck's walking surface (the deck voxels' top)
-	for bx in [[Vector3(0, top - 1.0, 0), Vector3(L * 0.85, 2.0, beam * 0.75)], [Vector3(-L * 0.39, top + 0.5, 0), Vector3(L * 0.2, 1.0, beam * 0.7)]]:
-		var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = bx[1]; cs.shape = bs; cs.position = bx[0]; sb.add_child(cs)
-	for rail in [[-L * 0.42, L * 0.43, 1], [-L * 0.42, -0.8, -1], [0.2, L * 0.43, -1]]:   # the rails: you cannot walk off, but in at the gangway
-		var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = Vector3(rail[1] - rail[0], 1.0, 0.15); cs.shape = bs
-		cs.position = Vector3((rail[0] + rail[1]) * 0.5, top + 0.5, rail[2] * beam * 0.375); sb.add_child(cs)
-	# the gangplank: from the pier's boards (1.2 m in from its edge) through the gap in the rail onto the deck, a gentle
-	# slope you walk up, with cleats across it for the feet and a rope rail on the sea side
-	var z0 := -4.9; var z1 := -1.5; var rise := top - (DECK + 0.08); var run := z1 - z0; var lp := sqrt(rise * rise + run * run)
-	var gp := VBox.new(0.05)
-	gp.box(Vector3(-0.4, 0, 0), Vector3(0.4, 0.08, lp), C.drift_d)
-	for k in int(lp / 0.3): gp.box(Vector3(-0.38, 0.08, 0.15 + k * 0.3), Vector3(0.38, 0.12, 0.2 + k * 0.3), C.tar_d)
-	# the plank stands over the gap in the pier's curb, clear of the mooring pile
-	var g := gp.node(Vector3.ZERO, "Gangplank"); mi.add_child(g); g.position = Vector3(-0.3, DECK, z0); g.rotation.x = -atan2(rise, run)
-	var gsb := StaticBody3D.new(); var gcs := CollisionShape3D.new(); var gbs := BoxShape3D.new(); gbs.size = Vector3(0.8, 0.12, lp + 0.9)
-	# the collision runs on under the pier's boards, so there is no lip to stub a toe on
-	gcs.shape = gbs; gcs.position = Vector3(0, 0.0, (lp - 0.9) * 0.5); gsb.add_child(gcs); g.add_child(gsb)
-	mi.set_meta("deck_y", deck_y)
 	placed.append(["ship", c, 8.0, "the last ship out"])
-	_count("ship voxels", v.cells.size())
+	_count("ship voxels", mi.get_meta("voxels"))
 
 # ---------------------------------------------------------------- the square's well
 func _well() -> void:

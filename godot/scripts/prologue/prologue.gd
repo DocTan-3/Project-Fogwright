@@ -7,7 +7,9 @@
 ##   4. the first fight: a Fog-warped dog (attack where you look, guard and parry, dodge);
 ##   5. Hew, half-changed (the grimdark moment, once);
 ##   6. the Wrought tearing down the gate, seen from the square (never fought: everyone runs);
-##   7. the escape through the burning lower town to the last ship, Merrith's gold thread in the compass;
+##   7. the escape through the burning lower town to the last ship;
+##   8. the crossing: night at sea, where the compass and Merrith's gold thread first appear; dawn and Aldrath's glow;
+##   9. Hollin's Cross, the starter port (the hub; claiming comes later, at a shrine in Aldrath).
 ##   then the crossing and Hollin's Cross, as a card: the end of the demo.
 ## Merrith's touch: the first time the player falls, a warmth lifts them up again.
 ## For tests: -- auto=1 plays itself (teleporting between beats) and shots=<prefix> saves a frame at each beat.
@@ -186,8 +188,12 @@ func _forge() -> void:
 	for i in ring.size():
 		var t := float(i) / 22050.0
 		ring[i] = (0.5 * sin(TAU * 1180.0 * t) + 0.3 * sin(TAU * 2650.0 * t) + 0.2 * sin(TAU * 4100.0 * t)) * exp(-t * 9.0) * 0.5 + (randf() - 0.5) * exp(-t * 60.0) * 0.4
+	var blows := [0]
 	dunn.struck.connect(func():
 		if dunn.working != "hammer": return
+		blows[0] += 1
+		if blows[0] % 7 == 0 and player.global_position.distance_to(at) < 30.0:   # the bar into the slack tub: a hiss of steam
+			Sfx.at("steam", at + Vector3(0, 0.6, 0), -6.0); _puff(at + Vector3(0, 0.8, 0), 0.6)
 		sparks.restart(); sparks.emitting = true
 		if player.global_position.distance_to(at) < 30.0: _play(ring, at + Vector3(0, 0.8, 0), -6.0))
 	if beat >= 2: hot.emission_energy_multiplier = 0.6
@@ -289,6 +295,8 @@ func _process(_d: float) -> void:
 var chatter := {}
 func _chat(id: String) -> void:
 	var lines: Array = chatter[id]; chatter.erase(id); talkable.erase(id); _interacted = ""
+	if id == "Kesk" and beat == 1:   # she vents the gauntlet's canister to show you
+		get_tree().create_timer(4.0).timeout.connect(func(): Sfx.at("steam", npcs.Kesk.global_position + Vector3(0, 1.0, 0), -3.0); _puff(npcs.Kesk.global_position + Vector3(0.3, 1.0, 0), 0.8))
 	await _say(lines)
 	talked += 1
 
@@ -670,6 +678,7 @@ func _beat6() -> void:
 	player.frozen = false
 
 func _shut_gate(secs: float) -> void:
+	if secs > 1.0: Sfx.at("gears", P(62, 4.3) + Vector3(0, 2, 0), 2.0)   # the gate's winch, cranked round
 	for k in 2:
 		var h := level.find_child("Hinge%d" % k, true, false) as Node3D
 		if h: create_tween().tween_property(h, "rotation:y", 0.0, secs).set_trans(Tween.TRANS_SINE)
@@ -679,8 +688,7 @@ func _beat7() -> void:
 	_oil_store_blows()
 	var ship_at := P(91.2, 105.0)
 	_objective("Get to the last ship", ship_at + Vector3(0, 3, 0), "The ship")
-	hud.set_marker("thread", ship_at + Vector3(0, 3, 0), PrologueHUD.GOLD)
-	hud.show_hint("A thread of gold in the compass. Follow it.")
+	hud.show_hint("Follow the others down the harbour road to the pier.")
 	checkpoint = player.global_position
 	if auto:
 		await _reach(P(65, 57), 3.0); await _shot("7a_fires", P(level.fh.BUILDINGS[10].x, level.fh.BUILDINGS[10].y) + Vector3(0, 4, 0))
@@ -723,6 +731,7 @@ func _beat8() -> void:
 	for id in npcs:
 		var v: PrologueVillager = npcs[id]
 		if v.global_position.distance_to(ship.global_position) < 14.0 and v.greyed < 0.5: aboard.append(id)
+	Sfx.at("gears", ship.global_position + Vector3(6.6, 2, 0), 0.0)   # the capstan heaving the anchor up as she casts off
 	ship.global_position += SEA_OFFSET
 	_gangplank(false)
 	for id in aboard:
@@ -735,8 +744,12 @@ func _beat8() -> void:
 	hollins = HollinsCross.build(level, ship, [[level.get_node("Building1"), level.fh.BUILDINGS[1].foot], [level.get_node("Building5"), level.fh.BUILDINGS[5].foot],
 		[level.get_node("Building18"), level.fh.BUILDINGS[18].foot], [level.get_node("Building7"), level.fh.BUILDINGS[7].foot],
 		[level.get_node("Building2"), level.fh.BUILDINGS[2].foot], [level.get_node("Building16"), level.fh.BUILDINGS[16].foot]])
-	for f in level.get_children():   # Farhallow's fires, far behind now: out of mind, and out of the frame
-		if f is CPUParticles3D or (f.name.begins_with("Flame") if f is Node3D else false): f.visible = false
+	# Farhallow is far behind now, under the Fog: nothing of it is drawn from the open sea (the sea itself stays)
+	ship.reparent(level, true)
+	for f in level.get_children():
+		if f == ship or f == hollins or f is PrologueVillager or not (f is Node3D): continue
+		if f is MeshInstance3D and (f as MeshInstance3D).mesh is PlaneMesh: continue
+		(f as Node3D).visible = false
 	await _wait(3.0); hud.clear_card(); hud.fade_to(0.0, 2.0)
 	player.frozen = false
 	# the survivors, each with something to say about the night
@@ -757,6 +770,13 @@ func _beat8() -> void:
 				await _reach(npcs[id].global_position + Vector3(1.2, 0, 0), 1.8); await _chat(id)
 		await get_tree().process_frame
 		_objective("Talk to the survivors (%d of 3)" % talked)
+	# the thread: for the first time, a strip of bearings at the edge of sight, and a gold mark on it, thin as a hair
+	await _say([["", "(Somewhere ahead in the dark, something pulls at you: a warmth, the same as when you got up from the ground by the smithy.)"],
+		["", "(You know, without knowing how, which way is north. And which way it wants you to go.)"]])
+	hud.compass_on = true; hud.compass.visible = true
+	hud.set_marker("thread", hollins.global_position + Vector3(0, 6, -60), PrologueHUD.GOLD)
+	hud.show_hint("The compass at the top shows your bearings. The gold mark is Merrith's thread: it leads where you are meant to go.")
+	await _wait(5.0); hud.show_hint("")
 	# rest by the mast
 	var mast := Node3D.new(); mast.name = "MastRest"
 	_pickup("mast", "Rest by the mast", mast, ship.global_position + Vector3(-1.5, 1.6, 0.6)); pickups.mast.live = true
@@ -881,7 +901,6 @@ func _on_downed() -> void:
 		create_tween().tween_property(l, "light_energy", 0.0, 3.0).finished.connect(l.queue_free)
 		await _say([["", "(A warmth, out of nowhere, like a hand under your arm. You are lifted to your feet.)"]])
 		fighter.revive(100.0); player.frozen = false
-		hud.set_marker("thread", P(91.2, 105.0) + Vector3(0, 3, 0), PrologueHUD.GOLD)
 		return
 	await hud.fade_to(1.0, 1.0).finished
 	player.global_position = checkpoint + Vector3(0, 0.5, 0); fighter.revive(100.0)
@@ -943,6 +962,7 @@ func _brazier_flung() -> void:
 
 func _kesk_thrown() -> void:
 	var k: PrologueVillager = npcs.Kesk; k.route.clear(); k.working = ""
+	Sfx.at("steam", k.global_position + Vector3(0, 1.2, 0)); _puff(k.global_position + Vector3(0.3, 1.1, 0), 1.2)   # the gauntlet's canister, fired at it
 	var t := create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	t.tween_property(k, "global_position", k.global_position + Vector3(1.5, 0, 4.0), 0.5)
 	t.tween_property(k.model, "rotation:x", -1.4, 0.4)
@@ -961,6 +981,17 @@ func _oil_store_blows() -> void:
 	await _say([["Maren", "The salt house - the oil! Keep to the middle of the road, and don't stop!"]])
 	for i in [6, 10, 11, 9, 12]:
 		_burn(i, 3); await _wait(0.7)
+
+## a puff of steam (not voxels): white, rising and spreading, gone in a moment
+func _puff(at: Vector3, size := 1.0) -> void:
+	var p := CPUParticles3D.new(); p.one_shot = true; p.amount = 14; p.lifetime = 1.4; p.explosiveness = 0.85
+	p.direction = Vector3.UP; p.spread = 35.0; p.initial_velocity_min = 0.8 * size; p.initial_velocity_max = 1.6 * size; p.gravity = Vector3(0, 0.4, 0)
+	p.scale_amount_min = 0.5 * size; p.scale_amount_max = 1.1 * size
+	var qm := QuadMesh.new(); var m := StandardMaterial3D.new(); m.albedo_color = Color(0.92, 0.93, 0.94, 0.4); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; qm.material = m; p.mesh = qm
+	var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 0.9)); g.set_color(1, Color(1, 1, 1, 0)); p.color_ramp = g
+	level.add_child(p); p.global_position = at; p.emitting = true
+	get_tree().create_timer(2.0).timeout.connect(p.queue_free)
 
 func _top_of(b: Node3D) -> AABB:
 	var box := AABB(); var first := true

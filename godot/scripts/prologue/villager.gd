@@ -17,6 +17,7 @@ var working := ""            # "hammer", "mend", "": an idle motion at their wor
 var greyed := 0.0            # 0..1
 var _t := 0.0
 var _twitch := 0.0
+var _sidesteps := 0
 var _stuck := 0.0; var _last := Vector3.ZERO; var _side := 1.0   # walking into something: step round it
 var _head: Node3D
 const GRAVITY := 14.0
@@ -50,7 +51,7 @@ func _physics_process(delta: float) -> void:
 	if not route.is_empty():
 		var to: Vector3 = route[0] - global_position; to.y = 0
 		if to.length() < 0.4:
-			route.pop_front()
+			route.pop_front(); _sidesteps = maxi(0, _sidesteps - 1)
 			if route.is_empty(): arrived.emit()
 		else:
 			var sp := speed
@@ -60,8 +61,18 @@ func _physics_process(delta: float) -> void:
 			_stuck += delta
 			if _stuck > 0.6:
 				if global_position.distance_to(_last) < 0.25 * sp * 0.6:
-					var round_ := Vector3(-to.z, 0, to.x).normalized() * 1.4 * _side
-					route.push_front(global_position + round_ + to.normalized() * 0.6); _side = -_side
+					# step aside round it, alternating sides; a full stride where there is ground to step onto, a short one
+					# where there is not (on a pier, the edge is a drop into the sea)
+					var side := Vector3(-to.z, 0, to.x).normalized() * _side
+					var d := 1.4
+					var space := get_world_3d().direct_space_state
+					var probe := global_position + side * d + Vector3(0, 1.0, 0)
+					var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(probe, probe + Vector3(0, -2.5, 0), 1))
+					if hit.is_empty() or hit.position.y < global_position.y - 0.5: d = 0.5
+					if _sidesteps >= 6:   # going round in circles: give up the detours and go straight on
+						for k in _sidesteps: if route.size() > 1: route.pop_front()
+						_sidesteps = 0
+					route.push_front(global_position + side * d + to.normalized() * 0.6); _side = -_side; _sidesteps += 1
 				_stuck = 0.0; _last = global_position
 			model.rotation.y = lerp_angle(model.rotation.y, atan2(v.x, v.z), 1.0 - exp(-8.0 * delta))
 	velocity.x = lerpf(velocity.x, v.x, 1.0 - exp(-10.0 * delta)); velocity.z = lerpf(velocity.z, v.z, 1.0 - exp(-10.0 * delta))
