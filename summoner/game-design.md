@@ -33,7 +33,8 @@ The owner asked early on for no guessing, so ask before settling anything that i
 - Small armies at the start: a lowly summoner.
 - Units have roles (such as tanks and assassins), favorite targets and unique paths.
 - Heroes, elites, bosses and the Summoner get larger sprites.
-- Later: card themes as sources of power (like card packs?) that slowly change the Summoner.
+- Later: card themes as sources of power (like card packs?) that slowly change the Summoner. Now defined as the themed
+  card packs under Story direction.
 
 ### Story
 
@@ -49,7 +50,17 @@ The owner asked early on for no guessing, so ask before settling anything that i
 
 - Start with a prologue and an actual story before the war, so the game doesn't open on Fog monsters. The game tells
   how the second age started and passed, and the story is built around the battles. The outline proposed for this is
-  in `story.md` and is not yet approved.
+  in `story.md`: its shape (one spirit across the second age, prologue, four acts) was approved on 2026-11-29.
+- **Themed card packs from story choices** (2026-11-29). Event choices decide who the Summoner protects and what she
+  believes in, and each answer opens a themed pack:
+  - **Which people she protects** gives unit packs from that people. First version: **Ruadhan, Aurelans, Wayfolk**.
+  - **Steampunk tech or magic** is a **sliding scale**: each choice leans her one way, leaning further unlocks
+    stronger cards of that side, and she can still pick up a few of the other.
+  - Pack choices last **only within a run**; each run starts clean.
+- Proposed with the packs, not yet confirmed: tech brings guns, turrets, traps and structures, and she slowly grows
+  brass like Adam; magic brings spells and spirits, and outlaw magic she shelters feeds the Fog and draws the Censure.
+  Ruadhan: beast riders, war hounds, tamers. Aurelans: pikes, builders, structures. Wayfolk: skirmishers, supply
+  wagons, reinforcements.
 
 ## Open feedback
 

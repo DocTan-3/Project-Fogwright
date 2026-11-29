@@ -1,7 +1,8 @@
 # The Summoner: story outline (proposal)
 
 Drafted 2026-11-29 from `docs/lore.md`, `docs/lore-proposals.md` and Adam's entry (branch `claude/project-thread-lajxss`).
-**Nothing here is decided** until the owner approves it. Names are working names.
+The overall shape (one spirit across the second age, a prologue and four acts) was **approved 2026-11-29**. The details
+of each act are still a proposal. Names are working names.
 
 ## The owner's direction
 
@@ -64,6 +65,13 @@ Enemies: Wrought and Echoes, Fog shapes of everything the age fought over.
 - The Fog covers most of the world. Merrith decides to give herself to it.
 - The Summoner goes first: she holds the way open so Merrith's thread can reach the heart of the Fog.
 - **The ending:** her sacrifice, then Merrith's. That night Stillmere goes still, and the third age begins.
+
+## Choices and card packs (decided 2026-11-29)
+
+Story events offer choices that open themed card packs for the rest of the run (see `game-design.md`): which people she
+protects (Ruadhan, Aurelans or Wayfolk at first) and a sliding scale between steampunk tech and magic. Natural places
+for them: the refugee roads of Act 1 (Wayfolk), Hangman's Rise (magic or the Rule), and the Ford Wars of Act 2
+(Ruadhan villages or heartland Aurelan farms).
 
 ## What it needs (for planning)
 
