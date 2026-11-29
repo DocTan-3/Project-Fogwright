@@ -417,7 +417,7 @@ The overworld stays persistent and shared. Breaches are private instances for th
 | Layout *(lore decided 2026-11-29)* | Breaches are **Fog memories** of places from every age (Concord archive, Ford Wars trench, Animari machine hall, drowned chapel, fallen freehold): hand-made room templates per theme stitched together by rules, ending in a boss chamber |
 | Size *(decided 2026-11-29)* | One kind of Breach that **scales to who enters** (1 to 6 players): enemy health, numbers and loot scale with the group |
 | Run length *(decided 2026-11-29)* | Grows with tier: about 10 minutes at T1 up to about 40 at T5 |
-| Maps     | Schematic fragments can point to a specific vault and open it on demand                                                                                     |
+| Maps *(decided 2026-11-29)* | Map fragments drop in Breaches and ruins; only **Delvers** can join them into a **Breach map** (a skill web node), which opens a Breach of its tier where you choose. Maps are tradeable. |
 | Entry *(decided 2026-11-29)* | Most Breaches open on their own and anyone can enter. Some are **sealed**: a Delver (skill web) or a costly key opens them, with better loot. **Breach maps** open one where you choose. |
 | Collapse *(decided 2026-11-29)* | When the timer runs out the Breach collapses: anyone inside is thrown out at the entrance and keeps everything, but an unopened boss chest is lost. |
 | Rewards *(decided 2026-11-29)* | Mainly **relics, relic cores, rare crafting materials and Breach maps**; gear comes mostly from crafting. A few **Fog-warped weapons** (Breach-only, about T3) drop too, each with its own Fog-themed skill and no drawback. |
