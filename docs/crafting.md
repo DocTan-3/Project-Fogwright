@@ -31,9 +31,9 @@ item list**. Doc Tan's references: **WoW** (professions, recipes, gathering pair
 | **Smith** (melee) | All melee weapons (swords, axes, maces, hammers, daggers, two-handers, spears), power gauntlets, parrying daggers; gathering tools; metal parts for other crafts (gears, plates, fittings) | Ore to ingots | Forge and anvil |
 | **Gunwright** (ranged) | Guns (pistols, rifles, blunderbusses), bows, crossbows; arrows, bolts and shot | Wood to staves, powder | Gun bench |
 | **Leatherworker** (light and medium armour) | Light armour (leathers, gambesons, oilskins) and medium armour (brigandines, harnesses); quivers, bolt cases, bullet pouches, knapsacks, tool belts | Hide to leather, fibre to cloth | Tanning rack and loom |
-| **Armourer** (heavy and super-heavy) | Heavy armour (mail, plate, brass), shields and tower shields; **the rig** is the super-heavy armour *(decided)* | Ingots to plate | Plate forge |
+| **Armourer** (heavy and super-heavy) | Heavy armour (mail, plate, brass), shields and tower shields. Super-heavy means **the rig**, which is its own system for later (below) | Ingots to plate | Plate forge |
 | **Tinkerer** | Sub-branches: **cybernetics**; **turrets, sentries and drones**, traps; **mechanical mounts** | Scrap to parts | Workbench |
-| **Shipwright** | Boats and ships, ship parts and upgrades; takes parts from the Smith (metal), Leatherworker (sails, rope) and Tinkerer (engines) | Logs to planks | Slipway (at ports) |
+| **Shipwright** | Boats and ships for **travel and cargo** *(decided; mostly travel, ship combat later)*, ship parts and upgrades; takes parts from the Smith (metal), Leatherworker (sails, rope) and Tinkerer (engines) | Logs to planks | Slipway (at ports) |
 | **Alchemist** | Potions (including throwable), medicine (bandages, antidotes, corruption cures), brews | Herbs to extracts | Alchemy table |
 | **Cook** | Food buffs, survival items (rations, camp gear, torches), lamp oil | Meat and fish to cuts | Kitchen and smokehouse |
 | **Relicwright** | Relics and relic devices, **runes**, warp bags and bracelets, **lanterns and lantern coils**, **trinkets** (rings, necklaces), gear enchantments, the rendering still | Fog shards to relic cores | Relic bench |
@@ -51,3 +51,17 @@ The old six (Tinkerer, Millwright, Smith, Relicwright, Herbalist, Warden) become
 gone (it was the base builder, and freeholds are dropped). The **Herbalist** splits into the Alchemist and the Cook.
 The **Warden** stops being a craft; its taming and scouting live on in the web and in the Lanternbearer and Beastbinder
 paths.
+
+## Rigs: a special system, for later *(Doc Tan, 2026-11-29)*
+
+Rigs are the super-heavy end of gear, but they are their own gameplay system and a big project, listed here for later:
+
+- A rig **fundamentally changes play**: the player becomes one piece inside it.
+- **Parts are replaceable** (arms, legs, guns, engines, plating).
+- **Small rigs carry one player; bigger ones carry party members** to man the guns (or NPCs, later).
+- Who builds which parts (Armourer plating, Tinkerer engines and guns, Relicwright cores) is open until the system is
+  designed.
+
+## Ships *(decided 2026-11-29)*
+
+Boats and ships are for **travel and cargo**; for players it is mostly travel. **Ship combat comes later.**

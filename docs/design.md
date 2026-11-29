@@ -84,14 +84,7 @@ The tutorial is the story. Players begin as freefolk in Farhallow, a village on 
 
 Crafts are regions of the one skill tree. Each player grows into one or two, so a group of four covers most needs but still has to trade. Basic items (bandages, torches, a campfire) can be made anywhere; everything else needs a station (forge, workbench, loom).
 
-| Craft       | Role                   | Signature abilities and inventions                                        | Depends on                                          |
-|-------------|------------------------|---------------------------------------------------------------------------|-----------------------------------------------------|
-| Tinkerer    | Engineer               | Crossbow turrets, traps, gliders, grappling hooks, clockwork scout drones | Smith for parts, Millwright for power               |
-| Millwright  | Builder and automation | Waterwheels, windmills, bellows, conveyors, automatic sawmills            | Smith for gears, Warden for timber from far forests |
-| Smith       | Gear and parts         | Weapons, armor, tools, gears, springs, pipes                              | Millwright to power the forge                       |
-| Relicwright | Relics                 | Warp bags, relic cores for arcane engines (feeds the Fog), lantern coils, gear enchantments | Smith for metal parts                    |
-| Herbalist   | Support and medicine   | Bandages, potions, antidotes, food buffs                                  | Warden for rare plants                              |
-| Warden      | Scout and fighter      | Tracking, beast-taming, pushing back the Fog edge, escort duty            | Tinkerer for gear, Herbalist for healing            |
+**Nine crafts** *(decided 2026-11-29; full table in [crafting.md](crafting.md))*: **Smith** (melee weapons, tools, metal parts), **Gunwright** (guns, bows, crossbows, ammunition), **Leatherworker** (light and medium armour, quivers, packs, belts), **Armourer** (heavy armour, shields), **Tinkerer** (cybernetics; turrets, sentries and drones; mechanical mounts), **Shipwright** (boats for travel and cargo), **Alchemist** (potions, medicine, brews), **Cook** (food buffs, survival items, lamp oil) and **Relicwright** (relics, runes, warp bags, lanterns, trinkets, enchantments). Crafting blends WoW (crafts as professions) and Albion (mastery per item line, grown by crafting it); anyone can gather and craft T1, higher tiers need the craft's web region and mastery. **Rigs** are a special system for later.
 
 **Progression:** crafts level up by doing the work. New techniques are unlocked by finding schematic fragments in ruins, so exploring and crafting feed each other.
 
@@ -228,7 +221,7 @@ There are no classes. Every character can fight and craft completely without the
 | Medium (reinforced leather, one mechanical arm or shoulder)              | Gear and water  | Warden, Tinkerer, Herbalist | Balanced; asymmetric builds start here                  |
 | Heavy (brass and leather, powered back slot such as a jetpack or boiler) | Steam           | Smith, Warden               | Strong but needs fuel for powered parts                 |
 | Plate (full metal shell, exposed mechanical joints)                      | Steam           | Smith                       | Highest armor, slow, loud, hot                          |
-| Rig (a powered suit you climb into)                                      | Arcane engine   | Tinkerer, Millwright        | An invention, not armor: its own body, fuel and repairs |
+| Rig (a powered suit you climb into)                                      | Arcane engine   | Tinkerer (rigs: a special system for later) | An invention, not armor: its own body, fuel and repairs |
 
 Armor tiers follow the tech eras, because brass suits and firearms need foundries and boilers the group builds first.
 
@@ -377,7 +370,7 @@ Ships travel like the boats in World of Warcraft: they really sail.
 
 - The server sails the ship, so everyone aboard sees the same voyage.
 
-- Later: player-built boats from Millwrights and Tinkerers.
+- Player-built boats from the **Shipwright**, for travel and cargo; ship combat later *(decided 2026-11-29)*.
 
 **Tech notes:** terrain detail by distance (near terrain detailed, far terrain simplified), an ocean surface with moving waves, and ships as moving platforms that carry players with them.
 
