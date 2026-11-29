@@ -83,7 +83,7 @@ between cities, taming for mounts only):
 | --- | --- | --- | --- |
 | **Lanternbearer** | Pushes back the Fog round the group | **Wide Light**, **Long Burn** (oil lasts longer), **Fogward** (the group treats Fog as one density lower) | **Beacon** *(decided 2026-11-29)*: your lantern is a group lantern of one tier higher, but Fog creatures target you first |
 | **Ironclad** *(decided 2026-11-29)* | The rig path: rig pilot nodes, designed when rigs are (a system for later). Not a starting pick until rigs exist | | |
-| **Beastbinder** | Mounts (taming is for mounts only) | **Tamer** (tame faster), **Rider** (mount moves cost less), **Sure Footing** (mounts climb steeper) | |
+| **Beastbinder** | Mounts (taming is for mounts only) | **Tamer** (tame faster), **Rider** (mount moves cost less), **Sure Footing** (mounts climb steeper) *(decided 2026-11-29)* | |
 | **Warpwalker** | Warp craft (no new fast travel) | **Deep Pockets** (warp bag holds more), **Anchor** (a party respawn point in the wild, one at a time), **Reach Home** (open your warp space's storage briefly in the field) | |
 | **Engineer** *(was Tinker)* | Deploys inventions anywhere | Shares the Combat wedge's Engineer region (summons) | |
 | **Technomancer** | One construct | Shares the Combat wedge's Technomancer region | |
