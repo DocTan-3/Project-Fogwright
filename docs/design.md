@@ -418,6 +418,7 @@ The overworld stays persistent and shared. Breaches are private instances for th
 | Size *(decided 2026-11-29)* | One kind of Breach that **scales to who enters** (1 to 6 players): enemy health, numbers and loot scale with the group |
 | Run length *(decided 2026-11-29)* | Grows with tier: about 10 minutes at T1 up to about 40 at T5 |
 | Enemies *(decided 2026-11-29)* | **Echoes** (Fog shapes of the people and machines of the remembered place: trench soldiers, archive wardens, Animari machines) mixed with Fog creatures. The boss is the memory's strongest echo. |
+| Story Breaches *(decided 2026-11-29)* | Some old-world retellings are authored, fixed **story Breaches** tied to the main story (no timer or collapse); other retellings use other forms. |
 | Maps *(decided 2026-11-29)* | Map fragments drop in Breaches and ruins; only **Delvers** can join them into a **Breach map** (a skill web node), which opens a Breach of its tier where you choose. Maps are tradeable. |
 | Entry *(decided 2026-11-29)* | Most Breaches open on their own and anyone can enter. Some are **sealed**: a Delver (skill web) or a costly key opens them, with better loot. **Breach maps** open one where you choose. |
 | Collapse *(decided 2026-11-29)* | When the timer runs out the Breach collapses: anyone inside is thrown out at the entrance and keeps everything, but an unopened boss chest is lost. |
