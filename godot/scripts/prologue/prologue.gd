@@ -786,7 +786,7 @@ func _beat8() -> void:
 	await hud.fade_to(1.0, 2.0).finished
 	_dawn()
 	await _wait(2.0)
-	hud.fade_to(0.0, 3.0)
+	await hud.fade_to(0.0, 3.0).finished
 	_face_camera(ship.global_position + Vector3(0, 30, -400))
 	await _wait(1.5)
 	await _say([["Maren", "Look. There, over the sea: that's Aldrath's glow. We're inside the circle."]])
@@ -872,7 +872,7 @@ func _beat9() -> void:
 			npcs[id].go([ship.global_position + Vector3(-0.3, 1.6, -1.2), hc + Vector3(-0.3, HollinsCross.DECK, -6.0), hc + Vector3(-4.0 + randf() * 8.0, HollinsCross.DECK, -14.0)], 1.4)
 	player.global_position = ship.global_position + Vector3(-0.3, 1.9, 0.4)
 	_face_camera(hc + Vector3(0, 2, -20))
-	await _wait(3.0); hud.clear_card(); hud.fade_to(0.0, 2.0)
+	await _wait(3.0); hud.clear_card(); await hud.fade_to(0.0, 2.0).finished
 	player.frozen = false
 	_objective("Go ashore", hc + Vector3(-0.3, HollinsCross.DECK + 1.5, -7.5), "The quay")
 	hud.show_hint("")
@@ -987,8 +987,14 @@ func _puff(at: Vector3, size := 1.0) -> void:
 	var p := CPUParticles3D.new(); p.one_shot = true; p.amount = 14; p.lifetime = 1.4; p.explosiveness = 0.85
 	p.direction = Vector3.UP; p.spread = 35.0; p.initial_velocity_min = 0.8 * size; p.initial_velocity_max = 1.6 * size; p.gravity = Vector3(0, 0.4, 0)
 	p.scale_amount_min = 0.5 * size; p.scale_amount_max = 1.1 * size
-	var qm := QuadMesh.new(); var m := StandardMaterial3D.new(); m.albedo_color = Color(0.92, 0.93, 0.94, 0.4); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; qm.material = m; p.mesh = qm
+	var qm := QuadMesh.new(); var sh := Shader.new(); sh.code = """
+shader_type spatial;
+render_mode unshaded, depth_draw_never, cull_disabled;
+void vertex() { MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+	MODELVIEW_MATRIX = MODELVIEW_MATRIX * mat4(vec4(length(MODEL_MATRIX[0].xyz), 0, 0, 0), vec4(0, length(MODEL_MATRIX[1].xyz), 0, 0), vec4(0, 0, length(MODEL_MATRIX[2].xyz), 0), vec4(0, 0, 0, 1)); }
+void fragment() { float d = distance(UV, vec2(0.5)); ALBEDO = vec3(0.93, 0.94, 0.95); ALPHA = smoothstep(0.5, 0.1, d) * 0.5 * COLOR.a; }
+"""
+	var m := ShaderMaterial.new(); m.shader = sh; qm.material = m; p.mesh = qm   # soft round puffs, not squares
 	var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 0.9)); g.set_color(1, Color(1, 1, 1, 0)); p.color_ramp = g
 	level.add_child(p); p.global_position = at; p.emitting = true
 	get_tree().create_timer(2.0).timeout.connect(p.queue_free)
