@@ -30,7 +30,7 @@ const { chromium } = require('playwright'), fs = require('fs');
     else if (onPage && /Summoner falls/.test(h)) { trail.push('lost'); await shot('lost'); await go.click(); }
     else if (onPage && await p.locator('#screen .choice').count()) { await shot('event'); await p.locator('#screen .choice').first().click(); }
     else if (onPage && /Begin a new run/.test(goTxt)) { await shot('done'); trail.push('ACT'); seen.done = 1; }
-    else if (handN && /^Choose|Start battle/.test(goText)) { await shot('prep-' + trail.length); for (let i = 0; i < 3; i++) await p.locator('#hand .card').nth(i).click(); await shot('prep3'); await goBtn.click(); await p.clock.runFor(300); await p.locator('#speed').evaluate(e => { while (e.textContent !== '2×') e.click(); }); }
+    else if (handN && /^Choose|Start battle/.test(goText)) { await shot('prep-' + trail.length); for (let i = 0; i < 5 && !/Start battle/.test(await goBtn.innerText()); i++) await p.locator('#hand .card').nth(i).click(); await shot('prep3'); await goBtn.click(); await p.clock.runFor(300); await p.locator('#speed').evaluate(e => { while (e.textContent !== '2×') e.click(); }); }
     else if (handN && /Pick a card/.test(goText)) { await p.clock.runFor(500); await p.locator('#hand .card').first().click(); await shot('pick-' + trail.length); await p.locator('#hand .card').first().click(); }
     else { await p.clock.runFor(4000); await shot(trail.length ? 'battle2' : 'battle'); }
     await p.clock.runFor(200);

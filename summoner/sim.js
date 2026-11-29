@@ -9,27 +9,33 @@ const SIM = (() => {
   const BOSSES = [
     { id: 'drill', name: 'The Straw Captain', place: 'The waystone camp', tests: 'Cards, picks and the camera', art: 'strawman', hp: 1400, bite: 0, wolves: 2, every: 12, grow: 99, lurk: 0, howl: 0, brute: 0, roar: false,
       roster: { pack: ['dummy', 'sparring'] }, packText: 'Adam sends out more sparring partners.', training: true },
-    { id: 'road', name: 'Sallow Jack', place: 'The Concord road', tests: 'Learning your picks', art: 'bandit_chief', hp: 3000, bite: 8, wolves: 2, every: 14, grow: 8, lurk: 0, howl: 0, brute: 0, roar: true,
+    { id: 'road', start: ['f_palisade'], cards: ['f_tower', 'f_palisade'], cardEvery: 34, name: 'Sallow Jack', place: 'The Concord road', tests: 'Learning your picks', art: 'bandit_chief', hp: 3000, bite: 8, wolves: 2, every: 14, grow: 8, lurk: 0, howl: 0, brute: 0, roar: true,
       roster: { pack: ['bandit', 'bandit', 'raider_bow'] }, packText: 'Bandits climb out of the ditches.', roarText: 'bellows. His men press harder.' },
-    { id: 'ford', foeK: 1.3, name: 'Captain Osric Vane', place: 'Tollford', tests: 'Reaching enemy supports', art: 'vane', hp: 5200, bite: 9, wolves: 2, every: 11, grow: 2, lurk: 0, howl: 2, brute: 0, roar: false,
+    { id: 'ford', start: ['f_shieldwall', 'f_shieldwall'], cards: ['f_tower', 'f_shieldwall'], cardEvery: 30, foeK: 1.3, name: 'Captain Osric Vane', place: 'Tollford', tests: 'Reaching enemy supports', art: 'vane', hp: 5200, bite: 9, wolves: 2, every: 11, grow: 2, lurk: 0, howl: 2, brute: 0, roar: false,
       roster: { pack: ['deserter'], howl: 'raider_bow' }, packText: 'Deserters lock shields and cross the ford.' },
-    { id: 'keep', foeK: 1.75, name: 'Gorran Redhook', place: 'Redhook Keep', tests: 'Protecting yourself', art: 'redhook', hp: 10100, bite: 9, wolves: 3, every: 11, grow: 2, lurk: 1, howl: 0, brute: 50, roar: false,
+    { id: 'keep', start: ['f_tower', 'f_tower', 'f_palisade'], cards: ['f_tower', 'f_palisade'], cardEvery: 28, foeK: 1.6, name: 'Gorran Redhook', place: 'Redhook Keep', tests: 'Protecting yourself', art: 'redhook', hp: 10100, bite: 9, wolves: 3, every: 11, grow: 2, lurk: 1, howl: 0, brute: 50, roar: false,
       roster: { pack: ['bandit', 'raider_bow'], lurk: 'bandit', brute: 'brute_h' }, packText: 'Raiders drop from the keep walls.', bruteText: 'An enforcer shoulders out of the gate.' },
-    { id: 'barrows', foeK: 2.28, name: 'Father Callow', place: 'The Kingsbarrows', tests: 'Everything together', art: 'witch_priest', hp: 13200, bite: 11, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 45, roar: true,
+    { id: 'barrows', start: ['f_totem', 'f_palisade'], cards: ['f_totem', 'f_tower', 'f_palisade'], cardEvery: 24, foeK: 1.95, name: 'Father Callow', place: 'The Kingsbarrows', tests: 'Everything together', art: 'witch_priest', hp: 13200, bite: 11, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 45, roar: true,
       roster: { pack: ['bandit', 'bandit', 'raider_bow'], howl: 'cultist', brute: 'brute_h' }, packText: 'The Open Hand come out from the tombs.', bruteText: 'An enforcer of the Open Hand joins the fight.', roarText: 'chants. The air thickens and his followers speed up.' },
-    { id: 'alpha', foeK: 1.6, name: 'Pack Alpha', place: 'Trenchworks', tests: 'Learning the Fog', art: 'alpha', hp: 10100, bite: 8, wolves: 3, every: 14, grow: 2, lurk: 0, howl: 0, brute: 0, roar: true },
-    { id: 'elder', foeK: 1.75, name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 14200, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 0, roar: true },
-    { id: 'matriarch', foeK: 1.9, name: 'Lurker Matriarch', place: 'Sunken Field', tests: 'Protecting yourself', art: 'matriarch', hp: 15500, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 1, howl: 0, brute: 0, roar: false },
-    { id: 'boss', foeK: 2.1, name: 'Many-Eyed Wolf', place: 'Fort Cinder', tests: 'Everything together', art: 'boss', hp: 18900, bite: 12, wolves: 4, every: 11, grow: 2, lurk: 3, howl: 3, brute: 40, roar: true },
+    { id: 'alpha', start: ['f_fogbank'], cards: ['f_fogbank'], cardEvery: 34, foeK: 2.6, name: 'Pack Alpha', place: 'Trenchworks', tests: 'Learning the Fog', art: 'alpha', hp: 10100, bite: 8, wolves: 3, every: 14, grow: 2, lurk: 0, howl: 0, brute: 0, roar: true },
+    { id: 'elder', start: ['f_fogbank'], cards: ['f_fogbank'], cardEvery: 30, foeK: 3.0, name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 14200, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 0, roar: true },
+    { id: 'matriarch', start: ['f_fogbank', 'f_fogbank'], cards: ['f_fogbank'], cardEvery: 28, foeK: 3.4, name: 'Lurker Matriarch', place: 'Sunken Field', tests: 'Protecting yourself', art: 'matriarch', hp: 15500, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 1, howl: 0, brute: 0, roar: false },
+    { id: 'boss', start: ['f_fogbank', 'f_fogbank'], cards: ['f_fogbank'], cardEvery: 24, foeK: 3.8, name: 'Many-Eyed Wolf', place: 'Fort Cinder', tests: 'Everything together', art: 'boss', hp: 18900, bite: 12, wolves: 4, every: 11, grow: 2, lurk: 3, howl: 3, brute: 40, roar: true },
   ].map(B => Object.assign({}, WOLF_TEXT, B, { roster: Object.assign({}, WOLVES, B.roster && { lurk: null, howl: null, brute: null }, B.roster) }));
-  /* Each place is fought in stages: two lieutenants, then the boss. Lieutenants are smaller copies of their boss's battle. */
+  /* Each place is fought in stages: lieutenants, then the boss. Lieutenants are smaller copies of their boss's battle. */
   const LT = { road: ["Jack's lookout", 'lt_road'], ford: ["Vane's sergeant", 'lt_ford'], keep: ["Redhook's hookman", 'lt_keep'], barrows: ['An Open Hand acolyte', 'lt_barrows'],
     alpha: ['A grey wolf', 'lt_fog'], elder: ['A howling grey wolf', 'lt_fog'], matriarch: ['A creeping grey wolf', 'lt_fog'], boss: ['A many-eyed whelp', 'lt_fog'] };
+  /* lieutenant stages per place: more of them as the run goes on */
+  const STAGES = { road: 1, ford: 2, keep: 2, barrows: 3, alpha: 2, elder: 3, matriarch: 3, boss: 4 };
   for (const B of BOSSES.slice()) {
-    const lt = LT[B.id]; if (!lt) continue;
-    [[0.32, 1, 0], [0.48, 0, 1]].forEach(([hpk, fewer, extras], i) => BOSSES.push(Object.assign({}, B, {
-      id: `${B.id}_${i + 1}`, name: lt[0], art: lt[1], hp: Math.round(B.hp * hpk / 100) * 100, bite: Math.round(B.bite * 0.6), lieutenant: true,
-      wolves: Math.max(1, B.wolves - fewer), every: B.every + 2, lurk: extras ? B.lurk : 0, brute: extras && B.brute ? B.brute + 15 : 0, roar: false })));
+    const lt = LT[B.id], n = STAGES[B.id] || 0; if (!lt) continue;
+    for (let i = 0; i < n; i++) {
+      const f = n === 1 ? 0 : i / (n - 1), late = i >= n - 1 && n > 1;
+      BOSSES.push(Object.assign({}, B, {
+        id: `${B.id}_${i + 1}`, name: lt[0], art: lt[1], hp: Math.round(B.hp * (0.3 + 0.25 * f) / 100) * 100, bite: Math.round(B.bite * 0.6), lieutenant: true,
+        wolves: Math.max(1, B.wolves - (late ? 0 : 1)), every: B.every + 2, lurk: late ? B.lurk : 0, brute: late && B.brute ? B.brute + 15 : 0, roar: false,
+        start: (B.start || []).slice(0, i + 1), cards: i ? (B.cards || []).slice(0, 1) : [], cardEvery: (B.cardEvery || 30) + 10 }));
+    }
   }
   const BOSS_INDEX = Object.fromEntries(BOSSES.map((B, i) => [B.id, i]));
   const W = 960, DEPTH = 170, MID = 85, SUMMONER_X = 34, SPAWN_X = 72, BOSS_X = 905, STEP = 0.05, PICK_EVERY = 15, SIM_LO = 42, SIM_HI = 132, DANGER = 230;
@@ -80,6 +86,12 @@ const SIM = (() => {
     brute_h:    { name: 'Enforcer', hp: 1, dmg: 3.2, cd: 1.8, range: 20, speed: 21, big: 9 , kw: ['elite'] },
     dummy:      { name: 'Straw dummy', hp: 1.2, dmg: 0, cd: 9, range: 0, speed: 0, role: 'dummy' , kw: ['training'] },
     sparring:   { name: 'Sparring soldier', hp: 0.8, dmg: 0.35, cd: 1.2, range: 12, speed: 30 , kw: ['training'] },
+    /* enemy structures, built by bosses */
+    f_palisade:   { name: 'Palisade', hp: 4.5, dmg: 0, cd: 9, range: 0, speed: 0, at: 1, kw: ['structure'] },
+    f_shieldwall: { name: 'Shield wall', hp: 6, dmg: 0.6, cd: 1.4, range: 16, speed: 0, at: 1, kw: ['structure'] },
+    f_tower:      { name: 'Watchtower', hp: 3, dmg: 0.9, cd: 1.5, range: 115, speed: 0, at: 1, kw: ['structure', 'shooter'] },
+    f_totem:      { name: 'Cult totem', hp: 2.5, dmg: 0, cd: 9, range: 0, speed: 0, at: 1, kw: ['structure', 'chanter'] },
+    f_fogbank:    { name: 'Fog bank', hp: 4, dmg: 0.5, cd: 1.6, range: 22, speed: 0, at: 1, kw: ['structure', 'chanter'] },
     rival:      { name: 'Rival claimed', hp: 0.8, dmg: 2.2, cd: 1.2, range: 16, speed: 30, big: 6 , kw: ['elite'] },
     /* allies from the themed packs */
     skirmisher: { name: 'Skirmisher', hp: 30, dmg: 7, cd: 1.0, range: 55, speed: 30 , kw: ['ranged', 'swift'] },
@@ -91,7 +103,7 @@ const SIM = (() => {
     caravan:    { name: 'Caravan guard', hp: 85, dmg: 6, cd: 1.2, range: 18, speed: 26, kw: ['guard', 'taunt'] },
     turret:     { name: 'Clockwork turret', hp: 120, dmg: 8, cd: 0.7, range: 120, speed: 0, at: 70 , kw: ['structure', 'ranged'] },
   };
-  const FOES = ['wolf', 'lurker', 'howler', 'brute', 'bandit', 'deserter', 'raider_bow', 'cultist', 'brute_h', 'dummy', 'sparring', 'rival'];
+  const FOES = ['wolf', 'lurker', 'howler', 'brute', 'bandit', 'deserter', 'raider_bow', 'cultist', 'brute_h', 'dummy', 'sparring', 'rival', 'f_palisade', 'f_shieldwall', 'f_tower', 'f_totem', 'f_fogbank'];
   const roleOf = kind => { const k = UNITS[kind].kw; return UNITS[kind].role || (k.includes('assassin') ? 'lurk' : k.includes('chanter') ? 'howl' : k.includes('shooter') ? 'shoot' : k.includes('elite') ? 'brute' : 'pack'); };
 
   const CARDS = {
@@ -154,7 +166,7 @@ const SIM = (() => {
     const B = BOSSES[cfg.boss], max = (cfg.maxHp || 100) + cfg.bonusHp, hp = Math.min(max, cfg.hp == null ? max : cfg.hp + cfg.bonusHp);
     const s = { v: 3, seed: seed | 0, cfg, phase: 'prep', t: 0, draw: [], hand: [], discard: [], offer: [], nextPick: PICK_EVERY - (cfg.firstPick || 0), played: {},
       summoner: { hp, max },
-      boss: { hp: B.hp, max: B.hp, cd: 0, spawnT: 3, howlT: 22, bruteT: B.brute, packs: 0, howling: 0, atk: 0, stun: 0 },
+      boss: { hp: B.hp, max: B.hp, cd: 0, spawnT: 3, howlT: 22, bruteT: B.brute, packs: 0, howling: 0, atk: 0, stun: 0, cardT: B.cardEvery || 30, played: 0 },
       units: [], regiments: [], armed: [], rally: 0, heroT: 0, nextId: 1, events: [] };
     s.draw = shuffle(s, cfg.deck.map((id, uid) => ({ uid, id, tired: 0 })));
     s.hand = s.draw.splice(0, 5);
@@ -216,6 +228,9 @@ const SIM = (() => {
     s.discard.push(...s.hand.filter((_, i) => !chosen.includes(i)));
     s.hand = []; s.phase = 'battle';
     addUnit(s, 'adam', SPAWN_X + 24, MID);
+    /* the boss's structures are already standing when the battle begins */
+    const B0 = BOSSES[s.cfg.boss];
+    (B0.start || []).forEach((k, i) => addUnit(s, k, BOSS_X - 150 - (i % 2) * 70, 35 + ((i * 53) % (DEPTH - 70))));
     (s.cfg.extraFoes || []).forEach((k, i) => addUnit(s, k, BOSS_X - 70 - i * 14, MID - 20 + i * 40));
     if (s.cfg.extraText) say(s, s.cfg.extraText, { fx: 'elite', x: BOSS_X - 70, y: MID });
     picks.forEach(card => play(s, card));
@@ -302,7 +317,7 @@ const SIM = (() => {
     }
     const bossNear = bossT && dist(u, bossT) <= u.reach ? bossT : null;
     const has = k => u.kw.includes(k);
-    if (has('structure')) { const e = nearest(u, c.foes, u.reach); return e && u.dmg > 0 ? { target: e } : {}; }
+    if (has('structure')) { const e = nearest(u, u.team === 'foe' ? c.allies : c.foes, u.reach); return e && u.dmg > 0 ? { target: e } : {}; }
     const brain = u.team === 'foe' ? 'foe' : has('guard') && has('taunt') && !has('hero') ? 'wall' : has('healer') ? 'healer' : has('hero') ? 'hero' : has('inspire') ? 'inspire'
       : has('ranged') ? 'ranged' : has('hunter') ? 'hunter' : has('breaker') ? 'breaker' : 'line';
     switch (brain) {
@@ -429,6 +444,15 @@ const SIM = (() => {
       if (B.howl && R.howl && k % B.howl === 0) addUnit(s, R.howl, BOSS_X - 40, y);
       b.packs++; b.spawnT = B.every;
       say(s, B.packText, { fx: 'pack', x: BOSS_X - 45, y });
+    }
+    if (B.cards && B.cards.length) {
+      b.cardT -= dt;
+      if (b.cardT <= 0) {
+        const k = B.cards[b.played % B.cards.length], x = BOSS_X - 130 - rand(s) * 230, y = 25 + rand(s) * (DEPTH - 50);
+        b.played++; b.cardT = B.cardEvery || 30;
+        addUnit(s, k, x, y);
+        say(s, `${B.name} plays ${UNITS[k].name}.`, { fx: 'elite', x, y });
+      }
     }
     if (B.brute) {
       b.bruteT -= dt;

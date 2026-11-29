@@ -234,6 +234,12 @@ variant('vane', 'deserter', 2, [120, 110, 150]);
 variant('redhook', 'brute_h', 2, [170, 70, 50]);
 variant('strawman', 'dummy', 3, [230, 200, 120]);
 variant('rival', 'deserter', 1, [235, 200, 110]);
+/* stand-ins until sprites5.js draws the enemy structures */
+if (!ART.f_palisade) variant('f_palisade', 'barricade', 1, [110, 70, 50]);
+if (!ART.f_shieldwall) variant('f_shieldwall', 'barricade', 1, [70, 90, 150]);
+if (!ART.f_tower) variant('f_tower', 'turret', 1, [120, 80, 50]);
+if (!ART.f_totem) variant('f_totem', 'cultist', 1, [90, 140, 100]);
+if (!ART.f_fogbank) variant('f_fogbank', 'wolf', 1, [180, 185, 205]);
 /* a card's picture: its unit, its own art, or its pack's look */
 const ART_KEY = id => { const c = SIM.CARDS[id]; if (c.unit) return c.unit; if (ART[id]) return id; return { wayfolk: 'wagon', tech: 'turret', magic: 'witch' }[c.pack] || 'rally'; };
 const ART_KEY_OF = id => SIM.CARDS[id] ? ART_KEY(id) : ART[id] ? id : 'summoner';
@@ -403,7 +409,8 @@ function drawSprite(key, x, y, frame, alpha) {
 function intent() {
   const b = s.boss, B = boss(), k = b.packs + 1, list = [];
   list.push({ t: b.spawnT, art: B.howl && k % B.howl === 0 ? 'howler' : B.lurk && k % B.lurk === 0 ? 'lurker' : 'wolf', label: 'Wave' });
-  if (B.brute) list.push({ t: b.bruteT, art: 'brute', label: 'Brute' });
+  if (B.brute) list.push({ t: b.bruteT, art: B.roster.brute || 'brute', label: 'Elite' });
+  if (B.cards && B.cards.length) list.push({ t: b.cardT, art: B.cards[b.played % B.cards.length], label: 'Builds' });
   if (B.roar) list.push({ t: b.howlT, art: null, label: 'Roar' });
   return list.sort((a, c) => a.t - c.t)[0];
 }
@@ -581,7 +588,7 @@ function inspect(card, keep) {
 const goBtn = (text, enabled, onClick) => { const b = $('go'); b.hidden = false; b.textContent = text; b.disabled = !enabled; b.onclick = onClick; };
 
 function showPrep() {
-  const need = Math.min(3, s.hand.length);
+  const need = Math.min(s.cfg.keep || 3, s.hand.length);
   const sync = () => { pressed(chosen); goBtn(chosen.length === need ? 'Start battle' : `Choose ${need} (${chosen.length}/${need})`, chosen.length === need, startBattle); };
   dealHand(s.hand, i => {
     if (chosen.includes(i)) chosen = chosen.filter(x => x !== i); else if (chosen.length < need) chosen.push(i);
@@ -640,7 +647,7 @@ function showMap() {
   const stages = ACT.stagesOf(place), pips = el('div', 'stages');
   stages.forEach((id, i) => { const B = SIM.BOSSES[SIM.BOSS_INDEX[id]], d = el('span', i < run.step ? 'done' : i === run.step ? 'now' : ''); d.append(icon(B.art, 20), el('small', '', i === stages.length - 1 ? 'Boss' : `Stage ${i + 1}`)); pips.append(d); });
   const B = boss(), packs = [...Object.keys(run.packs).map(k => STORY.packs[k].name), ...['tech', 'magic'].filter(k => run.lean[k]).map(k => `${k === 'tech' ? 'Tech' : 'Magic'} ${run.lean[k]}`)];
-  const R = B.roster, kinds = [...new Set([...R.pack, R.lurk && B.lurk ? R.lurk : null, R.howl && B.howl ? R.howl : null, R.brute && B.brute ? R.brute : null, ...(ACT.setup(meta, run).extraFoes || [])].filter(Boolean))];
+  const R = B.roster, kinds = [...new Set([...(B.start || []), ...(B.cards || []), ...R.pack, R.lurk && B.lurk ? R.lurk : null, R.howl && B.howl ? R.howl : null, R.brute && B.brute ? R.brute : null, ...(ACT.setup(meta, run).extraFoes || [])].filter(Boolean))];
   const foes = el('div', 'foes'); foes.append(...kinds.map(k => { const sp = el('span', '', SIM.UNITS[k].name + ' '), kw = SIM.UNITS[k].kw.map(x => SIM.KEYWORDS[x].name).join(', '); if (kw) sp.append(el('b', '', kw)); return sp; }));
   const hpLine = el('p', 'dim', `Your health: ${run.hp} / ${run.maxHp}. It carries over from battle to battle.`);
   page({ art: scene(['summoner', 'adam', B.art], act.id === 'greys'), kicker: `${act.name} · Run ${meta.claimed} · Level ${lv}`, title: bossOf(place).place,

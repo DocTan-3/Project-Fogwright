@@ -3477,7 +3477,413 @@ const ART4 = {
 };
 if (typeof module !== 'undefined') module.exports = ART4;
 
-Object.assign(ART, ART2, ART3, ART4);
+// Original pixel art for The Summoner, fifth set: enemy field structures (palisade, watchtower, cult totem,
+// deserter shield wall, fog bank). They stand on the right of the field and face left. One character per pixel, '.' is transparent.
+const ART5 = {
+  f_palisade: {
+    palette: { o: '#0d0a12', w: '#7a5636', W: '#a87c4e', d: '#4e3624', P: '#d4b07c', r: '#b09a68', R: '#7a6844', i: '#5a5e66', I: '#a4aab0', k: '#2e2420', g: '#4a3a2c', M: '#a8402e', m: '#702a22' },
+    frames: {
+      stand: [
+        '.................o......',
+        '...........o..oooPo.....',
+        '..........oPooMMrProo...',
+        '.........oPPWMMMWwdoPo..',
+        '........ooWwdmMMWwdPPWo.',
+        '.......oPoWwdMmWWwdWwdo.',
+        '.....oorRrrRrrRdWwdWwdo.',
+        '.oo.oIoWwdWwdWrrrIrrRro.',
+        'oPPoiiiiiIWwdWwdiiiiiIo.',
+        '.odwiWoWiiWwdWwdiWdWiio.',
+        '.oIiWWWWWiWwdWIiWWWWWio.',
+        'oIoioikWwirRrIRidikWwio.',
+        '.ooiWWWWWiwwdWriWWWWWio.',
+        '..oiiWoWiidwdWwiiWdWiio.',
+        '..oIggiiidWdgggIWiiiigdo',
+        '.ogggggggggggggggggggggo',
+        '..ooooooooooooooooooooo.',
+      ],
+      step: [
+        '...........o.....o......',
+        '..........omoooooPo.....',
+        '..........oPMMMMrProo...',
+        '.........oPPmmMMWwdoPo..',
+        '........ooWwdoPoWwdPPWo.',
+        '.......oPoWwdPPWWwdWwdo.',
+        '.....oorRrrRrrRdWwdWwdo.',
+        '.oo.oIoWwdWwdWrrrIrrRro.',
+        'oPPoiiiiiIWwdWwdiiiiiIo.',
+        '.odwiWoWiiWwdWwdiWdWiio.',
+        '.oIiWWWWWiWwdWIiWWWWWio.',
+        'oIoioikWwirRrIRidikWwio.',
+        '.ooiWWWWWiwwdWriWWWWWio.',
+        '..oiiWoWiidwdWwiiWdWiio.',
+        '..oIggiiidWdgggIWiiiigdo',
+        '.ogggggggggggggggggggggo',
+        '..ooooooooooooooooooooo.',
+      ],
+      attack: [
+        '.................o......',
+        '...........o..oooPo.....',
+        '..........oPooMMrProo...',
+        '.........oPPWMMMWwdoPo..',
+        '........ooWwdmMMWwdPPWo.',
+        '.......oPoWwdMmWWwdWwdo.',
+        '.....oorRrrRrrRdWwdWwdo.',
+        '.oo.oIoWwdWwdWrrrIrrRro.',
+        'oPPoiiiiiIWwdWwdiiiiiIo.',
+        '.odwiWoWiiWwdWwdiWdWiio.',
+        '.oIiWWWWWiWwdWIiWWWWWio.',
+        'oIoioikWwirRrIRidikWwio.',
+        '.ooiWWWWWiwwdWriWWWWWio.',
+        '..oiiWoWiidwdWwiiWdWiio.',
+        '..oIggiiidWdgggIWiiiigdo',
+        '.ogggggggggggggggggggggo',
+        '..ooooooooooooooooooooo.',
+      ],
+    }
+  },
+  f_tower: {
+    palette: { o: '#0d0a12', w: '#7a5636', W: '#a87c4e', d: '#4e3624', b: '#5e4430', h: '#6a5a3a', H: '#94805a', k: '#3e3020', C: '#4a5a3e', c: '#34402c', e: '#e8d890', f: '#d8a07c', F: '#a46c56', x: '#5a3c2a', X: '#8a8e96', M: '#e8ecf0', Y: '#fff2a0', y: '#e8a040' },
+    frames: {
+      stand: [
+        '...........ooooo.....',
+        '.........oohHhhhooo..',
+        '......ooohHHhhhhhhho.',
+        '....oohhHHhhhhhhhhho.',
+        '...ohhHHhhCChhhokkkko',
+        '..ohHHhhkCCCckkkoodo.',
+        '.ohokkkkoefCCooo.odo.',
+        '..oxXowoofFCCo...odo.',
+        '.oMMxxxxxfCcccoooodo.',
+        '..oxXowWWWWWWWWWWWdo.',
+        '...ooobwbbwbbwbbwbbo.',
+        '.....obwbbwbbwbbwbbo.',
+        '....oWWWWWWWWWWWWWWWo',
+        '...odwwwwwwwwwwwwwwwo',
+        '....oooWwodoooodowdo.',
+        '......oWwodooWoWowdo.',
+        '......odwodooWoWoddo.',
+        '.....oWwdddoowwwdwdo.',
+        '.....oWwoodooWdWoodo.',
+        '.....oWwoodddWoWoodo.',
+        '.....oWwoodddwwwoodo.',
+        '.....oWwoddooWdWdowdo',
+        '....oWwdddo.oWoWdowdo',
+        '....oWdoodo.owwwddwdo',
+        '....oWwoodoooWoWdowdo',
+        '....owwwwwwwwWwWwwwdo',
+        '...oWwooodooowwwdoodo',
+        '...oWwo.odo.oWoWdoodo',
+        '...oWwo.odo.oWoWdoowo',
+        '....oo...o...o.oo..o.',
+      ],
+      step: [
+        '...........ooooo.....',
+        '.........oohHhhhooo..',
+        '......ooohHHhhhhhhho.',
+        '....oohhHHhhhhhhhhho.',
+        '...ohhHHhhhhhhhokkkko',
+        '..ohHHhhkkCCkkkkoodo.',
+        '.ohokkkkoCCCcooo.odo.',
+        '..oxXowooefCCo...odo.',
+        '.oMMxxxxxfFcccoooodo.',
+        '..oxXowWWWWWWWWWWWdo.',
+        '...ooobwbbwbbwbbwbbo.',
+        '.....obwbbwbbwbbwbbo.',
+        '....oWWWWWWWWWWWWWWWo',
+        '...odwwwwwwwwwwwwwwwo',
+        '....oooWwodoooodowdo.',
+        '......oWwodooWoWowdo.',
+        '......odwodooWoWoddo.',
+        '.....oWwdddoowwwdwdo.',
+        '.....oWwoodooWdWoodo.',
+        '.....oWwoodddWoWoodo.',
+        '.....oWwoodddwwwoodo.',
+        '.....oWwoddooWdWdowdo',
+        '....oWwdddo.oWoWdowdo',
+        '....oWdoodo.owwwddwdo',
+        '....oWwoodoooWoWdowdo',
+        '....owwwwwwwwWwWwwwdo',
+        '...oWwooodooowwwdoodo',
+        '...oWwo.odo.oWoWdoodo',
+        '...oWwo.odo.oWoWdoowo',
+        '....oo...o...o.oo..o.',
+      ],
+      attack: [
+        '...........ooooo.....',
+        '.........oohHhhhooo..',
+        '......ooohHHhhhhhhho.',
+        '....oohhHHhhhhhhhhho.',
+        '...ohhHHhhCChhhokkkko',
+        '..ohHHhhkCCCckkkoodo.',
+        '.ohokkkkoefCCooo.odo.',
+        '.oyoXxwoofFCCo...odo.',
+        'oMYYxxxxxfCcccoooodo.',
+        '.oyoXxwWWWWWWWWWWWdo.',
+        '....oobwbbwbbwbbwbbo.',
+        '.....obwbbwbbwbbwbbo.',
+        '....oWWWWWWWWWWWWWWWo',
+        '...odwwwwwwwwwwwwwwwo',
+        '....oooWwodoooodowdo.',
+        '......oWwodooWoWowdo.',
+        '......odwodooWoWoddo.',
+        '.....oWwdddoowwwdwdo.',
+        '.....oWwoodooWdWoodo.',
+        '.....oWwoodddWoWoodo.',
+        '.....oWwoodddwwwoodo.',
+        '.....oWwoddooWdWdowdo',
+        '....oWwdddo.oWoWdowdo',
+        '....oWdoodo.owwwddwdo',
+        '....oWwoodoooWoWdowdo',
+        '....owwwwwwwwWwWwwwdo',
+        '...oWwooodooowwwdoodo',
+        '...oWwo.odo.oWoWdoodo',
+        '...oWwo.odo.oWoWdoowo',
+        '....oo...o...o.oo..o.',
+      ],
+    }
+  },
+  f_totem: {
+    palette: { o: '#0d0a12', w: '#5a4a3a', W: '#7e6a52', q: '#3a2e26', R: '#c8bca4', r: '#8e8470', B: '#ece4cc', e: '#1c1218', k: '#2a2a30', G: '#d4f0b4', g: '#9ac08a', z: '#8e8a86', Z: '#b0aca6', s: '#6a6764', S: '#4a4746', u: '#7a6a5a', U: '#5a4e44' },
+    frames: {
+      stand: [
+        '........o.o....',
+        '......ooBoBo.o.',
+        '.....oBoRoRroBo',
+        '.....oRoRoRroRo',
+        '.....orRBBRRRo.',
+        '....zoRBeeBRo..',
+        '.Z...orrrrrro..',
+        '...oooooWwqoo..',
+        '..oWWWWWWWWWWo.',
+        '..oqqqqqqqqqqo.',
+        '..okooroWwqrro.',
+        '.okkkoBoqqqBBo.',
+        '.okgkoooWwqoBo.',
+        '.okGko.oWBqoo..',
+        '.okgko.oWwqo.z.',
+        '.okkko.oqqqo...',
+        '..ooo..oWBqo...',
+        '.......oWwqo..Z',
+        '.z.....oqqqo...',
+        '......ouWwquo..',
+        '......ouWwqUo..',
+        '......ooWwqoo..',
+        '.....osZssssso.',
+        '.....oSssssSso.',
+        '....oSSSSSSSSSo',
+        '.....ooooooooo.',
+      ],
+      step: [
+        '........o.o....',
+        '......ooBoBo.o.',
+        '.....oBoRoRroBo',
+        '.....oRoRoRroRo',
+        '.....orRBBRRRo.',
+        '..Z..oRBeeBRo..',
+        '.....orrrrrro..',
+        '...oooooWwqoo..',
+        '.zoWWWWWWWWWWo.',
+        '..oqqqqqqqqqqo.',
+        '..okooroWwqrro.',
+        '.okkkoBoqqqBBo.',
+        '.okGkoooWwqoBo.',
+        '.okGko.oWBqoo..',
+        '.okgko.oWwqo...',
+        '.okkko.oqqqo..z',
+        '..ooo..oWBqo...',
+        '.......oWwqo...',
+        '.......oqqqo...',
+        '..z...ouWwquo..',
+        '......ouWwqUo..',
+        '......ooWwqoo..',
+        '.....osZssssso.',
+        '.....oSssssSso.',
+        '....oSSSSSSSSSo',
+        '.....ooooooooo.',
+      ],
+      attack: [
+        '........o.o....',
+        '......ooBoBo.o.',
+        '.....oBoRoRroBo',
+        '.....oRoRoRroRo',
+        '.....orRBBRRRo.',
+        '.z...oRBeeBRo..',
+        '.....orrrrrro..',
+        '...oooooWwqoo..',
+        '..oWWWWWWWWWWo.',
+        '..oqqqqqqqqqqo.',
+        '.gokooroWwqrro.',
+        '.okkkoBoqqqBBo.',
+        'gokGkoooWwqoBo.',
+        'GokGkoGoWBqooz.',
+        'gokGkogoWwqo...',
+        '.okkko.oqqqo...',
+        '.gooog.oWBqo...',
+        '..gGg..oWwqo...',
+        '...g...oqqqo...',
+        '......ouWwquo..',
+        '......ouWwqUo..',
+        '......ooWwqoo..',
+        '.....osZssssso.',
+        '.....oSssssSso.',
+        '....oSSSSSSSSSo',
+        '.....ooooooooo.',
+      ],
+    }
+  },
+  f_shieldwall: {
+    palette: { o: '#0d0a12', T: '#4c5a78', t: '#343e58', N: '#5e6c8a', P: '#a8b0b4', i: '#6a7078', I: '#a4aab0', w: '#6a4a2e', m: '#9aa2aa', M: '#e8ecf0', g: '#4a3a2c' },
+    frames: {
+      stand: [
+        '............o.........o......',
+        '...........oMo...o...oMo..o..',
+        '...........oMo..oMo..oMo.oMo.',
+        '...........omoo.oMoo.omoooMo.',
+        '...........owoIoomoIoowoIomo.',
+        '...........owIIIowIIIowIIIwo.',
+        '......oooooowiIIowiIIowiIIwo.',
+        '.....oiiiiIowoooiiiiIowooowo.',
+        '.....oiTTTTiiiiIiTTTTiiiiIwo.',
+        '.....oiTPTTiTTTTiTPTTiTTTTtwo',
+        '.....oiTPNTiTPNTiTPNTiTPNTtwo',
+        '.....oiTPTTiTPTTiTPTTiTPTTtwo',
+        '.....oiPPPTiTPTTiPPPTiTPTTtwo',
+        '.....oiTPTTiPPPTiTPTTiPPPTtwo',
+        '.....oiTPTTiTPTTiTPTTiTPTTto.',
+        '.....oiTPTTiTPTTiTPTTiTPTTto.',
+        '.....oiTPTtiTPTtiTPTtiTPTtto.',
+        '.....oiTTTgiTTTTiTTTgiTTTTto.',
+        '....ogggggggggggggggggggggggo',
+        '.....ooooooooooooooooooooooo.',
+      ],
+      step: [
+        '............o.........o......',
+        '...........oMo...o...oMo..o..',
+        '...........oMo..oMo..oMo.oMo.',
+        '...........omoo.oMoo.omoooMo.',
+        '...........owoIoomoIoowoIomo.',
+        '...........owIIIowIIIowIIIwo.',
+        '......oooooowiIIowiIIowiIIwo.',
+        '.....oiiiiIowoooiiiiIowooowo.',
+        '.....oiTTTTiiiiIiTTTTiiiiIwo.',
+        '.....oiTPTTiTTTTiTPTTiTTTTtwo',
+        '.....oiTPNTiTPNTiTPNTiTPNTtwo',
+        '.....oiTPTTiTPTTiTPTTiTPTTtwo',
+        '.....oiPPPTiTPTTiPPPTiTPTTtwo',
+        '.....oiTPTTiPPPTiTPTTiPPPTtwo',
+        '.....oiTPTTiTPTTiTPTTiTPTTto.',
+        '.....oiTPTTiTPTTiTPTTiTPTTto.',
+        '.....oiTPTtiTPTtiTPTtiTPTtto.',
+        '.....oiTTTgiTTTTiTTTgiTTTTto.',
+        '....ogggggggggggggggggggggggo',
+        '.....ooooooooooooooooooooooo.',
+      ],
+      attack: [
+        '.............................',
+        '.............................',
+        '...oooooooooo................',
+        '..oMMmwwwwwwwoooooooo...o....',
+        '.oooooooooooowwwwwwwwo.oIo...',
+        'oMMmwwwwwwwooIIIooIIIooIIIo..',
+        '.oooooooooowwwwwwwiIIooiIIo..',
+        '...oMMiiiiIoooooiiiiIooooo...',
+        '....ooiTTTTiiiiIiTTTTiiiiIo..',
+        '.....oiTPTTiTTTTiTPTTiTTTTto.',
+        '.....oiTPNTiTPNTiTPNTiTPNTto.',
+        '.....oiTPTTiTPTTiTPTTiTPTTto.',
+        '.....oiPPPTiTPTTiPPPTiTPTTto.',
+        '.....oiTPTTiPPPTiTPTTiPPPTto.',
+        '.....oiTPTTiTPTTiTPTTiTPTTto.',
+        '.....oiTPTTiTPTTiTPTTiTPTTto.',
+        '.....oiTPTtiTPTtiTPTtiTPTtto.',
+        '.....oiTTTgiTTTTiTTTgiTTTTto.',
+        '....ogggggggggggggggggggggggo',
+        '.....ooooooooooooooooooooooo.',
+      ],
+    }
+  },
+  f_fogbank: {
+    palette: { o: '#0d0a12', L: '#d3d8de', g: '#9aa3b0', d: '#687181', D: '#474d5e', Y: '#ffe45c', y: '#d0ceb0', e: '#1c1218' },
+    frames: {
+      stand: [
+        '.................ooo...L........',
+        '.........Lg.....oLLLoooo........',
+        '............ooooLLgLLLLLo.......',
+        '...........oLLLLLgggLgLgLooog...',
+        '.........ooLgLgLgggggggggLLLoo..',
+        '...L...ooLLgggddggggggggggLgLLo.',
+        '......oLLLggggyyggggggggddgggLLo',
+        '.....oLgLggddggggggddgggyyggggLo',
+        '.....ogggddggggggggyyggggggggggo',
+        '....oLgggyYggggggggggggggggggggo',
+        '....oLgggggggggddggggggggggddggo',
+        '....oggggggggggggddggddggggyyggo',
+        '....ogggggggddgggyygggddgggggggo',
+        '...oLggggddgyYggggggggyygggggggo',
+        '...oggggggggggggggggggggggddggdo',
+        '...oggggddgggggddggggggggddggddo',
+        '...odggdyYdggdgyyggddddggyygddo.',
+        '..oLddddddggdggdggdgyyggdgdddo..',
+        '...oDDDDDDDDDDDDDDDDDDDDDDDDo...',
+        '....oooooDDDDDDDDDDDDDDDDDoooo..',
+        '...oDDDDDDDDDDDDDDDDDDDDDDDDDDo.',
+        '....oooooooooooooooooooooooooo..',
+      ],
+      step: [
+        '................ooo..ooo........',
+        '..........Lg...oLLLooLLLo.......',
+        '..............oLgLgLLLgLLo......',
+        '............ooogggggLgggLLo.....',
+        '...L.....oooLLLggggggggggLLog...',
+        '.......ooLLLLgLgggggggggggLLoo..',
+        '......oLLLgLggDDggggggggddgLLLo.',
+        '.....oLgLgggddgggggddgggyyggLgLo',
+        '.....ogggddggggggggyygggggggggdo',
+        '....oLgggyYgggggggggggggggggggdo',
+        '....oLggggggggggddggggggggggggo.',
+        '....oggggggggggggddgggddgggDDgo.',
+        '....oggggggggggggyygggddggggggo.',
+        '...oLgggggddDDggggggggyyggggggLo',
+        '...ogggggggggggggggggggggggddgdo',
+        '...oggggddgggggddggggggggddggddo',
+        '...odggdyYdggdgyyggdggdggyygddo.',
+        '...oddddddggdggdggdgDDggdgdddo..',
+        '...oDDDDDDDDDDDDDDDDDDDDDDDDo...',
+        '....oooooDDDDDDDDDDDDDDDDDoooo..',
+        '...oDDDDDDDDDDDDDDDDDDDDDDDDDDo.',
+        '....oooooooooooooooooooooooooo..',
+      ],
+      attack: [
+        '.................ooo...L........',
+        '.........Lg.....oLLLoooo........',
+        '............ooooLLgLLLLLo.......',
+        '...........oLLLLLgggLgLgLooog...',
+        '.........ooLgLgLgggggggggLLLoo..',
+        '...L...ooLLggyYYDgggggggggLgLLo.',
+        '......oLLLgggDeYgggggggyYYDggLLo',
+        '.....oLgLggddgggggyYYDgDeYggggLo',
+        '.....oggyYYDggggggDeYggggggggggo',
+        '....oLggDeYggggggggggggggggggggo',
+        '....oLgggggggggddgggggggggyYYDgo',
+        '.o..ogggggggggggyYYDgddgggDeYggo',
+        'oLoooggggggyYYDgDeYggyYYDggggggo',
+        'ogLLLggggddDeYgggggggDeYgggggggo',
+        '.oooggggggggggggggggggggggddggdo',
+        'oLLLddgyYYDgggyYYDggggggyYYDgddo',
+        'oLdLdddDeYdggdDeYggyYYDgDeYgddo.',
+        '.oooooddddggdggdggdDeYggdgdddo..',
+        '......oDDDDDDDDDDDDDDDDDDDDDo...',
+        '....oooooDDDDDDDDDDDDDDDDDoooo..',
+        '...oDDDDDDDDDDDDDDDDDDDDDDDDDDo.',
+        '....oooooooooooooooooooooooooo..',
+      ],
+    }
+  },
+};
+if (typeof module !== 'undefined') module.exports = ART5;
+
+Object.assign(ART, ART2, ART3, ART4, ART5);
 
 </script>
 <script>
@@ -3492,27 +3898,33 @@ const SIM = (() => {
   const BOSSES = [
     { id: 'drill', name: 'The Straw Captain', place: 'The waystone camp', tests: 'Cards, picks and the camera', art: 'strawman', hp: 1400, bite: 0, wolves: 2, every: 12, grow: 99, lurk: 0, howl: 0, brute: 0, roar: false,
       roster: { pack: ['dummy', 'sparring'] }, packText: 'Adam sends out more sparring partners.', training: true },
-    { id: 'road', name: 'Sallow Jack', place: 'The Concord road', tests: 'Learning your picks', art: 'bandit_chief', hp: 3000, bite: 8, wolves: 2, every: 14, grow: 8, lurk: 0, howl: 0, brute: 0, roar: true,
+    { id: 'road', start: ['f_palisade'], cards: ['f_tower', 'f_palisade'], cardEvery: 34, name: 'Sallow Jack', place: 'The Concord road', tests: 'Learning your picks', art: 'bandit_chief', hp: 3000, bite: 8, wolves: 2, every: 14, grow: 8, lurk: 0, howl: 0, brute: 0, roar: true,
       roster: { pack: ['bandit', 'bandit', 'raider_bow'] }, packText: 'Bandits climb out of the ditches.', roarText: 'bellows. His men press harder.' },
-    { id: 'ford', foeK: 1.3, name: 'Captain Osric Vane', place: 'Tollford', tests: 'Reaching enemy supports', art: 'vane', hp: 5200, bite: 9, wolves: 2, every: 11, grow: 2, lurk: 0, howl: 2, brute: 0, roar: false,
+    { id: 'ford', start: ['f_shieldwall', 'f_shieldwall'], cards: ['f_tower', 'f_shieldwall'], cardEvery: 30, foeK: 1.3, name: 'Captain Osric Vane', place: 'Tollford', tests: 'Reaching enemy supports', art: 'vane', hp: 5200, bite: 9, wolves: 2, every: 11, grow: 2, lurk: 0, howl: 2, brute: 0, roar: false,
       roster: { pack: ['deserter'], howl: 'raider_bow' }, packText: 'Deserters lock shields and cross the ford.' },
-    { id: 'keep', foeK: 1.75, name: 'Gorran Redhook', place: 'Redhook Keep', tests: 'Protecting yourself', art: 'redhook', hp: 10100, bite: 9, wolves: 3, every: 11, grow: 2, lurk: 1, howl: 0, brute: 50, roar: false,
+    { id: 'keep', start: ['f_tower', 'f_tower', 'f_palisade'], cards: ['f_tower', 'f_palisade'], cardEvery: 28, foeK: 1.6, name: 'Gorran Redhook', place: 'Redhook Keep', tests: 'Protecting yourself', art: 'redhook', hp: 10100, bite: 9, wolves: 3, every: 11, grow: 2, lurk: 1, howl: 0, brute: 50, roar: false,
       roster: { pack: ['bandit', 'raider_bow'], lurk: 'bandit', brute: 'brute_h' }, packText: 'Raiders drop from the keep walls.', bruteText: 'An enforcer shoulders out of the gate.' },
-    { id: 'barrows', foeK: 2.28, name: 'Father Callow', place: 'The Kingsbarrows', tests: 'Everything together', art: 'witch_priest', hp: 13200, bite: 11, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 45, roar: true,
+    { id: 'barrows', start: ['f_totem', 'f_palisade'], cards: ['f_totem', 'f_tower', 'f_palisade'], cardEvery: 24, foeK: 1.95, name: 'Father Callow', place: 'The Kingsbarrows', tests: 'Everything together', art: 'witch_priest', hp: 13200, bite: 11, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 45, roar: true,
       roster: { pack: ['bandit', 'bandit', 'raider_bow'], howl: 'cultist', brute: 'brute_h' }, packText: 'The Open Hand come out from the tombs.', bruteText: 'An enforcer of the Open Hand joins the fight.', roarText: 'chants. The air thickens and his followers speed up.' },
-    { id: 'alpha', foeK: 1.6, name: 'Pack Alpha', place: 'Trenchworks', tests: 'Learning the Fog', art: 'alpha', hp: 10100, bite: 8, wolves: 3, every: 14, grow: 2, lurk: 0, howl: 0, brute: 0, roar: true },
-    { id: 'elder', foeK: 1.75, name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 14200, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 0, roar: true },
-    { id: 'matriarch', foeK: 1.9, name: 'Lurker Matriarch', place: 'Sunken Field', tests: 'Protecting yourself', art: 'matriarch', hp: 15500, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 1, howl: 0, brute: 0, roar: false },
-    { id: 'boss', foeK: 2.1, name: 'Many-Eyed Wolf', place: 'Fort Cinder', tests: 'Everything together', art: 'boss', hp: 18900, bite: 12, wolves: 4, every: 11, grow: 2, lurk: 3, howl: 3, brute: 40, roar: true },
+    { id: 'alpha', start: ['f_fogbank'], cards: ['f_fogbank'], cardEvery: 34, foeK: 2.6, name: 'Pack Alpha', place: 'Trenchworks', tests: 'Learning the Fog', art: 'alpha', hp: 10100, bite: 8, wolves: 3, every: 14, grow: 2, lurk: 0, howl: 0, brute: 0, roar: true },
+    { id: 'elder', start: ['f_fogbank'], cards: ['f_fogbank'], cardEvery: 30, foeK: 3.0, name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 14200, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 0, roar: true },
+    { id: 'matriarch', start: ['f_fogbank', 'f_fogbank'], cards: ['f_fogbank'], cardEvery: 28, foeK: 3.4, name: 'Lurker Matriarch', place: 'Sunken Field', tests: 'Protecting yourself', art: 'matriarch', hp: 15500, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 1, howl: 0, brute: 0, roar: false },
+    { id: 'boss', start: ['f_fogbank', 'f_fogbank'], cards: ['f_fogbank'], cardEvery: 24, foeK: 3.8, name: 'Many-Eyed Wolf', place: 'Fort Cinder', tests: 'Everything together', art: 'boss', hp: 18900, bite: 12, wolves: 4, every: 11, grow: 2, lurk: 3, howl: 3, brute: 40, roar: true },
   ].map(B => Object.assign({}, WOLF_TEXT, B, { roster: Object.assign({}, WOLVES, B.roster && { lurk: null, howl: null, brute: null }, B.roster) }));
-  /* Each place is fought in stages: two lieutenants, then the boss. Lieutenants are smaller copies of their boss's battle. */
+  /* Each place is fought in stages: lieutenants, then the boss. Lieutenants are smaller copies of their boss's battle. */
   const LT = { road: ["Jack's lookout", 'lt_road'], ford: ["Vane's sergeant", 'lt_ford'], keep: ["Redhook's hookman", 'lt_keep'], barrows: ['An Open Hand acolyte', 'lt_barrows'],
     alpha: ['A grey wolf', 'lt_fog'], elder: ['A howling grey wolf', 'lt_fog'], matriarch: ['A creeping grey wolf', 'lt_fog'], boss: ['A many-eyed whelp', 'lt_fog'] };
+  /* lieutenant stages per place: more of them as the run goes on */
+  const STAGES = { road: 1, ford: 2, keep: 2, barrows: 3, alpha: 2, elder: 3, matriarch: 3, boss: 4 };
   for (const B of BOSSES.slice()) {
-    const lt = LT[B.id]; if (!lt) continue;
-    [[0.32, 1, 0], [0.48, 0, 1]].forEach(([hpk, fewer, extras], i) => BOSSES.push(Object.assign({}, B, {
-      id: `${B.id}_${i + 1}`, name: lt[0], art: lt[1], hp: Math.round(B.hp * hpk / 100) * 100, bite: Math.round(B.bite * 0.6), lieutenant: true,
-      wolves: Math.max(1, B.wolves - fewer), every: B.every + 2, lurk: extras ? B.lurk : 0, brute: extras && B.brute ? B.brute + 15 : 0, roar: false })));
+    const lt = LT[B.id], n = STAGES[B.id] || 0; if (!lt) continue;
+    for (let i = 0; i < n; i++) {
+      const f = n === 1 ? 0 : i / (n - 1), late = i >= n - 1 && n > 1;
+      BOSSES.push(Object.assign({}, B, {
+        id: `${B.id}_${i + 1}`, name: lt[0], art: lt[1], hp: Math.round(B.hp * (0.3 + 0.25 * f) / 100) * 100, bite: Math.round(B.bite * 0.6), lieutenant: true,
+        wolves: Math.max(1, B.wolves - (late ? 0 : 1)), every: B.every + 2, lurk: late ? B.lurk : 0, brute: late && B.brute ? B.brute + 15 : 0, roar: false,
+        start: (B.start || []).slice(0, i + 1), cards: i ? (B.cards || []).slice(0, 1) : [], cardEvery: (B.cardEvery || 30) + 10 }));
+    }
   }
   const BOSS_INDEX = Object.fromEntries(BOSSES.map((B, i) => [B.id, i]));
   const W = 960, DEPTH = 170, MID = 85, SUMMONER_X = 34, SPAWN_X = 72, BOSS_X = 905, STEP = 0.05, PICK_EVERY = 15, SIM_LO = 42, SIM_HI = 132, DANGER = 230;
@@ -3563,6 +3975,12 @@ const SIM = (() => {
     brute_h:    { name: 'Enforcer', hp: 1, dmg: 3.2, cd: 1.8, range: 20, speed: 21, big: 9 , kw: ['elite'] },
     dummy:      { name: 'Straw dummy', hp: 1.2, dmg: 0, cd: 9, range: 0, speed: 0, role: 'dummy' , kw: ['training'] },
     sparring:   { name: 'Sparring soldier', hp: 0.8, dmg: 0.35, cd: 1.2, range: 12, speed: 30 , kw: ['training'] },
+    /* enemy structures, built by bosses */
+    f_palisade:   { name: 'Palisade', hp: 4.5, dmg: 0, cd: 9, range: 0, speed: 0, at: 1, kw: ['structure'] },
+    f_shieldwall: { name: 'Shield wall', hp: 6, dmg: 0.6, cd: 1.4, range: 16, speed: 0, at: 1, kw: ['structure'] },
+    f_tower:      { name: 'Watchtower', hp: 3, dmg: 0.9, cd: 1.5, range: 115, speed: 0, at: 1, kw: ['structure', 'shooter'] },
+    f_totem:      { name: 'Cult totem', hp: 2.5, dmg: 0, cd: 9, range: 0, speed: 0, at: 1, kw: ['structure', 'chanter'] },
+    f_fogbank:    { name: 'Fog bank', hp: 4, dmg: 0.5, cd: 1.6, range: 22, speed: 0, at: 1, kw: ['structure', 'chanter'] },
     rival:      { name: 'Rival claimed', hp: 0.8, dmg: 2.2, cd: 1.2, range: 16, speed: 30, big: 6 , kw: ['elite'] },
     /* allies from the themed packs */
     skirmisher: { name: 'Skirmisher', hp: 30, dmg: 7, cd: 1.0, range: 55, speed: 30 , kw: ['ranged', 'swift'] },
@@ -3574,7 +3992,7 @@ const SIM = (() => {
     caravan:    { name: 'Caravan guard', hp: 85, dmg: 6, cd: 1.2, range: 18, speed: 26, kw: ['guard', 'taunt'] },
     turret:     { name: 'Clockwork turret', hp: 120, dmg: 8, cd: 0.7, range: 120, speed: 0, at: 70 , kw: ['structure', 'ranged'] },
   };
-  const FOES = ['wolf', 'lurker', 'howler', 'brute', 'bandit', 'deserter', 'raider_bow', 'cultist', 'brute_h', 'dummy', 'sparring', 'rival'];
+  const FOES = ['wolf', 'lurker', 'howler', 'brute', 'bandit', 'deserter', 'raider_bow', 'cultist', 'brute_h', 'dummy', 'sparring', 'rival', 'f_palisade', 'f_shieldwall', 'f_tower', 'f_totem', 'f_fogbank'];
   const roleOf = kind => { const k = UNITS[kind].kw; return UNITS[kind].role || (k.includes('assassin') ? 'lurk' : k.includes('chanter') ? 'howl' : k.includes('shooter') ? 'shoot' : k.includes('elite') ? 'brute' : 'pack'); };
 
   const CARDS = {
@@ -3637,7 +4055,7 @@ const SIM = (() => {
     const B = BOSSES[cfg.boss], max = (cfg.maxHp || 100) + cfg.bonusHp, hp = Math.min(max, cfg.hp == null ? max : cfg.hp + cfg.bonusHp);
     const s = { v: 3, seed: seed | 0, cfg, phase: 'prep', t: 0, draw: [], hand: [], discard: [], offer: [], nextPick: PICK_EVERY - (cfg.firstPick || 0), played: {},
       summoner: { hp, max },
-      boss: { hp: B.hp, max: B.hp, cd: 0, spawnT: 3, howlT: 22, bruteT: B.brute, packs: 0, howling: 0, atk: 0, stun: 0 },
+      boss: { hp: B.hp, max: B.hp, cd: 0, spawnT: 3, howlT: 22, bruteT: B.brute, packs: 0, howling: 0, atk: 0, stun: 0, cardT: B.cardEvery || 30, played: 0 },
       units: [], regiments: [], armed: [], rally: 0, heroT: 0, nextId: 1, events: [] };
     s.draw = shuffle(s, cfg.deck.map((id, uid) => ({ uid, id, tired: 0 })));
     s.hand = s.draw.splice(0, 5);
@@ -3699,6 +4117,9 @@ const SIM = (() => {
     s.discard.push(...s.hand.filter((_, i) => !chosen.includes(i)));
     s.hand = []; s.phase = 'battle';
     addUnit(s, 'adam', SPAWN_X + 24, MID);
+    /* the boss's structures are already standing when the battle begins */
+    const B0 = BOSSES[s.cfg.boss];
+    (B0.start || []).forEach((k, i) => addUnit(s, k, BOSS_X - 150 - (i % 2) * 70, 35 + ((i * 53) % (DEPTH - 70))));
     (s.cfg.extraFoes || []).forEach((k, i) => addUnit(s, k, BOSS_X - 70 - i * 14, MID - 20 + i * 40));
     if (s.cfg.extraText) say(s, s.cfg.extraText, { fx: 'elite', x: BOSS_X - 70, y: MID });
     picks.forEach(card => play(s, card));
@@ -3785,7 +4206,7 @@ const SIM = (() => {
     }
     const bossNear = bossT && dist(u, bossT) <= u.reach ? bossT : null;
     const has = k => u.kw.includes(k);
-    if (has('structure')) { const e = nearest(u, c.foes, u.reach); return e && u.dmg > 0 ? { target: e } : {}; }
+    if (has('structure')) { const e = nearest(u, u.team === 'foe' ? c.allies : c.foes, u.reach); return e && u.dmg > 0 ? { target: e } : {}; }
     const brain = u.team === 'foe' ? 'foe' : has('guard') && has('taunt') && !has('hero') ? 'wall' : has('healer') ? 'healer' : has('hero') ? 'hero' : has('inspire') ? 'inspire'
       : has('ranged') ? 'ranged' : has('hunter') ? 'hunter' : has('breaker') ? 'breaker' : 'line';
     switch (brain) {
@@ -3912,6 +4333,15 @@ const SIM = (() => {
       if (B.howl && R.howl && k % B.howl === 0) addUnit(s, R.howl, BOSS_X - 40, y);
       b.packs++; b.spawnT = B.every;
       say(s, B.packText, { fx: 'pack', x: BOSS_X - 45, y });
+    }
+    if (B.cards && B.cards.length) {
+      b.cardT -= dt;
+      if (b.cardT <= 0) {
+        const k = B.cards[b.played % B.cards.length], x = BOSS_X - 130 - rand(s) * 230, y = 25 + rand(s) * (DEPTH - 50);
+        b.played++; b.cardT = B.cardEvery || 30;
+        addUnit(s, k, x, y);
+        say(s, `${B.name} plays ${UNITS[k].name}.`, { fx: 'elite', x, y });
+      }
     }
     if (B.brute) {
       b.bruteT -= dt;
@@ -4259,19 +4689,24 @@ if (typeof module !== 'undefined') module.exports = STORY;
 const ACT = (() => {
   const S = typeof SIM !== 'undefined' ? SIM : require('./sim.js');
   const ST = typeof STORY !== 'undefined' ? STORY : require('./story.js');
-  const LEVEL_XP = [0, 60, 140, 240, 360, 500, 660, 840, 1040, 1260];
+  /* 20 levels; each needs a little more than the last */
+  const LEVEL_XP = Array.from({ length: 20 }, (_, i) => Math.round(i * 50 + i * i * 10));
   const level = xp => LEVEL_XP.filter(n => xp >= n).length;
   /* what each level gives, for good */
   const LEVEL_REWARDS = { 2: "Spells unlock: Merrith's Mercy joins your starting deck, and spell cards can be found.", 3: 'Spears and Bows bring two waves of reinforcements.',
     4: 'Structures unlock: structure cards can be found and gained from choices.', 5: '+10 starting health, and Volunteer Knives can be found.',
     6: 'Spirits unlock: spirit cards can be found and gained from choices.', 7: '+10 starting health.', 8: 'Rewards offer four choices.',
-    9: 'Each run starts with a free upgrade.', 10: '+10 starting health.' };
+    9: 'Each run starts with a free upgrade.', 10: '+10 starting health.',
+    11: 'Volunteer Spears start every run one strength stronger.', 12: '+10 starting health.', 13: 'Volunteer Bows start every run one strength stronger.',
+    14: 'Resting heals 10% more.', 15: '+10 starting health.', 16: 'Volunteer Mauls start every run one strength stronger.',
+    17: 'The first pick of every battle comes 3 seconds sooner.', 18: '+10 starting health.', 19: 'Each run starts with a second free upgrade.',
+    20: 'Each run starts with a skill for Adam, of your choice.' };
   /* card types unlock with level; story choices pick the theme (pack), but a card only comes once its type is unlocked */
   const TYPE_LEVEL = { Unit: 1, Spell: 2, Structure: 4, Spirit: 6 };
   const typeOpen = (meta, id) => level(meta.xp) >= (TYPE_LEVEL[S.CARDS[id].type] || 1);
   /* Merrith's blessings, bought with Grace between runs */
   const BLESSINGS = [
-    { id: 'thread', name: "Merrith's Thread", text: '+8 starting health.', cost: [2, 4, 6] },
+    { id: 'thread', name: "Merrith's Thread", text: '+8 starting health.', cost: [2, 4, 6, 9, 12] },
     { id: 'kind', name: 'Kind Hands', text: 'Resting heals 45% of your health instead of 30%.', cost: [3] },
     { id: 'swift', name: 'Swift Answer', text: 'The first pick of every battle comes 5 seconds sooner.', cost: [3] },
     { id: 'veterans', name: 'Veterans', text: 'Volunteer Spears start every run one strength stronger.', cost: [4] },
@@ -4308,8 +4743,8 @@ const ACT = (() => {
   ];
   const actOf = run => ACTS[run.act];
   const placeOf = run => actOf(run).battles[run.battle];
-  /* the stages of a place: two lieutenants, then the boss (the drill is one stage) */
-  const stagesOf = place => S.BOSS_INDEX[place.id + '_1'] != null ? [place.id + '_1', place.id + '_2', place.id] : [place.id];
+  /* the stages of a place: its lieutenants (more in later places), then the boss; the drill is one stage */
+  const stagesOf = place => { const out = []; for (let i = 1; S.BOSS_INDEX[`${place.id}_${i}`] != null; i++) out.push(`${place.id}_${i}`); return [...out, place.id]; };
   const stageId = run => stagesOf(placeOf(run))[run.step];
   const bossIndex = run => S.BOSS_INDEX[stageId(run)];
   const isBossStage = run => run.step === stagesOf(placeOf(run)).length - 1;
@@ -4329,14 +4764,19 @@ const ACT = (() => {
   /* notices wait here until the player confirms each one */
   const note = (list, art, title, text) => list.push({ art, title, text });
   function flush(meta, run) { (meta.notices = meta.notices || []).push(...(run.notices || []).splice(0)); }
-  const maxHpOf = meta => 100 + 8 * blessed(meta, 'thread') + 10 * [5, 7, 10].filter(l => level(meta.xp) >= l).length;
+  const maxHpOf = meta => 100 + 8 * blessed(meta, 'thread') + 10 * [5, 7, 10, 12, 15, 18].filter(l => level(meta.xp) >= l).length;
   function newRun(meta, seed) {
     const run = { seed: seed | 0, act: meta.prologueDone ? 1 : 0, battle: 0, step: 0, deck: S.STARTER.slice(), ranks: {}, plus: {}, kws: {}, skills: [],
       hp: maxHpOf(meta), maxHp: maxHpOf(meta), packs: {}, lean: { tech: 0, magic: 0 }, flags: [], stage: 'map', pages: [], then: 'map',
       offers: null, skillOffers: null, note: '', grace: 0, won: 0, xp: 0 };
     if (level(meta.xp) >= 2) run.deck.push('mercy');
+    const lv = level(meta.xp);
     if (blessed(meta, 'veterans')) run.ranks.militia = 1;
-    if (level(meta.xp) >= 9) { const o = upgradeOffers(meta, run, 1)[0]; if (o) run.note = 'A gift for the road: ' + take(meta, run, o); }
+    [[11, 'militia'], [13, 'archers'], [16, 'heavies']].forEach(([l, id]) => { if (lv >= l) run.ranks[id] = (run.ranks[id] || 0) + 1; });
+    const gifts = (lv >= 9) + (lv >= 19), said = [];
+    for (let g = 0; g < gifts; g++) { const o = upgradeOffers(meta, run, 1)[0]; if (o) said.push(take(meta, run, o)); }
+    if (said.length) run.note = 'Gifts for the road: ' + said.join(' ');
+    if (lv >= 20) run.skillStart = true;
     pages(run, [...actOf(run).intro, ...(placeOf(run).before || [])], 'map');
     return run;
   }
@@ -4348,6 +4788,7 @@ const ACT = (() => {
   function turnPage(run) { run.pages.shift(); if (!run.pages.length) proceed(run, run.then); }
   function proceed(run, then) {
     const act = actOf(run);
+    if (run.skillStart && then === 'map') { run.skillStart = false; run.skillOffers = skillChoices(run); run.afterSkill = 'map'; run.stage = 'skill'; return; }
     if (then === 'next') { run.battle++; run.step = 0; return pages(run, placeOf(run).before, 'map'); }
     if (then === 'actEnd') return pages(run, act.outro, 'nextAct');
     if (then === 'nextAct') {
@@ -4373,7 +4814,7 @@ const ACT = (() => {
     const id = stageId(run), hit = CONSEQUENCES.filter(c => c.battle === id && run.flags.includes(c.flag));
     return { boss: bossIndex(run), deck: run.deck.slice(), ranks: { ...run.ranks }, plus: { ...run.plus }, kws: clone(run.kws),
       level: level(meta.xp), skills: run.skills.slice(), hp: run.hp, maxHp: run.maxHp, bonusHp: 0,
-      firstPick: blessed(meta, 'swift') ? 5 : 0, keep: blessed(meta, 'steady') ? 4 : 3,
+      firstPick: (blessed(meta, 'swift') ? 5 : 0) + (level(meta.xp) >= 17 ? 3 : 0), keep: blessed(meta, 'steady') ? 4 : 3,
       extraFoes: hit.flatMap(c => c.foes), extraText: hit.map(c => c.text).join(' ') };
   };
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -4411,7 +4852,7 @@ const ACT = (() => {
     while (out.length < n) { const id = pickOne(run, pool); if (!out.some(o => o.kind === 'card' && o.id === id)) out.push({ kind: 'card', id }); else break; }
     return out;
   }
-  const restHeal = (meta, run) => Math.round(run.maxHp * (blessed(meta, 'kind') ? .45 : .3));
+  const restHeal = (meta, run) => Math.round(run.maxHp * ((blessed(meta, 'kind') ? .45 : .3) + (level(meta.xp) >= 14 ? .1 : 0)));
   /* how an offer reads on its button */
   function offerText(meta, run, o) {
     const c = o.id && S.CARDS[o.id];
@@ -4466,7 +4907,7 @@ const ACT = (() => {
   function takeSkill(run, i) {
     const k = run.skillOffers[i]; run.skills.push(k); run.skillOffers = null;
     run.note = `Adam remembers ${S.SKILLS[k].name}.`;
-    if (run.afterSkill) { run.afterSkill = null; return proceed(run, 'next'); }
+    if (run.afterSkill) { const to = run.afterSkill; run.afterSkill = null; return proceed(run, to); }
     afterReward(run);
   }
   function afterReward(run) {
@@ -4566,6 +5007,12 @@ variant('vane', 'deserter', 2, [120, 110, 150]);
 variant('redhook', 'brute_h', 2, [170, 70, 50]);
 variant('strawman', 'dummy', 3, [230, 200, 120]);
 variant('rival', 'deserter', 1, [235, 200, 110]);
+/* stand-ins until sprites5.js draws the enemy structures */
+if (!ART.f_palisade) variant('f_palisade', 'barricade', 1, [110, 70, 50]);
+if (!ART.f_shieldwall) variant('f_shieldwall', 'barricade', 1, [70, 90, 150]);
+if (!ART.f_tower) variant('f_tower', 'turret', 1, [120, 80, 50]);
+if (!ART.f_totem) variant('f_totem', 'cultist', 1, [90, 140, 100]);
+if (!ART.f_fogbank) variant('f_fogbank', 'wolf', 1, [180, 185, 205]);
 /* a card's picture: its unit, its own art, or its pack's look */
 const ART_KEY = id => { const c = SIM.CARDS[id]; if (c.unit) return c.unit; if (ART[id]) return id; return { wayfolk: 'wagon', tech: 'turret', magic: 'witch' }[c.pack] || 'rally'; };
 const ART_KEY_OF = id => SIM.CARDS[id] ? ART_KEY(id) : ART[id] ? id : 'summoner';
@@ -4735,7 +5182,8 @@ function drawSprite(key, x, y, frame, alpha) {
 function intent() {
   const b = s.boss, B = boss(), k = b.packs + 1, list = [];
   list.push({ t: b.spawnT, art: B.howl && k % B.howl === 0 ? 'howler' : B.lurk && k % B.lurk === 0 ? 'lurker' : 'wolf', label: 'Wave' });
-  if (B.brute) list.push({ t: b.bruteT, art: 'brute', label: 'Brute' });
+  if (B.brute) list.push({ t: b.bruteT, art: B.roster.brute || 'brute', label: 'Elite' });
+  if (B.cards && B.cards.length) list.push({ t: b.cardT, art: B.cards[b.played % B.cards.length], label: 'Builds' });
   if (B.roar) list.push({ t: b.howlT, art: null, label: 'Roar' });
   return list.sort((a, c) => a.t - c.t)[0];
 }
@@ -4913,7 +5361,7 @@ function inspect(card, keep) {
 const goBtn = (text, enabled, onClick) => { const b = $('go'); b.hidden = false; b.textContent = text; b.disabled = !enabled; b.onclick = onClick; };
 
 function showPrep() {
-  const need = Math.min(3, s.hand.length);
+  const need = Math.min(s.cfg.keep || 3, s.hand.length);
   const sync = () => { pressed(chosen); goBtn(chosen.length === need ? 'Start battle' : `Choose ${need} (${chosen.length}/${need})`, chosen.length === need, startBattle); };
   dealHand(s.hand, i => {
     if (chosen.includes(i)) chosen = chosen.filter(x => x !== i); else if (chosen.length < need) chosen.push(i);
@@ -4972,7 +5420,7 @@ function showMap() {
   const stages = ACT.stagesOf(place), pips = el('div', 'stages');
   stages.forEach((id, i) => { const B = SIM.BOSSES[SIM.BOSS_INDEX[id]], d = el('span', i < run.step ? 'done' : i === run.step ? 'now' : ''); d.append(icon(B.art, 20), el('small', '', i === stages.length - 1 ? 'Boss' : `Stage ${i + 1}`)); pips.append(d); });
   const B = boss(), packs = [...Object.keys(run.packs).map(k => STORY.packs[k].name), ...['tech', 'magic'].filter(k => run.lean[k]).map(k => `${k === 'tech' ? 'Tech' : 'Magic'} ${run.lean[k]}`)];
-  const R = B.roster, kinds = [...new Set([...R.pack, R.lurk && B.lurk ? R.lurk : null, R.howl && B.howl ? R.howl : null, R.brute && B.brute ? R.brute : null, ...(ACT.setup(meta, run).extraFoes || [])].filter(Boolean))];
+  const R = B.roster, kinds = [...new Set([...(B.start || []), ...(B.cards || []), ...R.pack, R.lurk && B.lurk ? R.lurk : null, R.howl && B.howl ? R.howl : null, R.brute && B.brute ? R.brute : null, ...(ACT.setup(meta, run).extraFoes || [])].filter(Boolean))];
   const foes = el('div', 'foes'); foes.append(...kinds.map(k => { const sp = el('span', '', SIM.UNITS[k].name + ' '), kw = SIM.UNITS[k].kw.map(x => SIM.KEYWORDS[x].name).join(', '); if (kw) sp.append(el('b', '', kw)); return sp; }));
   const hpLine = el('p', 'dim', `Your health: ${run.hp} / ${run.maxHp}. It carries over from battle to battle.`);
   page({ art: scene(['summoner', 'adam', B.art], act.id === 'greys'), kicker: `${act.name} · Run ${meta.claimed} · Level ${lv}`, title: bossOf(place).place,

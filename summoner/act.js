@@ -6,19 +6,24 @@
 const ACT = (() => {
   const S = typeof SIM !== 'undefined' ? SIM : require('./sim.js');
   const ST = typeof STORY !== 'undefined' ? STORY : require('./story.js');
-  const LEVEL_XP = [0, 60, 140, 240, 360, 500, 660, 840, 1040, 1260];
+  /* 20 levels; each needs a little more than the last */
+  const LEVEL_XP = Array.from({ length: 20 }, (_, i) => Math.round(i * 50 + i * i * 10));
   const level = xp => LEVEL_XP.filter(n => xp >= n).length;
   /* what each level gives, for good */
   const LEVEL_REWARDS = { 2: "Spells unlock: Merrith's Mercy joins your starting deck, and spell cards can be found.", 3: 'Spears and Bows bring two waves of reinforcements.',
     4: 'Structures unlock: structure cards can be found and gained from choices.', 5: '+10 starting health, and Volunteer Knives can be found.',
     6: 'Spirits unlock: spirit cards can be found and gained from choices.', 7: '+10 starting health.', 8: 'Rewards offer four choices.',
-    9: 'Each run starts with a free upgrade.', 10: '+10 starting health.' };
+    9: 'Each run starts with a free upgrade.', 10: '+10 starting health.',
+    11: 'Volunteer Spears start every run one strength stronger.', 12: '+10 starting health.', 13: 'Volunteer Bows start every run one strength stronger.',
+    14: 'Resting heals 10% more.', 15: '+10 starting health.', 16: 'Volunteer Mauls start every run one strength stronger.',
+    17: 'The first pick of every battle comes 3 seconds sooner.', 18: '+10 starting health.', 19: 'Each run starts with a second free upgrade.',
+    20: 'Each run starts with a skill for Adam, of your choice.' };
   /* card types unlock with level; story choices pick the theme (pack), but a card only comes once its type is unlocked */
   const TYPE_LEVEL = { Unit: 1, Spell: 2, Structure: 4, Spirit: 6 };
   const typeOpen = (meta, id) => level(meta.xp) >= (TYPE_LEVEL[S.CARDS[id].type] || 1);
   /* Merrith's blessings, bought with Grace between runs */
   const BLESSINGS = [
-    { id: 'thread', name: "Merrith's Thread", text: '+8 starting health.', cost: [2, 4, 6] },
+    { id: 'thread', name: "Merrith's Thread", text: '+8 starting health.', cost: [2, 4, 6, 9, 12] },
     { id: 'kind', name: 'Kind Hands', text: 'Resting heals 45% of your health instead of 30%.', cost: [3] },
     { id: 'swift', name: 'Swift Answer', text: 'The first pick of every battle comes 5 seconds sooner.', cost: [3] },
     { id: 'veterans', name: 'Veterans', text: 'Volunteer Spears start every run one strength stronger.', cost: [4] },
@@ -55,8 +60,8 @@ const ACT = (() => {
   ];
   const actOf = run => ACTS[run.act];
   const placeOf = run => actOf(run).battles[run.battle];
-  /* the stages of a place: two lieutenants, then the boss (the drill is one stage) */
-  const stagesOf = place => S.BOSS_INDEX[place.id + '_1'] != null ? [place.id + '_1', place.id + '_2', place.id] : [place.id];
+  /* the stages of a place: its lieutenants (more in later places), then the boss; the drill is one stage */
+  const stagesOf = place => { const out = []; for (let i = 1; S.BOSS_INDEX[`${place.id}_${i}`] != null; i++) out.push(`${place.id}_${i}`); return [...out, place.id]; };
   const stageId = run => stagesOf(placeOf(run))[run.step];
   const bossIndex = run => S.BOSS_INDEX[stageId(run)];
   const isBossStage = run => run.step === stagesOf(placeOf(run)).length - 1;
@@ -76,14 +81,19 @@ const ACT = (() => {
   /* notices wait here until the player confirms each one */
   const note = (list, art, title, text) => list.push({ art, title, text });
   function flush(meta, run) { (meta.notices = meta.notices || []).push(...(run.notices || []).splice(0)); }
-  const maxHpOf = meta => 100 + 8 * blessed(meta, 'thread') + 10 * [5, 7, 10].filter(l => level(meta.xp) >= l).length;
+  const maxHpOf = meta => 100 + 8 * blessed(meta, 'thread') + 10 * [5, 7, 10, 12, 15, 18].filter(l => level(meta.xp) >= l).length;
   function newRun(meta, seed) {
     const run = { seed: seed | 0, act: meta.prologueDone ? 1 : 0, battle: 0, step: 0, deck: S.STARTER.slice(), ranks: {}, plus: {}, kws: {}, skills: [],
       hp: maxHpOf(meta), maxHp: maxHpOf(meta), packs: {}, lean: { tech: 0, magic: 0 }, flags: [], stage: 'map', pages: [], then: 'map',
       offers: null, skillOffers: null, note: '', grace: 0, won: 0, xp: 0 };
     if (level(meta.xp) >= 2) run.deck.push('mercy');
+    const lv = level(meta.xp);
     if (blessed(meta, 'veterans')) run.ranks.militia = 1;
-    if (level(meta.xp) >= 9) { const o = upgradeOffers(meta, run, 1)[0]; if (o) run.note = 'A gift for the road: ' + take(meta, run, o); }
+    [[11, 'militia'], [13, 'archers'], [16, 'heavies']].forEach(([l, id]) => { if (lv >= l) run.ranks[id] = (run.ranks[id] || 0) + 1; });
+    const gifts = (lv >= 9) + (lv >= 19), said = [];
+    for (let g = 0; g < gifts; g++) { const o = upgradeOffers(meta, run, 1)[0]; if (o) said.push(take(meta, run, o)); }
+    if (said.length) run.note = 'Gifts for the road: ' + said.join(' ');
+    if (lv >= 20) run.skillStart = true;
     pages(run, [...actOf(run).intro, ...(placeOf(run).before || [])], 'map');
     return run;
   }
@@ -95,6 +105,7 @@ const ACT = (() => {
   function turnPage(run) { run.pages.shift(); if (!run.pages.length) proceed(run, run.then); }
   function proceed(run, then) {
     const act = actOf(run);
+    if (run.skillStart && then === 'map') { run.skillStart = false; run.skillOffers = skillChoices(run); run.afterSkill = 'map'; run.stage = 'skill'; return; }
     if (then === 'next') { run.battle++; run.step = 0; return pages(run, placeOf(run).before, 'map'); }
     if (then === 'actEnd') return pages(run, act.outro, 'nextAct');
     if (then === 'nextAct') {
@@ -120,7 +131,7 @@ const ACT = (() => {
     const id = stageId(run), hit = CONSEQUENCES.filter(c => c.battle === id && run.flags.includes(c.flag));
     return { boss: bossIndex(run), deck: run.deck.slice(), ranks: { ...run.ranks }, plus: { ...run.plus }, kws: clone(run.kws),
       level: level(meta.xp), skills: run.skills.slice(), hp: run.hp, maxHp: run.maxHp, bonusHp: 0,
-      firstPick: blessed(meta, 'swift') ? 5 : 0, keep: blessed(meta, 'steady') ? 4 : 3,
+      firstPick: (blessed(meta, 'swift') ? 5 : 0) + (level(meta.xp) >= 17 ? 3 : 0), keep: blessed(meta, 'steady') ? 4 : 3,
       extraFoes: hit.flatMap(c => c.foes), extraText: hit.map(c => c.text).join(' ') };
   };
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -158,7 +169,7 @@ const ACT = (() => {
     while (out.length < n) { const id = pickOne(run, pool); if (!out.some(o => o.kind === 'card' && o.id === id)) out.push({ kind: 'card', id }); else break; }
     return out;
   }
-  const restHeal = (meta, run) => Math.round(run.maxHp * (blessed(meta, 'kind') ? .45 : .3));
+  const restHeal = (meta, run) => Math.round(run.maxHp * ((blessed(meta, 'kind') ? .45 : .3) + (level(meta.xp) >= 14 ? .1 : 0)));
   /* how an offer reads on its button */
   function offerText(meta, run, o) {
     const c = o.id && S.CARDS[o.id];
@@ -213,7 +224,7 @@ const ACT = (() => {
   function takeSkill(run, i) {
     const k = run.skillOffers[i]; run.skills.push(k); run.skillOffers = null;
     run.note = `Adam remembers ${S.SKILLS[k].name}.`;
-    if (run.afterSkill) { run.afterSkill = null; return proceed(run, 'next'); }
+    if (run.afterSkill) { const to = run.afterSkill; run.afterSkill = null; return proceed(run, to); }
     afterReward(run);
   }
   function afterReward(run) {
