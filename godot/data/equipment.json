@@ -440,6 +440,15 @@
    "hides": [],
    "file": "res://assets/voxel/gear/featherfall_heels/%s_%s.vox"
   },
+  "welders_arm": {
+   "tier": "cybernetic",
+   "slots": [
+    "back"
+   ],
+   "order": 7,
+   "hides": [],
+   "file": "res://assets/voxel/gear/welders_arm/%s_%s.vox"
+  },
   "veteran_iron_arm": {
    "tier": "cybernetic",
    "slots": [

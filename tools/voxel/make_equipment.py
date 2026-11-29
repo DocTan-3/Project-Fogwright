@@ -1125,6 +1125,74 @@ def spring_heels(style):
             V[(X0 - 2 if s == 'r' else X1 + 2, Y1 - 4, top)] = 'brass_l'                      # its buckle
         return P
     return fn
+def auto_arm(head):
+    """an automated back arm (cybernetic, the back slot): it works on its own in a fight. A riveted mount between the
+    shoulder blades strapped over both shoulders, a slim jointed arm rising behind the left shoulder and reaching
+    forward over it, and the arm's head. Finer voxels (#2) on the torso. Heads:
+      mender - the welder's arm (repairs your drones and sentries by itself): a welding torch with a blue flame, sparks
+               and a small dark visor, a gas hose down the arm to a brass bottle on the mount"""
+    def fn(F, Pb, Pc):
+        P = {}; n = 'autoarm@torso#2'; V = P.setdefault(n, {})
+        top, TW, TD, cx = F['top'], F['TW'], F['TD'], F['cx']
+        fr, frd, ac, acl = {'mender': ('steel', 'steel_d', 'brass', 'brass_l')}[head]
+        surf = {}
+        for src in (Pb['torso'], Pc['torso']):
+            for (x, y, z) in src: surf[(x, z)] = (min(surf.get((x, z), (99, -99))[0], y), max(surf.get((x, z), (99, -99))[1], y))
+        def ball(p, r, col):
+            x0, y0, z0 = p
+            for x in range(int(x0 - r) - 1, int(x0 + r) + 2):
+                for y in range(int(y0 - r) - 1, int(y0 + r) + 2):
+                    for z in range(int(z0 - r) - 1, int(z0 + r) + 2):
+                        if (x + 0.5 - x0) ** 2 + (y + 0.5 - y0) ** 2 + (z + 0.5 - z0) ** 2 <= r * r: V[(x, y, z)] = col(x, y, z) if callable(col) else col
+        def rod(a, b, r, cols, band=6):
+            L = max(1, int(max(abs(b[k] - a[k]) for k in range(3)) * 2))
+            for i in range(L + 1):
+                t = i / L; p = tuple(a[k] + (b[k] - a[k]) * t for k in range(3))
+                ball(p, r, cols[0] if (i // band) % 2 == 0 else cols[1])
+        # the mount: a plate on the back, two straps over the shoulders
+        X0, X1 = 2 * cx - 7, 2 * cx + 6; Zt = 2 * top + 1
+        backy = 2 * max(surf.get((cx, top - 4), (0, TD - 1))[1], TD - 1) + 2
+        for x in range(X0, X1 + 1):
+            for z in range(Zt - 16, Zt - 1):
+                edge = x in (X0, X1) or z in (Zt - 16, Zt - 2)
+                V[(x, backy, z)] = frd if edge else fr
+                if edge and (x + z) % 4 == 0: V[(x, backy + 1, z)] = acl
+        for sx in (2 * cx - 8, 2 * cx + 6):                   # the straps: up the back, over the shoulder, down the front
+            for x in (sx, sx + 1):
+                for y in range(-1, backy + 1): V[(x, y, Zt + 1)] = 'leather_d'
+                for z in range(Zt - 14, Zt + 1):
+                    fy = 2 * surf.get((x // 2, z // 2), (0, 0))[0] - 1
+                    V[(x, fy, z)] = 'leather' if z % 7 else 'brass'
+        # the arm: from the mount, up behind the left shoulder, forward over it
+        ax = 2 * TW + 4                                        # out past the left shoulder, clear of the head
+        base = (2 * cx + 4, backy + 2, Zt - 6); j1 = (ax, backy + 6, Zt + 20); j2 = (ax + 2, TD, Zt + 36); tool = (ax, -10, Zt + 26)
+        ball(base, 3.2, acl if head != 'mender' else ac)
+        rod(base, j1, 1.6, (fr, frd)); ball(j1, 2.6, ac)
+        rod(j1, j2, 1.5, (fr, frd)); ball(j2, 2.3, ac)
+        rod(j2, tool, 1.3, (fr, frd)); ball(tool, 2.0, acl)
+        for i in range(2, 12):                                # a piston along the first segment
+            t = i / 14; p = tuple(base[k] + (j1[k] - base[k]) * t for k in range(3))
+            V[(int(p[0]) + 3, int(p[1]) + 1, int(p[2]))] = 'steel_l' if i < 7 else 'copper'
+        tx, ty, tz = tool
+        if head == 'mender':
+            for k in range(1, 9):                             # the torch, forward and down
+                ball((tx, ty - k, tz - k * 0.6), 1.5 if k < 6 else 1.0, 'brass' if k < 6 else 'copper')
+            ex, ey, ez = tx, ty - 10, tz - 6
+            V[(ex, ey, ez)] = 'arc'; V[(ex, ey - 1, ez - 1)] = 'arc'; V[(ex, ey - 1, ez)] = 'glass_l'; V[(ex, ey - 2, ez - 1)] = 'arc_d'
+            for (dx, dy, dz) in ((2, -2, -2), (-2, -3, -1), (1, -4, -3), (-1, -1, -4), (3, -3, 0)):
+                V[(ex + dx, ey + dy, ez + dz)] = 'glow' if (dx + dz) % 2 else 'gilt'   # sparks
+            for x in range(tx - 3, tx + 4):                   # the little visor over it
+                for z in range(tz - 2, tz + 2): V[(x, ty - 5, z)] = 'black' if abs(x - tx) < 3 else frd
+            by, bz = backy + 2, Zt - 12                        # the gas bottle on the mount, its red valve
+            for z in range(bz, bz + 9): ball((2 * cx - 3, by + 1, z), 2.2, 'brass' if z % 4 else 'brass_d')
+            V[(2 * cx - 3, by + 1, bz + 10)] = 'red'; V[(2 * cx - 2, by + 1, bz + 10)] = 'red'
+            hose = [(2 * cx - 3, by + 2, bz + 10), (2 * cx + 2, by + 4, Zt + 2), j1, (j1[0] + 1, (j1[1] + j2[1]) // 2, j2[2] - 2), j2, (tx + 2, ty + 2, tz)]
+            for a, b in zip(hose, hose[1:]):
+                L = int(max(abs(b[k] - a[k]) for k in range(3))) + 1
+                for i in range(L + 1):
+                    t = i / L; V[tuple(int(a[k] + (b[k] - a[k]) * t) + (2 if k == 0 else 0) for k in range(3))] = 'rubber'
+        return P
+    return fn
 def cyber_arm(style):
     """a cybernetic right arm (cosmetic, no skill; it still grips any weapon), thinner than a flesh arm and openly
     mechanical: a socket housing at the shoulder, two struts and a piston for the upper arm, a drum joint at the elbow,
@@ -3377,6 +3445,7 @@ ITEMS = {
     'jumpers_heels':      (spring_heels('jumper'), 'cybernetic', ['heels'], 3, []),
     'pouncers_heels':     (spring_heels('pouncer'), 'cybernetic', ['heels'], 3, []),
     'featherfall_heels':  (spring_heels('feather'), 'cybernetic', ['heels'], 3, []),
+    'welders_arm':        (auto_arm('mender'), 'cybernetic', ['back'], 7, []),      # automated: repairs your summons
     'veteran_iron_arm':   (cyber_arm('veteran'), 'cybernetic', ['arm_r'], 9, []),      # the cyber arms: cosmetic, one per arm slot
     'clockwork_arm':      (cyber_arm('clockwork'), 'cybernetic', ['arm_r'], 9, []),
     'ferrin_piston_arm':  (cyber_arm('ferrin'), 'cybernetic', ['arm_r'], 9, []),
