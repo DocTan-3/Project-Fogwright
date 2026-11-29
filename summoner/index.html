@@ -4009,8 +4009,10 @@ function draw() {
   if (s.phase === 'battle' || s.phase === 'pick') for (const r of s.regiments) {
     const us = s.units.filter(u => u.regiment === r.id && !u.gone);
     if (!us.length) continue;
-    const cx = us.reduce((a, u) => a + u.x, 0) / us.length, ty = Math.min(...us.map(u => u.y - sprite(u.kind, 'stand').height));
-    const text = `${us.length}${r.waves ? ' ⚑' + r.waves : ''}`, px = Math.round(SX(cx)), py = Math.round(SY(ty) - (far ? 10 : 14) * dpr);
+    /* the flag stands over the soldier closest to the regiment's middle, so it never floats over empty ground */
+    const cx = us.reduce((a, u) => a + u.x, 0) / us.length, cy = us.reduce((a, u) => a + u.y, 0) / us.length;
+    const lead = us.reduce((b, u) => Math.hypot(u.x - cx, u.y - cy) < Math.hypot(b.x - cx, b.y - cy) ? u : b), ty = lead.y - sprite(lead.kind, 'stand').height;
+    const text = `${SIM.CARDS[r.card.id].short} ×${us.length}${r.waves ? '  +' + r.waves + ' wave' + (r.waves > 1 ? 's' : '') : ''}`, px = Math.round(SX(lead.x)), py = Math.round(SY(ty) - (far ? 8 : 10) * dpr);
     const w = g.measureText(text).width + 8 * dpr, h = 14 * dpr;
     g.fillStyle = '#10121a'; g.fillRect(px - dpr, py - h, dpr * 2, h + 6 * dpr);
     g.fillStyle = 'rgba(27,32,52,.92)'; g.fillRect(px + dpr, py - h, w, h); g.fillStyle = '#f2b950'; g.fillRect(px + dpr, py - h, 2 * dpr, h);
