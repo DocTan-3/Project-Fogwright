@@ -61,8 +61,9 @@ NPCs do, in the field):
 | Cook | **Camp Kitchen** (cook full meals at a campfire) | **Hearty** (food buffs last longer) |
 | Relicwright | **Field Enchant** (enchant gear anywhere) | **Attuned** (relic cores from fewer shards) |
 
-**Keystone (one, shared edge of the wedge): Specialist**: one chosen craft costs half the materials; all others cost
-double.
+**Keystones: a master keystone per craft** *(decided 2026-11-29; replaces the shared Specialist)*: each craft has its
+own master keystone, **relic-locked** behind a master's relic earned at the end of that craft's questline. It unlocks the
+craft's best recipes, so true masters are rare and worth trading with.
 
 ## Gathering wedge
 
