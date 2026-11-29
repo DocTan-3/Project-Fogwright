@@ -1,100 +1,169 @@
 <title>The Summoner</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Act 1: four battles on the Old Front">
+<meta name="description" content="A deck-building autobattler in Fogwright's second age">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 <style>
-/* Layout: landscape on PC and phones. The battlefield fills the left with the status bars and mini map above it;
-   a side column on the right holds the title, camera controls and the card tray. Phones held upright are asked to turn sideways. */
-:root{color-scheme:dark;--ground:#151926;--panel:#202638;--edge:#3a435c;--ink:#ece8dc;--dim:#a6adc2;--lamp:#f2b950;--mercy:#e58aa0;--foe:#c8505a;
---display:'Jersey 10','Courier New',monospace;--body:'Atkinson Hyperlegible',system-ui,sans-serif}
+/* Layout: full screen, landscape on PC and phones. The battlefield fills the whole screen; a thin HUD sits on top,
+   the hand, piles and Adam's portrait sit over the bottom of the field. Between battles, full-screen pages
+   (act map, rewards, events, story) cover the field. Phones held upright are asked to turn sideways. */
+:root{color-scheme:dark;--ground:#151926;--panel:#202638;--edge:#3a435c;--ink:#ece8dc;--dim:#a6adc2;--lamp:#f2b950;--mercy:#e58aa0;--foe:#c8505a;--spirit:#9d8be0;
+--display:'Jersey 10','Courier New',monospace;--body:'Atkinson Hyperlegible',system-ui,sans-serif;
+--cw:100px;--ch:138px;--pad-l:max(12px,env(safe-area-inset-left,0px));--pad-r:max(12px,env(safe-area-inset-right,0px));--pad-b:max(10px,env(safe-area-inset-bottom,0px))}
 html,body{height:100%}
-body{background:var(--ground);color:var(--ink);font:14px/1.4 var(--body);overflow:hidden}
-main{height:100%;height:100dvh;max-width:1440px;margin:0 auto;box-sizing:border-box;
-padding:max(8px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));
-display:grid;grid-template-columns:minmax(0,1fr) clamp(270px,31vw,380px);grid-template-rows:auto auto minmax(0,1fr);
-grid-template-areas:"bars side" "mini side" "stage side";gap:6px 12px}
-.side{grid-area:side;display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
-h1,h2{font-family:var(--display);font-weight:400;margin:0;line-height:1.05;text-wrap:balance}
-h1{font-size:28px;color:var(--lamp)}h2{font-size:21px}
-.bars{grid-area:bars;display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.bar{min-width:0}.bar b{display:flex;justify-content:space-between;gap:6px;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.bar i{display:block;height:8px;background:#0c0f18;border:1px solid var(--edge)}
-.bar i span{display:block;height:100%;background:var(--mercy);width:100%}
-.bar.foe i span{background:var(--foe)}
-#mini{grid-area:mini;width:100%;height:30px;display:block;background:#2c2a2c;border:1px solid var(--edge);cursor:pointer;touch-action:none}
-#stage{grid-area:stage;min-height:0;position:relative;border:1px solid var(--edge);background:#232a44}
-#field{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:grab}
-#toast{position:absolute;left:8px;right:8px;top:8px;margin:0;text-align:center;pointer-events:none;text-shadow:0 1px 2px #000,0 0 6px #000;font-size:13px}
-.controls{display:flex;gap:6px;align-items:center}
+body{margin:0;background:var(--ground);color:var(--ink);font:14px/1.4 var(--body);overflow:hidden;-webkit-user-select:none;user-select:none}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;line-height:1.05;text-wrap:balance}
+p{margin:0}
 button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--edge);padding:5px 10px;cursor:pointer}
 button:hover:not(:disabled){border-color:var(--lamp)}
-button:focus-visible{outline:2px solid var(--lamp);outline-offset:1px}
-button:disabled{opacity:.4;cursor:default}
-button[aria-pressed="true"]{border-color:var(--lamp);box-shadow:inset 0 0 0 1px var(--lamp)}
-.cams{display:flex;flex:1}.cams button{flex:1;padding-inline:4px}.cams button+button{border-left:0}
-button.go{background:var(--lamp);border-color:var(--lamp);color:#1a1408;font-family:var(--display);font-size:22px;padding:3px 20px;width:100%}
-#panel{flex:1 1 0;display:flex;flex-direction:column;gap:6px;min-height:0}
-#panel p{margin:0}
-.cards{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
-.card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:6px 2px;min-width:0;height:100px}
-.card canvas{width:48px;height:48px;image-rendering:pixelated}
-.card strong{font-family:var(--display);font-weight:400;font-size:17px;line-height:.95;text-align:center;max-width:100%;overflow:hidden;text-overflow:clip}
-.detail{color:var(--dim);font-size:13px;flex:1;min-height:0;overflow:auto}
-.status{color:var(--dim);font-variant-numeric:tabular-nums}
-#log{margin:0;padding:0;list-style:none;color:var(--dim);overflow:auto}
-#log li:first-child{color:var(--ink)}
-.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.top button{font-size:12px;padding:2px 8px}
-.card small{font-size:11px;color:var(--lamp);line-height:1.1;text-align:center}
-.scroll{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px}
-.path{list-style:none;margin:0;padding:0;display:grid;gap:3px}
-.path li{display:flex;justify-content:space-between;gap:8px;border:1px solid var(--edge);padding:3px 8px;color:var(--dim);font-size:13px}
-.path li.now{border-color:var(--lamp);color:var(--ink)}
-.xp{height:6px;background:#0c0f18;border:1px solid var(--edge);flex:none}.xp i{display:block;height:100%;background:var(--lamp)}
-.choice{display:grid;text-align:left}.choice small{color:var(--dim)}
-.reward{display:flex;gap:10px;align-items:center}.reward canvas{width:56px;height:56px;image-rendering:pixelated;flex:none}.reward p{min-width:0}
-#notice{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(8,10,18,.82);padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
-#notice .box{background:var(--panel);border:2px solid var(--lamp);width:100%;max-width:320px;box-sizing:border-box;padding:18px;display:grid;gap:10px;justify-items:center;text-align:center}
+button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--lamp);border-color:var(--lamp);color:#1a1408;font-family:var(--display);font-size:24px;padding:4px 22px;line-height:1.1}
+button.go:disabled{background:#4a4030;border-color:#5b4f36;color:#c9b98e;opacity:1}
+
+#game{position:fixed;inset:0;overflow:hidden}
+#field{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:grab}
+#dim{position:absolute;inset:0;background:rgba(8,10,18,.5);pointer-events:none;opacity:0;transition:opacity .25s}
+#game.picking #dim{opacity:1}
+
+/* top HUD */
+.hud{position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,1.3fr) minmax(0,1fr) auto;gap:12px;align-items:center;
+padding:max(8px,env(safe-area-inset-top,0px)) var(--pad-r) 18px var(--pad-l);background:linear-gradient(rgba(10,12,22,.85),rgba(10,12,22,.55) 70%,transparent);pointer-events:none}
+.hud>*{pointer-events:auto}
+.bar{min-width:0}.bar b{display:flex;justify-content:space-between;gap:6px;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 2px #000}
+.bar b span:first-child{overflow:hidden;text-overflow:ellipsis}
+.bar i{display:block;height:9px;background:#0c0f18;border:1px solid var(--edge)}
+.bar i span{display:block;height:100%;background:var(--mercy);width:100%;transition:width .2s}
+.bar.foe i span{background:var(--foe)}
+#mini{width:100%;height:26px;display:block;background:rgba(44,42,44,.85);border:1px solid var(--edge);cursor:pointer;touch-action:none}
+.tools{display:flex;gap:4px}.tools button{padding:4px 9px;min-width:36px;font-size:13px}
+#cam{min-width:76px}
+
+/* banner for big moments */
+#banner{position:absolute;left:50%;top:22%;transform:translateX(-50%);max-width:80%;text-align:center;font-family:var(--display);font-size:26px;line-height:1.1;
+color:var(--ink);text-shadow:0 2px 0 #000,0 0 12px #000;pointer-events:none;opacity:0;transition:opacity .3s}
+#banner.on{opacity:1}
+
+/* bottom dock: piles, Adam, the hand, the go button */
+.pile{position:absolute;bottom:var(--pad-b);width:62px;height:82px;padding:0;display:grid;place-items:center;background:none;border:0}
+.pile .back{position:absolute;inset:6px 8px 14px;border:2px solid var(--edge);background:repeating-linear-gradient(45deg,#2a2f45 0 4px,#232840 4px 8px);box-shadow:3px -3px 0 #1a1e30,6px -6px 0 #151926}
+.pile b{position:relative;font-family:var(--display);font-size:26px;font-weight:400;text-shadow:0 2px 0 #000;margin-bottom:8px}
+.pile small{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:11px;color:var(--dim);text-shadow:0 1px 2px #000}
+#drawPile{left:var(--pad-l)}
+#discardPile{right:var(--pad-r)}
+#drawPile .ring{position:absolute;inset:0 4px 12px;border-radius:50%;opacity:.0}
+#hero{position:absolute;left:calc(var(--pad-l) + 70px);bottom:var(--pad-b);width:72px;display:grid;justify-items:center;gap:3px;padding:0;background:none;border:0}
+#hero .face{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(#8fd18a var(--hp,100%),#11131c 0)}
+#hero .face::after{content:'';position:absolute;inset:4px;border-radius:50%;background:#1b2034}
+#hero canvas{position:relative;z-index:1;width:44px;height:44px;image-rendering:pixelated}
+#hero .wait{position:absolute;inset:0;z-index:2;display:grid;place-items:center;font-family:var(--display);font-size:26px;text-shadow:0 2px 0 #000}
+#hero.down canvas{opacity:.3}
+#hero .skills{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
+#hero .skills span{font-size:10px;line-height:1;padding:2px 3px;border:1px solid var(--lamp);color:var(--lamp);background:#1b2034}
+#go{position:absolute;right:calc(var(--pad-r) + 72px);bottom:calc(var(--pad-b) + 8px)}
+#hand{position:absolute;left:50%;bottom:calc(var(--pad-b) - 6px);transform:translateX(-50%);display:flex;justify-content:center;pointer-events:none}
+#hand .card{pointer-events:auto;margin:0 -4px}
+#tip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--ch) + var(--pad-b) + 20px);width:min(420px,46vw);text-align:center;font-size:13px;
+background:rgba(20,24,38,.92);border:1px solid var(--edge);padding:6px 10px;pointer-events:none}
+#tip:empty{display:none}
+
+/* cards */
+.card{position:relative;width:var(--cw);height:var(--ch);padding:6px 4px 5px;display:flex;flex-direction:column;align-items:center;gap:2px;
+background:linear-gradient(#2c3149,#1f2335);border:2px solid #8c7a52;border-radius:6px;box-shadow:0 4px 10px rgba(0,0,0,.5);
+transform:translateY(calc(var(--y,0) * 1px)) rotate(calc(var(--r,0) * 1deg));transition:transform .15s,border-color .15s;transform-origin:50% 120%}
+.card.spell{border-color:var(--mercy)}.card.spirit{border-color:var(--spirit)}
+.card strong{font-family:var(--display);font-weight:400;font-size:19px;line-height:1;text-align:center;max-width:100%;overflow:hidden;white-space:nowrap}
+.card canvas{flex:1;min-height:0;width:100%;object-fit:contain;image-rendering:pixelated;background:radial-gradient(#3a3f5c,#262a40 70%);border:1px solid #11131c}
+.card small{font-size:11px;color:var(--lamp);line-height:1.1;min-height:12px}
+.card em{font-style:normal;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.card[aria-pressed="true"]{transform:translateY(-22px) rotate(0);border-color:var(--lamp);box-shadow:0 0 0 2px var(--lamp),0 8px 16px rgba(0,0,0,.6);z-index:2}
+.card:hover{z-index:3}
+#hand.deal .card{animation:deal .35s backwards}
+@keyframes deal{from{transform:translateY(160px) rotate(0)}}
+
+/* full-screen pages: act map, rewards, events, story */
+#screen{position:fixed;inset:0;z-index:10;background:rgba(10,12,22,.9);display:grid;place-items:center;
+padding:max(14px,env(safe-area-inset-top,0px)) var(--pad-r) var(--pad-b) var(--pad-l);overflow:auto}
+.page{width:min(980px,100%);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:center}
+.page .art{width:100%;aspect-ratio:3/2;image-rendering:pixelated;border:2px solid var(--edge);background:#232a44;display:block}
+.page .text{display:flex;flex-direction:column;gap:10px;min-width:0}
+.page .kicker{color:var(--lamp);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.page h2{font-size:40px;color:var(--ink)}
+.page .body{display:flex;flex-direction:column;gap:8px;font-size:15px}
+.page .dim{color:var(--dim)}
+.page .actions{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.choice{display:grid;text-align:left;gap:2px;padding:8px 12px}.choice strong{font-size:15px}.choice small{color:var(--dim)}
+.xp{height:7px;background:#0c0f18;border:1px solid var(--edge)}.xp i{display:block;height:100%;background:var(--lamp)}
+.path{list-style:none;margin:0;padding:0;display:flex;gap:0;align-items:flex-start}
+.path li{flex:1;display:grid;justify-items:center;gap:4px;text-align:center;font-size:12px;color:var(--dim);position:relative}
+.path li::before{content:'';position:absolute;top:22px;left:-50%;right:50%;height:2px;background:var(--edge);z-index:-1}
+.path li:first-child::before{display:none}
+.path .node{width:44px;height:44px;border-radius:50%;border:2px solid var(--edge);background:#1b2034;display:grid;place-items:center}
+.path .node canvas{width:34px;height:34px;image-rendering:pixelated}
+.path li.done .node{border-color:#8fd18a}.path li.done{color:#8fd18a}
+.path li.now .node{border-color:var(--lamp);box-shadow:0 0 0 3px rgba(242,185,80,.3)}.path li.now{color:var(--ink)}
+
+/* overlays */
+#notice,#pileView,#menu{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(8,10,18,.82);padding:16px var(--pad-r) 16px var(--pad-l)}
+.box{background:var(--panel);border:2px solid var(--lamp);width:100%;max-width:340px;box-sizing:border-box;padding:18px;display:grid;gap:10px;justify-items:center;text-align:center}
 #notice canvas{width:112px;height:112px;image-rendering:pixelated}
-#notice p{margin:0}
-.chips{display:flex;flex-wrap:wrap;gap:4px}.chips span{border:1px solid var(--edge);padding:1px 6px;font-size:12px}
+#pileView .box{max-width:560px}
+.mini-cards{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;--cw:70px;--ch:96px}
+.mini-cards .card{pointer-events:none}.mini-cards .card strong{font-size:15px}
+.status{color:var(--dim);font-variant-numeric:tabular-nums}
 #rotate{position:fixed;inset:0;z-index:30;background:var(--ground);display:grid;place-items:center;text-align:center;padding:24px}
 #rotate b{font-family:var(--display);font-weight:400;font-size:28px;color:var(--lamp);display:block}
 #rotate p{color:var(--dim);margin:6px 0 14px}
-/* short landscape screens (phones): tighter tray */
+
+/* short landscape screens (phones) */
 @media (max-height:500px){
-  main{gap:4px 10px}h1{font-size:22px}h2{font-size:18px}
-  .bars{gap:10px}.bar b{font-size:11px}.bar i{height:6px}#mini{height:22px}
-  .card{height:76px;padding:4px 1px}.card canvas{width:36px;height:36px}.card strong{font-size:13px}.card small{font-size:10px}
-  button{padding:4px 8px}button.go{font-size:19px;padding:2px 12px}
-  #notice .box{padding:10px 14px;gap:6px;max-width:360px}#notice canvas{width:64px;height:64px}
-  .detail{font-size:12px}#log{font-size:12px}.path li{font-size:12px;padding:2px 6px}
+  :root{--cw:66px;--ch:92px}
+  .hud{gap:8px;padding-bottom:10px}.bar b{font-size:11px}.bar i{height:6px}#mini{height:20px}.tools button{padding:2px 6px;min-width:30px;font-size:12px}#cam{min-width:62px}
+  .card{padding:3px 2px;border-radius:5px}.card strong{font-size:14px}.card small{font-size:9px;min-height:10px}.card em{display:none}
+  .pile{width:48px;height:62px}.pile b{font-size:20px}.pile small{font-size:10px}
+  #hero{left:calc(var(--pad-l) + 52px);width:56px}#hero .face{width:46px;height:46px}#hero canvas{width:34px;height:34px}#hero .wait{font-size:20px}
+  #go{right:calc(var(--pad-r) + 54px);font-size:19px;padding:2px 12px}
+  #tip{font-size:12px;bottom:calc(var(--ch) + var(--pad-b) + 16px);padding:4px 8px}
+  #banner{font-size:20px;top:20%}
+  .page{gap:16px}.page h2{font-size:28px}.page .body{font-size:13px;gap:6px}.choice{padding:5px 10px}.choice strong{font-size:14px}
+  button.go{font-size:20px;padding:2px 16px}
+  .path .node{width:36px;height:36px}.path .node canvas{width:28px;height:28px}.path li::before{top:18px}.path li{font-size:11px}
+  .box{padding:10px 14px;gap:6px;max-width:380px}#notice canvas{width:64px;height:64px}
 }
-/* narrow desktop windows: fall back to one column */
-@media (max-width:640px) and (pointer:fine){
-  body{overflow:auto}
-  main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(230px,1fr) auto;grid-template-areas:"bars" "mini" "stage" "side";min-height:620px}
-  #panel{flex:none;height:236px}
-}
+/* narrow windows: hand may need to shrink */
+@media (max-width:760px){ #go{right:var(--pad-r);bottom:calc(var(--pad-b) + 68px);font-size:17px;padding:2px 10px} }
+@media (max-width:700px){ :root{--cw:58px;--ch:84px} .page{grid-template-columns:1fr} .page .art{max-height:28vh;aspect-ratio:auto;height:28vh} }
 </style>
-<main>
-  <div class="bars">
-    <div class="bar"><b><span>You</span><span id="hpYou"></span></b><i><span id="barYou"></span></i></div>
-    <div class="bar foe"><b><span id="hpBoss"></span><span id="bossName"></span></b><i><span id="barBoss"></span></i></div>
-  </div>
-  <canvas id="mini" width="480" height="30" aria-label="Mini map of the whole battlefield. Tap to look there."></canvas>
-  <div id="stage"><canvas id="field" aria-label="Battlefield: your army on the left, wolves on the right. Drag to look around."></canvas><p id="toast" aria-live="polite"></p></div>
-  <div class="side">
-    <div class="top"><h1>The Summoner</h1><button type="button" id="reset">Reset progress</button></div>
-    <div class="controls">
-      <div class="cams" role="group" aria-label="Camera">
-        <button type="button" data-cam="action">Action</button><button type="button" data-cam="overview">Overview</button><button type="button" data-cam="free">Free</button>
-      </div>
-      <button id="pause" type="button">Pause</button>
-      <button id="speed" type="button">1×</button>
+<main id="game">
+  <canvas id="field" aria-label="Battlefield: your army on the left, the enemy on the right. Drag to look around."></canvas>
+  <div id="dim"></div>
+  <header class="hud">
+    <div class="bar"><b><span>The Summoner</span><span id="hpYou"></span></b><i><span id="barYou"></span></i></div>
+    <canvas id="mini" width="480" height="26" aria-label="Mini map of the whole battlefield. Tap to look there."></canvas>
+    <div class="bar foe"><b><span id="bossName"></span><span id="hpBoss"></span></b><i><span id="barBoss"></span></i></div>
+    <div class="tools">
+      <button type="button" id="cam" aria-label="Camera mode">Action</button>
+      <button type="button" id="pause" aria-label="Pause">❚❚</button>
+      <button type="button" id="speed">1×</button>
+      <button type="button" id="menuBtn" aria-label="Menu">☰</button>
     </div>
-    <section id="panel" aria-live="polite"></section>
-  </div>
+  </header>
+  <p id="banner" aria-live="polite"></p>
+  <button type="button" class="pile" id="drawPile" aria-label="Draw pile"><span class="back"></span><b id="drawN">0</b><small id="drawLabel">Draw</small></button>
+  <button type="button" id="hero" aria-label="Adam"><span class="face"><span class="wait" id="heroWait"></span></span><span class="skills" id="heroSkills"></span></button>
+  <p id="tip" aria-live="polite"></p>
+  <div id="hand"></div>
+  <button type="button" class="go" id="go" hidden></button>
+  <button type="button" class="pile" id="discardPile" aria-label="Discard pile"><span class="back"></span><b id="discardN">0</b><small>Discard</small></button>
 </main>
+<section id="screen" aria-live="polite" hidden></section>
+<div id="pileView" role="dialog" aria-modal="true" aria-labelledby="pileTitle" hidden>
+  <div class="box"><h2 id="pileTitle"></h2><div class="mini-cards" id="pileCards"></div><p class="status" id="pileNote"></p><button type="button" class="go" id="pileOk">Close</button></div>
+</div>
+<div id="menu" role="dialog" aria-modal="true" aria-labelledby="menuTitle" hidden>
+  <div class="box"><h2 id="menuTitle">The Summoner</h2>
+    <p class="status">Camera: Action follows the fighting, Overview shows the whole field, Free lets you drag and pinch. Keys: 1–5 pick a card, Enter plays, Space pauses.</p>
+    <button type="button" id="reset">Reset progress</button><button type="button" class="go" id="menuOk">Back to the battle</button></div>
+</div>
 <div id="rotate" hidden><div><b>Turn your device sideways</b><p>The Summoner plays in landscape.</p><button type="button" id="fsBtn">Go fullscreen</button></div></div>
 <div id="notice" role="alertdialog" aria-modal="true" aria-labelledby="noticeTitle" aria-describedby="noticeText" hidden>
   <div class="box"><div id="noticeArt"></div><h2 id="noticeTitle"></h2><p id="noticeText"></p><p class="status" id="noticeCount"></p><button type="button" class="go" id="noticeOk">Got it</button></div>
@@ -111,7 +180,7 @@ button.go{background:var(--lamp);border-color:var(--lamp);color:#1a1408;font-fam
 <script>
 (() => {
 const $ = id => document.getElementById(id);
-const field = $('field'), g = field.getContext('2d'), mini = $('mini'), m = mini.getContext('2d'), panel = $('panel');
+const game = $('game'), field = $('field'), g = field.getContext('2d'), mini = $('mini'), m = mini.getContext('2d'), hand = $('hand'), screenEl = $('screen');
 const cache = {};
 function sprite(key, frame) {
   const id = key + frame;
@@ -139,6 +208,22 @@ function icon(key, size) {
   c.getContext('2d').drawImage(s, Math.floor((c.width - s.width) / 2), c.height - s.height);
   return c;
 }
+/* a little pixel scene for full-screen pages: figures standing on a strip of ground under a dusk sky */
+function scene(keys, fog) {
+  const c = document.createElement('canvas'); c.width = 150; c.height = 100; c.className = 'art';
+  const x = c.getContext('2d'), sky = x.createLinearGradient(0, 0, 0, 70);
+  sky.addColorStop(0, '#1a1e3a'); sky.addColorStop(.7, '#464266'); sky.addColorStop(1, '#8a6670');
+  x.fillStyle = sky; x.fillRect(0, 0, 150, 70);
+  x.fillStyle = '#e8e4d8'; x.fillRect(24, 14, 6, 6); x.fillStyle = '#a78bd0'; x.fillRect(96, 22, 3, 3); x.fillStyle = '#c9c2c0'; x.fillRect(120, 10, 2, 5); x.fillRect(123, 11, 2, 4);
+  x.fillStyle = '#35334f'; for (let i = 0; i < 150; i += 3) { const h = 8 + 4 * Math.sin(i / 17) + 2 * Math.sin(i / 5); x.fillRect(i, 70 - h, 3, h); }
+  x.fillStyle = '#4b4238'; x.fillRect(0, 70, 150, 30); x.fillStyle = '#5a4f40'; x.fillRect(0, 70, 150, 2);
+  for (let i = 0; i < 40; i++) { x.fillStyle = i % 3 ? '#3d352e' : '#5c5143'; x.fillRect((i * 37) % 150, 74 + (i * 13) % 24, 2 + i % 4, 1); }
+  if (fog) for (let i = 0; i < 14; i++) { x.fillStyle = `rgba(178,184,204,${.06 + (i % 4) * .03})`; x.fillRect(60 + (i * 29) % 90, 50 + (i * 11) % 44, 30 + i % 20, 3 + i % 3); }
+  const imgs = keys.map(k => sprite(k, 'stand')), total = imgs.reduce((a, s) => a + s.width, 0) + (imgs.length - 1) * 6;
+  let px = Math.max(2, Math.round((150 - total) / 2));
+  imgs.forEach(s => { x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(px + 2, 86, s.width - 4, 2); x.drawImage(s, px, 87 - s.height); px += s.width + 6; });
+  return c;
+}
 
 const SAVE = 'summoner-act1-v1';
 let meta, run, s, view = 'map', chosen = [], sel = -1, paused = false, speed = 1, fx = [], log = [], shownKey = '', clock = 0, toastT = 0;
@@ -147,28 +232,29 @@ let focus = null, quiet = 0;
 const seed = () => (Math.random() * 2 ** 31) | 0;
 function save() { try { localStorage.setItem(SAVE, JSON.stringify({ meta, run })); } catch (e) { /* progress then lasts until the page closes */ } }
 function load() { try { const d = JSON.parse(localStorage.getItem(SAVE)); return d && d.meta && d.run ? d : null; } catch (e) { return null; } }
-/* a new battlefield, shown behind the act list until you prepare */
+/* a new battlefield, shown behind the act map until you prepare */
 function stage() {
   const next = Math.min(run.battle, SIM.BOSSES.length - 1);
   s = SIM.create(seed(), ACT.setup(meta, Object.assign({}, run, { battle: next })));
   chosen = []; sel = -1; paused = false; fx = []; log = []; shownKey = ''; focus = null; quiet = 0; view = 'map';
-  Object.assign(cam, { mode: 'action', x: SIM.BOSS_X - 60, y: SIM.MID });
+  Object.assign(cam, { mode: cam.mode === 'free' ? 'action' : cam.mode, x: SIM.BOSS_X - 60, y: SIM.MID });
 }
 const boss = () => SIM.BOSSES[s.cfg.boss];
 
 /* ---------- camera ---------- */
-let W = 360, H = 360, dpr = 1;
+let W = 360, H = 360, dpr = 1, TOP = 50, BOT = 70;
 function resize() {
   const r = field.getBoundingClientRect(); dpr = Math.min(3, window.devicePixelRatio || 1);
   const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
   if (field.width !== w || field.height !== h) { field.width = w; field.height = h; }
   W = r.width || 360; H = r.height || 360;
+  TOP = document.querySelector('.hud').offsetHeight - 10; BOT = Math.max(56, H * .16);
 }
-/* the close view shows the full depth of the field, and at least 400 world units across on wide screens */
-const baseZoom = () => Math.max(1, Math.min(H / 225, W / 400));
+/* the close view frames the field's full depth between the HUD and the hand, and at least 380 units across */
+const baseZoom = () => Math.max(1, Math.min((H - TOP - BOT) / 215, W / 380));
 const overviewZoom = () => W / (SIM.W + 10);
-/* world height that sits 62% of the way down the view */
-const eyeY = z => SIM.MID - (0.12 * H) / z;
+/* the field's middle sits 60% of the way down the open area between the HUD and the hand */
+const eyeY = z => SIM.MID - (TOP + .6 * (H - TOP - BOT) - H / 2) / z;
 const clampX = (x, z) => { const half = W / z / 2; return half * 2 >= SIM.W ? SIM.W / 2 : Math.max(half - 8, Math.min(SIM.W + 56 - half, x)); };
 
 function frontLine() {
@@ -190,10 +276,10 @@ function moveCamera(dt) {
   quiet = Math.max(0, quiet - dt);
   if (focus) { focus.left -= dt; if (focus.left <= 0) { focus = null; quiet = 5; } }
   const picking = s.phase === 'pick', wide = cam.mode === 'overview' || (picking && cam.mode === 'action');
-  let tx, tz, ty;
+  let tx, tz;
   if (wide) { tz = overviewZoom(); tx = SIM.W / 2; }
   else if (cam.mode === 'free') { cam.x = clampX(cam.x, cam.z); cam.y = eyeY(cam.z); return; }
-  else if (s.phase === 'prep') { tz = baseZoom(); tx = view === 'map' ? SIM.BOSS_X - 60 : 100; }
+  else if (s.phase === 'prep') { tz = baseZoom(); tx = view === 'map' ? SIM.BOSS_X - 60 : 140; }
   else if (s.phase === 'won') { tz = baseZoom(); tx = SIM.BOSS_X - 60; }
   else if (s.phase === 'lost') { tz = baseZoom(); tx = 90; }
   else if (focus) { tz = baseZoom() * 1.3; tx = focus.x; }
@@ -246,12 +332,41 @@ function fog() {
     g.fillRect(x | 0, y, w, 5 + i % 5);
   }
 }
+/* the near edge of a trench in front of the camera: drifts faster than the ground, under the hand */
+function foreground() {
+  const u = Math.max(2, Math.round(3 * dpr)), base = field.height - BOT * dpr * .55, off = cam.x * cam.z * dpr * 1.35;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = '#1b1714';
+  for (let sx = -(off % (u * 4)) - u * 4; sx < field.width + u * 4; sx += u * 4) {
+    const wx = Math.floor((sx + off) / (u * 4)), h = (6 + 5 * Math.sin(wx / 5) + 3 * noise(wx)) * u;
+    g.fillRect(sx, base - h, u * 4 + 1, field.height - base + h);
+  }
+  g.strokeStyle = '#120f0d'; g.lineWidth = u;
+  const span = 170 * dpr;
+  for (let sx = -(off % span) - span; sx < field.width + span; sx += span) {
+    const wx = Math.floor((sx + off) / span); if (noise(wx + 40) < .4) continue;
+    const bx = sx + noise(wx) * 60 * dpr, top = base - 16 * u;
+    g.beginPath(); g.moveTo(bx, base); g.lineTo(bx + 5 * u, top); g.moveTo(bx + 7 * u, base); g.lineTo(bx + 2 * u, top + 2 * u); g.stroke();
+  }
+  for (let i = 0; i < 12; i++) {
+    const w = (90 + (i * 37) % 120) * dpr, x = ((i * 211 * dpr - off * .6 + clock * (10 + i % 5) * dpr) % (field.width + w * 2) + field.width + w * 2) % (field.width + w * 2) - w;
+    g.fillStyle = `rgba(160,166,186,${.05 + (i % 3) * .025})`; g.fillRect(x, base - (8 + (i * 7) % 24) * dpr, w, (4 + i % 4) * dpr);
+  }
+}
 function drawSprite(key, x, y, frame, alpha) {
   const img = sprite(key, frame);
   g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(Math.round(x - img.width * .35), Math.round(y) - 1, Math.round(img.width * .7), 2);
   g.globalAlpha = alpha || 1;
   g.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height));
   g.globalAlpha = 1;
+}
+/* what the boss does next, for the intent icon above it */
+function intent() {
+  const b = s.boss, B = boss(), k = b.packs + 1, list = [];
+  list.push({ t: b.spawnT, art: B.howl && k % B.howl === 0 ? 'howler' : B.lurk && k % B.lurk === 0 ? 'lurker' : 'wolf', label: 'Pack' });
+  if (B.brute) list.push({ t: b.bruteT, art: 'brute', label: 'Brute' });
+  if (B.roar) list.push({ t: b.howlT, art: null, label: 'Howl' });
+  return list.sort((a, c) => a.t - c.t)[0];
 }
 function draw() {
   backdrop();
@@ -279,19 +394,42 @@ function draw() {
     if (f.kind === 'howl') { g.strokeStyle = `rgba(230,120,130,${1 - p})`; g.lineWidth = 2; for (let i = 1; i <= 3; i++) { g.beginPath(); g.arc(SIM.BOSS_X - 34, SIM.MID - 24, p * 110 + i * 12, Math.PI * .7, Math.PI * 1.35); g.stroke(); } }
   }
   fog();
-  /* markers for the figures that matter, sized in screen pixels */
+  /* screen-space overlays: markers, regiment flags, the boss's intent */
   const z = cam.z * dpr, left = cam.x - field.width / z / 2, top = cam.y - field.height / z / 2;
+  const SX = x => (x - left) * z, SY = y => (y - top) * z;
   g.setTransform(1, 0, 0, 1, 0, 0);
   const mark = (x, y, color) => {
-    const sx = (x - left) * z, sy = (y - top) * z - 3 * dpr, r = 5 * dpr;
+    const sx = SX(x), sy = SY(y) - 3 * dpr, r = 5 * dpr;
     g.beginPath(); g.moveTo(sx - r, sy - r * 1.4); g.lineTo(sx + r, sy - r * 1.4); g.lineTo(sx, sy); g.closePath();
     g.fillStyle = color; g.fill(); g.strokeStyle = '#10121a'; g.lineWidth = dpr; g.stroke();
   };
-  if (cam.z < baseZoom() * .75) {
+  const far = cam.z < baseZoom() * .75;
+  if (far) {
     mark(SIM.SUMMONER_X, SIM.MID - 40, '#f29ab4');
-    if (s.boss.hp > 0) mark(SIM.BOSS_X, SIM.MID - 44, '#ff4d5e');
     for (const u of s.units) if (u.kind === 'adam') mark(u.x, u.y - 36, '#f2b950'); else if (u.kind === 'brute') mark(u.x, u.y - 30, '#ff8a3d');
   }
+  g.font = `${Math.round(11 * dpr)}px 'Atkinson Hyperlegible', system-ui, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left';
+  if (s.phase === 'battle' || s.phase === 'pick') for (const r of s.regiments) {
+    const us = s.units.filter(u => u.regiment === r.id && !u.gone);
+    if (!us.length) continue;
+    const cx = us.reduce((a, u) => a + u.x, 0) / us.length, ty = Math.min(...us.map(u => u.y - sprite(u.kind, 'stand').height));
+    const text = `${us.length}${r.waves ? ' ⚑' + r.waves : ''}`, px = Math.round(SX(cx)), py = Math.round(SY(ty) - (far ? 10 : 14) * dpr);
+    const w = g.measureText(text).width + 8 * dpr, h = 14 * dpr;
+    g.fillStyle = '#10121a'; g.fillRect(px - dpr, py - h, dpr * 2, h + 6 * dpr);
+    g.fillStyle = 'rgba(27,32,52,.92)'; g.fillRect(px + dpr, py - h, w, h); g.fillStyle = '#f2b950'; g.fillRect(px + dpr, py - h, 2 * dpr, h);
+    g.fillStyle = '#ece8dc'; g.fillText(text, px + 5 * dpr, py - h / 2);
+  }
+  if (s.boss.hp > 0 && (s.phase === 'battle' || s.phase === 'pick' || s.phase === 'prep')) {
+    const it = intent(), bx = Math.round(SX(SIM.BOSS_X)), by = Math.round(SY(SIM.MID + 22 - sprite(boss().art, 'stand').height) - (far ? 26 : 14) * dpr);
+    const secs = `${it.label} ${Math.max(0, Math.ceil(it.t))}s`, tw = g.measureText(secs).width, iw = 18 * dpr, w = iw + tw + 12 * dpr, h = 22 * dpr;
+    g.fillStyle = 'rgba(40,14,20,.9)'; g.fillRect(bx - w / 2, by - h, w, h); g.strokeStyle = '#ff4d5e'; g.lineWidth = dpr; g.strokeRect(bx - w / 2 + .5, by - h + .5, w - 1, h - 1);
+    g.beginPath(); g.moveTo(bx - 5 * dpr, by); g.lineTo(bx + 5 * dpr, by); g.lineTo(bx, by + 5 * dpr); g.fillStyle = '#ff4d5e'; g.fill();
+    if (it.art) { const img = sprite(it.art, 'stand'), k = Math.max(1, Math.floor(iw / Math.max(img.width, img.height))); g.imageSmoothingEnabled = false; g.drawImage(img, bx - w / 2 + 4 * dpr, by - h / 2 - img.height * k / 2, img.width * k, img.height * k); }
+    else { g.strokeStyle = '#ff8a8a'; g.lineWidth = 1.5 * dpr; for (let i = 1; i <= 3; i++) { g.beginPath(); g.arc(bx - w / 2 + 4 * dpr, by - h / 2, i * 4 * dpr, -.7, .7); g.stroke(); } }
+    g.fillStyle = '#ffd9dc'; g.fillText(secs, bx - w / 2 + iw + 8 * dpr, by - h / 2);
+    if (far) mark(SIM.BOSS_X, SIM.MID - 44, '#ff4d5e');
+  }
+  foreground();
 }
 function drawMini() {
   const r = mini.getBoundingClientRect(), d = Math.min(3, window.devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d);
@@ -301,15 +439,17 @@ function drawMini() {
   const kx = w / SIM.W, ky = (h - 6 * d) / SIM.DEPTH;
   const dot = (x, y, size, c) => { m.fillStyle = c; m.fillRect(x * kx - size * d / 2, 3 * d + y * ky - size * d / 2, size * d, size * d); };
   for (const u of s.units) if (u.kind !== 'adam' && u.kind !== 'brute') dot(u.x, u.y, 2.5, u.team === 'ally' ? '#8fd18a' : '#d9dbe8');
-  for (const u of s.units) if (u.kind === 'adam') dot(u.x, u.y, 7, '#f2b950'); else if (u.kind === 'brute') dot(u.x, u.y, 7, '#ff8a3d');
-  dot(SIM.SUMMONER_X, SIM.MID, 7, '#f29ab4');
-  if (s.boss.hp > 0) dot(SIM.BOSS_X, SIM.MID, 11, '#ff4d5e');
+  for (const u of s.units) if (u.kind === 'adam') dot(u.x, u.y, 6, '#f2b950'); else if (u.kind === 'brute') dot(u.x, u.y, 6, '#ff8a3d');
+  dot(SIM.SUMMONER_X, SIM.MID, 6, '#f29ab4');
+  if (s.boss.hp > 0) dot(SIM.BOSS_X, SIM.MID, 9, '#ff4d5e');
   const vw = W / cam.z;
   m.strokeStyle = '#ece8dc'; m.lineWidth = d; m.strokeRect(Math.max(d / 2, (cam.x - vw / 2) * kx), d / 2, Math.min(w - d, vw * kx), h - d);
 }
 
 /* ---------- look around ---------- */
 const pointers = new Map(); let pinch = 0;
+const CAMS = { action: 'Action', overview: 'Overview', free: 'Free' };
+function syncCam() { $('cam').textContent = CAMS[cam.mode]; $('cam').setAttribute('aria-label', `Camera: ${CAMS[cam.mode]}. Tap to change.`); }
 function goFree() { if (cam.mode !== 'free') { cam.mode = 'free'; focus = null; syncCam(); } }
 const setZoom = z => { cam.z = Math.max(overviewZoom(), Math.min(baseZoom() * 2.2, z)); };
 field.addEventListener('pointerdown', e => { field.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinch = 0; });
@@ -330,103 +470,133 @@ const miniLook = e => { const r = mini.getBoundingClientRect(); goFree(); if (ca
 mini.addEventListener('pointerdown', e => { miniDown = true; mini.setPointerCapture(e.pointerId); miniLook(e); });
 mini.addEventListener('pointermove', e => { if (miniDown) miniLook(e); });
 for (const t of ['pointerup', 'pointercancel']) mini.addEventListener(t, () => { miniDown = false; });
-function syncCam() { document.querySelectorAll('[data-cam]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cam === cam.mode)); }
-document.querySelectorAll('[data-cam]').forEach(b => { b.onclick = () => { cam.mode = b.dataset.cam; focus = null; syncCam(); }; });
+$('cam').onclick = () => { const k = Object.keys(CAMS); cam.mode = k[(k.indexOf(cam.mode) + 1) % k.length]; focus = null; syncCam(); };
 
-/* ---------- card tray ---------- */
-function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+/* ---------- cards and the hand ---------- */
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 const stars = id => '★'.repeat(Math.min(5, run.ranks[id] || 0));
 const left = card => SIM.CARDS[card.id].count - card.tired;
-function cardButton(card, onClick) {
-  const c = SIM.CARDS[card.id], b = el('button', 'card'); b.type = 'button';
-  const tags = [c.unit ? `${left(card)}/${c.count}` : c.type, stars(card.id), SIM.reinforced(s.cfg.level, card.id) ? '⚑' : ''].filter(Boolean).join(' ');
-  b.append(icon(ART_KEY(card.id), 24), el('strong', '', c.short), el('small', '', tags));
+function cardEl(card, onClick) {
+  const c = SIM.CARDS[card.id], b = el('button', 'card ' + c.type.toLowerCase()); b.type = 'button';
+  const tags = [c.unit ? `${left(card)}/${c.count}` : '', stars(card.id), s && SIM.reinforced(s.cfg.level, card.id) ? '⚑' : ''].filter(Boolean).join(' ');
+  b.append(el('strong', '', c.short), icon(ART_KEY(card.id), 24), el('small', '', tags), el('em', '', c.type));
   b.setAttribute('aria-label', describe(card)); b.setAttribute('aria-pressed', 'false');
-  b.onclick = onClick; return b;
+  if (onClick) b.onclick = onClick;
+  return b;
 }
 function describe(card) {
   const c = SIM.CARDS[card.id];
-  return [`${c.name}: ${c.text}`, c.move || '', card.tired ? `${card.tired} exhausted this battle.` : '', SIM.reinforced(s.cfg.level, card.id) ? '⚑ Two waves of reinforcements follow.' : ''].filter(Boolean).join(' ');
+  return [`${c.name}: ${c.text}`, c.move || '', card.tired ? `${card.tired} exhausted this battle.` : '', s && SIM.reinforced(s.cfg.level, card.id) ? '⚑ Two waves of reinforcements follow.' : ''].filter(Boolean).join(' ');
 }
 const button = (cls, text, onClick) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = onClick; return b; };
-const scroll = (...kids) => { const d = el('div', 'scroll'); d.append(...kids.filter(Boolean)); return d; };
+/* lay the cards out in a gentle fan */
+function dealHand(cards, onTap) {
+  const n = cards.length;
+  hand.replaceChildren(...cards.map((card, i) => { const b = cardEl(card, () => onTap(i)); const o = i - (n - 1) / 2; b.style.setProperty('--r', o * 4); b.style.setProperty('--y', Math.abs(o) * Math.abs(o) * 3); b.style.animationDelay = i * 60 + 'ms'; return b; }));
+  hand.classList.remove('deal'); void hand.offsetWidth; hand.classList.add('deal');
+}
+const pressed = list => [...hand.children].forEach((b, i) => b.setAttribute('aria-pressed', list.includes(i)));
+const tip = t => { $('tip').textContent = t || ''; };
+const goBtn = (text, enabled, onClick) => { const b = $('go'); b.hidden = false; b.textContent = text; b.disabled = !enabled; b.onclick = onClick; };
+
+function showPrep() {
+  const need = Math.min(3, s.hand.length);
+  const sync = () => { pressed(chosen); goBtn(chosen.length === need ? 'Start battle' : `Choose ${need} (${chosen.length}/${need})`, chosen.length === need, startBattle); };
+  dealHand(s.hand, i => {
+    if (chosen.includes(i)) chosen = chosen.filter(x => x !== i); else if (chosen.length < need) chosen.push(i);
+    tip(describe(s.hand[i])); sync();
+  });
+  const skills = s.cfg.skills.map(k => SIM.SKILLS[k].name).join(', ');
+  tip(`Choose ${need} cards to start the battle. Adam fights beside you${skills ? ` (${skills})` : ''}. Tap a card to read it.`);
+  sync();
+}
+function startBattle() { if (SIM.start(s, chosen)) { view = 'battle'; hand.replaceChildren(); tip(''); $('go').hidden = true; drain(); render(); } }
+function confirmPick() { if (s.phase === 'pick' && s.offer[sel] && SIM.pick(s, sel)) { sel = -1; hand.replaceChildren(); tip(''); $('go').hidden = true; drain(); render(); } }
+function choose(i) {
+  if (waiting() || !s.offer[i]) return;
+  if (sel === i) return confirmPick();
+  sel = i; pressed([i]); tip(describe(s.offer[i]) + ' Tap it again to play it.');
+  goBtn(`Play ${SIM.CARDS[s.offer[i].id].short}`, true, confirmPick);
+}
+function showPick() {
+  sel = -1; dealHand(s.offer, choose);
+  tip('The battle waits. Pick 1 card.'); goBtn('Pick a card', false, confirmPick);
+}
+function showBattle() { hand.replaceChildren(); tip(''); $('go').hidden = true; }
+function prepTap(i) { if (s.phase === 'prep' && view === 'prep') hand.children[i]?.click(); else if (s.phase === 'pick') choose(i); }
+
+/* ---------- full-screen pages ---------- */
+function page({ art, kicker, title, body = [], actions = [], extra = [] }) {
+  const text = el('div', 'text');
+  if (kicker) text.append(el('p', 'kicker', kicker));
+  text.append(el('h2', '', title));
+  const b = el('div', 'body'); b.append(...body.filter(Boolean).map(t => typeof t === 'string' ? el('p', '', t) : t)); text.append(b, ...extra);
+  const a = el('div', 'actions'); a.append(...actions); text.append(a);
+  const p = el('div', 'page'); p.append(art, text);
+  screenEl.replaceChildren(p); screenEl.hidden = false; screenEl.scrollTop = 0;
+  (actions[0] || text).focus?.({ preventScroll: true });
+}
+function hidePage() { screenEl.hidden = true; screenEl.replaceChildren(); }
 function showMap() {
   const lv = ACT.level(meta.xp), next = ACT.LEVEL_XP[lv], base = ACT.LEVEL_XP[lv - 1];
   const bar = el('div', 'xp'), fill = el('i'); fill.style.width = next ? ((meta.xp - base) / (next - base) * 100) + '%' : '100%'; bar.append(fill);
   const ol = el('ol', 'path');
-  SIM.BOSSES.forEach((B, i) => { const li = el('li', i === run.battle ? 'now' : ''); li.append(el('span', '', `${i < run.battle ? '✓' : i + 1 + '.'} ${B.place}: ${B.name}`)); ol.append(li); });
+  SIM.BOSSES.forEach((B, i) => {
+    const li = el('li', i < run.battle ? 'done' : i === run.battle ? 'now' : ''), node = el('span', 'node'); node.append(icon(B.art, 24));
+    li.append(node, el('span', '', `${i < run.battle ? '✓ ' : ''}${B.place}`)); ol.append(li);
+  });
   const B = SIM.BOSSES[run.battle];
-  panel.replaceChildren(
-    el('h2', '', `Act 1: Old Front · Level ${lv}`), bar,
-    scroll(el('p', 'detail', `${run.note ? run.note + ' ' : ''}Next test: ${B.tests.toLowerCase()}.`), ol, el('p', 'detail', `You are claimed #${meta.claimed}.`)),
-    button('go', `Prepare: ${B.place}`, () => { view = 'prep'; render(); }));
-}
-function showPrep() {
-  const need = Math.min(3, s.hand.length), head = el('h2'), grid = el('div', 'cards'), detail = el('p', 'detail'), go = button('go', 'Start battle', () => { if (SIM.start(s, chosen)) { view = 'battle'; drain(); render(); } });
-  const skills = s.cfg.skills.map(k => SIM.SKILLS[k].name).join(', ');
-  detail.textContent = `Adam is your hero${skills ? ` (${skills})` : ''}. Tap a card to read it.`;
-  const sync = () => { head.textContent = `Choose ${need} cards (${chosen.length} of ${need})`; go.disabled = chosen.length !== need; [...grid.children].forEach((b, i) => b.setAttribute('aria-pressed', chosen.includes(i))); };
-  s.hand.forEach((card, i) => grid.append(cardButton(card, () => {
-    if (chosen.includes(i)) chosen = chosen.filter(x => x !== i); else if (chosen.length < need) chosen.push(i);
-    detail.textContent = describe(card); sync();
-  })));
-  panel.replaceChildren(head, grid, scroll(detail), go);
-  sync();
-}
-function confirmPick() { if (s.phase === 'pick' && s.offer[sel] && SIM.pick(s, sel)) { sel = -1; drain(); render(); } }
-function choose(i) {
-  if (waiting() || s.phase !== 'pick' || !s.offer[i]) return;
-  if (sel === i) return confirmPick();
-  sel = i;
-  panel.querySelectorAll('.card').forEach((b, j) => b.setAttribute('aria-pressed', j === i));
-  panel.querySelector('.detail').textContent = describe(s.offer[i]);
-  const go = panel.querySelector('.go'); go.disabled = false; go.textContent = `Play ${SIM.CARDS[s.offer[i].id].name}`;
-}
-function showPick() {
-  sel = -1;
-  const grid = el('div', 'cards'), go = button('go', 'Choose a card', confirmPick); go.disabled = true;
-  s.offer.forEach((card, i) => grid.append(cardButton(card, () => choose(i))));
-  for (let i = s.offer.length; i < 3; i++) grid.append(el('span'));
-  panel.replaceChildren(el('h2', '', 'The battle waits. Pick 1 card.'), grid, scroll(el('p', 'detail', 'Tap a card to read it. Tap it again to play it.')), go);
-}
-function showBattle() {
-  const st = el('p', 'status'); st.id = 'status';
-  const chips = el('div', 'chips'); chips.id = 'chips';
-  const ul = el('ul'); ul.id = 'log';
-  panel.replaceChildren(st, chips, ul);
-}
-function fillBattle() {
-  const st = $('status'); if (!st) return;
-  const ready = SIM.cardsLeft(s), secs = Math.max(0, Math.ceil(s.nextPick - s.t));
-  st.textContent = ready ? `Next pick in ${secs}s. Cards ready: ${ready}` : 'No cards ready. A card returns when its regiment leaves the field.';
-  const items = s.regiments.map(r => `${SIM.CARDS[r.card.id].short} ${s.units.filter(u => u.regiment === r.id).length}${r.card.tired ? ` (${r.card.tired} exhausted)` : ''}${r.waves ? ' ⚑' + r.waves : ''}`);
-  s.armed.forEach(id => items.push(`${SIM.CARDS[id].short} waiting`));
-  if (s.heroT > 0) items.push(`Adam returns in ${Math.ceil(s.heroT)}s`);
-  const key = items.join('|'), chips = $('chips'), ul = $('log');
-  if (chips.dataset.k !== key) { chips.dataset.k = key; chips.replaceChildren(...items.map(t => el('span', '', t))); }
-  const lk = log.length + log[log.length - 1];
-  if (ul.dataset.k !== lk) { ul.dataset.k = lk; ul.replaceChildren(...log.slice(-6).reverse().map(t => el('li', '', t))); }
+  page({ art: scene(['summoner', 'adam', B.art], true), kicker: `Act 1 · Level ${lv} · Claimed #${meta.claimed}`, title: 'The Old Front',
+    body: [run.note, `Next: ${B.place}, where the ${B.name} waits. ${B.tests}.`], extra: [ol, bar],
+    actions: [button('go', `Prepare: ${B.place}`, () => { view = 'prep'; hidePage(); render(); })] });
 }
 function showReward() {
-  const row = el('div', 'reward'); row.append(icon(ART_KEY(run.reward.id), 28), el('p', '', run.reward.text));
-  panel.replaceChildren(el('h2', '', `The ${boss().name} falls`), scroll(row, ...run.report.map(t => el('p', 'detail', t))),
-    button('go', 'Continue', () => { ACT.afterReward(run); save(); render(); }));
+  page({ art: scene([ART_KEY(run.reward.id), 'summoner']), kicker: 'Victory', title: `The ${boss().name} falls`,
+    body: [run.reward.text, ...run.report.map(t => { const p = el('p', 'dim', t); return p; })],
+    actions: [button('go', 'Continue', () => { ACT.afterReward(run); save(); render(); })] });
 }
 function showEvent() {
   const ev = ACT.EVENTS[run.battle];
-  panel.replaceChildren(el('h2', '', ev.title), scroll(el('p', '', ev.text), ...ev.choices.map((c, i) => {
-    const b = button('choice', '', () => { ACT.choose(meta, run, i); save(); stage(); render(); }); b.append(el('strong', '', c.label), el('small', '', c.gain)); return b;
-  })));
+  page({ art: scene(['summoner', 'adam'], true), kicker: 'Between battles', title: ev.title, body: [ev.text],
+    actions: ev.choices.map((c, i) => { const b = button('choice', '', () => { ACT.choose(meta, run, i); save(); stage(); render(); }); b.append(el('strong', '', c.label), el('small', '', c.gain)); return b; }) });
 }
 function showLost() {
-  panel.replaceChildren(el('h2', '', 'The Summoner falls'),
-    scroll(el('p', '', 'Merrith picks another claimed and puts your spirit in them. The act begins again. Your level and card experience stay.'), ...run.report.map(t => el('p', 'detail', t))),
-    button('go', 'Answer her call', () => { run = ACT.nextClaimed(meta, seed()); save(); stage(); render(); }));
+  page({ art: scene(['summoner'], true), kicker: 'Defeat', title: 'The Summoner falls',
+    body: ['Merrith picks another claimed and puts your spirit in them. The act begins again. Your level and card experience stay.', ...run.report.map(t => el('p', 'dim', t))],
+    actions: [button('go', 'Answer her call', () => { run = ACT.nextClaimed(meta, seed()); save(); stage(); render(); })] });
 }
 function showDone() {
-  panel.replaceChildren(el('h2', '', 'Act 1 complete'),
-    scroll(el('p', '', 'Fort Cinder is quiet, for now. The Fog is still growing.'), el('p', 'detail', `Claimed #${meta.claimed} cleared the Old Front at level ${ACT.level(meta.xp)}.`)),
-    button('go', 'Play Act 1 again', () => { run = ACT.newRun(meta, seed()); save(); stage(); render(); }));
+  page({ art: scene(['summoner', 'adam']), kicker: 'Act 1 complete', title: 'The Old Front holds',
+    body: ['Fort Cinder is quiet, for now. The Fog is still growing.', el('p', 'dim', `Claimed #${meta.claimed} cleared the Old Front at level ${ACT.level(meta.xp)}.`)],
+    actions: [button('go', 'Play Act 1 again', () => { run = ACT.newRun(meta, seed()); save(); stage(); render(); })] });
+}
+
+/* ---------- piles, Adam, notices ---------- */
+function showPile(which) {
+  const cards = which === 'draw' ? [...s.draw] : [...s.discard];
+  $('pileTitle').textContent = which === 'draw' ? `Draw pile (${cards.length})` : `Discard pile (${cards.length})`;
+  $('pileCards').replaceChildren(...cards.map(c => cardEl(c)));
+  $('pileNote').textContent = which === 'draw' ? 'Every 15 seconds the battle waits and you pick 1 of 3 cards from here. When it runs low, the discard pile is shuffled back in.' : 'Cards you passed over, and cards whose regiment left the field. They return when the draw pile runs low.';
+  $('pileView').hidden = false; game.inert = true; $('pileOk').focus();
+}
+$('drawPile').onclick = () => showPile('draw');
+$('discardPile').onclick = () => showPile('discard');
+$('pileOk').onclick = () => { $('pileView').hidden = true; game.inert = false; };
+$('hero').onclick = () => {
+  const sk = s.cfg.skills.map(k => `${SIM.SKILLS[k].name} (${SIM.SKILLS[k].text})`).join(', ');
+  tip(`Adam, the undying soldier. He returns ${s.cfg.skills.includes('return_') ? 6 : 10}s after he falls.${sk ? ' Skills this run: ' + sk + '.' : ' He learns a skill after each win.'}`);
+  if (s.phase === 'battle') { clearTimeout(tipT); tipT = setTimeout(() => { if (s.phase === 'battle') tip(''); }, 4000); }
+};
+let tipT = 0;
+$('hero').querySelector('.face').prepend(icon('adam', 28));
+let heroKey = '';
+function heroHud() {
+  const a = s.units.find(u => u.kind === 'adam'), hp = a ? a.hp / a.max : s.heroT > 0 ? 0 : 1;
+  $('hero').style.setProperty('--hp', Math.round(hp * 100) + '%');
+  $('hero').classList.toggle('down', s.heroT > 0);
+  $('heroWait').textContent = s.heroT > 0 ? Math.ceil(s.heroT) : '';
+  const key = s.cfg.skills.join();
+  if (key !== heroKey) { heroKey = key; $('heroSkills').replaceChildren(...s.cfg.skills.map(k => { const t = el('span', '', SIM.SKILLS[k].name.split(' ').map(w => w[0]).join('')); t.title = SIM.SKILLS[k].name; return t; })); }
 }
 const waiting = () => (meta.notices || []).length;
 let shownNotice = null;
@@ -434,7 +604,7 @@ function showNotice() {
   const n = waiting() ? meta.notices[0] : null;
   if (n === shownNotice) return;
   shownNotice = n;
-  $('notice').hidden = !n; document.querySelector('main').inert = !!n;
+  $('notice').hidden = !n; game.inert = !!n || !$('pileView').hidden || !$('menu').hidden; screenEl.inert = !!n;
   if (!n) return;
   $('noticeArt').replaceChildren(icon(ART_KEY_OF(n.art), 28));
   $('noticeTitle').textContent = n.title; $('noticeText').textContent = n.text;
@@ -446,9 +616,15 @@ function hud() {
   const y = Math.ceil(s.summoner.hp), b = s.boss.hp > 0 ? Math.max(1, Math.ceil(s.boss.hp / s.boss.max * 100)) : 0;
   $('hpYou').textContent = y; $('hpBoss').textContent = b + '%'; $('bossName').textContent = boss().name;
   $('barYou').style.width = (s.summoner.hp / s.summoner.max * 100) + '%'; $('barBoss').style.width = (s.boss.hp / s.boss.max * 100) + '%';
-  $('pause').textContent = paused ? 'Resume' : 'Pause'; $('pause').disabled = s.phase !== 'battle';
+  const live = s.phase === 'battle';
+  $('pause').textContent = paused ? '▶' : '❚❚'; $('pause').setAttribute('aria-label', paused ? 'Resume' : 'Pause'); $('pause').disabled = !live;
   $('speed').textContent = `${speed}×`; $('speed').setAttribute('aria-label', `Speed ${speed} times`);
-  $('toast').textContent = toastT > 0 && s.phase === 'battle' ? log[log.length - 1] || '' : '';
+  $('drawN').textContent = s.draw.length; $('discardN').textContent = s.discard.length;
+  $('drawLabel').textContent = live ? `Pick in ${Math.max(0, Math.ceil(s.nextPick - s.t))}s` : 'Draw';
+  game.classList.toggle('picking', s.phase === 'pick');
+  const msg = toastT > 0 && live ? log[log.length - 1] || '' : '';
+  if ($('banner').dataset.t !== msg) { $('banner').dataset.t = msg; if (msg) $('banner').textContent = msg; $('banner').classList.toggle('on', !!msg); }
+  heroHud();
 }
 function render() {
   const over = s.phase === 'won' || s.phase === 'lost';
@@ -457,10 +633,9 @@ function render() {
   if (screen !== shownKey) {
     shownKey = screen;
     if (s.phase === 'pick') showPick(); else if (s.phase === 'battle') showBattle();
-    else if (run.stage === 'map') (view === 'prep' ? showPrep : showMap)();
-    else ({ reward: showReward, event: showEvent, lost: showLost, done: showDone })[run.stage]();
+    else if (run.stage === 'map') { if (view === 'prep') { hidePage(); showPrep(); } else { showBattle(); showMap(); } }
+    else { showBattle(); ({ reward: showReward, event: showEvent, lost: showLost, done: showDone })[run.stage](); }
   }
-  if (s.phase === 'battle') fillBattle();
   hud();
   showNotice();
 }
@@ -478,7 +653,14 @@ function drain() {
 
 $('pause').onclick = () => { paused = !paused; hud(); };
 $('speed').onclick = () => { speed = speed === 1 ? 2 : 1; /* 4× removed for now: too fast */ hud(); };
-addEventListener('keydown', e => { if (['1', '2', '3'].includes(e.key)) choose(+e.key - 1); });
+$('menuBtn').onclick = () => { $('menu').hidden = false; game.inert = true; $('menuOk').focus(); };
+$('menuOk').onclick = () => { $('menu').hidden = true; game.inert = false; };
+addEventListener('keydown', e => {
+  if (!$('notice').hidden || !$('menu').hidden || !$('pileView').hidden) return;
+  if (/^[1-5]$/.test(e.key)) prepTap(+e.key - 1);
+  else if (e.key === 'Enter' && !$('go').hidden && !$('go').disabled && document.activeElement === document.body) $('go').click();
+  else if (e.key === ' ' && s.phase === 'battle') { e.preventDefault(); $('pause').click(); }
+});
 
 /* phones and tablets play sideways; the battle holds while the device is upright */
 const upright = () => matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth;
@@ -491,7 +673,8 @@ $('fsBtn').onclick = () => {
 let last = 0, acc = 0;
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
-  if (!paused && !upright() && s.phase !== 'pick') {
+  const holding = paused || upright() || !$('menu').hidden || !$('pileView').hidden;
+  if (!holding && s.phase !== 'pick') {
     clock += dt; toastT = Math.max(0, toastT - dt);
     if (s.phase === 'battle') {
       acc += dt * speed;
@@ -509,7 +692,7 @@ let armedReset = 0;
 $('reset').onclick = () => {
   if (Date.now() - armedReset > 3000) { armedReset = Date.now(); $('reset').textContent = 'Tap again to erase'; setTimeout(() => { $('reset').textContent = 'Reset progress'; }, 3000); return; }
   armedReset = 0; $('reset').textContent = 'Reset progress';
-  meta = ACT.newMeta(); run = ACT.newRun(meta, seed()); save(); stage(); syncCam(); render();
+  meta = ACT.newMeta(); run = ACT.newRun(meta, seed()); save(); stage(); syncCam(); $('menuOk').click(); render();
 };
 function boot(data) {
   const saved = load();

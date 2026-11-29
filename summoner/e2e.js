@@ -17,21 +17,22 @@ const { chromium } = require('playwright'), fs = require('fs');
   const shot = async k => { if (!seen[k]) { seen[k] = 1; await p.screenshot({ path: `${name}-${k}.png` }); } };
   const trail = [], notices = [];
   while (Date.now() - t0 < +process.argv[3] && !seen.done) {
-    const h = await p.locator('#panel h2').first().innerText().catch(() => '');
-    const go = p.locator('#panel .go');
     if (await p.locator('#notice').isVisible()) { await shot('notice'); notices.push(await p.locator('#noticeTitle').innerText()); await p.locator('#noticeOk').click(); await p.clock.runFor(100); continue; }
-    if (/^Act 1: /.test(h)) { await shot('map'); await go.click(); }
-    else if (/^Choose \d/.test(h)) { await shot('prep'); for (let i = 0; i < 3; i++) await p.locator('.card').nth(i).click(); await go.click(); await p.clock.runFor(300); await p.locator('#speed').evaluate(e => { while (e.textContent !== '2×') e.click(); }); }
-    else if (/battle waits/.test(h)) { await p.clock.runFor(500); await p.locator('.card').first().click(); await shot('pick'); await p.locator('.card').first().click(); }
-    else if (/ falls$/.test(h) && !/Summoner/.test(h)) { trail.push('won'); await shot('reward'); await go.click(); }
-    else if (/Summoner falls/.test(h)) { trail.push('lost'); await shot('lost'); await go.click(); }
-    else if (/torn banner|Voices|bridge/.test(h)) { await shot('event'); await p.locator('.choice').first().click(); }
-    else if (/complete/.test(h)) { await shot('done'); trail.push('ACT'); }
-    else { await p.clock.runFor(4000); if (trail.length >= 1) await shot('battle2'); }
+    const onPage = await p.locator('#screen').isVisible(), h = onPage ? await p.locator('#screen h2').first().innerText() : '';
+    const go = p.locator('#screen .go'), goBtn = p.locator('#go');
+    const handN = await p.locator('#hand .card').count(), goText = await goBtn.isVisible() ? await goBtn.innerText() : '';
+    if (onPage && /^The Old Front$/.test(h)) { await shot('map'); await go.click(); await p.clock.runFor(600); }
+    else if (onPage && / falls$/.test(h) && !/Summoner/.test(h)) { trail.push('won'); await shot('reward'); await go.click(); }
+    else if (onPage && /Summoner falls/.test(h)) { trail.push('lost'); await shot('lost'); await go.click(); }
+    else if (onPage && await p.locator('#screen .choice').count()) { await shot('event'); await p.locator('#screen .choice').first().click(); }
+    else if (onPage && /holds|complete/.test(h)) { await shot('done'); trail.push('ACT'); seen.done = 1; }
+    else if (handN && /^Choose|Start battle/.test(goText)) { await shot('prep'); for (let i = 0; i < 3; i++) await p.locator('#hand .card').nth(i).click(); await shot('prep3'); await goBtn.click(); await p.clock.runFor(300); await p.locator('#speed').evaluate(e => { while (e.textContent !== '2×') e.click(); }); }
+    else if (handN && /Pick a card/.test(goText)) { await p.clock.runFor(500); await p.locator('#hand .card').first().click(); await shot('pick'); await p.locator('#hand .card').first().click(); }
+    else { await p.clock.runFor(4000); await shot(trail.length ? 'battle2' : 'battle'); }
     await p.clock.runFor(200);
   }
-  const m = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth - innerWidth, sh: document.documentElement.scrollHeight - innerHeight, stage: document.getElementById('stage').offsetHeight, saved: localStorage.getItem('summoner-act1-v1')?.slice(0, 90) }));
+  const m = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth - innerWidth, sh: document.documentElement.scrollHeight - innerHeight,  saved: localStorage.getItem('summoner-act1-v1')?.slice(0, 90) }));
   await p.reload(); await p.clock.runFor(500);
-  console.log(name, JSON.stringify({ notices, trail, seen: Object.keys(seen), ...m, afterReload: await p.locator('#panel h2').first().innerText(), errs }));
+  console.log(name, JSON.stringify({ notices, trail, seen: Object.keys(seen), ...m, afterReload: await p.locator('#screen h2').first().innerText().catch(() => '(no page)'), errs }));
   await b.close();
 })();
