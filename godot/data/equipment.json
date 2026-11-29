@@ -1345,6 +1345,76 @@
    "file": "res://assets/voxel/gear/blunderbuss_t5/%s_%s.vox",
    "carried": "res://assets/voxel/gear/blunderbuss_t5_carried/%s_%s.vox",
    "stance": "longgun"
+  },
+  "iron_power_gauntlets": {
+   "tier": "common",
+   "slots": [
+    "wrists",
+    "hands",
+    "main_hand",
+    "off_hand"
+   ],
+   "order": 4,
+   "hides": [],
+   "file": "res://assets/voxel/gear/iron_power_gauntlets/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/iron_power_gauntlets_carried/%s_%s.vox",
+   "stance": "fists"
+  },
+  "power_gauntlets_t2": {
+   "tier": "uncommon",
+   "slots": [
+    "wrists",
+    "hands",
+    "main_hand",
+    "off_hand"
+   ],
+   "order": 4,
+   "hides": [],
+   "file": "res://assets/voxel/gear/power_gauntlets_t2/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/power_gauntlets_t2_carried/%s_%s.vox",
+   "stance": "fists"
+  },
+  "power_gauntlets_t3": {
+   "tier": "rare",
+   "slots": [
+    "wrists",
+    "hands",
+    "main_hand",
+    "off_hand"
+   ],
+   "order": 4,
+   "hides": [],
+   "file": "res://assets/voxel/gear/power_gauntlets_t3/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/power_gauntlets_t3_carried/%s_%s.vox",
+   "stance": "fists"
+  },
+  "power_gauntlets_t4": {
+   "tier": "epic",
+   "slots": [
+    "wrists",
+    "hands",
+    "main_hand",
+    "off_hand"
+   ],
+   "order": 4,
+   "hides": [],
+   "file": "res://assets/voxel/gear/power_gauntlets_t4/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/power_gauntlets_t4_carried/%s_%s.vox",
+   "stance": "fists"
+  },
+  "power_gauntlets_t5": {
+   "tier": "legendary",
+   "slots": [
+    "wrists",
+    "hands",
+    "main_hand",
+    "off_hand"
+   ],
+   "order": 4,
+   "hides": [],
+   "file": "res://assets/voxel/gear/power_gauntlets_t5/%s_%s.vox",
+   "carried": "res://assets/voxel/gear/power_gauntlets_t5_carried/%s_%s.vox",
+   "stance": "fists"
   }
  },
  "sets": {

@@ -628,6 +628,87 @@ def colossus_gauntlets(F, Pb, Pc):
             P['hand_' + s][(x, Y0 - 2, hz0 + 4)] = 'brass_d'
     return P
 
+def power_gauntlets(F, Pb, Pc, t):
+    """the power gauntlets at tiers 1-5 (docs/weapons.md, Fist weapons): the weapon worn on both hands, replacing the
+    forearm and hand; each tier bigger and more machine. T1 iron-splinted leather with a knuckle bar, T2 steel with a
+    brass-trimmed piston down the forearm, T3 riveted steel lames, twin pistons, brass knuckle spikes and a gauge, T4 a
+    Ferrin steam gauntlet (copper boiler canister, pipes to the knuckles, glowing vents), T5 an arcane gauntlet of blued
+    plate in gilt frames with a crystal core and glowing knuckles"""
+    P = {}; AW = F['AW']
+    g = {1: 1, 2: 1, 3: 2, 4: 2, 5: 3}[t]               # how far the gauntlet stands out of the arm
+    plate, plate_d, trim = {1: ('iron', 'iron_d', 'iron_l'), 2: ('steel', 'steel_d', 'brass'), 3: ('steel_d', 'black_d', 'brass'),
+                            4: ('black', 'black_d', 'copper'), 5: ('blued', 'blued_d', 'gilt')}[t]
+    for s in SIDES:
+        x0, x1, ay0, au0, al0, h0 = F['arms'][s]; o = out_side(F, s)
+        X0, X1, Y0, Y1 = x0 - g, x1 + g, ay0 - g, ay0 + AW - 1 + g
+        ox = X1 if o > 0 else X0                     # the outer face of the forearm
+        A, H = 'arm_lower_' + s, 'hand_' + s
+        P[A] = {}
+        def fore(x, y, z):
+            edge = x in (X0, X1) or y in (Y0, Y1)
+            if t == 1:
+                if z > au0 - 4: return 'leather_d' if z == au0 - 1 else 'leather'
+                if edge and (x + y) % 3 == 0: return 'iron'          # iron splints over the leather
+                return 'leather_d' if (z - al0) % 5 == 0 else 'leather'
+            if z in (al0, au0 - 1): return trim
+            if t == 3 and (z - al0) % 4 == 0: return plate_d          # lames
+            if t == 3 and edge and (z - al0) % 4 == 2 and (x + y) % 3 == 0: return 'brass_l'   # rivets
+            if t == 5 and edge and (z - al0) % 5 == 0: return trim
+            return plate_d if edge and (x + z) % 6 == 0 else plate
+        box(P, A, X0, X1, Y0, Y1, al0, au0 - 1, fore, bev=1)
+        box(P, A, x0, x1, ay0, ay0 + AW - 1, au0, au0, 'tunic')
+        # the fist: a block over the hand, the knuckles to the front (-y)
+        hz0 = h0 - (1 if t < 3 else 2)
+        def fist(x, y, z):
+            if z == al0 - 1: return trim
+            if y == Y0 - 1 and (x - X0) % 3 == 0: return plate_d      # the fingers' seams
+            if z == hz0: return plate_d
+            return plate
+        box(P, H, X0, X1, Y0 - 1, Y1, hz0, al0 - 1, fist, bev=1)
+        kc = {1: 'iron_l', 2: 'steel_l', 3: 'brass', 4: 'copper', 5: 'gilt'}[t]
+        for x in range(X0 + 1, X1):                  # the knuckle plate on the striking face, the end of the fist
+            for y in (Y0, Y0 + 1, Y0 + 2): P[H][(x, y, hz0 - 1)] = kc
+        if t >= 3:                                    # spikes or studs on the knuckles
+            for x in range(X0 + 1, X1, 2):
+                P[H][(x, Y0, hz0 - 2)] = P[H][(x, Y0 + 1, hz0 - 2)] = {3: 'brass_l', 4: 'steel_l', 5: 'arc'}[t]
+                if t == 3: P[H][(x, Y0, hz0 - 3)] = 'brass_l'
+        if t == 2:      # one piston down the outer forearm, its rod into the back of the fist
+            for z in range(al0 + 2, au0 - 2):
+                for y in range(Y0 + 1, Y0 + 3): P[A][(ox + o, y, z)] = 'brass' if z in (al0 + 2, au0 - 3) else 'steel_d'
+            for z in range(al0 - 2, al0 + 2): P[A if z >= al0 else H][(ox + o, Y0 + 1, z)] = 'steel_l'
+        if t == 3:      # twin pistons on the outer side, a small gauge on top of the wrist
+            for dy in (Y0 + 1, Y1 - 2):
+                for z in range(al0 + 1, au0 - 2):
+                    P[A][(ox + o, dy, z)] = P[A][(ox + o, dy + 1, z)] = 'brass' if z == al0 + 1 else ('steel_l' if z < al0 + 4 else 'steel_d')
+            cy = (Y0 + Y1) // 2; cx = (X0 + X1) // 2
+            for dx in (-1, 0, 1):
+                for dz in (-1, 0, 1): P[A][(cx + dx, Y1 + 1, al0 + 4 + dz)] = 'glass_l' if dx == dz == 0 else 'brass'
+        if t == 4:      # a copper boiler canister on the back of the forearm, pipes to the knuckles, vents, a gauge
+            cx = (X0 + X1) // 2
+            for z in range(al0 + 2, au0 - 1):
+                for x in range(cx - 2, cx + 3):
+                    for y in (Y1 + 1, Y1 + 2, Y1 + 3):
+                        if abs(x - cx) == 2 and y == Y1 + 3: continue
+                        P[A][(x, y, z)] = 'copper_d' if (z - al0) % 4 == 0 else 'copper'
+            for z in range(al0 + 3, au0 - 2, 3): P[A][(ox + o, (Y0 + Y1) // 2, z)] = 'glow'     # glowing vents
+            for z in range(hz0 + 2, al0 + 3):                 # pipes from the canister down to the knuckles
+                P[A if z >= al0 else H][(ox, Y1 + 1, z)] = 'brass'
+            for y in range(Y0 - 1, Y1 + 2): P[H][(ox, y, hz0 + 2)] = 'brass'
+            for dx in (-1, 0, 1):
+                for dz in (-1, 0, 1): P[A][(cx + dx, Y0 - 1, au0 - 4 + dz)] = 'glass_l' if dx == dz == 0 else 'brass'
+            P[A][(cx, Y0 - 2, au0 - 4)] = 'red'
+            for x in (X0, X1): P[A][(x, Y1 + 1, au0 - 2)] = 'steel_l'      # canister straps
+        if t == 5:      # a crystal core on the outer forearm, rune strips, glowing knuckles, a gilt cuff flange
+            cy = (Y0 + Y1) // 2; cz = (al0 + au0) // 2
+            for dy in range(-2, 3):
+                for dz in range(-3, 4):
+                    if dy * dy + dz * dz * 0.5 <= 5: P[A][(ox + o, cy + dy, cz + dz)] = 'arc' if dy * dy + dz * dz * 0.5 <= 2 else 'gilt'
+            P[A][(ox + 2 * o, cy, cz)] = 'arc'
+            for z in range(al0 + 2, au0 - 2, 2): P[A][((X0 + X1) // 2, Y0 - 1, z)] = 'arc'; P[A][((X0 + X1) // 2, Y1 + 1, z)] = 'arc_d'
+            box(P, A, X0 - 1, X1 + 1, Y0 - 1, Y1 + 1, au0 - 2, au0 - 1, lambda x, y, z: 'gilt' if z == au0 - 1 else 'blued_d', bev=1)
+            for x in range(X0 + 1, X1): P[H][(x, Y0 + 3, hz0 - 1)] = 'arc_d'
+    return P
+
 # ---------------------------------------------------------------- the basics: one common item in every slot
 # Plain, everyday gear for the start: wool, canvas, quilting and leather, simple stitching (common rarity, design.md).
 def cap(F, Pb, Pc):
@@ -2112,6 +2193,11 @@ for _k in TIERED:
         _h, _cr = iron_item(_k, _t)
         ITEMS['%s_t%d' % (_k, _t)] = (_h, _r, {0: ['off_hand'], 1: ['main_hand'], 2: ['main_hand', 'off_hand']}[IRON[_k][1]], 11, [], _cr)
         STANCE['%s_t%d' % (_k, _t)] = IRON[_k][2]
+for _t in range(1, 6):     # power gauntlets: worn on both hands, the same drawn and carried
+    _pg = (lambda t: lambda F, Pb, Pc: power_gauntlets(F, Pb, Pc, t))(_t)
+    _nm = 'iron_power_gauntlets' if _t == 1 else 'power_gauntlets_t%d' % _t
+    ITEMS[_nm] = (_pg, 'common' if _t == 1 else TIERS[_t], ['wrists', 'hands', 'main_hand', 'off_hand'], 4, [], _pg)
+    STANCE[_nm] = 'fists'
 SETS = {
     'light':  ("Warden's leathers", ['warden_hood', 'warden_jerkin', 'warden_bracers', 'warden_boots', 'warden_belt']),
     'medium': ("Tinkerer's brigandine", ['tinker_goggles', 'tinker_brigandine', 'tinker_pauldron', 'canister_gauntlet', 'tinker_belt']),

@@ -37,6 +37,9 @@ const STANCES := {
 		"leg_upper_l": Vector3(0, 0, 4), "leg_upper_r": Vector3(0, 0, -4)},
 	# the off hand: a shield or tower shield held up on the forearm in front of the body; a bow at rest is
 	# held low across the body (_rest_bow)
+	# power gauntlets: both fists up a little in front, a loose guard
+	"fists": {"arm_upper_r": Vector3(-10, 0, 4), "arm_lower_r": Vector3(-55, 0, 0), "arm_upper_l": Vector3(-10, 0, -4), "arm_lower_l": Vector3(-55, 0, 0),
+		"leg_upper_l": Vector3(0, 0, 4), "leg_upper_r": Vector3(0, 0, -4)},
 	"shield": {"arm_upper_l": Vector3(-20, 0, -6), "arm_lower_l": Vector3(-70, 0, 0)},
 	"bow": {"arm_upper_l": Vector3(-12, 0, 0), "arm_lower_l": Vector3(-30, 0, 0), "arm_lower_r": Vector3(-8, 0, 0),
 		"leg_upper_l": Vector3(0, 0, 4), "leg_upper_r": Vector3(0, 0, -4)},
