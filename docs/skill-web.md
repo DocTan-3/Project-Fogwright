@@ -1,4 +1,4 @@
-# The skill web: regions and nodes (draft, 2026-11-29)
+# The skill web: regions and nodes (reviewed with Doc Tan 2026-11-29; numbers still placeholders)
 
 First pass at the actual nodes. Built on design.md *The skill web* (decided): one PoE-style web with Albion-style
 mastery by use; one shared centre; five wedges (Combat, Crafting, Gathering, Utility, Magic); small nodes (stats),
