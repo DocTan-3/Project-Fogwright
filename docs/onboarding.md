@@ -1,8 +1,15 @@
-# Onboarding: from character creation to the open world (proposal, 2026-11-29)
+# Onboarding: from character creation to the open world (draft, 2026-11-29)
 
 How a new player meets every system, in order. Builds on the Farhallow prologue being built now (see design.md, *The
 opening*). Rule for every step: **teach by doing, one system at a time, no walls of text**. A short tip appears the
 first time a system is used, and every tip is kept in the **Codex** to read again. Times are rough.
+
+**Decided 2026-11-29:**
+- Farhallow and the crossing are a **solo instance**; players can group up from **Hollin's Cross** on.
+- The **claiming happens at the player's people's quarter shrine in Aldrath**, after the lantern-road walk; the
+  tutorial ends there.
+- Once any character on the account has finished it, **new characters may skip** to Hollin's Cross after a short recap.
+- **Tips:** NPCs introduce each system in the story, backed by a one-line tip near the HUD and a Codex entry.
 
 ## 0. Character creation (5 to 10 min)
 
