@@ -605,6 +605,76 @@ def arm_saw(F, Pb, Pc): return back_arm(F, 'saw')
 def arm_bulwark(F, Pb, Pc): return back_arm(F, 'shield')
 def arm_cannons(F, Pb, Pc): return back_arm(F, 'cannons')
 
+def harpoon_cannon(F, Pb, Pc):
+    """the whaler's swivel gun (cybernetic, right shoulder; skill: harpoon a foe and reel it in, or be reeled to a big
+    one): a squat iron barrel on a swivel yoke bolted to a shoulder plate, a barbed harpoon loaded in the muzzle, a rope
+    drum with a brass crank on the shoulder blade behind, the rope running from the drum along the barrel to the
+    harpoon's eye, and a harness strapped across the chest and back to the left hip. Finer voxels (#2) on the torso."""
+    P = {}; top, hip, TW, TD = F['top'], F['hip'], F['TW'], F['TD']; part = 'harpoon@torso#2'; P[part] = {}; V = P[part]
+    def put(x, y, z, c): V[(x, y, z)] = c
+    zt = 2 * top + 2                                  # the shoulder's top, in fine voxels
+    sx = -4                                           # out over the right shoulder, clear of the head (low x is the wearer's right)
+    for x in range(-10, 4):                           # the shoulder plate, riveted, its edges turned down
+        for y in range(-1, 2 * TD + 1):
+            edge = x in (-10, 3) or y in (-1, 2 * TD)
+            put(x, y, zt, 'iron_d' if edge else ('brass_l' if (x + y) % 5 == 0 and x in (-8, 1) else 'iron'))
+            if edge: put(x, y, zt - 1, 'iron_d'); put(x, y, zt - 2, 'iron_d')
+    yc = TD                                           # the swivel: a ring, a post and a yoke
+    for dx in range(-3, 4):
+        for dy in range(-3, 4):
+            if 4 <= dx * dx + dy * dy <= 10: put(sx + dx, yc + dy, zt + 1, 'brass')
+    for z in range(zt + 1, zt + 4):
+        for dx in (0, 1):
+            for dy in (0, 1): put(sx + dx, yc + dy, z, 'iron_d')
+    for side in (-4, 5):
+        for z in range(zt + 3, zt + 8): put(sx + side, yc, z, 'iron'); put(sx + side, yc + 1, z, 'iron')
+    for x in range(sx - 4, sx + 6): put(x, yc, zt + 3, 'iron_d'); put(x, yc + 1, zt + 3, 'iron_d')
+    bz = zt + 7; L0, L1 = -2 * TD // 2 - 14, yc + 8      # the barrel: along y, forward (-y) to the muzzle
+    for y in range(L0, L1 + 1):
+        r = 3.2 if y > L0 + 3 else 3.8                    # a flared muzzle ring
+        for x in range(sx - 4, sx + 6):
+            for z in range(bz - 4, bz + 5):
+                d = ((x - sx - 0.5) ** 2 + (z - bz) ** 2) ** 0.5
+                if d > r: continue
+                if y <= L0 + 1 and d < 1.6: put(x, y, z, 'black_d'); continue
+                band = (y - L0) % 9 == 0 or y > L1 - 2
+                put(x, y, z, 'brass' if band and d > r - 1.2 else ('iron_d' if (x + y) % 7 == 0 else 'iron'))
+    for y in range(L1 - 1, L1 + 3):                   # the breech knob and a sight on top
+        put(sx, y, bz, 'iron_d'); put(sx + 1, y, bz, 'iron_d')
+    put(sx, L0 + 4, bz + 4, 'brass_l'); put(sx + 1, L0 + 4, bz + 4, 'brass_l'); put(sx, L1 - 6, bz + 4, 'brass'); put(sx + 1, L1 - 6, bz + 4, 'brass')
+    for y in range(L0 - 18, L0 + 2):                  # the harpoon: a shaft out of the muzzle, a barbed head
+        put(sx, y, bz, 'ash'); put(sx + 1, y, bz, 'ash')
+    hy = L0 - 18
+    for k in range(7):                                # the head: a point and two swept barbs
+        w = max(0, 3 - k // 2)
+        for dx in range(-w, w + 2): put(sx + dx, hy - k, bz, 'steel_l' if k > 4 else 'steel')
+        put(sx, hy - k, bz + 1, 'steel'); put(sx + 1, hy - k, bz + 1, 'steel')
+    for side in (-1, 1):
+        for k in range(5): put(sx + (5 + k // 2 if side > 0 else -4 - k // 2), hy + k, bz, 'steel_d')
+    for dx in (-1, 2): put(sx + dx, hy + 3, bz + 1, 'iron_d')      # the eye the rope ties to
+    # the rope drum on the shoulder blade, its axle across, a brass crank on the outer side
+    dy0, dz0 = 2 * TD + 3, zt - 8
+    for x in range(sx - 4, sx + 6):
+        for y in range(dy0 - 5, dy0 + 6):
+            for z in range(dz0 - 5, dz0 + 6):
+                d = ((y - dy0) ** 2 + (z - dz0) ** 2) ** 0.5
+                if x in (sx - 4, sx + 5):
+                    if d <= 5.2: put(x, y, z, 'iron_d' if d > 4.2 else 'iron')
+                elif d <= 3.6: put(x, y, z, 'cord' if (x + round(d * 3)) % 3 else 'canvas')
+    for x in range(sx + 6, sx + 9): put(x, dy0, dz0, 'brass')               # the crank
+    for z in range(dz0, dz0 + 5): put(sx + 8, dy0, z, 'brass')
+    put(sx + 9, dy0, dz0 + 4, 'wood_d'); put(sx + 10, dy0, dz0 + 4, 'wood_d')
+    for y in range(dy0 - 2, L1 + 1):                  # the rope up from the drum to the breech
+        put(sx - 3, y, round(dz0 + 3 + (y - dy0 + 2) * (bz - dz0 - 3) / max(1, L1 - dy0 + 2)), 'cord')
+    for y in range(L0, L1): put(sx - 4 if (y % 6) < 3 else sx - 5, y, bz - 1, 'cord')   # along the barrel
+    for y in range(hy + 3, L0): put(sx - 2, y, bz - 1 + (1 if y > L0 - 6 else 0), 'cord')  # to the harpoon's eye
+    # the harness: a strap from the plate across the chest to the left hip, and the same down the back
+    for k in range(40):
+        x = 1 + round(k * (2 * TW - 7) / 39); z = zt - 2 - round(k * (2 * (top - hip) - 6) / 39)
+        for dz in (0, 1):
+            put(x, -2, z - dz, 'leather_d'); put(x, 2 * TD + 1, z - dz, 'leather_d')
+        if k in (12, 28): put(x, -3, z, 'brass')
+    return P
 def colossus_gauntlets(F, Pb, Pc):
     """the colossus arms as gauntlets only (the Vi reference): huge plated forearms and fists from the elbow down, blued
     steel panels in brass frames, a glowing gem at the wrist, segmented fingers; the upper arm and sleeve stay"""
@@ -2706,6 +2776,7 @@ ITEMS = {
     'arm_saw':            (arm_saw, 'heavy', ['back'], 7, []),
     'arm_bulwark':        (arm_bulwark, 'heavy', ['back'], 7, []),
     'arm_cannons':        (arm_cannons, 'heavy', ['back'], 7, []),
+    'harpoon_cannon':     (harpoon_cannon, 'cybernetic', ['shoulder_r'], 6, []),
     'colossus_gauntlets': (colossus_gauntlets, 'heavy', ['wrists', 'hands', 'main_hand', 'off_hand'], 4, []),
     'colossus_arms':      (colossus_arms, 'heavy', ['shoulder_l', 'shoulder_r', 'arms', 'wrists', 'hands', 'main_hand', 'off_hand'], 6, []),
 }

@@ -255,6 +255,15 @@
    "hides": [],
    "file": "res://assets/voxel/gear/arm_cannons/%s_%s.vox"
   },
+  "harpoon_cannon": {
+   "tier": "cybernetic",
+   "slots": [
+    "shoulder_r"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/harpoon_cannon/%s_%s.vox"
+  },
   "colossus_gauntlets": {
    "tier": "heavy",
    "slots": [
