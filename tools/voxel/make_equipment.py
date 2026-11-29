@@ -1144,7 +1144,9 @@ def auto_arm(head):
                    box of rounds on the mount;
       boltloader - the bolt crank (winds your crossbow by itself): a big brass gear and crank handle, a box of bolts;
       stinger - the scorpion tail (stabs the nearest enemy by itself, poisoning it): a curl of riveted brass segments,
-                each a little smaller, a venom bulb and a long steel needle dripping green, fed from a venom flask"""
+                each a little smaller, a venom bulb and a long steel needle dripping green, fed from a venom flask;
+      pepperbox - the gun arm (fires quick, light shots at the nearest enemy by itself): a turning cluster of six short
+                  barrels on a brass breech drum, a hammer on top, a box of rounds on the mount"""
     def fn(F, Pb, Pc):
         P = {}; n = 'autoarm@torso#2'; V = P.setdefault(n, {})
         top, TW, TD, cx = F['top'], F['TW'], F['TD'], F['cx']
@@ -1279,6 +1281,29 @@ def auto_arm(head):
             rod((bx, by - 6, bz - 7), (bx, by - 8, bz - 12), 0.8, ('steel_l', 'steel_l'))
             V[(bx, by - 8, bz - 13)] = 'potion'; V[(bx, by - 8, bz - 15)] = 'potion'
             feed('potion', 'glass', 'brass_d')                # the venom flask
+        if head == 'pepperbox':                               # six barrels round an axis pointing forward
+            gx, gz = tx, tz - 1; y0 = ty - 2
+            for y in range(y0 - 4, y0 + 1):                   # the breech drum
+                for x in range(gx - 4, gx + 5):
+                    for z in range(gz - 4, gz + 5):
+                        q = ((x - gx) ** 2 + (z - gz) ** 2) ** 0.5
+                        if q <= 4.2: V[(x, y, z)] = 'brass_d' if y in (y0, y0 - 4) or q > 3.4 else 'brass'
+            for k in range(6):                                # the barrels, each a hollow ring, dark at the muzzle
+                a = k * math.pi / 3 + math.pi / 6; bx, bz = gx + 2.4 * math.cos(a), gz + 2.4 * math.sin(a)
+                for y in range(y0 - 14, y0 - 4):
+                    for x in range(int(bx) - 2, int(bx) + 3):
+                        for z in range(int(bz) - 2, int(bz) + 3):
+                            q = ((x + 0.5 - bx) ** 2 + (z + 0.5 - bz) ** 2) ** 0.5
+                            if q <= 1.5: V[(x, y, z)] = 'black_d' if (y == y0 - 14 and q < 0.8) else ('steel_l' if y == y0 - 14 else 'steel_d' if (y - y0) % 5 == 0 else 'steel')
+            for y in (y0 - 9, y0 - 13):                        # brass bands holding the cluster
+                for x in range(gx - 4, gx + 5):
+                    for z in range(gz - 4, gz + 5):
+                        q = ((x - gx) ** 2 + (z - gz) ** 2) ** 0.5
+                        if 3.4 < q <= 4.4: V[(x, y, z)] = 'brass_l'
+            for y in range(y0 - 2, y0 + 2): V[(gx, y, gz + 5)] = 'steel'                     # the hammer
+            V[(gx, y0 + 2, gz + 5)] = V[(gx, y0 + 2, gz + 6)] = 'steel_l'
+            V[(gx, y0 - 14, gz)] = 'glow'                                                     # a muzzle flash in one bore
+            crate(lambda x, y, z: V.__setitem__((x, y, z), 'brass_l' if (x + y) % 2 else 'copper'))
         return P
     return fn
 def grafted_torso(weight):
@@ -3724,6 +3749,8 @@ ITEMS = {
     'bolt_crank_arm_right': (mirrored(auto_arm('boltloader')), 'cybernetic', ['back_arm_r'], 7, []),
     'scorpion_tail':      (auto_arm('stinger'), 'cybernetic', ['back_arm_l'], 7, []),        # automated: stings and poisons the nearest enemy
     'scorpion_tail_right': (mirrored(auto_arm('stinger')), 'cybernetic', ['back_arm_r'], 7, []),
+    'pepperbox_arm':      (auto_arm('pepperbox'), 'cybernetic', ['back_arm_l'], 7, []),      # automated: quick light shots at the nearest enemy
+    'pepperbox_arm_right': (mirrored(auto_arm('pepperbox')), 'cybernetic', ['back_arm_r'], 7, []),
     'veteran_iron_arm':   (cyber_arm('veteran'), 'cybernetic', ['arm_r', 'wrist_r', 'hand_r'], 9, []),      # the cyber arms: cosmetic, one per arm slot
     'veteran_iron_arm_left': (mirrored(cyber_arm('veteran')), 'cybernetic', ['arm_l', 'wrist_l', 'hand_l'], 9, []),
     'clockwork_arm':      (cyber_arm('clockwork'), 'cybernetic', ['arm_r', 'wrist_r', 'hand_r'], 9, []),
