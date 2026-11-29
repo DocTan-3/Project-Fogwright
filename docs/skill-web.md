@@ -110,7 +110,7 @@ Each pick grants one or two mechanic-changing nodes (decided):
 | Ironclad | Bulwark |
 | Beastbinder | Tamer (and a T1 mount at Hollin's Cross) |
 | Warpwalker | Deep Pockets |
-| Engineer | Drone Bay (first summon) |
+| Engineer | Drone Bay (first summon). Would-be technomancers also start here *(decided 2026-11-29)*: the Mind's Fork opens after the first relic core quest |
 | Delver | Old Tongue |
 | Each craft | Its field-service notable at a weak rank |
 
@@ -122,6 +122,7 @@ Engineers and technomancers branch from one **decision node**, the **Mind's Fork
 - **Technomancer side:** one **construct**, powered by an identified relic core (licensed technomancy, see lore.md Magic).
   It acts almost like another player: it can gather, fight, and fill different roles in a party. It takes so much of the
   technomancer's mind that they cannot run any engineer summons.
+- Everyone starts on the Engineer side; the fork opens after the **first relic core quest** (no Technomancer pick at creation).
 - Switching sides uses the normal respec (the expensive respec NPC, design.md).
 - The construct **takes a party slot** *(decided 2026-11-29)*: it counts as a party member, so it can be tuned close to a player's strength. Great for solo players and small groups.
 
