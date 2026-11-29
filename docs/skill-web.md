@@ -39,7 +39,7 @@ the wedges, so no wedge is more than a few points away.
 | **Protector** (protect others) | Taunts, guards, intercepts; sits beside Guard | **Challenger** (taunts last longer), **Interpose** (take part of a nearby ally's damage), **Guardian's Leap** (jump to an ally), **Shield Wall** (allies behind your shield take less) *(region decided 2026-11-29)* | **Sworn Shield** *(relic-locked: an oath-relic tied to Adam's bridge)*: bond one party member (controls decided later); all damage they take is split with you. With no party member bonded, you take 20% less damage instead *(decided 2026-11-29)* |
 | **Support** | Heals, buffs, cleanses, shields, revives | **Steady Hands** (heals snap from farther), **Potion Toss** (throw potions at allies; decided), **Cleanse** (heals also clear poison, burn, Fog effects), **Barrier** (overheal becomes a shield), **Field Medic** (revive faster) *(region decided 2026-11-29)* | **Lifeline**: you cannot be downed while an ally you healed in the last 5 s stands. Solo fallback: with no party, you can **revive yourself** when downed (on a long cooldown) |
 | **Engineer** (summons) | Drones, sentries, turrets | **Drone Bay** (+1 summon cap; several of these, since the cap starts at 0), **Sentry Hardening**, **Overclock** (summons hit harder, last shorter), **Medic Drone** (drones heal allies they fly near) *(region decided 2026-11-29)* | **Swarm**: +2 cap, each summon weaker |
-| **Technomancer** (the construct) | One big construct powered by an identified relic core | **Core Fitting** (fit stronger cores), **Second Hands** (the construct gathers beside you), **Role Frames** (switch the construct between fighter, guard and mender frames) *(region decided 2026-11-29)* | **Steed Frame** *(relic-locked)*: after a cast, the construct reshapes into a mount, far sturdier than standard mounts |
+| **Technomancer** (the construct) | One big construct powered by an appraised relic core | **Core Fitting** (fit stronger cores), **Second Hands** (the construct gathers beside you), **Role Frames** (switch the construct between fighter, guard and mender frames) *(region decided 2026-11-29)* | **Steed Frame** *(relic-locked)*: after a cast, the construct reshapes into a mount, far sturdier than standard mounts |
 | **Movement** | Advanced mobility | **Dash**, **Leap**, **Slide**, **Climb** (all decided as nodes); small nodes for **stamina efficiency** (moves and dodges cost less stamina) *(region decided 2026-11-29)* | **Unburdened**: armour weight never slows you or raises dodge cost, but stamina refills more slowly in anything heavier than light armour. Also exclusive dodge forms *(decided 2026-11-29)*: the default **Roll**, **Dash** (fast, far), **Sidestep** (short, cheap, keep your aim) or **Blink** (needs a **warp relic**); one only |
 | **Armour training** | Light, medium, heavy | Proficiencies: wear heavier armour without its slow, plus small bonuses per weight; no notables *(region decided 2026-11-29)* | **Subdermal Armour** *(relic-locked; decided 2026-11-29)*: gain armour that scales with how many cybernetics you have fitted, raising durability for any build |
 
@@ -59,7 +59,7 @@ NPCs do, in the field):
 | Shipwright | **Hull Patch** (repair ships at sea) | **Shipshape** (ships carry more cargo) |
 | Alchemist | **Field Still** (brew potions without a station) | **Potent** (potions last longer) |
 | Cook | **Camp Kitchen** (cook full meals at a campfire) | **Hearty** (food buffs last longer) |
-| Relicwright | **Field Enchant** (enchant gear anywhere) | **Attuned** (relic cores from fewer shards) |
+| Relicwright | **Field Enchant** (enchant gear anywhere) | **Appraiser** (identify relics and whether they are safe as cores; no licensing step) *(wedge decided 2026-11-29)* |
 
 **Keystones: a master keystone per craft** *(decided 2026-11-29; replaces the shared Specialist)*: each craft has its
 own master keystone, **relic-locked** behind a master's relic earned at the end of that craft's questline. It unlocks the
@@ -119,7 +119,7 @@ Each pick grants one or two mechanic-changing nodes (decided):
 Engineers and technomancers branch from one **decision node**, the **Mind's Fork**. Taking one side locks the other.
 
 - **Engineer side:** many small summons (drones, sentries, turrets). No construct.
-- **Technomancer side:** one **construct**, powered by an identified relic core (licensed technomancy, see lore.md Magic).
+- **Technomancer side:** one **construct**, powered by an appraised relic core (technomancy of the Claimed, see lore.md Magic).
   It acts almost like another player: it can gather, fight, and fill different roles in a party. It takes so much of the
   technomancer's mind that they cannot run any engineer summons.
 - Everyone starts on the Engineer side; the fork opens after the **first relic core quest** (no Technomancer pick at creation).
