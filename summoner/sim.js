@@ -1,6 +1,6 @@
 /* Battle rules. No DOM in here, so it can be tested on its own. */
 const SIM = (() => {
-  const T = { ally: 1.4, wolfHp: 30, wolfDmg: 4, bruteHp: 220 };
+  const T = { ally: 1.4, wolfHp: 48, wolfDmg: 6.5, bruteHp: 280 };
   /* Every battle in order of the story. The act structure lives in act.js.
      wolves = pack size, grow = packs per extra foe, lurk/howl = every nth pack (0 = never), brute = seconds between elites.
      roster: which foe kinds fill each role (pack fighters cycle through the list). Texts are what the banner says. */
@@ -11,16 +11,16 @@ const SIM = (() => {
       roster: { pack: ['dummy', 'sparring'] }, packText: 'Adam sends out more sparring partners.', training: true },
     { id: 'road', name: 'Sallow Jack', place: 'The Concord road', tests: 'Learning your picks', art: 'bandit_chief', hp: 3000, bite: 8, wolves: 2, every: 14, grow: 8, lurk: 0, howl: 0, brute: 0, roar: true,
       roster: { pack: ['bandit', 'bandit', 'raider_bow'] }, packText: 'Bandits climb out of the ditches.', roarText: 'bellows. His men press harder.' },
-    { id: 'ford', name: 'Captain Osric Vane', place: 'Tollford', tests: 'Reaching enemy supports', art: 'vane', hp: 5200, bite: 9, wolves: 2, every: 11, grow: 8, lurk: 0, howl: 2, brute: 0, roar: false,
+    { id: 'ford', name: 'Captain Osric Vane', place: 'Tollford', tests: 'Reaching enemy supports', art: 'vane', hp: 5200, bite: 9, wolves: 2, every: 11, grow: 2, lurk: 0, howl: 2, brute: 0, roar: false,
       roster: { pack: ['deserter'], howl: 'raider_bow' }, packText: 'Deserters lock shields and cross the ford.' },
-    { id: 'keep', name: 'Gorran Redhook', place: 'Redhook Keep', tests: 'Protecting yourself', art: 'redhook', hp: 7500, bite: 9, wolves: 3, every: 11, grow: 8, lurk: 1, howl: 0, brute: 50, roar: false,
+    { id: 'keep', name: 'Gorran Redhook', place: 'Redhook Keep', tests: 'Protecting yourself', art: 'redhook', hp: 10100, bite: 9, wolves: 3, every: 11, grow: 2, lurk: 1, howl: 0, brute: 50, roar: false,
       roster: { pack: ['bandit', 'raider_bow'], lurk: 'bandit', brute: 'brute_h' }, packText: 'Raiders drop from the keep walls.', bruteText: 'An enforcer shoulders out of the gate.' },
-    { id: 'barrows', name: 'Father Callow', place: 'The Kingsbarrows', tests: 'Everything together', art: 'witch_priest', hp: 9800, bite: 11, wolves: 3, every: 10, grow: 7, lurk: 0, howl: 2, brute: 45, roar: true,
+    { id: 'barrows', name: 'Father Callow', place: 'The Kingsbarrows', tests: 'Everything together', art: 'witch_priest', hp: 13200, bite: 11, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 45, roar: true,
       roster: { pack: ['bandit', 'bandit', 'raider_bow'], howl: 'cultist', brute: 'brute_h' }, packText: 'The Open Hand come out from the tombs.', bruteText: 'An enforcer of the Open Hand joins the fight.', roarText: 'chants. The air thickens and his followers speed up.' },
-    { id: 'alpha', name: 'Pack Alpha', place: 'Trenchworks', tests: 'Learning the Fog', art: 'alpha', hp: 7500, bite: 8, wolves: 3, every: 14, grow: 8, lurk: 0, howl: 0, brute: 0, roar: true },
-    { id: 'elder', name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 10500, bite: 9, wolves: 3, every: 10, grow: 7, lurk: 0, howl: 2, brute: 0, roar: true },
-    { id: 'matriarch', name: 'Lurker Matriarch', place: 'Sunken Field', tests: 'Protecting yourself', art: 'matriarch', hp: 11500, bite: 9, wolves: 3, every: 10, grow: 7, lurk: 1, howl: 0, brute: 0, roar: false },
-    { id: 'boss', name: 'Many-Eyed Wolf', place: 'Fort Cinder', tests: 'Everything together', art: 'boss', hp: 14000, bite: 12, wolves: 4, every: 11, grow: 6, lurk: 3, howl: 3, brute: 40, roar: true },
+    { id: 'alpha', name: 'Pack Alpha', place: 'Trenchworks', tests: 'Learning the Fog', art: 'alpha', hp: 10100, bite: 8, wolves: 3, every: 14, grow: 2, lurk: 0, howl: 0, brute: 0, roar: true },
+    { id: 'elder', name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 14200, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 0, roar: true },
+    { id: 'matriarch', name: 'Lurker Matriarch', place: 'Sunken Field', tests: 'Protecting yourself', art: 'matriarch', hp: 15500, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 1, howl: 0, brute: 0, roar: false },
+    { id: 'boss', name: 'Many-Eyed Wolf', place: 'Fort Cinder', tests: 'Everything together', art: 'boss', hp: 18900, bite: 12, wolves: 4, every: 11, grow: 2, lurk: 3, howl: 3, brute: 40, roar: true },
   ].map(B => Object.assign({}, WOLF_TEXT, B, { roster: Object.assign({}, WOLVES, B.roster && { lurk: null, howl: null, brute: null }, B.roster) }));
   const BOSS_INDEX = Object.fromEntries(BOSSES.map((B, i) => [B.id, i]));
   const W = 960, DEPTH = 170, MID = 85, SUMMONER_X = 34, SPAWN_X = 72, BOSS_X = 905, STEP = 0.05, PICK_EVERY = 15, SIM_LO = 42, SIM_HI = 132, DANGER = 230;
@@ -42,7 +42,7 @@ const SIM = (() => {
     structure: { name: 'Structure', text: 'Holds its slot on the field and never moves.' },
     fades:     { name: 'Fades', text: 'Loses health over time.' },
     hero:      { name: 'Hero', text: 'Stands again some seconds after falling.' },
-    special:   { name: 'Special', text: 'Has a special move. Doing it exhausts one soldier for the rest of the battle.' },
+    special:   { name: 'Special', text: 'Uses a special move on its own when the moment is right, at most once every 20 seconds per regiment.' },
     reinforce: { name: 'Reinforce', text: 'Extra waves of the same soldiers follow (the number says how many).' },
     /* enemy keywords */
     shooter:   { name: 'Shooter', text: 'An enemy that attacks from a distance.', foe: true },
@@ -120,7 +120,7 @@ const SIM = (() => {
     return list;
   }
   const STARTER = ['militia', 'militia', 'militia', 'archers', 'heavies'];
-  const MOVE_WAIT = 10, WAVE_EVERY = 20;
+  const MOVE_WAIT = 20, WAVE_EVERY = 20;
   /* duplicates empower a card; every 6 plays also strengthens it */
   const useLevel = uses => Math.min(10, Math.floor((uses || 0) / 6));
   const power = (rank, uses) => (1 + 0.12 * (rank || 0)) * (1 + 0.04 * useLevel(uses));
@@ -238,7 +238,7 @@ const SIM = (() => {
     });
   }
 
-  /* Special moves: one soldier does it, then is exhausted and leaves for the rest of the battle. */
+  /* Special moves: used automatically, no cost, then the regiment waits MOVE_WAIT seconds before the next one. */
   function specials(s, c, dt) {
     for (const r of s.regiments) {
       r.moveT = Math.max(0, r.moveT - dt);
@@ -251,17 +251,17 @@ const SIM = (() => {
         let done = null;
         if (id === 'militia') {
           const brute = c.brutes.find(f => f.hp > 0 && dist(u, f) < 34);
-          if (brute) { brute.stun = 3; brute.hp -= 30 * u.dmg / 8; done = { name: 'Brace', x: brute.x, y: brute.y, rad: 20 }; }
-          else if (c.boss && c.boss.x - u.off - u.x < 30 && s.boss.stun <= 0) { s.boss.stun = 3; hurt(s, c.boss, 30 * u.dmg / 8); done = { name: 'Brace', x: c.boss.x, y: u.y, rad: 24 }; }
+          if (brute) { brute.stun = 2; brute.hp -= 12 * u.dmg / 8; done = { name: 'Brace', x: brute.x, y: brute.y, rad: 20 }; }
+          else if (c.boss && c.boss.x - u.off - u.x < 30 && s.boss.stun <= 0) { s.boss.stun = 1.5; hurt(s, c.boss, 12 * u.dmg / 8); done = { name: 'Brace', x: c.boss.x, y: u.y, rad: 24 }; }
         } else if (id === 'archers') {
           const mid = c.foes.find(f => f.hp > 0 && dist(u, f) <= u.reach && around(f, 40).length >= 3);
-          if (mid) { around(mid, 40).forEach(f => { f.hp -= u.dmg * 2.6; }); done = { name: 'Volley', x: mid.x, y: mid.y, rad: 40 }; }
+          if (mid) { around(mid, 40).forEach(f => { f.hp -= u.dmg * 1.3; }); done = { name: 'Volley', x: mid.x, y: mid.y, rad: 40 }; }
         } else if (around(u, 36).length >= 3) {
-          around(u, 36).forEach(f => { f.hp -= u.dmg * 2.2; }); done = { name: 'Great Swing', x: u.x, y: u.y, rad: 36 };
+          around(u, 36).forEach(f => { f.hp -= u.dmg * 1.1; }); done = { name: 'Great Swing', x: u.x, y: u.y, rad: 36 };
         }
         if (done) {
-          u.gone = true; r.card.tired++; r.moveT = MOVE_WAIT;
-          say(s, `${done.name}! One of your ${CARDS[id].short} is exhausted.`, { fx: 'move', x: done.x, y: done.y, rad: done.rad, ux: u.x, uy: u.y });
+          r.moveT = MOVE_WAIT;
+          say(s, `${CARDS[id].short}: ${done.name}!`, { fx: 'move', x: done.x, y: done.y, rad: done.rad, ux: u.x, uy: u.y });
           break;
         }
       }

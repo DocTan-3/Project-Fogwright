@@ -519,13 +519,19 @@ const button = (cls, text, onClick) => { const b = el('button', cls, text); b.ty
 /* lay the cards out in a gentle fan */
 function dealHand(cards, onTap) {
   const n = cards.length;
-  hand.replaceChildren(...cards.map((card, i) => { const b = cardEl(card, () => onTap(i)); const o = i - (n - 1) / 2; b.style.setProperty('--r', o * 4); b.style.setProperty('--y', Math.abs(o) * Math.abs(o) * 3); b.style.animationDelay = i * 60 + 'ms'; return b; }));
+  hand.replaceChildren(...cards.map((card, i) => { const b = cardEl(card, () => onTap(i));
+    b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hovering = true; inspect(card); } });
+    b.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hovering = false; restoreTip(); } }); const o = i - (n - 1) / 2; b.style.setProperty('--r', o * 4); b.style.setProperty('--y', Math.abs(o) * Math.abs(o) * 3); b.style.animationDelay = i * 60 + 'ms'; return b; }));
   hand.classList.remove('deal'); void hand.offsetWidth; hand.classList.add('deal');
 }
 const pressed = list => [...hand.children].forEach((b, i) => b.setAttribute('aria-pressed', list.includes(i)));
-const tip = t => { $('tip').className = ''; $('tip').textContent = t || ''; };
+let hovering = false, tipRest = null;
+/* tip(t) sets what the panel shows when no card is hovered; inspect(card) shows a card, remembered unless just hovering */
+const tip = t => { tipRest = { text: t || '' }; $('tip').className = ''; $('tip').textContent = t || ''; };
+const restoreTip = () => { if (!tipRest) return tip(''); if (tipRest.card) inspect(tipRest.card, true); else { $('tip').className = ''; $('tip').textContent = tipRest.text; } };
 /* the inspect panel for one card */
-function inspect(card) {
+function inspect(card, keep) {
+  if (!hovering || keep) tipRest = { card };
   const c = SIM.CARDS[card.id], box = $('tip'), kws = kwOf(card.id);
   box.className = 'inspect'; box.replaceChildren();
   const head = el('div', 'ins-head'); head.append(el('b', '', c.name), el('span', 'pill ' + c.type.toLowerCase(), c.type));
@@ -540,7 +546,7 @@ function inspect(card) {
   const boxes = el('div', 'kwboxes');
   for (const k of kws) {
     const b = el('div', 'kwbox');
-    if (k === 'special' && c.move) { const [name, what] = c.move.split(': '); b.append(el('b', '', `Special · ${name}`), `${what.replace(/\.$/, '')}. The soldier who does it is exhausted for the battle.`); }
+    if (k === 'special' && c.move) { const [name, what] = c.move.split(': '); b.append(el('b', '', `Special · ${name}`), `${what.replace(/\.$/, '')}. Used on its own, at most once every 20s.`); }
     else b.append(el('b', '', kwName(k)), SIM.KEYWORDS[k].text);
     boxes.append(b);
   }
@@ -634,7 +640,7 @@ function showDone() {
 function showPile(which) {
   const cards = which === 'draw' ? [...s.draw] : [...s.discard];
   $('pileTitle').textContent = which === 'draw' ? `Draw pile (${cards.length})` : `Discard pile (${cards.length})`;
-  $('pileCards').replaceChildren(...cards.map(c => cardEl(c)));
+  $('pileCards').replaceChildren(...cards.map(c => { const b = cardEl(c); b.title = describe(c); return b; }));
   $('pileNote').textContent = which === 'draw' ? 'Every 15 seconds the battle waits and you pick 1 of 3 cards from here. When it runs low, the discard pile is shuffled back in.' : 'Cards you passed over, and cards whose regiment left the field. They return when the draw pile runs low.';
   $('pileView').hidden = false; game.inert = true; $('pileOk').focus();
 }

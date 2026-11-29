@@ -28,8 +28,8 @@ The owner asked early on for no guessing, so ask before settling anything that i
 - Level 3 unlocks reinforcements: some cards gain barracks summons that send waves of the same unit.
 - An upgrade must be shown as a notice the player sees and has to press to confirm.
 - Lurkers should appear later in the act, not later within a battle (clarified 2026-11-29).
-- Special moves "exhaust" units, removing them for the round, so some cards return with fewer units.
-  A "round" is one battle: exhausted units return in the next battle (confirmed 2026-11-29).
+- Special moves: **no cost, with a cooldown** (changed 2026-11-29; replaces the earlier rule that a special move
+  exhausted the soldier who did it). They fire on their own, at most once every 20 seconds per regiment.
 - Small armies at the start: a lowly summoner.
 - Units have roles (such as tanks and assassins), favorite targets and unique paths.
 - Heroes, elites, bosses and the Summoner get larger sprites.
@@ -83,7 +83,7 @@ The owner asked early on for no guessing, so ask before settling anything that i
 - Reinforcements bring soldiers (a limited two waves, shown by a banner mark). Structures shape the ground and never
   spawn units.
 - Army: Spears 4, Bows 3, Mauls 2, plus Adam.
-- Special moves, one soldier at a time: Spears **Brace** (stops a big enemy), Bows **Volley** (hits a bunched group),
+- Special moves (now cooldown-based, see above): Spears **Brace** (stops a big enemy), Bows **Volley** (hits a bunched group),
   Mauls **Great Swing** (hits all around when surrounded).
 - Act 1, the Old Front: Trenchworks (Pack Alpha), Gunhill (Elder Howler), Sunken Field (Lurker Matriarch),
   Fort Cinder (Many-Eyed Wolf). Card reward after wins, story events between battles, level 2 spells,
@@ -126,6 +126,14 @@ and the act map lists each foe's keywords. A second copy of a unit card (rank 2)
   Structure, Fades, Hero, Special, Reinforce. Enemy: Shooter, Chanter, Assassin, Elite, Training.
 - Bonus keywords: Spears Guard, Bows Hunter, Mauls Swift, Knives Breaker, Bannerman Guard, Skirmishers Flanker,
   Gun Crew Taunt, Hedge-Witch Mend, Wild Spirit Swift.
+
+## Balance after free specials (Claude, 2026-11-29)
+
+With no exhaustion, armies no longer shrink, so: enemies are tougher (wolf-sized foes 48 health and 6.5 damage before
+role multipliers, elites 280), waves grow about three times faster within a battle, and bosses from Redhook on have
+35% more health. Special moves are weaker: Brace deals less and stuns for 2s (1.5s on bosses), Volley and Great Swing
+do half their old damage. First-try wins by the computer player: Captain Vane 84%, Redhook 95%, Father Callow 56%,
+Elder Howler 94%, Lurker Matriarch 95%, Many-Eyed Wolf 70%.
 
 ## Simulated difficulty (computer player)
 
