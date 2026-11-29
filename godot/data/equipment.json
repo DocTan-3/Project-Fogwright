@@ -273,6 +273,42 @@
    "hides": [],
    "file": "res://assets/voxel/gear/grapple_bracer/%s_%s.vox"
   },
+  "veteran_iron_arm": {
+   "tier": "cybernetic",
+   "slots": [
+    "arm_r"
+   ],
+   "order": 9,
+   "hides": [],
+   "file": "res://assets/voxel/gear/veteran_iron_arm/%s_%s.vox"
+  },
+  "clockwork_arm": {
+   "tier": "cybernetic",
+   "slots": [
+    "arm_r"
+   ],
+   "order": 9,
+   "hides": [],
+   "file": "res://assets/voxel/gear/clockwork_arm/%s_%s.vox"
+  },
+  "ferrin_piston_arm": {
+   "tier": "cybernetic",
+   "slots": [
+    "arm_r"
+   ],
+   "order": 9,
+   "hides": [],
+   "file": "res://assets/voxel/gear/ferrin_piston_arm/%s_%s.vox"
+  },
+  "arcane_bone_arm": {
+   "tier": "cybernetic",
+   "slots": [
+    "arm_r"
+   ],
+   "order": 9,
+   "hides": [],
+   "file": "res://assets/voxel/gear/arcane_bone_arm/%s_%s.vox"
+  },
   "colossus_gauntlets": {
    "tier": "heavy",
    "slots": [

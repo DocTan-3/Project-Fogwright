@@ -29,6 +29,7 @@ MAT = {   # kept within real reflectance, like the skins: metals read by their t
     'ash': (164, 128, 86), 'ash_d': (128, 96, 62),
     # the higher tiers' steels: bright steel (uncommon, rare), blackened (epic), blued with arcane light (legendary)
     'steel': (138, 146, 156), 'steel_l': (184, 192, 200), 'steel_d': (92, 100, 110), 'black': (52, 52, 58), 'black_d': (34, 34, 40),
+    'scar': (176, 112, 96), 'scar_d': (140, 84, 72),
     'gilt': (214, 176, 84), 'ivory': (206, 200, 184), 'ivory_d': (170, 160, 138), 'teal': (64, 150, 138),
 }
 SIDES = ('l', 'r')
@@ -732,6 +733,143 @@ def grapple_bracer(F, Pb, Pc):
         if (x - X0) % 2: V[(x, Y0 - 1, Z0 + 2)] = 'brass'
     V[((X0 + X1) // 2, Y0 - 2, Z0 + 2)] = 'red'
     return P
+def cyber_arm(style):
+    """a normal-size cybernetic right arm (cosmetic, no skill; it still grips any weapon). It replaces the upper arm,
+    forearm and hand: each base part becomes a hidden core with the same joint, and the arm itself is modelled round it
+    in finer voxels (#2), following the body's own arm so it fits every people. Styles:
+      veteran   - the veteran's iron arm: riveted iron plates, an exposed piston across the back of the elbow, brass
+                  knuckle joints, a leather-strapped socket over a scarred stump;
+      clockwork - the brass clockwork arm: a gear train behind a window on the outer arm, a wind-up key in the back,
+                  a dial on the forearm, segmented brass fingers;
+      ferrin    - the Ferrin piston arm: blackened steel, a heavy piston down the outer forearm, a glowing elbow vent;
+      arcane    - the bone-white arcane arm: ivory plates on a dark frame, glowing seams between them"""
+    def fn(F, Pb, Pc):
+        s = 'r'; P = {}; B = {}
+        for seg in ('arm_upper', 'arm_lower', 'hand'):
+            base = Pb[seg + '_' + s]
+            xs = [p[0] for p in base]; ys = [p[1] for p in base]
+            mx = (min(xs) + max(xs)) / 2.0; my = (min(ys) + max(ys)) / 2.0
+            core = {p: 'black_d' for p in base if abs(p[0] - mx) < (max(xs) - min(xs)) / 2.0 - 0.6 and abs(p[1] - my) < (max(ys) - min(ys)) / 2.0 - 0.6}
+            P[seg + '_' + s] = core                    # the same box centre and top: the joint does not move
+            fine = {(2 * x + i, 2 * y + j, 2 * z + k): 1 for (x, y, z) in base for i in (0, 1) for j in (0, 1) for k in (0, 1)}
+            g = 0 if seg == 'hand' else (2 if style == 'ferrin' and seg == 'arm_upper' else 1)
+            V = grow(fine, g) if g else fine
+            X = [p[0] for p in V]; Y = [p[1] for p in V]; Z = [p[2] for p in V]
+            B[seg] = (min(X), max(X), min(Y), max(Y), min(Z), max(Z)); P['cyber@%s_%s#2' % (seg, s)] = V
+        def put(seg, x, y, z, c): P['cyber@%s_%s#2' % (seg, s)][(x, y, z)] = c
+        for seg in B:
+            X0, X1, Y0, Y1, Z0, Z1 = B[seg]; V = P['cyber@%s_%s#2' % (seg, s)]; xm = (X0 + X1) // 2; ym = (Y0 + Y1) // 2
+            for (x, y, z) in list(V):
+                edge_x = x in (X0, X1); front = y == Y0; back = y == Y1; zr = z - Z0
+                if style == 'veteran':
+                    c = 'iron'
+                    if seg != 'hand' and zr % 7 == 0: c = 'iron_d'                         # the plates' seams
+                    if seg != 'hand' and (front or back) and x == xm: c = 'iron_d'
+                    if seg != 'hand' and zr % 7 == 1 and (x + y) % 3 == 0 and (front or back or edge_x): c = 'brass_l'   # rivets
+                    if seg != 'hand' and (x * 7 + z * 3) % 23 == 0: c = 'steel_l'          # scratches in the iron
+                    if seg == 'hand':
+                        c = 'iron_d' if front and (x - X0) % 3 == 0 else 'iron'
+                        if zr <= 1 and (front or zr == 0): c = 'brass_l' if (x - X0) % 3 else 'brass_d'   # the knuckle joints
+                        if z == Z1: c = 'brass'
+                elif style == 'clockwork':
+                    c = 'brass'
+                    if seg != 'hand' and zr % 6 == 0: c = 'brass_d'
+                    if seg != 'hand' and front and x == xm: c = 'brass_l'
+                    if seg == 'arm_lower' and zr in (2, 3): c = 'copper'
+                    if seg == 'hand':
+                        c = 'brass_d' if front and (x - X0) % 3 == 0 else ('copper' if zr % 3 == 0 else 'brass')
+                        if z == Z1: c = 'copper_d'
+                elif style == 'ferrin':
+                    c = 'black'
+                    if seg != 'hand' and zr % 5 == 0: c = 'black_d'
+                    if seg != 'hand' and front and edge_x: c = 'steel_l'
+                    if seg == 'hand':
+                        c = 'black_d' if front and (x - X0) % 3 == 0 else 'black'
+                        if zr <= 1 and front: c = 'steel_l'
+                        if z == Z1: c = 'steel_d'
+                else:   # arcane
+                    seam = (seg != 'hand' and zr % 7 == 0) or ((front or back) and x == xm and seg != 'hand')
+                    c = 'arc' if seam else ('ivory_d' if edge_x or zr % 7 == 1 else 'ivory')
+                    if seg == 'hand':
+                        c = 'black_d' if (front and (x - X0) % 3 == 0) or zr % 3 == 0 else 'ivory'
+                        if z == Z1: c = 'arc_d'
+                V[(x, y, z)] = c
+        U, L, H = B['arm_upper'], B['arm_lower'], B['hand']
+        ox = U[0] - 1                                   # just outside the outer (low x) face of the upper arm
+        def ring(seg, b, z, c, out=1):
+            X0, X1, Y0, Y1 = b[:4]
+            for x in range(X0 - out, X1 + out + 1):
+                for y in range(Y0 - out, Y1 + out + 1):
+                    if X0 <= x <= X1 and Y0 <= y <= Y1: continue
+                    if out and x in (X0 - out, X1 + out) and y in (Y0 - out, Y1 + out): continue
+                    put(seg, x, y, z, c(x, y) if callable(c) else c)
+        if style == 'veteran':
+            Z1 = U[5]                                   # the socket: scarred skin at the stump, a leather cuff, a buckle
+            ring('arm_upper', U, Z1, 'scar'); ring('arm_upper', U, Z1 - 1, lambda x, y: 'scar_d' if (x + y) % 3 == 0 else 'scar')
+            for z in (Z1 - 2, Z1 - 3, Z1 - 4): ring('arm_upper', U, z, 'leather' if z != Z1 - 4 else 'leather_d')
+            for z in (Z1 - 2, Z1 - 3): put('arm_upper', ox - 1, (U[2] + U[3]) // 2, z, 'brass_l')
+            for z in range(U[4], U[4] + 9):            # the exposed piston on the back of the elbow
+                for dx in (0, 1):
+                    for dy in (1, 2): put('arm_upper', (U[0] + U[1]) // 2 + dx, U[3] + dy, z, 'steel_l' if z < U[4] + 4 else ('copper' if dy == 2 else 'iron_d'))
+            for dx in (-1, 0, 1, 2): put('arm_upper', (U[0] + U[1]) // 2 + dx, U[3] + 1, U[4] + 9, 'brass')
+            ring('arm_upper', U, U[4], 'brass_d')
+            for z in range(L[5] - 4, L[5] + 1):         # the piston's housing at the top of the forearm
+                for dx in (0, 1): put('arm_lower', (L[0] + L[1]) // 2 + dx, L[3] + 1, z, 'brass' if z == L[5] - 4 else 'iron_d')
+            ring('arm_lower', L, L[5], 'brass'); ring('arm_lower', L, L[4], 'iron_d')
+        elif style == 'clockwork':
+            yc = (U[2] + U[3]) // 2; zc = (U[4] + U[5]) // 2
+            for dy in range(-4, 5):                     # the window on the outer arm: dark behind, two gears in it
+                for dz in range(-7, 8):
+                    if abs(dy) == 4 or abs(dz) == 7: put('arm_upper', U[0], yc + dy, zc + dz, 'brass_l')
+                    else: put('arm_upper', U[0], yc + dy, zc + dz, 'black_d')
+            for (cy, cz, r) in ((yc - 1, zc + 3, 3), (yc + 1, zc - 3, 2.4)):
+                for dy in range(-4, 5):
+                    for dz in range(-4, 5):
+                        d = (dy * dy + dz * dz) ** 0.5
+                        if d <= 0.8: put('arm_upper', ox, cy + dy, cz + dz, 'steel_l')
+                        elif d <= r - 0.6: put('arm_upper', ox, cy + dy, cz + dz, 'brass' if (dy + dz) % 2 else 'brass_d')
+                        elif d <= r + 0.6 and (math.atan2(dz, dy) * 8 / math.pi) % 2 < 1: put('arm_upper', ox, cy + dy, cz + dz, 'copper')
+            xm = (U[0] + U[1]) // 2; kz = U[5] - 6        # the wind-up key in the back
+            for y in range(U[3] + 1, U[3] + 4): put('arm_upper', xm, y, kz, 'steel')
+            for dx in range(-3, 4):
+                for dz in range(-3, 4):
+                    if 2 <= (dx * dx + dz * dz) ** 0.5 <= 3.3 or (dx == 0 and abs(dz) <= 1): put('arm_upper', xm + dx, U[3] + 4, kz + dz, 'brass_l' if dz > 0 else 'brass')
+            ring('arm_upper', U, U[5], 'copper'); ring('arm_upper', U, U[4], 'copper_d')
+            xm = (L[0] + L[1]) // 2; zd = (L[4] + L[5]) // 2 + 1   # the dial on the front of the forearm
+            for dx in range(-3, 4):
+                for dz in range(-3, 4):
+                    d = (dx * dx + dz * dz) ** 0.5
+                    if d <= 3.3: put('arm_lower', xm + dx, L[2] - 1, zd + dz, 'brass_l' if d > 2.3 else ('black_d' if (dx == 0 and 0 <= dz <= 2) or (dz == 0 and 0 <= dx <= 1) else 'ivory'))
+            ring('arm_lower', L, L[5], 'brass_l')
+        elif style == 'ferrin':
+            yc = (L[2] + L[3]) // 2                    # the piston down the outer forearm
+            for z in range(L[4] + 1, L[5] - 1):
+                for dx in (1, 2, 3):
+                    for dy in (-1, 0, 1):
+                        if dx == 3 and dy: continue
+                        hous = z > (L[4] + L[5]) // 2
+                        put('arm_lower', L[0] - dx, yc + dy, z, ('steel_d' if (z - L[4]) % 4 else 'brass') if hous else ('steel_l' if dy == 0 else 'steel'))
+            for dy in (-2, -1, 0, 1, 2):
+                for dx in (1, 2, 3): put('arm_lower', L[0] - dx, yc + dy, L[4] + 1, 'black_d'); put('arm_lower', L[0] - dx, yc + dy, L[5] - 2, 'brass_d')
+            xm = (U[0] + U[1]) // 2                    # the elbow vent: glowing slats on the back of the upper arm
+            for z in range(U[4] + 2, U[4] + 9):
+                for dx in range(-2, 3): put('arm_upper', xm + dx, U[3] + 1, z, 'glow' if z % 2 else 'black_d')
+            ring('arm_upper', U, U[4] + 1, 'steel_d'); ring('arm_upper', U, U[5], 'steel_d')
+            ring('arm_lower', L, L[5], 'steel'); put('hand', (H[0] + H[1]) // 2, H[3], H[5] - 1, 'red')
+            for z in range(U[4] + 4, U[5] - 3, 4):     # rivets down the shoulder's outer plate
+                put('arm_upper', ox, (U[2] + U[3]) // 2 - 2, z, 'steel_l'); put('arm_upper', ox, (U[2] + U[3]) // 2 + 2, z, 'steel_l')
+        else:   # arcane: a raised ivory plate on the outer arm with a rune line, a glowing palm, dark joint rings
+            yc = (U[2] + U[3]) // 2; zc = (U[4] + U[5]) // 2
+            for dy in range(-3, 4):
+                for dz in range(-6, 7):
+                    if abs(dy) + abs(dz) / 2.0 > 5.5: continue
+                    rune = dy == 0 and abs(dz) <= 4 or (abs(dz) == 2 and abs(dy) == 1)
+                    put('arm_upper', ox, yc + dy, zc + dz, 'arc' if rune else ('ivory_d' if abs(dy) == 3 else 'ivory'))
+            ring('arm_upper', U, U[5], 'black_d'); ring('arm_upper', U, U[4], 'black_d'); ring('arm_lower', L, L[5], 'black_d')
+            ring('arm_lower', L, L[4], 'arc_d')
+            put('hand', (H[0] + H[1]) // 2, H[2] - 1, (H[4] + H[5]) // 2, 'arc'); put('hand', (H[0] + H[1]) // 2 + 1, H[2] - 1, (H[4] + H[5]) // 2, 'arc')
+        return P
+    return fn
 def colossus_gauntlets(F, Pb, Pc):
     """the colossus arms as gauntlets only (the Vi reference): huge plated forearms and fists from the elbow down, blued
     steel panels in brass frames, a glowing gem at the wrist, segmented fingers; the upper arm and sleeve stay"""
@@ -2835,6 +2973,10 @@ ITEMS = {
     'arm_cannons':        (arm_cannons, 'heavy', ['back'], 7, []),
     'harpoon_cannon':     (harpoon_cannon, 'cybernetic', ['shoulder_r'], 6, []),
     'grapple_bracer':     (grapple_bracer, 'cybernetic', ['wrist_l'], 4, []),
+    'veteran_iron_arm':   (cyber_arm('veteran'), 'cybernetic', ['arm_r'], 9, []),      # the cyber arms: cosmetic, one per arm slot
+    'clockwork_arm':      (cyber_arm('clockwork'), 'cybernetic', ['arm_r'], 9, []),
+    'ferrin_piston_arm':  (cyber_arm('ferrin'), 'cybernetic', ['arm_r'], 9, []),
+    'arcane_bone_arm':    (cyber_arm('arcane'), 'cybernetic', ['arm_r'], 9, []),
     'colossus_gauntlets': (colossus_gauntlets, 'heavy', ['wrists', 'hands', 'main_hand', 'off_hand'], 4, []),
     'colossus_arms':      (colossus_arms, 'heavy', ['shoulder_l', 'shoulder_r', 'arms', 'wrists', 'hands', 'main_hand', 'off_hand'], 6, []),
 }
