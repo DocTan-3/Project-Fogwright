@@ -768,6 +768,69 @@ def spyglass_eye(F, Pb, Pc):
     h.put(P, n, int(cc), -6, int(vc - 4), 'red'); h.put(P, n, int(cc), -6, int(vc - 5), 'red'); h.put(P, n, int(cc) + 1, -6, int(vc - 4), 'brass_d')   # the marking lamp
     for d in range(-1, h.D // 2 + 2): h.put(P, n, h.W + 1, d, 16, 'rubber')    # a cable back toward the ear
     return P
+def cyber_jaw(style):
+    """an iron jaw with a respirator (cybernetic, the mouth; it replaces chin and beard). One jaw, three builds:
+      filter  - the fog-filter jaw (skill: purge - clear poison, gas and Fog effects and resist them a while): twin
+                copper filter canisters at the cheeks, a slotted mouth grille;
+      bellows - the bellows jaw (skill: war cry - a shout that taunts nearby enemies): a brass speaking horn flaring
+                from the mouth, small leather bellows under the cheeks;
+      furnace - the furnace jaw (skill: flame breath - a short cone of fire ahead): blackened, a vented grille with fire
+                behind it, a blue pilot light under the chin, a fuel pipe back to the neck.
+    A lower-jaw plate narrowing to the chin, hinged under the ears with bolts, wrapping back along the jawline.
+    In the head's 1.25 cm voxels."""
+    mat, mat_d, trim = {'filter': ('iron', 'iron_d', 'brass'), 'bellows': ('iron_l', 'iron_d', 'brass_l'),
+                        'furnace': ('black', 'black_d', 'copper')}[style]
+    def fn(F, Pb, Pc):
+        h = Head(F); P = {}; n = 'jaw@head#2'; W, D, m = h.W, h.D, h.mid
+        hd = max(4, D // 3)                                     # the hinge's depth, under the ear
+        for v in range(20, 31):                                 # the plate over mouth and chin, narrowing below
+            k = max(0, v - 24) + max(0, v - 28)
+            for c in range(k, W - k):
+                edge = c in (k, W - 1 - k) or v in (20, 30)
+                col = mat_d if edge or v == 24 else mat           # v 24: the seam where the jaw closes
+                h.put(P, n, c, -1, v, col)
+            for side in ((k - 1) if k else -1, W - k if k else W):   # the jaw's sides, sweeping from the chin back to the hinge
+                for d in range(-1, hd + 1 - max(0, v - 25) * 2):
+                    h.put(P, n, side, d, v, mat_d if v in (20, 30) or d == hd - max(0, v - 25) * 2 else mat)
+        for side, o in ((-1, -1), (W, 1)):                      # hinge bolts under the ears
+            for dd in (-1, 0, 1):
+                for dv in (-1, 0, 1):
+                    if abs(dd) + abs(dv) < 2: h.put(P, n, side + o, hd + dd, 22 + dv, trim if (dd, dv) != (0, 0) else 'steel_l')
+        for c in range(2, W - 2, 4): h.put(P, n, c, -2, 21, 'brass_l' if style != 'furnace' else 'steel_d')   # rivets
+        if style == 'filter':
+            for c in range(m - 4, m + 4):                       # the mouth grille: slots
+                for v in range(25, 29): h.put(P, n, c, -2, v, 'black_d' if v % 2 else 'iron_d')
+            for cc in (3.5, W - 3.5):                            # the canisters, out and forward from the cheeks
+                for c in range(int(cc) - 4, int(cc) + 4):
+                    for v in range(21, 30):
+                        q = ((c + 0.5 - cc) ** 2 + (v + 0.5 - 25.5) ** 2) ** 0.5
+                        if q > 3.3: continue
+                        for d in range(-6, -1):
+                            if d == -6: col = 'canvas' if q < 2.3 and (c + v) % 2 else ('potion' if q < 2.3 else 'brass')
+                            else: col = 'brass' if d in (-2, -5) else ('copper' if q > 1 else 'copper_d')
+                            h.put(P, n, c, d, v, col)
+        elif style == 'bellows':
+            for d in range(-2, -8, -1):                         # the speaking horn, flaring forward
+                r = 2.2 + (-2 - d) * 0.55
+                for c in range(m - 6, m + 6):
+                    for v in range(20, 32):
+                        q = ((c + 0.5 - m) ** 2 + (v + 0.5 - 26) ** 2) ** 0.5
+                        if q <= r and (q > r - 1.2 or d == -2): h.put(P, n, c, d, v, 'brass_d' if d == -2 else ('brass_l' if d == -7 else 'brass'))
+            for c0 in (1, W - 5):                               # the bellows under the cheeks, pleated leather
+                for c in range(c0, c0 + 4):
+                    for v in range(26, 30):
+                        for d in (-2, -3): h.put(P, n, c, d, v, 'leather' if v % 2 else 'leather_d')
+                for c in range(c0, c0 + 4): h.put(P, n, c, -4, 26, 'wood_d')
+        else:   # furnace
+            for c in range(m - 5, m + 5):                       # the vented grille, fire showing between the slats
+                for v in range(24, 30):
+                    h.put(P, n, c, -1, v, 'glow' if v % 2 == 0 and m - 4 <= c < m + 4 else 'black_d')
+                    if v % 2: h.put(P, n, c, -2, v, 'steel_d')
+            for c in range(m - 1, m + 1):                       # the pilot light under the chin
+                h.put(P, n, c, -2, 31, 'steel'); h.put(P, n, c, -3, 31, 'arc')
+            for d in range(-1, hd + 2): h.put(P, n, W, d, 23, 'copper'); h.put(P, n, W + 1, d, 23, 'copper_d')   # the fuel pipe, back to the hinge
+        return P
+    return fn
 def cyber_arm(style):
     """a cybernetic right arm (cosmetic, no skill; it still grips any weapon), thinner than a flesh arm and openly
     mechanical: a socket housing at the shoulder, two struts and a piston for the upper arm, a drum joint at the elbow,
@@ -3005,6 +3068,9 @@ ITEMS = {
     'harpoon_cannon':     (harpoon_cannon, 'cybernetic', ['shoulder_r'], 6, []),
     'grapple_bracer':     (grapple_bracer, 'cybernetic', ['wrist_l'], 4, []),
     'spyglass_eye':       (spyglass_eye, 'cybernetic', ['eye_r'], 9, []),
+    'fog_filter_jaw':     (cyber_jaw('filter'), 'cybernetic', ['mouth'], 9, ['beard*']),
+    'bellows_jaw':        (cyber_jaw('bellows'), 'cybernetic', ['mouth'], 9, ['beard*']),
+    'furnace_jaw':        (cyber_jaw('furnace'), 'cybernetic', ['mouth'], 9, ['beard*']),
     'veteran_iron_arm':   (cyber_arm('veteran'), 'cybernetic', ['arm_r'], 9, []),      # the cyber arms: cosmetic, one per arm slot
     'clockwork_arm':      (cyber_arm('clockwork'), 'cybernetic', ['arm_r'], 9, []),
     'ferrin_piston_arm':  (cyber_arm('ferrin'), 'cybernetic', ['arm_r'], 9, []),

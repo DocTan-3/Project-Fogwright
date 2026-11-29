@@ -282,6 +282,39 @@
    "hides": [],
    "file": "res://assets/voxel/gear/spyglass_eye/%s_%s.vox"
   },
+  "fog_filter_jaw": {
+   "tier": "cybernetic",
+   "slots": [
+    "mouth"
+   ],
+   "order": 9,
+   "hides": [
+    "beard*"
+   ],
+   "file": "res://assets/voxel/gear/fog_filter_jaw/%s_%s.vox"
+  },
+  "bellows_jaw": {
+   "tier": "cybernetic",
+   "slots": [
+    "mouth"
+   ],
+   "order": 9,
+   "hides": [
+    "beard*"
+   ],
+   "file": "res://assets/voxel/gear/bellows_jaw/%s_%s.vox"
+  },
+  "furnace_jaw": {
+   "tier": "cybernetic",
+   "slots": [
+    "mouth"
+   ],
+   "order": 9,
+   "hides": [
+    "beard*"
+   ],
+   "file": "res://assets/voxel/gear/furnace_jaw/%s_%s.vox"
+  },
   "veteran_iron_arm": {
    "tier": "cybernetic",
    "slots": [
