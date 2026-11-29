@@ -942,6 +942,74 @@ def bullet_pouch(F, Pb, Pc):
     P[part][(fx, y0 + 2, 2 * hip + 2)] = 'iron'
     return P
 
+def ammo_tier(kind, t):
+    """the ammunition holders at T2 (uncommon) and T3 (rare), built on the T1 piece: T2 adds contrast trim and brass or
+    steel fittings, T3 tooled dark leather, gilt studs and an extra working part (weapons.md tiers)"""
+    def fn(F, Pb, Pc):
+        P = {'quiver': quiver, 'bolt_case': bolt_case, 'bullet_pouch': bullet_pouch}[kind](F, Pb, Pc)
+        part = 'ammo@torso#2'; V = P[part]; TD, hip, cx = F['TD'], F['hip'], F['cx']
+        recol = {2: {'leather': 'leather_l', 'leather_d': 'leather', 'iron': 'steel', 'cord': 'brass'},
+                 3: {'leather': 'leather_d', 'leather_d': 'black_d', 'leather_l': 'gilt', 'brass': 'gilt', 'iron': 'steel_d', 'cord': 'red'}}[t]
+        if kind == 'quiver':
+            for k, c in list(V.items()):
+                if c in recol and c not in ('ash',): V[k] = recol[c]
+            m = (-3, 2 * TD + 1, 2 * hip - 1)
+            if t == 2:     # a steel-capped foot and a red-dyed band round the middle
+                for k, c in list(V.items()):
+                    d = ((k[1] - m[1]) * math.cos(math.radians(52)) - (k[2] - m[2]) * math.sin(math.radians(52)))
+                    if d > 39 and c != 'ash': V[k] = 'steel_l' if (k[0] + k[2]) % 2 else 'steel'
+                    elif 18 <= d <= 20 and c not in ('ash', 'wool', 'canvas', 'red'): V[k] = 'red'
+            if t == 3:     # a fur trim round the mouth and a gilt-tipped foot, a side pocket for a spare string
+                for k, c in list(V.items()):
+                    d = ((k[1] - m[1]) * math.cos(math.radians(52)) - (k[2] - m[2]) * math.sin(math.radians(52)))
+                    if d < 2.5 and c not in ('ash', 'wood_d', 'red', 'wool', 'canvas'): V[k] = 'fur' if (k[0] + k[2]) % 3 else 'fur_d'
+                    elif d > 39: V[k] = 'gilt'
+                for x in range(m[0] - 6, m[0] - 3):
+                    for d in range(10, 22):
+                        y = round(m[1] + d * math.cos(math.radians(52))); z = round(m[2] - d * math.sin(math.radians(52)))
+                        for dz in range(-1, 3): V[(x, y, z + dz)] = 'leather' if x > m[0] - 6 else ('gilt' if d in (10, 21) else 'leather_d')
+        if kind == 'bolt_case':
+            x0, x1, y0, y1, z0, z1 = 3, 14, 2 * TD + 1, 2 * TD + 8, 2 * hip - 12, 2 * hip + 6
+            for k, c in list(V.items()):
+                if c in recol: V[k] = recol[c]
+            if t == 2:     # steel bands round the box and a brass tally plate
+                for z in (z0 + 5, z0 + 11):
+                    for x in range(x0, x1 + 1): V[(x, y1 + 1 if x0 < x < x1 else y1, z)] = 'steel'
+                    for y in range(y0, y1 + 1): V[(x0 - 1, y, z)] = V[(x1 + 1, y, z)] = 'steel'
+                for x in range(x0 + 4, x0 + 9):
+                    for z in range(z0 + 7, z0 + 10): V[(x, y1 + 1, z)] = 'brass' if z != z0 + 8 else 'brass_l'
+            if t == 3:     # plated in blackened steel with gilt rivets, a second rank of bolts, a cocking hook
+                for x in range(x0, x1 + 1):
+                    for z in range(z0, z1):
+                        if (x, y1, z) in V: V[(x, y1, z)] = 'black' if (x + z) % 6 else 'gilt'
+                for x in range(x0 + 2, x1 - 1, 3):
+                    y = y0 + 3
+                    for z in range(z1 - 4, z1 + 7): V[(x, y, z)] = 'ash'
+                    for z in range(z1 + 3, z1 + 7): V[(x + 1, y, z)] = 'red' if x % 2 else 'ivory'
+                for z in range(z0 - 4, z0 + 2): V[(x1 + 2, y0 + 3, z)] = 'steel_d'           # the belt hook, hanging
+                V[(x1 + 3, y0 + 3, z0 - 4)] = V[(x1 + 3, y0 + 3, z0 - 3)] = 'steel_d'
+        if kind == 'bullet_pouch':
+            X0 = 2 * cx - 7; y0, y1 = 2 * TD + 1, 2 * TD + 6; z0, z1 = 2 * hip - 6, 2 * hip + 5
+            for k, c in list(V.items()):
+                if c in recol and c != 'cord': V[k] = recol[c]
+                elif c == 'cord': V[k] = 'cord' if t == 2 else 'red'
+            if t == 2:     # a second cartridge box, a steel-capped flask, a priming wire on a chain
+                box(P, part, X0 - 14, X0 - 5, y0, y1 - 1, z0 + 1, z1 - 1, lambda x, y, z: 'leather' if z in (z0 + 1, z1 - 1) else 'leather_l')
+                box(P, part, X0 - 15, X0 - 4, y1, y1, z0 + 4, z1, 'leather')
+                P[part][(X0 - 9, y1 + 1, z0 + 6)] = P[part][(X0 - 10, y1 + 1, z0 + 6)] = 'brass_l'
+                for k, c in list(V.items()):
+                    if c == 'brass' and k[0] >= X0 + 16 and k[2] >= 2 * hip - 1: V[k] = 'steel_l'
+                for z in range(2 * hip - 10, 2 * hip + 2): V[(X0 + 15, y0 + 1, z)] = 'steel' if z % 2 else 'steel_d'
+            if t == 3:     # a bandolier of brass-capped cartridges along the belt, gilt badge, tooled flap
+                for x in range(-2, 2 * F['TW'] + 2, 2):
+                    if X0 - 2 <= x <= X0 + 20 or 2 <= x <= 10: continue
+                    for z in (2 * hip + 2, 2 * hip + 3, 2 * hip + 4): V[(x, 2 * TD + 1, z)] = 'leather_d'
+                    V[(x, 2 * TD + 1, 2 * hip + 5)] = 'gilt'
+                for x in range(X0, X0 + 14):
+                    if x % 3 == 0: V[(x, y1 + 2, z1)] = 'gilt'
+        return P
+    return fn
+
 # ---------------------------------------------------------------- the Farhallow tools (the prologue's weapons)
 # Chunky and about 1.3x real size (weapons.md), at the head's finer voxels (1.25 cm). Each is drawn in its own frame -
 # u across, w forward (negative) and back, h up the haft from the grip - then placed in the right fist (head up) or
@@ -2400,6 +2468,7 @@ ITEMS.update({
     'quiver':         (quiver, 'common', ['ammo'], 6, []),
     'bolt_case':      (bolt_case, 'common', ['ammo'], 6, []),
     'bullet_pouch':   (bullet_pouch, 'common', ['ammo'], 6, []),
+    **{'%s_t%d' % (k, t): (ammo_tier(k, t), TIERS[t], ['ammo'], 6, []) for k in ('quiver', 'bolt_case', 'bullet_pouch') for t in (2, 3)},
 })
 for _k, _c in TOOLS.items():
     _h, _cr = tool_item(_k, _c)

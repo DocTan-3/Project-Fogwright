@@ -434,6 +434,60 @@
    "hides": [],
    "file": "res://assets/voxel/gear/bullet_pouch/%s_%s.vox"
   },
+  "quiver_t2": {
+   "tier": "uncommon",
+   "slots": [
+    "ammo"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/quiver_t2/%s_%s.vox"
+  },
+  "quiver_t3": {
+   "tier": "rare",
+   "slots": [
+    "ammo"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/quiver_t3/%s_%s.vox"
+  },
+  "bolt_case_t2": {
+   "tier": "uncommon",
+   "slots": [
+    "ammo"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/bolt_case_t2/%s_%s.vox"
+  },
+  "bolt_case_t3": {
+   "tier": "rare",
+   "slots": [
+    "ammo"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/bolt_case_t3/%s_%s.vox"
+  },
+  "bullet_pouch_t2": {
+   "tier": "uncommon",
+   "slots": [
+    "ammo"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/bullet_pouch_t2/%s_%s.vox"
+  },
+  "bullet_pouch_t3": {
+   "tier": "rare",
+   "slots": [
+    "ammo"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/bullet_pouch_t3/%s_%s.vox"
+  },
   "hatchet": {
    "tier": "common",
    "slots": [
