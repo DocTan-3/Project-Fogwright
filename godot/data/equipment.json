@@ -2734,6 +2734,17 @@
     "mist_sprayer_arm"
    ]
   },
+  "arm_cannons": {
+   "name": "Steamwright with twin pepperbox arms",
+   "items": [
+    "steam_respirator",
+    "steam_cuirass",
+    "steam_greaves",
+    "steam_gloves",
+    "pepperbox_arm",
+    "pepperbox_arm_right"
+   ]
+  },
   "gauntlets": {
    "name": "Colossus gauntlets over light leathers",
    "items": [

@@ -3748,6 +3748,7 @@ SETS = {
     'arm_utility': ('Tinkerer with a welder\'s arm (repairs summons)', ['tinker_goggles', 'tinker_brigandine', 'canister_gauntlet', 'tinker_belt', 'welders_arm']),
     'arm_combat': ('Warden with a scorpion tail (stings)', ['warden_jerkin', 'warden_bracers', 'warden_boots', 'warden_belt', 'scorpion_tail']),
     'arm_defence': ('Ironclad with a mist sprayer (heals allies)', ['iron_breastplate', 'iron_arms', 'iron_gauntlets', 'iron_legs', 'iron_sabatons', 'mist_sprayer_arm']),
+    'arm_cannons': ('Steamwright with twin pepperbox arms', ['steam_respirator', 'steam_cuirass', 'steam_greaves', 'steam_gloves', 'pepperbox_arm', 'pepperbox_arm_right']),
     'gauntlets': ('Colossus gauntlets over light leathers', ['warden_hood', 'warden_jerkin', 'warden_boots', 'warden_belt', 'colossus_gauntlets']),
     'basics': ('Basics: one common item in every slot', ['cloth_cap', 'spectacles', 'wool_scarf', 'shoulder_pads', 'armbands', 'gambeson', 'long_coat', 'wrist_wraps', 'leather_gloves', 'plain_belt', 'work_trousers', 'shoes', 'knapsack', 'hatchet']),
     'colossus': ('Colossus arms over light leathers', ['warden_jerkin', 'warden_boots', 'warden_belt', 'colossus_arms']),
