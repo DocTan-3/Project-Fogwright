@@ -294,7 +294,8 @@
     "hair",
     "hair_bun",
     "hair_crown",
-    "hair_mane"
+    "hair_mane",
+    "hair_knot"
    ],
    "file": "res://assets/voxel/gear/survey_crown/%s_%s.vox"
   },
@@ -308,7 +309,8 @@
     "hair",
     "hair_bun",
     "hair_crown",
-    "hair_mane"
+    "hair_mane",
+    "hair_knot"
    ],
    "file": "res://assets/voxel/gear/seers_lattice/%s_%s.vox"
   },
@@ -756,7 +758,8 @@
     "hair",
     "hair_bun",
     "hair_crown",
-    "hair_mane"
+    "hair_mane",
+    "hair_knot"
    ],
    "file": "res://assets/voxel/gear/cloth_cap/%s_%s.vox"
   },

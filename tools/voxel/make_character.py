@@ -23,8 +23,8 @@ PEOPLES = {
                   skin=(204, 168, 148), hair_m=(176, 72, 36), hair_f=(196, 88, 40), eye=(70, 120, 70), tunic=(70, 100, 60), trousers=(96, 70, 46),
                   leather=(110, 70, 40), bracers=True, hair=('mane', 'mane'), beard='droop', mark='freckles'),
  'aurelan':  dict(UL=9, LL=8, TH=20, TW=18, TD=9, AW=6, AU=11, AL=10, LW=7,
-                  skin=(174, 132, 98), hair_m=(70, 44, 30), hair_f=(78, 50, 34), eye=(96, 70, 40), tunic=(70, 80, 130), trousers=(90, 70, 56),
-                  leather=(90, 58, 40), bracers=False, hair=('parted', 'bun'), beard='moustache', mark=None),
+                  skin=(194, 138, 110), hair_m=(30, 26, 28), hair_f=(34, 28, 30), eye=(66, 44, 30), tunic=(50, 46, 50), trousers=(40, 38, 42),
+                  leather=(74, 52, 40), bracers=False, hair=('topknot', 'bob'), beard=None, mark=None, wrap=(132, 38, 34), trim=(160, 50, 42)),
  'zarhim':   dict(UL=9, LL=8, TH=20, TW=16, TD=9, AW=5, AU=11, AL=10, LW=7,
                   skin=(108, 72, 50), hair_m=(30, 24, 22), hair_f=(34, 26, 24), eye=(150, 100, 40), tunic=(196, 168, 120), trousers=(150, 120, 86),
                   leather=(120, 80, 50), bracers=True, hair=('tail', 'tail'), beard='short', mark=None),
@@ -59,7 +59,7 @@ EXPR = {}   # (people, sex) -> stern, grim, calm, smile; men default stern, wome
 SIGNATURE = {
  'hrimfolk': dict(brows='shaped', nose='straight', extras={'rosy'}),
  'ruadhan':  dict(brows='arch', nose='button', extras={'freckles'}),
- 'aurelan':  dict(brows='level', nose='long', extras={'bridge'}),
+ 'aurelan':  dict(brows='level', nose='straight', extras={'almond'}),     # eastern (mixed East Asian, Doc Tan 2026-11-29)
  'zarhim':   dict(brows='joined', nose='hooked', extras={'kohl'}),
  'ilvari':   dict(brows='fine', nose='straight', extras={'pointed'}),
  'ferrin':   dict(brows='bushy', nose='broad', extras=set()),
@@ -70,7 +70,7 @@ SIGNATURE = {
 STYLES = {
  'hrimfolk': (('shaved', 'braids', 'crown', 'long'), ('full_braid', 'big', 'short', 'stubble')),
  'ruadhan':  (('mane', 'braids', 'crop'), ('droop', 'short', 'big', 'stubble', None)),
- 'aurelan':  (('parted', 'bun', 'crown', 'crop'), ('moustache', 'goatee', 'short', None)),
+ 'aurelan':  (('topknot', 'bob', 'bun', 'long', 'crop'), ('goatee', 'moustache', 'stubble', None)),
  'zarhim':   (('tail', 'crop', 'shaved'), ('short', 'big', 'stubble', None)),
  'ilvari':   (('sleek', 'bun', 'crop'), (None,)),
  'ferrin':   (('crop', 'crown', 'shaved', 'braids'), ('forked', 'big', 'short', 'moustache', 'stubble')),
@@ -113,22 +113,22 @@ PRESETS = {
    dict(name='Fierce', expr='grim', hair='crop', scar='brow', nose='long', hair_col=(186, 80, 36)),
    dict(name='Grandmother', expr='calm', eyes='narrow', mouth='thin', hair='mane', hair_col=(170, 150, 140), set=-2),
  ],
- # Aurelans: balanced, upright, olive to warm tan, dark brown hair, hazel or brown eyes
+ # Aurelans: the eastern steam engineers (mixed East Asian cues), warm light to tan skin, black to dark brown hair, dark eyes
  ('aurelan', 'm'): [
-   dict(name='Burgher'),
-   dict(name='Knight', expr='stern', brows='heavy', nose='long', beard='goatee', hair='parted', eye_col=(110, 96, 50)),
-   dict(name='Merchant', expr='smile', mouth='wide', nose='broad', beard='moustache', hair='parted', hair_col=(56, 36, 26)),
-   dict(name='Scholar', expr='calm', eyes='narrow', nose='hooked', beard=None, hair='parted', set=-2),
-   dict(name='Veteran', expr='grim', scar='cheek', beard='goatee', hair='crop', brows='heavy'),
-   dict(name='Squire', expr='calm', eyes='big', nose='button', beard=None, hair='parted', hair_col=(96, 62, 38), eye_col=(110, 96, 50)),
+   dict(name='Engineer'),
+   dict(name='Scholar', expr='calm', eyes='narrow', beard='goatee', hair='long', set=-2),
+   dict(name='Merchant', expr='smile', mouth='wide', nose='broad', beard='moustache', hair='bun', hair_col=(50, 38, 32)),
+   dict(name='Veteran', expr='grim', scar='cheek', beard='stubble', hair='topknot', brows='heavy'),
+   dict(name='Apprentice', expr='calm', eyes='big', nose='button', beard=None, hair='crop', hair_col=(38, 32, 32)),
+   dict(name='Elder', expr='calm', eyes='narrow', mouth='thin', beard='goatee', hair='topknot', hair_col=(150, 146, 140)),
  ],
  ('aurelan', 'f'): [
-   dict(name='Matron'),
-   dict(name='Lady', expr='calm', hair='crown', mouth='full', eyes='big', eye_col=(110, 96, 50)),
-   dict(name='Baker', expr='smile', nose='broad', hair='bun', hair_col=(96, 60, 38), set=-2),
-   dict(name='Sergeant', expr='stern', hair='parted', brows='heavy', scar='brow', nose='long'),
-   dict(name='Courtier', expr='calm', eyes='narrow', hair='parted', mouth='thin', nose='hooked', hair_col=(52, 34, 24)),
-   dict(name='Maid', expr='smile', eyes='big', nose='button', hair='bun', hair_col=(88, 56, 36)),
+   dict(name='Engineer'),
+   dict(name='Lady', expr='calm', hair='long', mouth='full', eyes='big'),
+   dict(name='Cook', expr='smile', nose='broad', hair='bun', hair_col=(50, 38, 32), set=-2),
+   dict(name='Captain', expr='stern', hair='topknot', brows='heavy', scar='brow'),
+   dict(name='Archivist', expr='calm', eyes='narrow', hair='bun', mouth='thin', hair_col=(120, 116, 112)),
+   dict(name='Courier', expr='smile', eyes='big', nose='button', hair='bob', hair_col=(64, 46, 36)),
  ],
  # Zarhim: lean desert people, deep brown skin, black hair (close crops and long ties), amber or dark eyes
  ('zarhim', 'm'): [
@@ -228,7 +228,7 @@ HAIR_KEYS = {'hair': ((255, 0, 255), 1.0), 'hair_d': ((191, 0, 191), 0.72), 'hai
 HAIR_COLOURS = {
  'hrimfolk': [(206, 168, 100), (214, 176, 112), (170, 164, 150), (132, 126, 116), (170, 120, 64), (92, 58, 34)],
  'ruadhan':  [(176, 72, 36), (196, 98, 44), (150, 62, 30), (120, 56, 30), (206, 120, 60), (170, 150, 140)],
- 'aurelan':  [(70, 44, 30), (96, 62, 38), (110, 70, 44), (52, 34, 24), (88, 56, 36), (130, 126, 120)],
+ 'aurelan':  [(30, 26, 28), (38, 32, 32), (50, 38, 32), (64, 46, 36), (120, 116, 112), (150, 146, 140)],
  'zarhim':   [(30, 24, 22), (28, 30, 40), (34, 26, 24), (52, 36, 28), (120, 116, 112), (150, 146, 140)],
  'ilvari':   [(186, 192, 204), (160, 166, 178), (120, 126, 140), (58, 60, 72), (40, 42, 54), (36, 38, 48)],
  'ferrin':   [(52, 34, 24), (36, 26, 20), (60, 40, 28), (74, 50, 34), (120, 112, 104), (124, 116, 108)],
@@ -251,7 +251,7 @@ def build(people, sex, dressed=True, face=0):
            'tunic': p['tunic'], 'tunic_d': tone(p['tunic'], 0.76), 'leather': p['leather'], 'leather_d': tone(p['leather'], 0.72),
            'trousers': p['trousers'], 'trousers_d': tone(p['trousers'], 0.78), 'boots': (84, 52, 32), 'boots_d': (60, 36, 22),
            'iron': (128, 132, 136), 'iron_d': (90, 92, 96), 'bead': (176, 150, 96),
-           'ink': (56, 116, 210), 'tattoo': (40, 58, 56), 'vein': tone(p['skin'], 0.7), 'soot': tone(p['skin'], 0.55), 'freckle': tone(p['skin'], 0.78), 'stub': tone(p['skin'], 0.88), 'linen': (122, 106, 88), 'linen_d': (94, 80, 64), 'cheek': (min(255, p['skin'][0] + 12), int(p['skin'][1] * 0.86), int(p['skin'][2] * 0.86))}
+           'ink': (56, 116, 210), 'tattoo': (40, 58, 56), 'vein': tone(p['skin'], 0.7), 'soot': tone(p['skin'], 0.55), 'freckle': tone(p['skin'], 0.78), 'stub': tone(p['skin'], 0.88), 'linen': (122, 106, 88), 'linen_d': (94, 80, 64), 'sash': p.get('wrap') or (120, 40, 36), 'sash_d': tone(p.get('wrap') or (120, 40, 36), 0.74), 'trim': p.get('trim') or (176, 140, 70), 'cheek': (min(255, p['skin'][0] + 12), int(p['skin'][1] * 0.86), int(p['skin'][2] * 0.86))}
     PAL.update({k: key for k, (key, _) in HAIR_KEYS.items()})     # hair, beards and brows take the creator's colour
     P = {}
     def put(part, x, y, z, c): P.setdefault(part, {})[(x, y, z)] = c
@@ -299,6 +299,14 @@ def build(people, sex, dressed=True, face=0):
                 if sex == 'm' and z == top - 8 and y <= d and not (cx - 1 <= x <= cx): return 'skin_d'
                 if y <= d and z == hip + 6 and cx - 1 <= x <= cx: return 'skin_d'
                 return 'skin'
+            if p.get('wrap'):    # the eastern wrap jacket: a wide sash, the front crossed left over right, a trimmed lapel
+                if r <= 3: return 'sash_d' if r in (0, 3) else 'sash'
+                if y <= d:
+                    e = cx + 2 - (top - z) * 3 // 4                     # the lapel's edge, from the neck down to the right hip
+                    if z >= top - 1 and cx - 1 <= x <= cx: return 'skin'
+                    if e - 1 <= x <= e: return 'trim'
+                if z == top and (x in (cx - 3, cx + 2) or y >= TD - 2 - d): return 'trim'   # the collar round the neck
+                return 'tunic'
             if r <= 1: return 'leather_d' if r == 0 else 'leather'
             if r == 2: return 'tunic_d'
             if y <= d and cx - 2 <= x <= cx + 1 and z >= top - 4: return 'skin' if z >= top - 3 and cx - 1 <= x <= cx else ('leather_d' if x in (cx - 2, cx + 1) and z % 2 == 0 else 'tunic')
@@ -308,14 +316,18 @@ def build(people, sex, dressed=True, face=0):
         for k, z in enumerate(range(top - 9, top - 4)):
             inset = 1 if k in (0, 4) else 0
             for x in list(range(SH + 1 + inset, cx - 1 - inset)) + list(range(cx + 1 + inset, TW - 1 - SH - inset)):
-                put('torso', x, -1, z, ('tunic_d' if k == 0 else 'tunic') if dressed else 'linen')
+                lap = p.get('wrap') and (cx + 2 - (top - z) * 3 // 4) - 1 <= x <= cx + 2 - (top - z) * 3 // 4     # the wrap's lapel runs over it
+                put('torso', x, -1, z, ('trim' if lap else ('tunic_d' if k == 0 else 'tunic')) if dressed else 'linen')
     if p['mark'] == 'veins' and not dressed:     # healed scourge scars, diagonal across the back
         for k in range(5):
             zb = top - 4 - k * 3
             for x in range(2, TW - 2):
                 if (x + k) % 6 < 4: put('torso', x, TD, zb - x // 4, 'scar')
-    if dressed:
+    if dressed and not p.get('wrap'):
         for x in range(cx - 1, cx + 1): put('torso', x, 0, hip + 2, 'iron'); put('torso', x, -1, hip + 2, 'iron_d')
+    if dressed and p.get('wrap'):     # the sash's knot at the front of the left hip, its ends hanging
+        for x in (cx + 3, cx + 4):
+            for z in range(hip + 1, hip + 4): put('torso', x, -1, z, 'sash_d' if z == hip + 2 else 'sash')
     if not dressed and people == 'hrimfolk':     # knotwork over the shoulders and up the neck's base
         for x in list(range(0, 4)) + list(range(TW - 4, TW)):
             for y in range(0, TD):
@@ -332,6 +344,8 @@ def build(people, sex, dressed=True, face=0):
         sleeve = top - p['AU'] * 2 // 3
         rbox('arm_upper_' + side, x0, x1, ay0, ay0 + AW - 1, au0, top, lambda x, y, z: 'tunic' if z >= sleeve and dressed else ('tattoo' if people == 'hrimfolk' and not dressed and (z in (top - 6, top - 3) or (z in (top - 5, top - 4) and (x + y + z) % 2 == 0)) else 'skin'), top_bev=True)
         rbox('arm_lower_' + side, x0, x1, ay0, ay0 + AW - 1, al0, au0 - 1, 'skin')
+        if p.get('wrap') and dressed:     # wide sleeves flaring past the elbow, a trimmed cuff
+            rbox('arm_lower_' + side, x0 - 1, x1 + 1, ay0 - 1, ay0 + AW, au0 - 4, au0 - 1, lambda x, y, z: 'trim' if z == au0 - 4 else 'tunic', bev=0)
         if p['bracers'] and dressed:
             rbox('arm_lower_' + side, x0 - 1 if side == 'r' else x0, x1 if side == 'r' else x1 + 1, ay0 - 1, ay0 + AW, al0, al0 + 5,
                  lambda x, y, z: 'leather_d' if z in (al0, al0 + 5) else 'leather')
@@ -373,11 +387,13 @@ def build(people, sex, dressed=True, face=0):
     def inset(v):                                       # the jaw narrowing toward the chin
         if sex == 'f' and people != 'ferrin': return max(0, (v - 20) // 2)
         return max(0, (v - 25) // 2)
-    LONG = ('long', 'braids', 'crown', 'bun', 'mane', 'sleek')      # styles that frame the face and cover the ears
+    LONG = ('long', 'braids', 'crown', 'bun', 'mane', 'sleek', 'bob')      # styles that frame the face and cover the ears
     def hair_at(c, d, v):
         side = c < 2 or c > W - 3
         if hs in ('shaved', 'shorn'): return False
         if hs == 'parted' and v < 8 and d < 3 and c < mid - 3 and c > 1: return True     # the fringe swept across from the part
+        if hs == 'bob' and v < 10 and d < 3 and 1 < c < W - 2: return True                 # a straight fringe to the brows
+        if hs == 'bob' and (side or d >= D * 0.3) and v < 25: return True                  # cut level at the jaw all round
         if hs == 'sleek' and v < 4 and c in (mid - 1, mid) and d < D * 0.6: return False   # the centre parting
         if v < 4 or (v < 6 and d < 3 and (c * 5) % 4 != 0): return True          # the top and an uneven hairline
         if d >= D * 0.5 and v < 17: return True                                 # back and upper sides
@@ -397,7 +413,8 @@ def build(people, sex, dressed=True, face=0):
     marks = {}     # (c, v) -> colour on the face's front
     # eyes: 6 x 4 - a lid, the iris with its pupil and a catch-light, the lower iris in shadow
     EYE = {'round': ["LLLLLL", "WIPPIW", "WIPPIW", ".QQQQ."], 'narrow': ["LLLLLL", "LLLLLL", "WIPPIW", ".QQQQ."],
-           'big': ["LLLLLL", "WIPPIW", "WIPPIW", "WIIIIW", ".QQQQ."]}[F['eyes']]
+           'big': ["LLLLLL", "WIPPIW", "WIPPIW", "WIIIIW", ".QQQQ."], 'almond': ["LLLLLL", "LIPPIW", ".QQQQ."]}[
+           'almond' if F['eyes'] == 'round' and 'almond' in EX else F['eyes']]
     if sex == 'f': EYE = ["ELLLLE"] + EYE[1:]
     EV = 13; EH = len(EYE); ER = next(r for r, row in enumerate(EYE) if 'P' in row)    # the eye's height, its first open row
     for k, c0 in enumerate(EYES):
@@ -608,6 +625,12 @@ def build(people, sex, dressed=True, face=0):
             for d in range(D - 1, D + 6):
                 for v in range(-2, 8):
                     if abs(c - mid + 0.5) + abs(v - 3) * 0.8 + abs(d - D - 2) * 0.6 < 7: hput('hair_bun@head#2', c, d, v, 'hair_d' if (c + v) % 4 == 0 else 'hair')
+    if hs == 'topknot':  # the hair drawn up into a knot on the crown, tied with a cord
+        for v in range(-6, 0):
+            for c in range(mid - 3, mid + 3):
+                for d in range(D // 2 - 4, D // 2 + 2):
+                    if abs(c - mid + 0.5) + abs(d - D // 2 + 1.5) * 0.8 > (3.5 if v > -5 else 2.5): continue
+                    hput('hair_knot@head#2', c, d, v, 'trim' if v == -2 else ('hair_l' if (c + v) % 3 == 0 else 'hair'))
     if hs == 'crown':    # braids wound round the head
         for c in range(-1, W + 1):
             for d in (-1, D):

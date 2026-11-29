@@ -3769,8 +3769,8 @@ ITEMS = {
     'fog_filter_jaw':     (cyber_jaw('filter'), 'cybernetic', ['mouth'], 9, ['beard*']),
     'bellows_jaw':        (cyber_jaw('bellows'), 'cybernetic', ['mouth'], 9, ['beard*']),
     'furnace_jaw':        (cyber_jaw('furnace'), 'cybernetic', ['mouth'], 9, ['beard*']),
-    'survey_crown':       (skull_plate('survey'), 'cybernetic', ['head'], 8, ['hair', 'hair_bun', 'hair_crown', 'hair_mane']),   # passive: accuracy
-    'seers_lattice':      (skull_plate('seer'), 'cybernetic', ['head'], 8, ['hair', 'hair_bun', 'hair_crown', 'hair_mane']),    # passive: critical rate
+    'survey_crown':       (skull_plate('survey'), 'cybernetic', ['head'], 8, ['hair', 'hair_bun', 'hair_crown', 'hair_mane', 'hair_knot']),   # passive: accuracy
+    'seers_lattice':      (skull_plate('seer'), 'cybernetic', ['head'], 8, ['hair', 'hair_bun', 'hair_crown', 'hair_mane', 'hair_knot']),    # passive: critical rate
     'surgeons_plate':     (skull_plate('surgeon'), 'cybernetic', ['head'], 8, ['hair*']),                                     # passive: armour
     'steam_heart':        (furnace_heart('steam'), 'cybernetic', ['chest'], 9, []),
     'arc_heart':          (furnace_heart('arc'), 'cybernetic', ['chest'], 9, []),
@@ -3816,7 +3816,7 @@ ITEMS = {
     'colossus_arms':      (colossus_arms, 'heavy', ['shoulder_l', 'shoulder_r', 'arms', 'wrists', 'hands', 'main_hand', 'off_hand'], 6, []),
 }
 ITEMS.update({
-    'cloth_cap':      (cap, 'common', ['head'], 8, ['hair', 'hair_bun', 'hair_crown', 'hair_mane']),     # the hair on top; tails and locks hang out
+    'cloth_cap':      (cap, 'common', ['head'], 8, ['hair', 'hair_bun', 'hair_crown', 'hair_mane', 'hair_knot']),     # the hair on top; tails and locks hang out
     'spectacles':     (spectacles, 'common', ['eyes'], 9, []),
     'wool_scarf':     (scarf, 'common', ['mouth'], 9, ['beard*']),
     'shoulder_pads':  (shoulder_pads, 'common', ['shoulder_l', 'shoulder_r'], 6, []),

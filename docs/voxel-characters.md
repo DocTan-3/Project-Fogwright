@@ -92,7 +92,8 @@ The approved look is the stylized Hrimfolk man. Every other people starts from h
 - **Each people looks its own (the user's rule):** `SIGNATURE` gives every people its brow style (Hrimfolk shaped and
   heavy, Ruadhan high arches, Aurelan level, Zarhim joined, Ilvari fine, Ferrin a bushy shelf, Penitent none) and marks
   (kohl, pointed ears, a high bridge, hollow eyes, rosy cheeks, freckles); `STYLES` its own hair and beards (Ruadhan
-  manes and drooping moustaches, Aurelan side parts and goatees, Zarhim tails, Ilvari sleek, Ferrin forked beards,
+  manes and drooping moustaches, Aurelan topknots, bobs and goatees, Zarhim tails, Ilvari sleek, Ferrin forked beards,
+- **Aurelans are eastern** (Doc Tan, 2026-11-29): a steam-engineering people with mixed East Asian cues, not one culture. Almond eyes (`almond` extra), straight nose, warm tan skin, black to dark brown hair (topknot, bob, bun, long, crop). Starter clothes: a black wrap jacket crossed left over right with a red lapel, red sash knotted at the left hip, wide trimmed sleeves (`wrap`/`trim` in PEOPLES). Refs: /mnt/project-files/voxel-kit/refs/ref_east_steam_*.jpg, ref_aurelan_warrior.jpg.
   Penitent shorn). The Wayfolk are the plain ones, and that is their signature. Presets must use their people's styles
   (the generator asserts it).
 - **Animation:** none yet. Parts are rigid and pivot at joints, and animation adds to the rest pose (`get_meta("rest")`).

@@ -250,124 +250,124 @@
   ],
   "aurelan_m": [
    {
-    "name": "Burgher",
-    "hair": "parted",
-    "beard": "moustache",
+    "name": "Engineer",
+    "hair": "topknot",
+    "beard": null,
     "hair_col": [
-     70,
-     44,
-     30
-    ]
-   },
-   {
-    "name": "Knight",
-    "hair": "parted",
-    "beard": "goatee",
-    "hair_col": [
-     70,
-     44,
-     30
-    ]
-   },
-   {
-    "name": "Merchant",
-    "hair": "parted",
-    "beard": "moustache",
-    "hair_col": [
-     56,
-     36,
-     26
+     30,
+     26,
+     28
     ]
    },
    {
     "name": "Scholar",
-    "hair": "parted",
-    "beard": null,
+    "hair": "long",
+    "beard": "goatee",
     "hair_col": [
-     70,
-     44,
-     30
+     30,
+     26,
+     28
+    ]
+   },
+   {
+    "name": "Merchant",
+    "hair": "bun",
+    "beard": "moustache",
+    "hair_col": [
+     50,
+     38,
+     32
     ]
    },
    {
     "name": "Veteran",
-    "hair": "crop",
-    "beard": "goatee",
+    "hair": "topknot",
+    "beard": "stubble",
     "hair_col": [
-     70,
-     44,
-     30
+     30,
+     26,
+     28
     ]
    },
    {
-    "name": "Squire",
-    "hair": "parted",
+    "name": "Apprentice",
+    "hair": "crop",
     "beard": null,
     "hair_col": [
-     96,
-     62,
-     38
+     38,
+     32,
+     32
+    ]
+   },
+   {
+    "name": "Elder",
+    "hair": "topknot",
+    "beard": "goatee",
+    "hair_col": [
+     150,
+     146,
+     140
     ]
    }
   ],
   "aurelan_f": [
    {
-    "name": "Matron",
-    "hair": "bun",
+    "name": "Engineer",
+    "hair": "bob",
     "beard": null,
     "hair_col": [
-     78,
-     50,
-     34
+     34,
+     28,
+     30
     ]
    },
    {
     "name": "Lady",
-    "hair": "crown",
+    "hair": "long",
     "beard": null,
     "hair_col": [
-     78,
-     50,
-     34
-    ]
-   },
-   {
-    "name": "Baker",
-    "hair": "bun",
-    "beard": null,
-    "hair_col": [
-     96,
-     60,
-     38
-    ]
-   },
-   {
-    "name": "Sergeant",
-    "hair": "parted",
-    "beard": null,
-    "hair_col": [
-     78,
-     50,
-     34
-    ]
-   },
-   {
-    "name": "Courtier",
-    "hair": "parted",
-    "beard": null,
-    "hair_col": [
-     52,
      34,
-     24
+     28,
+     30
     ]
    },
    {
-    "name": "Maid",
+    "name": "Cook",
     "hair": "bun",
     "beard": null,
     "hair_col": [
-     88,
-     56,
+     50,
+     38,
+     32
+    ]
+   },
+   {
+    "name": "Captain",
+    "hair": "topknot",
+    "beard": null,
+    "hair_col": [
+     34,
+     28,
+     30
+    ]
+   },
+   {
+    "name": "Archivist",
+    "hair": "bun",
+    "beard": null,
+    "hair_col": [
+     120,
+     116,
+     112
+    ]
+   },
+   {
+    "name": "Courier",
+    "hair": "bob",
+    "beard": null,
+    "hair_col": [
+     64,
+     46,
      36
     ]
    }
@@ -1024,15 +1024,16 @@
   },
   "aurelan": {
    "hair": [
-    "parted",
+    "topknot",
+    "bob",
     "bun",
-    "crown",
+    "long",
     "crop"
    ],
    "beard": [
-    "moustache",
     "goatee",
-    "short",
+    "moustache",
+    "stubble",
     null
    ]
   },
@@ -1167,34 +1168,34 @@
   ],
   "aurelan": [
    [
-    70,
-    44,
-    30
+    30,
+    26,
+    28
    ],
    [
-    96,
-    62,
-    38
+    38,
+    32,
+    32
    ],
    [
-    110,
-    70,
-    44
+    50,
+    38,
+    32
    ],
    [
-    52,
-    34,
-    24
-   ],
-   [
-    88,
-    56,
+    64,
+    46,
     36
    ],
    [
-    130,
-    126,
-    120
+    120,
+    116,
+    112
+   ],
+   [
+    150,
+    146,
+    140
    ]
   ],
   "zarhim": [
