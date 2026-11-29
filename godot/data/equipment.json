@@ -354,6 +354,33 @@
    ],
    "file": "res://assets/voxel/gear/surgeons_plate/%s_%s.vox"
   },
+  "steam_heart": {
+   "tier": "cybernetic",
+   "slots": [
+    "heart"
+   ],
+   "order": 9,
+   "hides": [],
+   "file": "res://assets/voxel/gear/steam_heart/%s_%s.vox"
+  },
+  "arc_heart": {
+   "tier": "cybernetic",
+   "slots": [
+    "heart"
+   ],
+   "order": 9,
+   "hides": [],
+   "file": "res://assets/voxel/gear/arc_heart/%s_%s.vox"
+  },
+  "ember_heart": {
+   "tier": "cybernetic",
+   "slots": [
+    "heart"
+   ],
+   "order": 9,
+   "hides": [],
+   "file": "res://assets/voxel/gear/ember_heart/%s_%s.vox"
+  },
   "veteran_iron_arm": {
    "tier": "cybernetic",
    "slots": [

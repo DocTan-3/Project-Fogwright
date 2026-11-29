@@ -904,6 +904,72 @@ def skull_plate(style):
                 for c in range(W - 5, W + 1): h.put(P, n, c, -1, v, 'iron')
         return P
     return fn
+def furnace_heart(style):
+    """a furnace heart: a core set in a chest plate over the heart, the plate following the chest's own surface
+    (finer voxels, #2, on the torso). Styles:
+      steam - the steam heart (skill: vent - scalding steam blasts round you and knocks enemies back): a riveted copper
+              boiler plate, a round boiler drum in brass bands, a pressure gauge, two release valves with red wheels;
+      arc   - the arc heart (skill: second wind - once per long cooldown, survive a killing blow or rise from downed):
+              blued plate in a gilt rim, an arc-blue crystal standing out of it in a gilt cage, rune lines;
+      ember - the ember heart (cosmetic): a small brass plate, a softly glowing core, pipes curving over the ribs"""
+    def fn(F, Pb, Pc):
+        P = {}; n = 'heart@torso#2'; V = P.setdefault(n, {})
+        top, hip, TW, cx = F['top'], F['hip'], F['TW'], F['cx']
+        surf = {}
+        for src in (Pb['torso'], Pc['torso']):
+            for (x, y, z) in src: surf[(x, z)] = min(surf.get((x, z), 99), y)
+        def front(X, Z):                                    # the fine y just in front of the chest at fine (X, Z)
+            ys = [surf.get((X // 2 + dx, Z // 2 + dz), 99) for dx in (-1, 0, 1) for dz in (-1, 0, 1)]
+            return 2 * min(ys) - 1
+        XC = 2 * cx + TW // 2; ZC = 2 * top - (top - hip) * 2 * 3 // 10
+        hw = max(6, TW * 2 // 5) if style != 'ember' else max(4, TW // 4); hh = hw + 1
+        def put(X, Z, out, c): V[(X, front(X, Z) - out, Z)] = c
+        for X in range(XC - hw, XC + hw + 1):               # the plate
+            for Z in range(ZC - hh, ZC + hh + 1):
+                if abs(X - XC) + abs(Z - ZC) > hw + hh - 3: continue        # corners cut
+                edge = abs(X - XC) + abs(Z - ZC) > hw + hh - 5 or abs(X - XC) == hw or abs(Z - ZC) == hh
+                if style == 'steam': c = 'copper_d' if edge else 'copper'
+                elif style == 'arc': c = 'gilt' if edge else ('arc' if (X - XC) == (Z - ZC) * 2 and abs(X - XC) > 3 else 'blued')
+                else: c = 'brass_d' if edge else 'brass'
+                put(X, Z, 0, c)
+                if edge and (X + Z) % 4 == 0 and style != 'arc': put(X, Z, 1, 'brass_l' if style == 'steam' else 'copper')   # rivets
+        if style == 'steam':
+            for X in range(XC - 5, XC + 6):                 # the boiler drum, banded
+                for Z in range(ZC - 5, ZC + 6):
+                    q = ((X - XC) ** 2 + (Z - ZC) ** 2) ** 0.5
+                    if q > 4.6: continue
+                    for o in range(1, 4 if q < 3 else 3):
+                        put(X, Z, o, 'brass' if abs(Z - ZC) == 2 and o < 3 else ('copper' if q > 1.5 else 'brass_l'))
+            gx, gz = XC + hw - 3, ZC + hh - 3               # the gauge, top corner
+            for dX in range(-2, 3):
+                for dZ in range(-2, 3):
+                    q = (dX * dX + dZ * dZ) ** 0.5
+                    if q <= 2.4: put(gx + dX, gz + dZ, 1, 'brass_l' if q > 1.5 else ('red' if (dX, dZ) in ((0, 0), (1, 1)) else 'glass_l'))
+            for vx in (XC - hw + 2, XC + 1):                 # two release valves up top with red wheels
+                for dz in range(0, 4): put(vx, ZC + hh - 1 + dz, 1, 'steel')
+                for dX in (-1, 0, 1): put(vx + dX, ZC + hh + 3, 1, 'red'); put(vx + dX, ZC + hh + 3, 2, 'red_d' if dX else 'steel_l')
+        elif style == 'arc':
+            for X in range(XC - 3, XC + 4):                 # the crystal: a diamond standing out of the plate
+                for Z in range(ZC - 5, ZC + 6):
+                    k = abs(X - XC) + abs(Z - ZC) * 0.6
+                    if k > 3.2: continue
+                    for o in range(1, int(5 - k) + 1): put(X, Z, o, 'glass_l' if (X < XC and Z > ZC) else 'arc')
+            for X in (XC - 4, XC + 4):                      # the cage: gilt bars
+                for Z in range(ZC - 5, ZC + 6): put(X, Z, 1, 'gilt'); put(X, Z, 2, 'gilt')
+            for X in range(XC - 4, XC + 5):
+                for Z in (ZC - 6, ZC + 6): put(X, Z, 1, 'gilt')
+                put(X, ZC + 6, 2, 'gilt'); put(X, ZC - 6, 2, 'gilt')
+            for X in range(XC - 4, XC + 5): put(X, ZC, 5 if abs(X - XC) > 1 else 6, 'gilt')        # a band across the front
+        else:   # ember
+            for X in range(XC - 2, XC + 3):
+                for Z in range(ZC - 2, ZC + 3):
+                    q = (( X - XC) ** 2 + (Z - ZC) ** 2) ** 0.5
+                    if q <= 2.3: put(X, Z, 1, 'glow' if q < 1.3 else 'copper')
+            for k, Z in enumerate((ZC - hh - 2, ZC - hh - 5, ZC - hh - 8)):   # pipes curving over the ribs, toward the side
+                for X in range(XC - hw + k, XC + hw + 6 - k):
+                    put(X, Z + (X - XC) // 4, 0, 'brass_d' if (X + k) % 5 == 0 else 'brass')
+        return P
+    return fn
 def cyber_arm(style):
     """a cybernetic right arm (cosmetic, no skill; it still grips any weapon), thinner than a flesh arm and openly
     mechanical: a socket housing at the shoulder, two struts and a piston for the upper arm, a drum joint at the elbow,
@@ -3147,6 +3213,9 @@ ITEMS = {
     'survey_crown':       (skull_plate('survey'), 'cybernetic', ['head'], 8, ['hair', 'hair_bun', 'hair_crown', 'hair_mane']),   # passive: accuracy
     'seers_lattice':      (skull_plate('seer'), 'cybernetic', ['head'], 8, ['hair', 'hair_bun', 'hair_crown', 'hair_mane']),    # passive: critical rate
     'surgeons_plate':     (skull_plate('surgeon'), 'cybernetic', ['head'], 8, ['hair*']),                                     # passive: armour
+    'steam_heart':        (furnace_heart('steam'), 'cybernetic', ['heart'], 9, []),
+    'arc_heart':          (furnace_heart('arc'), 'cybernetic', ['heart'], 9, []),
+    'ember_heart':        (furnace_heart('ember'), 'cybernetic', ['heart'], 9, []),
     'veteran_iron_arm':   (cyber_arm('veteran'), 'cybernetic', ['arm_r'], 9, []),      # the cyber arms: cosmetic, one per arm slot
     'clockwork_arm':      (cyber_arm('clockwork'), 'cybernetic', ['arm_r'], 9, []),
     'ferrin_piston_arm':  (cyber_arm('ferrin'), 'cybernetic', ['arm_r'], 9, []),
