@@ -155,7 +155,7 @@ Eight peoples are playable; the Briarkin, the Lessborn and the Gods themselves a
 | People | Home | Playable | In short |
 | --- | --- | --- | --- |
 | Hrimfolk | The cold north | Yes | The sturdiest of all races; sailors, warriors, laborers, hunters |
-| Aurelans | The eastern islands | Yes | Ingenious and feudal, at the frontier of humanity |
+| Aurelans | The eastern islands | Yes | Ingenious and feudal steam engineers of the east, at the frontier of humanity |
 | Ilvari | No fixed home; travelers | Yes | Secretive, remaking lost magic with technology |
 | Ferrin | The Slag Isles | Yes | Short, brutal and valorous; gunpowder, dreadnoughts, war golems |
 | Zarhim | The deserts | Yes | Agile nomads; tamers and survivors |
@@ -172,7 +172,7 @@ A hardy race that settled the north and grew used to the cold. They have become 
 
 ### Aurelans
 
-An ingenious race on the eastern islands, where farmland is abundant. They built a feudal system and stand at the frontier of humanity.
+An ingenious people of the eastern islands *(eastern look decided 2026-11-29)*. Their lords rule terraced lands from tiered halls with curved, layered roofs, hung with paper lanterns and crowned with brass boilers, copper stacks and pipes. They are the finest steam engineers of the peoples: boiler-pumped rice terraces, steam lifts, clockwork gates. They built a feudal system and stand at the frontier of humanity.
 
 ### Ilvari
 
@@ -239,7 +239,7 @@ The Fog does not only breed monsters: it weakens life itself. The farther a plac
 | The Greying Coast *(working name)* | The main continent's far coast, around Farhallow | None: Greyed villagers, scavengers | None | Fallen freeholds, Farhallow among them | Lost: the thickest Fog on the continent; Greyed villagers still living their last day |
 | The Old Front *(working name)* | Main continent, between the heartland and the Redwold | None | None | Second-age forts, gun towers, trenches, rusted war machines | A battlefield never cleaned up; Echoes of battles replay in the Fog |
 | Ostrevan *(working name)* | Main continent, a Concord city split on a broken cliff: half on the clifftop, half fallen into the chasm below, torn when Erde was split *(decided 2026-11-28)* | None | None (statues of more than twelve gods) | First-age white stone, huge arches, persistent dungeons under its towers | The continent's great exploration zone |
-| The Aurelan Isles | Isles to the east | Aurelans | Maelis | **Solmere**: walled river city on a stone crossing | Declining: once the breadbasket of the world, now its fields fail; proud lords hold on to empty manors |
+| The Aurelan Isles | Isles to the east | Aurelans | Maelis | **Solmere**: walled river city of tiered halls on a stone crossing, its curved roofs topped with boiler stacks and strung with lanterns | Declining: once the rice bowl of the world, now its terraces fail; proud lords hold on to empty halls and keep the boilers running |
 | The Rimeholds | The northern continent | Hrimfolk | Hrothvar | **Skarvhold**: on a stone arch above a fjord | Enduring: crops never grew there; the Hrimfolk live by sea, hunt and trade, and the Fog has made little worse |
 | The Slag Isles | Isles to the west | Ferrin | Ostrak | **Ashforge**: carved into a volcano's flank | Thriving against the odds: volcanic heat and forge smoke keep the Fog thinner; they trade metal for food |
 | The Sere | The southern continent | Zarhim | Khesra | **Qaraseth**: oasis city, a gathering place for caravans | Holding: the Zarhim always lived with scarcity, and their ways still work |
@@ -271,7 +271,7 @@ The Fog does not only breed monsters: it weakens life itself. The farther a plac
 | The far coast (Farhallow) | Wind-bent pines, gorse, heather, sea thrift on the cliffs, dune grass | Barley, beans, hay, cabbages | Heather turns ash-grey, pines lose their needles but stand, gulls go silent |
 | Aldrath's heartland | Oaks, limes, chestnuts, orchards, hedgerows | Wheat, vines, everything | Barely: colour stays bright; the only sign is how still the air is near the walls |
 | The Redwold (Ruadhan) | Great oaks, rowan, yew, beech, ferns, bluebells | Oats, apples, pasture | Bark peels and goes white, rot spreads from the roots, beasts born small |
-| The Aurelan Isles | Cypress, olive, lemon groves, lavender, poppies | Grain, olives, grapes, the old breadbasket | Fields grow tall and empty: the stalks are there, the grain is not |
+| The Aurelan Isles | Pine, bamboo, plum and cherry blossom, lotus ponds, terraced rice paddies fed by steam pumps | Rice, tea, silk, the old rice bowl | Paddies grow tall and empty: the stalks are there, the grain is not |
 | The Rimeholds (Hrimfolk) | Birch, spruce, juniper, moss and lichen, cotton grass | Almost none: some rye and turnips | Little changes; the snow goes grey, the auroras fade |
 | The Slag Isles (Ferrin) | Black pines, fire-moss, ash ferns, tough grasses on the lava | Tubers, mushrooms grown in warm caves | Held back by the heat; where forges go cold, everything greys at once |
 | The Sere (Zarhim) | Date palms at oases, tamarisk, thornbush, desert blooms after rain | Dates, millet, figs | Oases sink; dunes march; mirages show the Fog's memories |
