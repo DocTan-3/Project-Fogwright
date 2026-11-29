@@ -95,8 +95,8 @@ nodes (swim, sprint, carry weight).
 ## Magic wedge
 
 The gods' regions as drafted in mechanics-proposals.md (*Gods' magic*): a passive for each claimed god, then 5 to 8
-nodes of quiet active moves and modifiers. Shut until claimed; Aldrath has none; Vael's is hidden until freed. Needs a
-pass to remove freehold references (Maelis).
+nodes of quiet active moves and modifiers. Shut until claimed; Aldrath has none; Vael's is hidden until freed. Maelis's
+freehold bonus is now a warp-space home bonus (decided 2026-11-29).
 
 ## Starting nodes (path and craft at creation)
 
