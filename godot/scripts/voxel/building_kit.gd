@@ -226,7 +226,8 @@ static func build(layout: Dictionary) -> Node3D:
 			var q: Vector3i = k
 			if q.y >= 0 and q.y < D and q.z >= z + mini(q.y, D - 1 - q.y): top.erase(k)
 	var top_face: String = storeys[-1].get("face", "frame")
-	_roof(rf, ramps, W, D, z, layout.get("roof", "thatch"), top_face)
+	if layout.get("roof", "thatch") == "east": KitEast.roof(rf, ramps, W, D, z, layout.get("east", {}))
+	else: _roof(rf, ramps, W, D, z, layout.get("roof", "thatch"), top_face)
 	if knee:   # over a hall open to the roof, the thatch's underside is boarded: pale wreck boards between the rafters
 		for vd in storeys[-1].get("voids", []):
 			var r2: Rect2i = vd
@@ -244,6 +245,7 @@ static func build(layout: Dictionary) -> Node3D:
 				var q: Vector3i = k
 				if (q.x == 0 or q.x == W - 1) and (q.y == 0 or q.y == D - 1) and q.z < z: vset.erase(k)
 	for ch in layout.get("chimneys", []): _chimney(rf, boxes, ch.at, PLINTH + ch.get("from", 15), z + ch.get("above", 0), ch.get("along", "y"))
+	for bl in layout.get("boilers", []): KitEast.boiler(rf, boxes, root, bl, 0)
 	sets.append(rf)
 	if layout.get("debug", false): root.set_meta("sets", sets)
 	for s in sets.size():
@@ -263,7 +265,7 @@ static func build(layout: Dictionary) -> Node3D:
 	for wg in layout.get("wings", []):   # lower wings against a gable: their own buildings, set beside this one
 		var saved := [_dormers, _openings, _seed, _porch_bays, _leaf]
 		var wb := build(wg.layout); var at: Vector2 = wg.at
-		wb.name = "Wing"; wb.position = Vector3(at.x, 0, -at.y); root.add_child(wb)
+		wb.name = "Wing"; wb.position = Vector3(at.x, wg.get("lift", 0.0), -at.y); root.add_child(wb)
 		tris += wb.get_meta("triangles")
 		_dormers = saved[0]; _openings = saved[1]; _seed = saved[2]; _porch_bays = saved[3]; _leaf = saved[4]
 	root.set_meta("triangles", tris); root.set_meta("parts", parts); root.set_meta("height", z * V)
@@ -302,10 +304,10 @@ static func _wall_run(vs: Dictionary, boxes: Array, doors: Node3D, o: Vector3i, 
 		else:
 			boxes.append(_box(bo, d, Vector3i(0, 0, 0), Vector3i(BAY, WALL, h)))
 			if c == "w":
-				_stamp(vs, "window_leaded", bo + Vector3i(d.x, d.y, 0) * WIN[0] + Vector3i(_left(d).x, _left(d).y, WIN[2]), d)
+				_stamp(vs, "window_lattice" if face == "lacq" else "window_leaded", bo + Vector3i(d.x, d.y, 0) * WIN[0] + Vector3i(_left(d).x, _left(d).y, WIN[2]), d)
 				if face == "dry" and not close:   # shutters, open, on the outer face of the outer walls
 					_stamp(vs, "shutters", bo + Vector3i(d.x, d.y, 0) * (WIN[0] - 4) - Vector3i(_left(d).x, _left(d).y, -WIN[2]), d)
-	if close and face in ["frame", "board"]:   # a partition's far end gets its post; outer runs are closed by the next run's
+	if close and face in ["frame", "board", "lacq"]:   # a partition's far end gets its post; outer runs are closed by the next run's
 		_stamp(vs, ("post_%d" % h) if face == "frame" else ("post_%s_%d" % [face, h]), o + Vector3i(d.x, d.y, 0) * (bays.length() * BAY - 2), d)
 
 # a floor of boards inside the outer walls at height z (its top at z + 3), with wells left open; collision strips round them

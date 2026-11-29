@@ -28,6 +28,37 @@ const TEST_ROOM := {
 ## climbing along the back wall. Upper (in the roof): the corridor the length of the house, lit from both gables, four
 ## front guest rooms of 4 x 4 each with a dormer on the square, a back guest room of 4 x 6 with two beds, the landing over
 ## the stair, and the keeper's room (6 x 6) over the kitchen, warm from its chimney.
+## a sample of the Aurelans' eastern building (refs/ref_east_steam_restaurant.jpg): a teahouse of red lacquered posts,
+## plaster and lattice on a stone plinth, under a skirt roof of green glazed tiles with turned-up corners; a smaller
+## lattice-walled storey stands on the roof deck under its own curved hipped roof with a gold finial; a riveted copper
+## boiler with a clock face and an iron stack beside it pipes steam into the house. Red paper lanterns under the eaves.
+const AURELAN_TEAHOUSE := {
+	"size": Vector2i(6, 4), "dress": false, "seed": 5,
+	"roof": "east", "east": {"over": 14, "rise": 16, "up": 11, "skirt": 20},
+	"storeys": [
+		{"h": 30, "face": "lacq",
+		 "walls": {"front": "wwddww", "right": "pwwp", "back": "pwwwwp", "left": "pwwp"},
+		 "fittings": [
+			{"p": "lantern_red", "at": Vector2(1.0, -0.7), "z": 1.25}, {"p": "lantern_red", "at": Vector2(3.0, -0.7), "z": 1.25},
+			{"p": "lantern_red", "at": Vector2(5.0, -0.7), "z": 1.1}, {"p": "lantern_red", "at": Vector2(7.0, -0.7), "z": 1.1},
+			{"p": "lantern_red", "at": Vector2(9.0, -0.7), "z": 1.25}, {"p": "lantern_red", "at": Vector2(11.0, -0.7), "z": 1.25},
+			{"p": "lantern_red", "at": Vector2(-0.7, 3.0), "z": 1.25}, {"p": "lantern_red", "at": Vector2(12.2, 6.0), "z": 1.25},
+			{"p": "sign_east", "at": Vector2(5.0, -0.12), "z": 2.2},
+			{"p": "table", "at": Vector2(2.0, 2.0)}, {"p": "bench", "at": Vector2(2.0, 1.6)}, {"p": "bench", "at": Vector2(2.0, 2.9)},
+			{"p": "table", "at": Vector2(8.6, 2.0)}, {"p": "bench", "at": Vector2(8.6, 1.6)}, {"p": "bench", "at": Vector2(8.6, 2.9)},
+			{"p": "barrel", "at": Vector2(10.9, 6.6)}, {"p": "barrel", "at": Vector2(10.3, 6.9)}],
+		 "lights": [{"at": Vector3(3.0, 2.0, 0.7), "energy": 0.9, "color": Color(1.0, 0.45, 0.3), "range": 4.0},
+			{"at": Vector3(9.0, 2.0, 0.7), "energy": 0.9, "color": Color(1.0, 0.45, 0.3), "range": 4.0},
+			{"at": Vector3(6.0, 2.4, -4.0), "energy": 1.2}]}],
+	"boilers": [{"at": Vector2(15.0, 3.0), "r": 10, "h": 46, "stack": 30,
+		"pipes": [{"z": 18, "to": Vector2i(120, 26)}, {"z": 27, "to": Vector2i(120, 40)}]}],
+	"wings": [{"at": Vector2(2.0, 2.0), "lift": 3.5, "layout": {
+		"size": Vector2i(4, 2), "dress": false, "seed": 6,
+		"roof": "east", "east": {"over": 12, "rise": 26, "up": 9},
+		"storeys": [{"h": 30, "face": "lacq", "walls": {"front": "wwww", "right": "ww", "back": "wpwp", "left": "ww"},
+			"fittings": [{"p": "lantern_red", "at": Vector2(-0.6, -0.6), "z": 1.3}, {"p": "lantern_red", "at": Vector2(8.6, -0.6), "z": 1.3}]}]}}],
+}
+
 const GULL_LANTERN := {
 	"size": Vector2i(8, 6),
 	"rounded": true,

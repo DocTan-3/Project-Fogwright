@@ -252,6 +252,48 @@ for x in range(BAY):
 # Hollin's waystone: a standing stone by the door with the road's mark cut in it
 box('waystone', 0, 4, 0, 2, 0, 11, lambda x, y, z: 'fst_l' if (y == 0 and ((x == 2 and 3 <= z <= 9) or (z == 6 and 1 <= x <= 3))) else ('fst_g' if z > 9 else 'fst'))
 
+# ---------------------------------------------------------------- the Aurelans: eastern timber, lacquer and steam
+# (refs/ref_east_steam_*.jpg): faded red lacquered posts on stone bases, plaster lower panels, lattice over paper above,
+# a head beam with a jade-green painted frieze, lattice windows, a studded red door. Their roofs (green glazed barrel
+# tiles, curved, corners turned up) are built by the builder (BuildingKit._east_roof), not from pieces.
+PAL.update({
+    'lacq': (150, 62, 48), 'lacq_d': (118, 50, 40), 'lacq_l': (172, 80, 60), 'plaster': (200, 192, 176), 'plaster_d': (182, 174, 158),
+    'paper': (226, 214, 184), 'lattice': (96, 60, 42), 'jade': (78, 128, 108), 'jade_d': (56, 98, 82), 'jade_l': (108, 154, 130),
+    'brass': (184, 146, 74), 'copper': (168, 102, 62), 'copper_d': (132, 78, 48), 'verdi': (100, 146, 124), 'gold': (206, 168, 82),
+})
+def lacq_wall(name, h, opening=None):
+    top = h - 6
+    def c(x, y, z):
+        if x < 2: return 'fst_d' if z < 2 else ('lacq_d' if x == 0 and z % 9 == 0 else 'lacq')    # the post, on a stone base
+        if z < 2: return 'lacq_d'                                                                      # sill beam
+        if z >= h - 2: return 'lacq_d'                                                                 # top beam
+        if z >= h - 4: return ('jade_l' if (x // 3) % 2 else 'jade') if y == 0 else 'jade_d'           # the painted frieze
+        if z >= top: return 'lacq'                                                                     # head beam
+        if z in (10, 11): return 'lacq'                                                                # waist rail
+        if y == 0: return None                                                                         # panels sit back
+        if z < 10: return 'plaster' if y == 1 or _h(x // 4, z // 4, 3) > 0.2 else 'plaster_d'
+        if z >= top - 5 and y == 1: return 'lattice' if (x % 3 == 0 or (z - top) % 3 == 0) else 'paper'   # a lattice transom
+        return 'plaster'
+    box(name, 0, BAY - 1, 0, WALL - 1, 0, h - 1, c)
+    if opening:
+        x0, x1, z0, z1 = opening
+        box(name, x0 - 1, x1 + 1, 0, WALL - 1, max(0, z0 - 1), z1 + 1, 'lacq_d')
+        cut(name, x0, x1, 0, WALL - 1, z0, z1)
+        if z0 > 0: box(name, x0 - 2, x1 + 2, 0, 0, z0 - 2, z0 - 1, 'lacq')                  # a sill board, proud
+        box(name, x0 - 2, x1 + 2, 0, 0, z1 + 1, z1 + 2, 'lacq_l' if z0 > 0 else 'lacq')     # a head board, proud
+    P[name] = {k: v for k, v in P[name].items() if v}
+    return name
+for h in (30, 44):
+    lacq_wall('wall_lacq_%d' % h, h); lacq_wall('wall_lacq_door_%d' % h, h, DOOR); lacq_wall('wall_lacq_window_%d' % h, h, WIN)
+    box('post_lacq_%d' % h, 0, 1, 0, WALL - 1, 0, h - 1, lambda x, y, z: 'fst_d' if z < 2 else 'lacq')
+lacq_wall('wall_lacq_12', 12)
+# a lattice window: a fret of square-turned bars over paper, in place of leaded glass
+box('window_lattice', 0, WIN_W - 1, 0, 0, 0, WIN_H - 1, lambda x, y, z: 'lattice' if x in (0, WIN_W - 1) or z in (0, WIN_H - 1) or x % 3 == 0 or z % 3 == 0 else 'paper')
+# the red door: two leaves' worth of lacquered boards, rows of brass studs, a brass ring pull
+box('door_leaf_lacq', 0, DOOR_W - 1, 0, 1, 0, DOOR_H - 1, lambda x, y, z:
+    'brass' if y == 0 and ((x % 3 == 1 and z % 3 == 1 and 2 < z < DOOR_H - 3 and x not in (6, 7)) or (x in (5, 8) and z in (10, 11))) else
+    ('lacq_d' if x in (6, 7) or x in (0, DOOR_W - 1) or z in (0, DOOR_H - 1) else 'lacq'))
+
 mb.COL = PAL; mb.NAMES = list(PAL)
 out = os.path.join(HERE, '..', '..', 'godot', 'assets', 'voxel', 'buildings'); os.makedirs(out, exist_ok=True)
 # lay the pieces out in a row in the file, so MagicaVoxel shows them side by side
@@ -269,7 +311,7 @@ for name in sorted(P):
 # the front, z up) but meshed at 5 cm. Sizes in 5 cm voxels.
 F = {}
 FPAL = dict(PAL, board=(156, 140, 118), board_d=(130, 115, 98), board_l=(176, 160, 135), oak=(105, 88, 72), oak_d=(78, 65, 55), oak_l=(125, 108, 88), straw=(196, 168, 104), wool=(120, 46, 40), wool_d=(96, 36, 32), linen=(200, 192, 170), ale=(150, 104, 52),
-            pewter=(128, 130, 132), flame=(255, 196, 92), hoop=(70, 68, 66))
+            pewter=(128, 130, 132), flame=(255, 196, 92), hoop=(70, 68, 66), lan=(196, 58, 44), lan_d=(150, 40, 34), lan_l=(226, 96, 62), ink=(40, 34, 32))
 def fput(part, x, y, z, c): F.setdefault(part, {})[(x, y, z)] = c
 def fbox(part, x0, x1, y0, y1, z0, z1, c):
     for x in range(x0, x1 + 1):
@@ -432,6 +474,20 @@ for z in range(2, 84):
     for (cx, cy) in ((2, 9), (17, 10), (9, 2), (10, 17)):
         t = min(1.0, (z - 2) / 12.0)
         fput('chandelier', int(round(cx + (9.5 - cx) * t)), int(round(cy + (9.5 - cy) * t)), z, 'iron' if z % 2 else 'hoop')
+# a red paper lantern, the Aurelans' kind: a round paper body on bamboo ribs, gold caps, a red tassel and a hook cord
+for x in range(10):
+    for y in range(10):
+        for z in range(3, 15):
+            rz = 4.8 * (1 - ((z - 8.5) / 7.0) ** 2) ** 0.5
+            d = ((x - 4.5) ** 2 + (y - 4.5) ** 2) ** 0.5
+            if d <= rz: fput('lantern_red', x, y, z, 'lan_d' if (x + y) % 5 == 0 and z % 2 else ('lan_l' if 6 <= z <= 10 else 'lan'))
+fbox('lantern_red', 3, 6, 3, 6, 15, 16, 'gold'); fbox('lantern_red', 3, 6, 3, 6, 1, 2, 'gold')
+fbox('lantern_red', 4, 5, 4, 5, 17, 24, 'lattice'); fbox('lantern_red', 4, 5, 4, 5, 0, 0, 'lan_d'); fbox('lantern_red', 4, 4, 4, 4, -4, -1, 'lan_d')
+# a signboard over the door: black lacquer in a gold frame, the house's name in gold strokes
+fbox('sign_east', 0, 39, 0, 1, 0, 13, lambda x, y, z: 'gold' if x in (0, 1, 38, 39) or z in (0, 13) else
+     ('gold' if y == 0 and 3 <= z <= 10 and ((x - 4) % 9 in (1, 2, 5) and (z % 3 != 0 or (x - 4) % 9 == 2) or (x - 4) % 9 in (1, 2, 3, 4, 5, 6) and z in (4, 7, 10)) and 4 <= x <= 35 else 'ink'))
+F['lantern_red'] = {(x, y, z + 4): c for (x, y, z), c in F['lantern_red'].items()}
+
 mb.COL = FPAL; mb.NAMES = list(FPAL)
 mb.write(os.path.join(out, 'kit_fittings.vox'), {n: F[n] for n in sorted(F)})
 for name in sorted(F):
