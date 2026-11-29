@@ -418,7 +418,7 @@ The overworld stays persistent and shared. Breaches are private instances for th
 | Size     | Small Breaches for 1 to 2 players, large ones for 3 to 6                                                                                                    |
 | Maps     | Schematic fragments can point to a specific vault and open it on demand                                                                                     |
 | Entry *(decided 2026-11-29)* | Most Breaches open on their own and anyone can enter. Some are **sealed**: a Delver (skill web) or a costly key opens them, with better loot. **Breach maps** open one where you choose. |
-| Collapse | When the timer runs out the Breach starts to collapse. Get out in time or lose what you carry.                                                              |
+| Collapse *(decided 2026-11-29)* | When the timer runs out the Breach collapses: anyone inside is thrown out at the entrance and keeps everything, but an unopened boss chest is lost. |
 
 **Fogwright twists**
 
