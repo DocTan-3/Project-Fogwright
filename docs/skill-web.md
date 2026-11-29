@@ -24,7 +24,7 @@ Names are working names. Numbers are placeholders.
 Everyone starts here. Small nodes for health, stamina, energy, carry weight and XP gain. Six short spokes lead out to
 the wedges, so no wedge is more than a few points away.
 
-## Combat wedge
+## Combat wedge *(all regions decided 2026-11-29)*
 
 | Region | Covers | Notables (examples) | Keystone |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ the wedges, so no wedge is more than a few points away.
 | **Engineer** (summons) | Drones, sentries, turrets | **Drone Bay** (+1 summon cap; several of these, since the cap starts at 0), **Sentry Hardening**, **Overclock** (summons hit harder, last shorter), **Medic Drone** (drones heal allies they fly near) *(region decided 2026-11-29)* | **Swarm**: +2 cap, each summon weaker |
 | **Technomancer** (the construct) | One big construct powered by an identified relic core | **Core Fitting** (fit stronger cores), **Second Hands** (the construct gathers beside you), **Role Frames** (switch the construct between fighter, guard and mender frames) *(region decided 2026-11-29)* | **Steed Frame** *(relic-locked)*: after a cast, the construct reshapes into a mount, far sturdier than standard mounts |
 | **Movement** | Advanced mobility | **Dash**, **Leap**, **Slide**, **Climb** (all decided as nodes); small nodes for **stamina efficiency** (moves and dodges cost less stamina) *(region decided 2026-11-29)* | **Unburdened**: armour weight never slows you or raises dodge cost, but stamina refills more slowly in anything heavier than light armour. Also exclusive dodge forms *(decided 2026-11-29)*: the default **Roll**, **Dash** (fast, far), **Sidestep** (short, cheap, keep your aim) or **Blink** (needs a **warp relic**); one only |
-| **Armour training** | Light, medium, heavy | Proficiencies: wear heavier armour without its slow, plus small bonuses per weight | **Subdermal Armour** *(relic-locked; decided 2026-11-29)*: gain armour that scales with how many cybernetics you have fitted, raising durability for any build |
+| **Armour training** | Light, medium, heavy | Proficiencies: wear heavier armour without its slow, plus small bonuses per weight; no notables *(region decided 2026-11-29)* | **Subdermal Armour** *(relic-locked; decided 2026-11-29)*: gain armour that scales with how many cybernetics you have fitted, raising durability for any build |
 
 ## Crafting wedge
 
