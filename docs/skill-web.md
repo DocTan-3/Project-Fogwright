@@ -86,7 +86,7 @@ between cities, taming for mounts only):
 | **Warpwalker** | Warp craft (no new fast travel) | **Deep Pockets** (warp bag holds more), **Anchor** (a party respawn point in the wild, one at a time), **Reach Home** (open your warp space's storage briefly in the field) | |
 | **Engineer** *(was Tinker)* | Deploys inventions anywhere | Shares the Combat wedge's Engineer region (summons) | |
 | **Technomancer** | One construct | Shares the Combat wedge's Technomancer region | |
-| **Delver** *(proposed)* | Reads ruins | **Old Tongue** (read Concord inscriptions), **Relic Sense** (relic fragments show on the compass), **Lockwork** (open Concord and Ford Wars doors) | |
+| **Delver** *(decided 2026-11-29)* | Reads ruins, opens Breaches | **Old Tongue** (read Concord inscriptions), **Relic Sense** (relic fragments show on the compass), **Lockwork** (open Concord and Ford Wars doors), **Breach Sense** (Breaches show on the map), **Breachbreaker** (open Breaches faster and more easily; Breaches, the Albion-style spawning dungeons, still need fleshing out) | |
 
 Also in Utility: **Trader** nodes (lower listing fees and tax, the **vending stall** node; decided) and **Wayfarer**
 nodes (swim, sprint, carry weight).
