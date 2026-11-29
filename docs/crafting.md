@@ -8,7 +8,7 @@ item list**. Doc Tan's references: **WoW** (professions, recipes, gathering pair
 
 - Basics are known; other recipes are found in ruins, taught by trainers, or discovered by experimenting.
 - Pick a recipe, add materials, a short timer, a queue. One refining step (ore to ingots, hide to leather).
-- Quality is fixed by the recipe; higher recipes make higher tiers; some legendaries are craft-only.
+- Quality is fixed by the recipe; higher recipes make higher tiers; some legendaries are craft-only. Legendary recipes are locked behind each craft's relic-locked **master keystone** (skill-web.md; decided 2026-11-29).
 - Inventions are normal recipes. The maker's name shows in the tooltip.
 - Repair and salvage. Public stations in cities; your own in the warp space.
 - Crafts are regions of the one skill web; you start with one craft and can walk into others.

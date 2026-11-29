@@ -232,7 +232,7 @@ Inventions are **normal recipes**: each machine (a crossbow turret, an automatic
 - **Learning recipes:** the basics are known from the start; better recipes come from schematics found in ruins, from trainers, and from experimenting at a station.
 - **Making an item:** pick a recipe at a station, choose which materials fill it, and a short timer runs; several can be queued. Basics (bandages, torches, a campfire) can be made anywhere.
 - **Materials:** one refining step: raw to refined (ore to ingot, hide to leather, log to plank), then refined into items.
-- **Quality is fixed by the recipe:** the same recipe always makes the same item. Some recipes make higher-tier items, and **some legendary items can only be crafted**.
+- **Quality is fixed by the recipe:** the same recipe always makes the same item. Some recipes make higher-tier items, and **some legendary items can only be crafted**. Legendary recipes are locked behind each craft's relic-locked **master keystone** (skill-web.md; decided 2026-11-29).
 - **Maker's name:** a crafted item shows who made it in its tooltip.
 - **Repair and salvage:** Smiths repair durability (lost on death); unwanted gear salvages into some materials and Fog shards.
 - **Stations:** cities have public forges, benches and looms for a small fee; players build their own in their warp space.
