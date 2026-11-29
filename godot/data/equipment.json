@@ -657,6 +657,80 @@
    "hides": [],
    "file": "res://assets/voxel/gear/colossus_gauntlets/%s_%s.vox"
   },
+  "adam_helm": {
+   "tier": "npc",
+   "slots": [
+    "head",
+    "eyes",
+    "mouth"
+   ],
+   "order": 8,
+   "hides": [
+    "hair*",
+    "beard*"
+   ],
+   "file": "res://assets/voxel/gear/adam_helm/%s_%s.vox"
+  },
+  "adam_colossus_arms": {
+   "tier": "npc",
+   "slots": [
+    "shoulder_l",
+    "shoulder_r",
+    "arms",
+    "wrists",
+    "hands",
+    "main_hand",
+    "off_hand"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/adam_colossus_arms/%s_%s.vox"
+  },
+  "adam_ironbound_graft": {
+   "tier": "npc",
+   "slots": [
+    "chest"
+   ],
+   "order": 2,
+   "hides": [],
+   "file": "res://assets/voxel/gear/adam_ironbound_graft/%s_%s.vox"
+  },
+  "adam_stomper_legs": {
+   "tier": "npc",
+   "slots": [
+    "legs"
+   ],
+   "order": 0,
+   "hides": [],
+   "file": "res://assets/voxel/gear/adam_stomper_legs/%s_%s.vox"
+  },
+  "adam_pouncers_heels": {
+   "tier": "npc",
+   "slots": [
+    "heels"
+   ],
+   "order": 3,
+   "hides": [],
+   "file": "res://assets/voxel/gear/adam_pouncers_heels/%s_%s.vox"
+  },
+  "adam_welders_arm": {
+   "tier": "npc",
+   "slots": [
+    "back_arm_l"
+   ],
+   "order": 7,
+   "hides": [],
+   "file": "res://assets/voxel/gear/adam_welders_arm/%s_%s.vox"
+  },
+  "adam_mist_sprayer_arm_right": {
+   "tier": "npc",
+   "slots": [
+    "back_arm_r"
+   ],
+   "order": 7,
+   "hides": [],
+   "file": "res://assets/voxel/gear/adam_mist_sprayer_arm_right/%s_%s.vox"
+  },
   "colossus_arms": {
    "tier": "heavy",
    "slots": [

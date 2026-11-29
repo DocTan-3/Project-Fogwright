@@ -30,6 +30,9 @@ MAT = {   # kept within real reflectance, like the skins: metals read by their t
     # the higher tiers' steels: bright steel (uncommon, rare), blackened (epic), blued with arcane light (legendary)
     'steel': (138, 146, 156), 'steel_l': (184, 192, 200), 'steel_d': (92, 100, 110), 'black': (52, 52, 58), 'black_d': (34, 34, 40),
     'scar': (176, 112, 96), 'scar_d': (140, 84, 72),
+    # Adam's ages: old iron gone dark, rust, verdigris on the bronze, a lantern lens burnt low
+    'oldiron': (78, 76, 74), 'oldiron_l': (104, 100, 96), 'rust': (122, 66, 40), 'rust_d': (86, 46, 30), 'rust_l': (150, 92, 58),
+    'verd': (80, 124, 106), 'verd_d': (56, 90, 76), 'lens_dim': (178, 112, 48),
     'gilt': (214, 176, 84), 'ivory': (206, 200, 184), 'ivory_d': (170, 160, 138), 'teal': (64, 150, 138),
 }
 SIDES = ('l', 'r')
@@ -3553,6 +3556,97 @@ NEW_SETS = {('light', 3): "Ranger's tooled leathers", ('light', 4): "Fogrunner's
 # ---------------------------------------------------------------- the catalogue
 # order: the fixed layering from the inside out (design doc): wardrobe, legs and feet, chest, coat, arms, belt,
 # shoulders, back, head; a later layer wins where two would take the same part.
+# ---------------------------------------------------------------- Adam, the bridge warden (main-story NPC, never dropped)
+def adam_helm(F, Pb, Pc):
+    """Adam's helm: an iron face grown onto his skull over three wars, plates of every age riveted over one another
+    (black iron, rust, dark bronze gone green). A slit across the eyes: his own left eye looks out of a ragged hole, a
+    lantern lens burnt low sits where the right was. A breathing grille, side pipes, a heavy gorget, the broken spikes
+    of a crown, votive tags the people he saved hung on him, and Merrith's bridge mark worn faint on the brow."""
+    h = Head(F); W, D, H = h.W, h.D, h.H; part = 'helm@head#2'; mid = h.mid
+    def plate(c, d, v):              # the patchwork: plates in blocks, staggered by row, their seams darker
+        bi = (c + (v // 7) * 3) // 6 + (v // 7) * 5 + (d // 6) * 3
+        col = ('oldiron', 'rust', 'bronze_d', 'black', 'oldiron', 'rust_d', 'verd_d')[bi % 7]
+        if (c + (v // 7) * 3) % 6 == 0 or v % 7 == 0: col = {'oldiron': 'black_d', 'rust': 'rust_d', 'bronze_d': 'verd_d', 'black': 'black_d', 'rust_d': 'black_d', 'verd_d': 'black_d'}[col]
+        if ((c + (v // 7) * 3) % 6 == 1 or (c + (v // 7) * 3) % 6 == 5) and v % 7 == 1: col = 'oldiron_l'   # rivets by the seams
+        if (c * 7 + v * 5 + d * 3) % 13 == 0: col = 'rust_l'                                                 # flecks of rust
+        return col
+    P, _ = helm_shell(F, part, H + 1, plate, thick=2)
+    V = P[part]
+    def put(c, d, v, col): V[h.xyz(c, d, v)] = col
+    def cut(c, d, v): V.pop(h.xyz(c, d, v), None)
+    e0, e1 = h.eyes
+    for c in range(-2, W + 2):                       # the brow: a heavy ridge over the slit
+        for v in (10, 11): put(c, -3, v, 'black_d' if v == 11 else 'oldiron')
+    for c in range(e0 - 1, e1 + 7):                  # the slit, dark, across both eyes
+        for v in (12, 17):
+            if 0 <= c < W: put(c, -2, v, 'black_d')
+    for c in range(e0, e0 + 6):                      # his own eye looks out through a ragged hole
+        for v in range(12, 18):
+            if (c in (e0, e0 + 5)) and v in (12, 17): continue
+            if (c, v) == (e0 + 5, 16): continue
+            cut(c, -2, v); cut(c, -1, v)
+    for (c, v) in ((e0 - 1, 13), (e0 - 1, 16), (e0 + 6, 13), (e0 + 6, 15), (e0 + 2, 18), (e0 + 3, 11)): put(c, -2, v, 'rust_d')
+    cc, vc = e1 + 2.5, 14.5                          # the lantern lens where his right eye was: a rim and a dull glow
+    for c in range(e1 - 2, e1 + 8):
+        for v in range(10, 20):
+            q = ((c - cc) ** 2 + (v - vc) ** 2) ** 0.5
+            if q <= 2.2: put(c, -3, v, 'lens_dim' if q > 1 else 'glow')
+            elif q <= 3.6: put(c, -3, v, 'bronze_d'); put(c, -4, v, 'verd' if (c + v) % 3 == 0 else 'bronze_d') if q > 3 else None
+    for c in range(mid - 5, mid + 5):                # the breathing grille: bars over dark slots
+        for v in range(20, 27):
+            if abs(c - mid + 0.5) + max(0, v - 24) * 1.5 > 5: continue
+            put(c, -3, v, 'oldiron_l' if c % 2 else 'black_d'); put(c, -2, v, 'black_d')
+    for c in range(mid - 6, mid + 6): put(c, -3, 19, 'oldiron'); put(c, -3, 27, 'oldiron')
+    for sc in (mid - 7, mid + 6):                    # pipes from the grille back round the jaw to the gorget
+        for k in range(0, D // 2):
+            put(sc + (-1 if sc < mid else 1) * min(k, 3), -3 + k, 25 + k // 3, 'verd_d' if k % 3 == 0 else 'copper_d')
+    for c in range(-3, W + 3):                       # the gorget: thick black-iron rings, a rusted lower lip
+        for d in range(-4, D + 3):
+            if 0 <= c < W and -1 <= d < D: continue
+            for v in (H, H + 1, H + 2):
+                if ((c in (-3, W + 2)) + (d in (-4, D + 2))) >= 2: continue
+                put(c, d, v, 'rust_d' if v == H + 2 else ('black' if v == H else 'oldiron'))
+    for c in range(-2, W + 2):                       # the crown's band, and its spikes, most snapped off long ago
+        for d in range(-2, D + 2):
+            ring = c in (-2, W + 1) or d in (-2, D + 1)
+            if not ring or ((c in (-2, W + 1)) and (d in (-2, D + 1))): continue
+            put(c, d, -2, 'bronze_d'); put(c, d, -3, 'verd_d' if (c + d) % 4 == 0 else 'bronze_d')
+    spikes = [(mid - 1, -2, 7), (mid + 3, -2, 3), (mid - 5, -2, 4), (mid + 7, -2, 2), (mid - 9, -2, 2), (-2, D // 3, 3),
+              (W + 1, D // 3, 5), (-2, 2 * D // 3, 2), (W + 1, 2 * D // 3, 2), (mid, D + 1, 3)]
+    for (c, d, n) in spikes:
+        for k in range(n):
+            put(c, d, -4 - k, 'verd' if k == n - 1 and n < 4 else ('bronze_d' if k < n - 2 else 'rust_l' if n < 4 else 'bronze_l'))
+            if k < n // 2: put(c + 1 if c < mid else c - 1, d, -4 - k, 'bronze_d')
+    for (c, v) in ((mid - 1, 4), (mid, 4), (mid - 2, 5), (mid + 1, 5), (mid - 3, 6), (mid + 2, 6), (mid - 3, 7), (mid + 2, 7),
+                   (mid - 1, 6), (mid, 6), (mid - 1, 7), (mid, 7)):       # Merrith's mark on the brow: a bridge, worn faint
+        put(c, -2, v, 'gilt' if (c + v) % 3 else 'bronze_l')
+    tags = [(-3, 2, 'ivory_d'), (-3, D - 5, 'bronze_l'), (W + 2, 4, 'ivory'), (W + 2, D - 3, 'verd'), (3, D + 2, 'ivory_d'), (W - 6, D + 2, 'bronze_l'), (mid, D + 2, 'ivory')]
+    for (c, d, col) in tags:                         # votive tags on cords from the crown's band
+        for v in range(-1, 3): put(c, d, v, 'cord')
+        for v in range(3, 7):
+            put(c, d, v, col if v < 6 else ('rust_d' if col != 'ivory' else 'ivory_d'))
+            put(c + (0 if c in (-3, W + 2) else 1), d + (1 if c in (-3, W + 2) else 0), v, col)
+    return P
+AGED = {'steel': 'oldiron', 'steel_l': 'oldiron_l', 'steel_d': 'black_d', 'iron': 'oldiron', 'iron_l': 'oldiron_l', 'iron_d': 'black_d',
+        'brass': 'bronze_d', 'brass_l': 'bronze', 'brass_d': 'rust_d', 'bronze': 'bronze_d', 'bronze_l': 'bronze', 'copper': 'verd_d',
+        'copper_d': 'rust_d', 'gilt': 'bronze', 'black': 'black_d', 'leather': 'leather_d', 'leather_l': 'leather', 'hose': 'red_d',
+        'hose_d': 'black_d', 'glow': 'lens_dim', 'arc': 'lens_dim', 'glass': 'verd_d', 'glass_l': 'verd'}
+def aged(fn):
+    """the piece made old: its metals darkened (AGED), and blotches of rust over the iron and verdigris over the bronze,
+    clumped so they read as weather rather than noise"""
+    rusts = {'oldiron', 'oldiron_l', 'black_d', 'rust_d'}; greens = {'bronze_d', 'bronze'}
+    def out(F, Pb, Pc):
+        P = fn(F, Pb, Pc); R = {}
+        for part, vox in P.items():
+            R[part] = {}
+            for (x, y, z), c in vox.items():
+                a = AGED.get(c, c); n = (x // 3 * 73 + y // 3 * 151 + z // 4 * 37) % 17; f = (x * 7 + y * 11 + z * 13) % 5
+                if a in rusts and (n < 3 or (n == 3 and f < 2)): a = 'rust' if f else 'rust_l'
+                elif a in greens and n < 4: a = 'verd' if f < 2 else 'verd_d'
+                R[part][(x, y, z)] = a
+        return R
+    return out
+
 ITEMS = {
     'warden_hood':        (hood, 'light', ['head'], 8, ['hair*']),     # every hair piece ('hair*' matches hair, hair_bun, ...)
     'warden_jerkin':      (jerkin, 'light', ['chest'], 2, []),
@@ -3621,6 +3715,12 @@ ITEMS = {
     'arcane_bone_arm':    (cyber_arm('arcane'), 'cybernetic', ['arm_r', 'wrist_r', 'hand_r'], 9, []),
     'arcane_bone_arm_left': (mirrored(cyber_arm('arcane')), 'cybernetic', ['arm_l', 'wrist_l', 'hand_l'], 9, []),
     'colossus_gauntlets': (colossus_gauntlets, 'heavy', ['wrists', 'hands', 'main_hand', 'off_hand'], 4, []),
+    'adam_helm':          (adam_helm, 'npc', ['head', 'eyes', 'mouth'], 8, ['hair*', 'beard*']),      # Adam only: aged copies of his gear
+    **{'adam_' + _k: (aged(_f), 'npc', _sl, _o, _hd) for _k, (_f, _sl, _o, _hd) in {
+        'colossus_arms': (colossus_arms, ['shoulder_l', 'shoulder_r', 'arms', 'wrists', 'hands', 'main_hand', 'off_hand'], 6, []),
+        'ironbound_graft': (grafted_torso('heavy'), ['chest'], 2, []), 'stomper_legs': (cyber_legs('stomper'), ['legs'], 0, []),
+        'pouncers_heels': (spring_heels('pouncer'), ['heels'], 3, []), 'welders_arm': (auto_arm('mender'), ['back_arm_l'], 7, []),
+        'mist_sprayer_arm_right': (mirrored(auto_arm('medic')), ['back_arm_r'], 7, [])}.items()},
     'colossus_arms':      (colossus_arms, 'heavy', ['shoulder_l', 'shoulder_r', 'arms', 'wrists', 'hands', 'main_hand', 'off_hand'], 6, []),
 }
 ITEMS.update({
