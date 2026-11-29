@@ -1268,8 +1268,10 @@ def grafted_torso(weight):
             m = metal(*p); M[p] = m is not None; V[p] = m if m else c
         for (x, y, z), c in T.items():                              # the scarred flesh round each graft
             if M[(x, y, z)]: continue
-            if any(M.get(q) for q in ((x + 1, y, z), (x - 1, y, z), (x, y, z + 1), (x, y, z - 1), (x, y + 1, z), (x, y - 1, z))):
-                if (x, z) in ext and y in ext[(x, z)]: V[(x, y, z)] = 'scar' if (x + z) % 3 else 'scar_d'
+            up, dn = M.get((x, y, z + 1)), M.get((x, y, z - 1))
+            beside = M.get((x + 1, y, z)) or M.get((x - 1, y, z))
+            if (beside or up or dn) and not (up and dn) and (x, z) in ext and y in ext[(x, z)]:   # skin between ribs stays skin
+                V[(x, y, z)] = 'scar'
         n = 'graft@torso#2'; G = P.setdefault(n, {})
         for (x, y, z) in T:                                         # rivets on the plates' edges, standing proud
             if not M[(x, y, z)] or (x + z) % 3: continue
