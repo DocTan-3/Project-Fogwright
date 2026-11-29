@@ -289,6 +289,7 @@ func _process(_d: float) -> void:
 	if best != "" and not player.frozen and Input.is_action_just_pressed("interact"):
 		_interacted = best
 		if chatter.has(best): _chat(best)
+		elif hub and hub.handles(best): hub.use(best)
 	if Input.is_action_just_pressed("interact"): _skip = true
 
 ## people with something to say that is not a chore: talked to once, whenever the player likes
@@ -702,12 +703,13 @@ var ship: Node3D
 var hollins: Node3D
 var wake: MeshInstance3D
 var talked := 0
+var hub: PrologueHub
 
 func _ending() -> void:
 	await _beat8()
 	await _beat9()
 	await hud.fade_to(1.0, 2.5).finished
-	hud.card("Hollin's Cross", "Where the world opens.\n\nEnd of the demo. Thank you for playing.\n(Esc quits)")
+	hud.card("The lantern road", "North to Aldrath, and a god to claim you.\n\nEnd of the demo. Thank you for playing.\n(Esc quits)")
 	await _shot("9_end")
 	if auto:
 		await _wait(1.0); get_tree().quit(); return
@@ -741,9 +743,7 @@ func _beat8() -> void:
 	player.global_position = ship.global_position + Vector3(1.0, 1.9, 0.6); player.velocity = Vector3.ZERO
 	checkpoint = player.global_position
 	_night_at_sea()
-	hollins = HollinsCross.build(level, ship, [[level.get_node("Building1"), level.fh.BUILDINGS[1].foot], [level.get_node("Building5"), level.fh.BUILDINGS[5].foot],
-		[level.get_node("Building18"), level.fh.BUILDINGS[18].foot], [level.get_node("Building7"), level.fh.BUILDINGS[7].foot],
-		[level.get_node("Building2"), level.fh.BUILDINGS[2].foot], [level.get_node("Building16"), level.fh.BUILDINGS[16].foot]])
+	hollins = HollinsCross.build(level, ship)
 	# Farhallow is far behind now, under the Fog: nothing of it is drawn from the open sea (the sea itself stays)
 	ship.reparent(level, true)
 	for f in level.get_children():
@@ -842,7 +842,8 @@ func _gangplank(on: bool) -> void:
 	for b in g.find_children("*", "StaticBody3D", true, false): (b as StaticBody3D).collision_layer = 1 if on else 0
 
 func _beat9() -> void:
-	# Hollin's Cross: ashore at the starter port, where all peoples meet; the thread points on, north to Aldrath
+	# Hollin's Cross: ashore at the starter port, where all peoples meet. The hub teaches the everyday systems (gathering,
+	# crafting, a job, food, the market, the lantern: scripts/prologue/hub.gd); then Hollin's waystone, and the thread north
 	beat = 9
 	_objective("")
 	await _wait(4.0)
@@ -853,23 +854,22 @@ func _beat9() -> void:
 	if wake: wake.visible = false
 	_gangplank(true)
 	var hc := hollins.global_position
-	# the harbour's people, of every people; Ines the harbourmaster at the foot of the plank, Sister Wenna of Hollin at the stone
-	var crowd := [["wayfolk", "m", Vector3(-14, 0, -12), "mend"], ["aurelan", "f", Vector3(-9, 0, -16), ""], ["zarhim", "m", Vector3(11, 0, -11), ""],
-		["ilvari", "f", Vector3(16, 0, -16), ""], ["ruadhan", "m", Vector3(22, 0, -10), "mend"], ["hrimfolk", "f", Vector3(-22, 0, -15), ""],
-		["ferrin", "m", Vector3(4, 0, -28), ""], ["wayfolk", "f", Vector3(-5, 0, -36), ""], ["aurelan", "m", Vector3(8, 0, -38), ""]]
+	var at := func(p: Vector2) -> Vector3: return hc + HollinsCross.L(p, 0.05)
+	var ws: Vector3 = hc + hollins.get_meta("waystone")
+	# the harbour's people, of every people, on the quay and in the plaza; Ines the harbourmaster at the foot of the plank
+	var crowd := [["wayfolk", "m", Vector2(81, 146), "mend"], ["aurelan", "f", Vector2(86, 141), ""], ["zarhim", "m", Vector2(106, 144), ""],
+		["ilvari", "f", Vector2(111, 140), ""], ["ruadhan", "m", Vector2(118, 146), "mend"], ["hrimfolk", "f", Vector2(72, 141), ""],
+		["ferrin", "m", Vector2(92, 104), ""], ["wayfolk", "f", Vector2(104, 92), ""], ["aurelan", "m", Vector2(89, 95), ""]]
 	for k in crowd.size():
 		var c: Array = crowd[k]
-		var v := _npc("Dock%d" % k, c[0], c[1], ["cloth_cap", "work_trousers", "shoes"] if k % 3 == 0 else ["gambeson", "work_trousers", "shoes"], k % 4 + 1, hc + c[2] + Vector3(0, HollinsCross.DECK, 0), randf() * TAU, c[3])
-		v.global_position.y = HollinsCross.DECK + 0.05
+		_npc("Dock%d" % k, c[0], c[1], ["cloth_cap", "work_trousers", "shoes"] if k % 3 == 0 else ["gambeson", "work_trousers", "shoes"], k % 4 + 1, at.call(c[2]), randf() * TAU, c[3])
 	var ines := _npc("Ines", "wayfolk", "f", ["long_coat", "plain_belt", "work_trousers", "shoes", "spectacles"], 2, hc + Vector3(-1.0, HollinsCross.DECK + 0.05, -7.0), 0.0)
-	var wenna := _npc("Wenna", "wayfolk", "f", ["long_coat", "wool_scarf", "shoes"], 3, hc + Vector3(2.2, HollinsCross.DECK + 0.35, -29.6), 0.0)
+	var wenna := _npc("Wenna", "wayfolk", "f", ["long_coat", "wool_scarf", "shoes"], 3, ws + Vector3(0, 0.05, 4.6), 0.0)
+	wenna.face(ws)
 	hud.set_tag("Ines", ines, "Ines, harbourmaster"); hud.set_tag("Wenna", wenna, "Sister Wenna")
-	chatter["Ines"] = [["Ines", "Farhallow? Gods. You're the third ship from the far coast this month, and the fullest."],
-		["Ines", "There's soup at the Wayhouse and blankets on the quay. Nobody here asks what people you are. That's Hollin's rule."]]
-	talkable["Ines"] = "Talk to Ines"
 	for id in ["Maren", "Dunn", "Kesk"]:
 		if npcs.has(id) and npcs[id].global_position.distance_to(ship.global_position) < 14.0:
-			npcs[id].go([ship.global_position + Vector3(-0.3, 1.6, -1.2), hc + Vector3(-0.3, HollinsCross.DECK, -6.0), hc + Vector3(-4.0 + randf() * 8.0, HollinsCross.DECK, -14.0)], 1.4)
+			npcs[id].go([ship.global_position + Vector3(-0.3, 1.6, -1.2), hc + Vector3(-0.3, HollinsCross.DECK, -6.0), hc + Vector3(-4.0 + randf() * 8.0, HollinsCross.DECK, -11.0)], 1.4)
 	player.global_position = ship.global_position + Vector3(-0.3, 1.9, 0.4)
 	_face_camera(hc + Vector3(0, 2, -20))
 	await _wait(3.0); hud.clear_card(); await hud.fade_to(0.0, 2.0).finished
@@ -877,18 +877,36 @@ func _beat9() -> void:
 	_objective("Go ashore", hc + Vector3(-0.3, HollinsCross.DECK + 1.5, -7.5), "The quay")
 	hud.show_hint("")
 	await _reach(hc + Vector3(-0.3, HollinsCross.DECK, -8.0), 2.5)
+	checkpoint = player.global_position
 	await _shot("9a_quay", hc + Vector3(0, 3, -30))
+	# the hub's lessons
+	hub = PrologueHub.new(); hub.name = "Hub"; add_child(hub)
+	hub.setup(self, hollins)
+	await hub.run()
+	# Hollin's waystone: where you wake if you fall; Wenna sees the thread on you, and it points north
 	talkable["Wenna"] = "Talk to Sister Wenna"
-	_objective("Find Hollin's waystone in the plaza", hc + Vector3(0, HollinsCross.DECK + 7.5, -33.0), "Hollin's stone")
+	_objective("Go to Hollin's waystone in the plaza", ws + Vector3(0, 7.5, 0), "Hollin's stone")
 	await _interact("Wenna"); talkable.erase("Wenna")
 	await _say([["Wenna", "Welcome to the Cross, traveller. Hollin keeps the road, and the welcome at its end. You're at the end of one."],
-		["Wenna", "...You've a thread on you. Gold, thin as a hair. I've seen it twice in my life."],
+		["Wenna", "Put your hand on the stone. Everyone does, the first night. If the road goes badly, it's here you'll wake."]])
+	var touch := Node3D.new(); touch.name = "StoneTouch"; level.add_child(touch); touch.global_position = ws + Vector3(0, 1.0, 2.6)
+	pickups["stone"] = {"node": touch, "label": "Touch Hollin's waystone", "taken": false, "live": true}
+	_objective("Touch Hollin's waystone", ws + Vector3(0, 7.5, 0), "Hollin's stone")
+	await _interact("stone"); pickups.stone.taken = true
+	checkpoint = ws + Vector3(0, 0.3, 5.5)
+	hud.flash_glow(1.2); Sfx.ui("gears")
+	hud.toast("Hollin's waystone: you will wake here", PrologueHUD.GOLD)
+	hud.show_hint("Touch a waystone to wake there if you fall. Each town has one.")
+	await _say([["Wenna", "...You've a thread on you. Gold, thin as a hair. I've seen it twice in my life."],
 		["Wenna", "That's Merrith's mercy, what's left of it in the world. It finds the ones a god is looking for."],
-		["Wenna", "Every people's god keeps a shrine in Aldrath's outer city, two hours up the north road. Follow the thread there. One of them will claim you."]])
-	hud.set_marker("thread", hc + Vector3(0, 12, -110), PrologueHUD.GOLD)
-	hud.show_hint("A thread of gold in the compass: north, up the road to Aldrath.")
+		["Wenna", "Every people's god keeps a shrine in Aldrath's outer city, up the lantern road. Follow the thread there. One of them will claim you."],
+		["Wenna", "Keep that lantern lit on the road. The lamps are Hollin's work, but the Fog's been testing them."]])
+	hud.set_marker("thread", at.call(Vector2(123, -4)) + Vector3(0, 6, 0), PrologueHUD.GOLD)
+	hud.show_hint("A thread of gold in the compass: north, up the lantern road to Aldrath.")
 	await _shot("9b_wenna", wenna.global_position)
-	await _wait(4.0)
+	_objective("Follow the thread north, up the lantern road", at.call(Vector2(108, 50)) + Vector3(0, 2, 0), "The lantern road")
+	await _reach(at.call(Vector2(104, 66)), 4.0)
+	await _shot("9g_road", at.call(Vector2(115, 20)))
 
 # ---------------------------------------------------------------- set pieces
 func _on_downed() -> void:

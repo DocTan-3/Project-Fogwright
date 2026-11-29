@@ -250,3 +250,93 @@ func card(big: String, small := "", secs := 0.8) -> void:
 
 func clear_card(secs := 0.8) -> void:
 	var t := create_tween(); t.set_parallel(); t.tween_property(title, "modulate:a", 0.0, secs); t.tween_property(subtitle_card, "modulate:a", 0.0, secs)
+
+# ---------------------------------------------------------------- the hub (Hollin's Cross): the bag, coin and level,
+# a buff, toasts for what you get, a work bar while you gather or make something, and a pick-one menu (keys 1-9, Esc)
+var bag_panel: PanelContainer
+var bag_text: Label
+var lvl_text: Label
+var xp_bar: ProgressBar
+var buff_text: Label
+var work_box: Control
+var work_bar: ProgressBar
+var work_label: Label
+var _toasts: VBoxContainer
+var menu_panel: PanelContainer
+var menu_title: Label
+var menu_list: VBoxContainer
+signal menu_chosen(index: int)
+var menu_open := false
+var _menu_ok: Array = []
+
+func _panel_style(a := 0.6) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new(); sb.bg_color = Color(0.05, 0.05, 0.06, a); sb.set_corner_radius_all(6)
+	for m in ["left", "right", "top", "bottom"]: sb.set("content_margin_" + m, 12)
+	return sb
+
+func hub_on() -> void:
+	if bag_panel: bag_panel.visible = true; return
+	var root := tag_layer.get_parent() as Control
+	bag_panel = PanelContainer.new(); bag_panel.add_theme_stylebox_override("panel", _panel_style(0.5)); bag_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bag_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); bag_panel.position = Vector2(-330, -260); bag_panel.custom_minimum_size = Vector2(300, 0)
+	root.add_child(bag_panel)
+	var vb := VBoxContainer.new(); bag_panel.add_child(vb)
+	lvl_text = Label.new(); lvl_text.add_theme_font_size_override("font_size", 17); lvl_text.add_theme_color_override("font_color", GOLD); vb.add_child(lvl_text)
+	xp_bar = _bar(vb, Vector2.ZERO, Vector2(276, 6), GOLD); xp_bar.custom_minimum_size = Vector2(276, 6)
+	bag_text = Label.new(); bag_text.add_theme_font_size_override("font_size", 15); bag_text.add_theme_color_override("font_color", INK); vb.add_child(bag_text)
+	buff_text = Label.new(); buff_text.add_theme_font_size_override("font_size", 15); buff_text.add_theme_color_override("font_color", Color(0.7, 0.9, 0.6)); vb.add_child(buff_text)
+	_toasts = VBoxContainer.new(); _toasts.set_anchors_preset(Control.PRESET_CENTER_RIGHT); _toasts.position = Vector2(-360, -120); _toasts.custom_minimum_size = Vector2(330, 0)
+	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(_toasts)
+	work_box = Control.new(); work_box.set_anchors_preset(Control.PRESET_CENTER); work_box.position = Vector2(-160, 110); work_box.size = Vector2(320, 40); work_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(work_box)
+	work_label = _label(work_box, 17, Control.PRESET_TOP_LEFT, Vector2(0, -24), Vector2(320, 22), HORIZONTAL_ALIGNMENT_CENTER)
+	work_bar = _bar(work_box, Vector2(0, 2), Vector2(320, 12), Color(0.85, 0.72, 0.4)); work_box.visible = false
+	menu_panel = PanelContainer.new(); var ms := _panel_style(0.78); ms.border_color = GOLD; ms.set_border_width_all(1); menu_panel.add_theme_stylebox_override("panel", ms)
+	menu_panel.set_anchors_preset(Control.PRESET_CENTER); menu_panel.position = Vector2(-280, -200); menu_panel.custom_minimum_size = Vector2(560, 0); menu_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(menu_panel)
+	var mv := VBoxContainer.new(); menu_panel.add_child(mv)
+	menu_title = Label.new(); menu_title.add_theme_font_size_override("font_size", 22); menu_title.add_theme_color_override("font_color", GOLD); mv.add_child(menu_title)
+	menu_list = VBoxContainer.new(); mv.add_child(menu_list)
+	var foot := Label.new(); foot.text = "[1-9] choose    [Esc] close"; foot.add_theme_font_size_override("font_size", 14); foot.add_theme_color_override("font_color", Color(INK, 0.6)); mv.add_child(foot)
+	menu_panel.visible = false
+
+func show_bag(bag: Dictionary, coin: int, level: int, xp: int, xp_next: int, buff: String) -> void:
+	if bag_panel == null: return
+	lvl_text.text = "Level %d        %d coin" % [level, coin]
+	xp_bar.max_value = xp_next; xp_bar.value = xp
+	var lines := []
+	for id in bag:
+		if int(bag[id]) > 0: lines.append("%s  x%d" % [Crafting.name_of(id), bag[id]])
+	bag_text.text = "Bag:  (empty)" if lines.is_empty() else "Bag:\n  " + "\n  ".join(lines)
+	buff_text.text = buff
+
+func toast(t: String, col := Color(0.93, 0.9, 0.82)) -> void:
+	if _toasts == null: return
+	var l := Label.new(); l.text = t; l.add_theme_font_size_override("font_size", 19); l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85)); l.add_theme_constant_override("outline_size", 6)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _toasts.add_child(l)
+	var tw := l.create_tween(); tw.tween_interval(3.0); tw.tween_property(l, "modulate:a", 0.0, 0.8); tw.tween_callback(l.queue_free)
+
+func work(label: String, frac: float) -> void:
+	if work_box == null: return
+	work_box.visible = frac >= 0.0; work_label.text = label; work_bar.value = clampf(frac, 0, 1) * 100.0
+
+## a pick-one list; each option is [text, enabled]; menu_chosen gives its index, or -1 for Esc
+func menu(title_: String, options: Array) -> void:
+	for c in menu_list.get_children(): c.queue_free()
+	menu_title.text = title_; _menu_ok = []
+	for k in options.size():
+		var o: Array = options[k]
+		var l := Label.new(); l.text = "[%d]  %s" % [k + 1, o[0]]; l.add_theme_font_size_override("font_size", 18)
+		l.add_theme_color_override("font_color", INK if o[1] else Color(INK, 0.4)); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size = Vector2(530, 0)
+		menu_list.add_child(l); _menu_ok.append(o[1])
+	menu_panel.visible = true; menu_open = true; menu_panel.reset_size()
+
+func close_menu() -> void: menu_panel.visible = false; menu_open = false
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if not menu_open or not (e is InputEventKey) or not e.pressed: return
+	var k := (e as InputEventKey).keycode
+	if k == KEY_ESCAPE: close_menu(); menu_chosen.emit(-1); get_viewport().set_input_as_handled(); return
+	var i := int(k) - int(KEY_1)
+	if i >= 0 and i < _menu_ok.size() and _menu_ok[i]:
+		close_menu(); menu_chosen.emit(i); get_viewport().set_input_as_handled()

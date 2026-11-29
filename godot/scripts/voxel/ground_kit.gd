@@ -23,7 +23,8 @@ const GRASS_RANGE := 45.0   # grass is drawn this far from the camera (the Albio
 const KMAP := 0.25         # the kind map's texel: what the ground is (path, sand, turf), every 25 cm
 
 ## kind_fn(Vector2 xz, slope_deg) -> "grass" | "dirt" | "path" | "sand" (what the ground is there); grass grows on "grass"
-static func build(height_fn: Callable, rect: Rect2, kind_fn: Callable, grass_per_m2 := 9.0, seed := 1) -> Node3D:
+## kind_img: the kind map already made (KMAP metres a texel over rect, coded as _kind_map codes it), to skip working it out
+static func build(height_fn: Callable, rect: Rect2, kind_fn: Callable, grass_per_m2 := 9.0, seed := 1, kind_img: Image = null) -> Node3D:
 	var root := Node3D.new(); root.name = "Ground"
 	var nx := int(rect.size.x / CELL); var nz := int(rect.size.y / CELL)
 	var H := PackedFloat32Array(); H.resize((nx + 1) * (nz + 1))
@@ -37,7 +38,9 @@ static func build(height_fn: Callable, rect: Rect2, kind_fn: Callable, grass_per
 	var counts := {}
 	# what the ground is, every 25 cm, baked into a texture the surface shader reads: paths and beaches are painted over
 	# the turf with a soft, ragged edge (as Valheim's are), not cut into the mesh in squares, which looked jagged
-	var kinds := _kind_map(rect, kind_fn)
+	var kinds: ImageTexture
+	if kind_img: kind_img.generate_mipmaps(); kinds = ImageTexture.create_from_image(kind_img)
+	else: kinds = _kind_map(rect, kind_fn)
 	for j in nz:
 		for i in nx:
 			var p0 := rect.position + Vector2(i, j) * CELL
@@ -183,7 +186,8 @@ uniform vec4 sand_col : source_color;
 uniform vec4 dirt_col : source_color;
 varying vec3 wp;
 varying vec3 wn;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; }
+varying vec2 lp;   // the ground's own frame (kind_rect is given in it): the ground may be built away from the origin
+void vertex() { lp = VERTEX.xz; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; }
 float h3(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 float vn(vec2 p) {   // smooth value noise, for the ragged edges of paths
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -199,11 +203,21 @@ float cover(float w, float n) {
 void fragment() {
 	vec3 c = COLOR.rgb;
 	if (COLOR.a > 0.5) {   // turf: paint the paths, the beach and bare earth over it
-		vec4 k = texture(kinds, (wp.xz - kind_rect.xy) / kind_rect.zw);
+		vec4 k = texture(kinds, (lp - kind_rect.xy) / kind_rect.zw);
 		float n = vn(wp.xz * 2.2) * 0.65 + vn(wp.xz * 7.0) * 0.35;
 		c = mix(c, dirt_col.rgb, cover(k.b, n));
 		c = mix(c, sand_col.rgb, cover(k.g, n));
 		c = mix(c, path_col.rgb, cover(k.r, n));
+		// paving (the kind map's alpha cut away): setts in running courses, each a little different, dark joints
+		float pv = cover(1.0 - k.a, vn(wp.xz * 9.0));
+		if (pv > 0.0) {
+			vec2 q = wp.xz / vec2(0.3, 0.22); q.x += 0.5 * mod(floor(q.y), 2.0);
+			vec2 f = fract(q); vec2 id = floor(q);
+			float e = min(min(f.x, 1.0 - f.x) * 0.3, min(f.y, 1.0 - f.y) * 0.22);
+			vec3 sett = vec3(0.6, 0.58, 0.54) * (0.88 + 0.2 * h3(vec3(id, 3.0)));
+			sett = mix(vec3(0.36, 0.34, 0.31), sett, smoothstep(0.01, 0.028, e));
+			c = mix(c, sett, pv);
+		}
 	}
 	// the voxel grain: a 10 cm speckle, laid from above on the ground and on the face's own plane on cliffs. It fades out
 	// where a 10 cm square shrinks below about a pixel, so the far ground does not crawl
