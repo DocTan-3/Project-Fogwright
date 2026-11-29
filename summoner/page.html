@@ -58,7 +58,7 @@ color:var(--ink);text-shadow:0 2px 0 #000,0 0 12px #000;pointer-events:none;opac
 #hero .wait{position:absolute;inset:0;z-index:2;display:grid;place-items:center;font-family:var(--display);font-size:26px;text-shadow:0 2px 0 #000}
 #hero.down canvas{opacity:.3}
 #hero .skills{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
-#hero .skills span{font-size:10px;line-height:1;padding:2px 3px;border:1px solid var(--lamp);color:var(--lamp);background:#1b2034}
+#hero .skills span{font-size:12px;line-height:1;width:16px;height:16px;display:grid;place-items:center;border:1px solid var(--lamp);color:var(--lamp);background:#1b2034;border-radius:3px}
 #go{position:absolute;right:calc(var(--pad-r) + 72px);bottom:calc(var(--pad-b) + 8px)}
 #hand{position:absolute;left:50%;bottom:calc(var(--pad-b) - 6px);transform:translateX(-50%);display:flex;justify-content:center;pointer-events:none}
 #hand .card{pointer-events:auto;margin:0 -4px}
@@ -258,7 +258,7 @@ function scene(keys, fog) {
 const SAVE = 'summoner-run-v2';
 let meta, run, s, view = 'map', chosen = [], sel = -1, paused = false, speed = 1, fx = [], log = [], shownKey = '', clock = 0, toastT = 0;
 const cam = { mode: 'action', x: 130, y: SIM.MID, z: 1.4 };
-let focus = null, quiet = 0;
+let focus = null, quiet = 0, aim = null, banner = { text: '', rank: 0 };
 const seed = () => (Math.random() * 2 ** 31) | 0;
 function save() { try { localStorage.setItem(SAVE, JSON.stringify({ meta, run })); } catch (e) { /* progress then lasts until the page closes */ } }
 function load() { try { const d = JSON.parse(localStorage.getItem(SAVE)); return d && d.meta && d.run ? d : null; } catch (e) { return null; } }
@@ -296,14 +296,16 @@ function frontLine() {
   return f - a > 220 ? a + 50 : (a + f) / 2;
 }
 function noteMoment(e) {
-  const rank = { summonerhit: 3, herofall: 3, elite: 2, howl: 2, elitefall: 2, move: 1 }[e.fx];
+  /* only big moments pull the camera, and not too often */
+  const rank = { summonerhit: 3, herofall: 2, elite: 2, elitefall: 1 }[e.fx];
   if (!rank) return;
   if (focus ? rank <= focus.rank : quiet > 0 && rank < 3) return;
-  focus = { x: e.x, rank, left: 2.4 };
+  if (Math.abs(e.x - cam.x) < W / cam.z * .3) return; /* already in view: no need to move */
+  focus = { x: e.x, rank, left: 3.5 };
 }
 function moveCamera(dt) {
   quiet = Math.max(0, quiet - dt);
-  if (focus) { focus.left -= dt; if (focus.left <= 0) { focus = null; quiet = 5; } }
+  if (focus) { focus.left -= dt; if (focus.left <= 0) { focus = null; quiet = 7; } }
   const picking = s.phase === 'pick', wide = cam.mode === 'overview' || (picking && cam.mode === 'action');
   let tx, tz;
   if (wide) { tz = overviewZoom(); tx = SIM.W / 2; }
@@ -311,11 +313,14 @@ function moveCamera(dt) {
   else if (s.phase === 'prep') { tz = baseZoom(); tx = view === 'map' ? SIM.BOSS_X - 60 : 140; }
   else if (s.phase === 'won') { tz = baseZoom(); tx = SIM.BOSS_X - 60; }
   else if (s.phase === 'lost') { tz = baseZoom(); tx = 90; }
-  else if (focus) { tz = baseZoom() * 1.3; tx = focus.x; }
+  else if (focus) { tz = baseZoom() * 1.15; tx = focus.x; }
   else { tz = baseZoom(); tx = frontLine(); }
-  const k = 1 - Math.exp(-dt * 3);
-  cam.z += (tz - cam.z) * k;
-  const step = (clampX(tx, cam.z) - cam.x) * k, max = 420 * dt;
+  /* smooth the target itself, then ease towards it; small shifts inside a dead zone don't move the camera */
+  aim = aim == null ? tx : aim + (tx - aim) * (1 - Math.exp(-dt * 1.2));
+  const goal = wide || Math.abs(aim - cam.x) > W / cam.z * .12 ? aim : cam.x;
+  const k = 1 - Math.exp(-dt * 1.6);
+  cam.z += (tz - cam.z) * (1 - Math.exp(-dt * 1.2));
+  const step = (clampX(goal, cam.z) - cam.x) * k, max = 160 * dt;
   cam.x += wide ? step : Math.max(-max, Math.min(max, step));
   cam.y = eyeY(cam.z);
 }
@@ -438,6 +443,12 @@ function draw() {
     for (const u of s.units) if (u.kind === 'adam') mark(u.x, u.y - 36, '#f2b950'); else if (u.kind === 'brute') mark(u.x, u.y - 30, '#ff8a3d');
   }
   g.font = `${Math.round(11 * dpr)}px 'Atkinson Hyperlegible', system-ui, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left';
+  for (const f of fx) if (f.kind === 'label') {
+    const p = f.age / f.life, x = SX(f.x), y = SY(f.y) - (26 + p * 16) * dpr;
+    g.font = `${Math.round(15 * dpr)}px 'Jersey 10', 'Courier New', monospace`; g.textAlign = 'center';
+    g.globalAlpha = Math.min(1, 2.5 * (1 - p)); g.fillStyle = '#10121a'; g.fillText(f.text, x + dpr, y + dpr); g.fillStyle = '#ffd96a'; g.fillText(f.text, x, y); g.globalAlpha = 1;
+  }
+  g.font = `${Math.round(11 * dpr)}px 'Atkinson Hyperlegible', system-ui, sans-serif`; g.textAlign = 'left';
   if (s.phase === 'battle' || s.phase === 'pick') for (const r of s.regiments) {
     const us = s.units.filter(u => u.regiment === r.id && !u.gone);
     if (!us.length) continue;
@@ -656,9 +667,23 @@ function showPile(which) {
 $('drawPile').onclick = () => showPile('draw');
 $('discardPile').onclick = () => showPile('discard');
 $('pileOk').onclick = () => { $('pileView').hidden = true; game.inert = false; };
+const SKILL_ICON = { bulwark: '⛨', arm: '⚒', return_: '↺', guard: '◎', furnace: '♨' };
+/* Adam's panel: like a card's, with one box per skill */
+function inspectHero() {
+  const box = $('tip'), a = s.units.find(u => u.kind === 'adam'), u = SIM.UNITS.adam;
+  box.className = 'inspect'; box.replaceChildren();
+  const head = el('div', 'ins-head'); head.append(el('b', '', 'Adam'), el('span', 'pill', 'Hero'));
+  const st = el('span', 'stats'); st.append(el('span', '', a ? `♥ ${Math.ceil(a.hp)}/${Math.round(a.max)}` : s.heroT > 0 ? `Back in ${Math.ceil(s.heroT)}s` : `♥ ${u.hp}`)); head.append(st);
+  box.append(head, el('p', 'ins-text', `The undying soldier. He stands again ${s.cfg.skills.includes('return_') ? 6 : 10}s after he falls, and learns a skill after each boss you beat.`));
+  const boxes = el('div', 'kwboxes');
+  for (const k of u.kw) { const b = el('div', 'kwbox'); b.append(el('b', '', SIM.KEYWORDS[k].name), SIM.KEYWORDS[k].text); boxes.append(b); }
+  for (const k of s.cfg.skills) { const b = el('div', 'kwbox'); b.append(el('b', '', `${SKILL_ICON[k]} ${SIM.SKILLS[k].name}`), SIM.SKILLS[k].text + '. Lasts this run.'); boxes.append(b); }
+  box.append(boxes);
+}
+$('hero').addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hovering = true; inspectHero(); } });
+$('hero').addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hovering = false; restoreTip(); } });
 $('hero').onclick = () => {
-  const sk = s.cfg.skills.map(k => `${SIM.SKILLS[k].name} (${SIM.SKILLS[k].text})`).join(', ');
-  tip(`Adam, the undying soldier. He returns ${s.cfg.skills.includes('return_') ? 6 : 10}s after he falls.${sk ? ' Skills this run: ' + sk + '.' : ' He learns a skill after each win.'}`);
+  inspectHero();
   if (s.phase === 'battle') { clearTimeout(tipT); tipT = setTimeout(() => { if (s.phase === 'battle') tip(''); }, 4000); }
 };
 let tipT = 0;
@@ -670,7 +695,7 @@ function heroHud() {
   $('hero').classList.toggle('down', s.heroT > 0);
   $('heroWait').textContent = s.heroT > 0 ? Math.ceil(s.heroT) : '';
   const key = s.cfg.skills.join();
-  if (key !== heroKey) { heroKey = key; $('heroSkills').replaceChildren(...s.cfg.skills.map(k => { const t = el('span', '', SIM.SKILLS[k].name.split(' ').map(w => w[0]).join('')); t.title = SIM.SKILLS[k].name; return t; })); }
+  if (key !== heroKey) { heroKey = key; $('heroSkills').replaceChildren(...s.cfg.skills.map(k => { const t = el('span', '', SKILL_ICON[k] || '•'); t.title = `${SIM.SKILLS[k].name}: ${SIM.SKILLS[k].text}`; return t; })); }
 }
 const waiting = () => (meta.notices || []).length;
 let shownNotice = null;
@@ -696,7 +721,7 @@ function hud() {
   $('drawN').textContent = s.draw.length; $('discardN').textContent = s.discard.length;
   $('drawLabel').textContent = live ? `Pick in ${Math.max(0, Math.ceil(s.nextPick - s.t))}s` : 'Draw';
   game.classList.toggle('picking', s.phase === 'pick');
-  const msg = toastT > 0 && live ? log[log.length - 1] || '' : '';
+  const msg = toastT > 0 && live ? banner.text : '';
   if ($('banner').dataset.t !== msg) { $('banner').dataset.t = msg; if (msg) $('banner').textContent = msg; $('banner').classList.toggle('on', !!msg); }
   heroHud();
 }
@@ -718,7 +743,11 @@ function render() {
 function drain() {
   for (const e of s.events) {
     if (e.type === 'msg') {
-      log.push(e.text); if (log.length > 40) log.splice(0, 20); toastT = 2.6;
+      log.push(e.text); if (log.length > 40) log.splice(0, 20);
+      /* only big moments reach the banner, each held a few seconds; specials get a label on the field instead */
+      const rank = { elite: 3, herofall: 3, howl: 2, rally: 2, heal: 1 }[e.fx] || 0;
+      if (rank && (toastT <= 0 || rank > banner.rank || toastT < 1.4)) { banner = { text: e.text, rank }; toastT = 3.4; }
+      if (e.fx === 'move') fx.push({ kind: 'label', text: e.text.split(': ').pop(), x: e.x, y: e.y, age: 0, life: 1.6 });
       if (e.fx) { noteMoment(e); fx.push({ kind: e.fx, x: e.x, y: e.y, rad: e.rad, age: 0, life: e.fx === 'move' ? .8 : 1.2 }); }
     } else if (e.type === 'arrow') fx.push({ ...e, kind: 'arrow', age: 0, life: .3 });
     else if (e.type === 'heal') fx.push({ kind: 'heal', x: e.x, y: e.y + 10, age: 0, life: .7 });
