@@ -1128,13 +1128,14 @@ def spring_heels(style):
 def auto_arm(head):
     """an automated back arm (cybernetic, the back slot): it works on its own in a fight. A riveted mount between the
     shoulder blades strapped over both shoulders, a slim jointed arm rising behind the left shoulder and reaching
-    forward over it, and the arm's head. Finer voxels (#2) on the torso. Heads:
+    forward over it, and the arm's head. The mount and arm are the same for every head. Finer voxels (#2) on the torso.
+    Heads:
       mender - the welder's arm (repairs your drones and sentries by itself): a welding torch with a blue flame, sparks
                and a small dark visor, a gas hose down the arm to a brass bottle on the mount"""
     def fn(F, Pb, Pc):
         P = {}; n = 'autoarm@torso#2'; V = P.setdefault(n, {})
         top, TW, TD, cx = F['top'], F['TW'], F['TD'], F['cx']
-        fr, frd, ac, acl = {'mender': ('steel', 'steel_d', 'brass', 'brass_l')}[head]
+        fr, frd, ac, acl = 'steel', 'steel_d', 'brass', 'brass_l'     # one base for every arm: only the head changes
         surf = {}
         for src in (Pb['torso'], Pc['torso']):
             for (x, y, z) in src: surf[(x, z)] = (min(surf.get((x, z), (99, -99))[0], y), max(surf.get((x, z), (99, -99))[1], y))
@@ -1166,13 +1167,13 @@ def auto_arm(head):
         # the arm: from the mount, up behind the left shoulder, forward over it
         ax = 2 * TW + 4                                        # out past the left shoulder, clear of the head
         base = (2 * cx + 4, backy + 2, Zt - 6); j1 = (ax, backy + 6, Zt + 20); j2 = (ax + 2, TD, Zt + 36); tool = (ax, -10, Zt + 26)
-        ball(base, 3.2, acl if head != 'mender' else ac)
-        rod(base, j1, 1.6, (fr, frd)); ball(j1, 2.6, ac)
-        rod(j1, j2, 1.5, (fr, frd)); ball(j2, 2.3, ac)
-        rod(j2, tool, 1.3, (fr, frd)); ball(tool, 2.0, acl)
+        ball(base, 3.8, ac)
+        rod(base, j1, 2.3, (fr, frd)); ball(j1, 3.2, ac)
+        rod(j1, j2, 2.1, (fr, frd)); ball(j2, 2.9, ac)
+        rod(j2, tool, 1.9, (fr, frd)); ball(tool, 2.6, acl)
         for i in range(2, 12):                                # a piston along the first segment
             t = i / 14; p = tuple(base[k] + (j1[k] - base[k]) * t for k in range(3))
-            V[(int(p[0]) + 3, int(p[1]) + 1, int(p[2]))] = 'steel_l' if i < 7 else 'copper'
+            V[(int(p[0]) + 3, int(p[1]) + 1, int(p[2]))] = V[(int(p[0]) + 3, int(p[1]) + 2, int(p[2]))] = 'steel_l' if i < 7 else 'copper'
         tx, ty, tz = tool
         if head == 'mender':
             for k in range(1, 9):                             # the torch, forward and down
