@@ -33,6 +33,7 @@ MAT = {   # kept within real reflectance, like the skins: metals read by their t
     # Adam's ages: old iron gone dark, rust, verdigris on the bronze, a lantern lens burnt low
     'oldiron': (78, 76, 74), 'oldiron_l': (104, 100, 96), 'rust': (122, 66, 40), 'rust_d': (86, 46, 30), 'rust_l': (150, 92, 58),
     'verd': (80, 124, 106), 'verd_d': (56, 90, 76), 'lens_dim': (178, 112, 48),
+    'oldbrass': (120, 98, 62), 'oldbrass_d': (84, 70, 46), 'oldbrass_l': (150, 126, 82),
     'gilt': (214, 176, 84), 'ivory': (206, 200, 184), 'ivory_d': (170, 160, 138), 'teal': (64, 150, 138),
 }
 SIDES = ('l', 'r')
@@ -3565,10 +3566,10 @@ def adam_helm(F, Pb, Pc):
     h = Head(F); W, D, H = h.W, h.D, h.H; part = 'helm@head#2'; mid = h.mid
     def plate(c, d, v):              # the patchwork: plates in blocks, staggered by row, their seams darker
         bi = (c + (v // 7) * 3) // 6 + (v // 7) * 5 + (d // 6) * 3
-        col = ('oldiron', 'rust', 'bronze_d', 'black', 'oldiron', 'rust_d', 'verd_d')[bi % 7]
-        if (c + (v // 7) * 3) % 6 == 0 or v % 7 == 0: col = {'oldiron': 'black_d', 'rust': 'rust_d', 'bronze_d': 'verd_d', 'black': 'black_d', 'rust_d': 'black_d', 'verd_d': 'black_d'}[col]
+        col = ('oldiron', 'black', 'oldiron', 'oldbrass_d', 'oldiron', 'black', 'rust_d')[bi % 7]
+        if (c + (v // 7) * 3) % 6 == 0 or v % 7 == 0: col = 'black_d'
         if ((c + (v // 7) * 3) % 6 == 1 or (c + (v // 7) * 3) % 6 == 5) and v % 7 == 1: col = 'oldiron_l'   # rivets by the seams
-        if (c * 7 + v * 5 + d * 3) % 13 == 0: col = 'rust_l'                                                 # flecks of rust
+        if (c * 7 + v * 5 + d * 3) % 31 == 0: col = 'rust'                                                 # flecks of rust
         return col
     P, _ = helm_shell(F, part, H + 1, plate, thick=2)
     V = P[part]
@@ -3628,21 +3629,21 @@ def adam_helm(F, Pb, Pc):
             put(c + (0 if c in (-3, W + 2) else 1), d + (1 if c in (-3, W + 2) else 0), v, col)
     return P
 AGED = {'steel': 'oldiron', 'steel_l': 'oldiron_l', 'steel_d': 'black_d', 'iron': 'oldiron', 'iron_l': 'oldiron_l', 'iron_d': 'black_d',
-        'brass': 'bronze_d', 'brass_l': 'bronze', 'brass_d': 'rust_d', 'bronze': 'bronze_d', 'bronze_l': 'bronze', 'copper': 'verd_d',
-        'copper_d': 'rust_d', 'gilt': 'bronze', 'black': 'black_d', 'leather': 'leather_d', 'leather_l': 'leather', 'hose': 'red_d',
+        'brass': 'oldbrass', 'brass_l': 'oldbrass_l', 'brass_d': 'oldbrass_d', 'bronze': 'oldbrass_d', 'bronze_d': 'oldbrass_d', 'bronze_l': 'oldbrass', 'copper': 'verd_d',
+        'copper_d': 'rust_d', 'gilt': 'oldbrass_l', 'black': 'black_d', 'leather': 'leather_d', 'leather_l': 'leather', 'hose': 'red_d',
         'hose_d': 'black_d', 'glow': 'lens_dim', 'arc': 'lens_dim', 'glass': 'verd_d', 'glass_l': 'verd'}
 def aged(fn):
     """the piece made old: its metals darkened (AGED), and blotches of rust over the iron and verdigris over the bronze,
     clumped so they read as weather rather than noise"""
-    rusts = {'oldiron', 'oldiron_l', 'black_d', 'rust_d'}; greens = {'bronze_d', 'bronze'}
+    rusts = {'oldiron', 'oldiron_l'}; greens = {'oldbrass', 'oldbrass_d'}
     def out(F, Pb, Pc):
         P = fn(F, Pb, Pc); R = {}
         for part, vox in P.items():
             R[part] = {}
             for (x, y, z), c in vox.items():
                 a = AGED.get(c, c); n = (x // 3 * 73 + y // 3 * 151 + z // 4 * 37) % 17; f = (x * 7 + y * 11 + z * 13) % 5
-                if a in rusts and (n < 3 or (n == 3 and f < 2)): a = 'rust' if f else 'rust_l'
-                elif a in greens and n < 4: a = 'verd' if f < 2 else 'verd_d'
+                if a in rusts and n < 2 and f < 3: a = 'rust_d' if f else 'rust'
+                elif a in greens and n < 2 and f < 2: a = 'verd_d'
                 R[part][(x, y, z)] = a
         return R
     return out
