@@ -126,6 +126,7 @@ Decided with the user; items marked *(proposal)* are still open.
 
 - **The skill tree gives movement and changes how moves work.** It does **both** *(decided)*: nodes unlock extra choices in each gear item's skill pool, and modify how those skills behave. Movement modifiers and the moves that come with them (dashing instead of a dodge roll, a leap, a slide) are skill-tree nodes. Most other nodes are modifiers rather than new buttons: reload while dashing, a wider slash, a second charge. Gear and the tree shape the same move, so two players with the same sword can fight differently. The tree also gives stats, armour proficiencies and the path moves.
 
+- **No weapon switching** *(decided 2026-11-29)*: one weapon loadout in hand, no swap button or second weapon set; it would add buttons and raise the skill floor too much on mobile. Nodes never rely on swapping.
 - **Every character has the basic verbs:** move, a basic attack, a dodge, a block and a parry. The dodge is a roll by default; skill-tree nodes can turn it into a dash or a blink.
 
 - **Block and parry share one button.** Held, it blocks: damage is reduced (35% gets through). Pressed just before a hit lands (a fifth of a second), it parries: only 5% gets through and the attacker reels, but a parry drains three times the stamina of a block. Only melee weapons can parry; with any other weapon a timed press is a block. Blocking without the stamina for it breaks the guard and staggers. *(Numbers from the first playable, to tune.)*
