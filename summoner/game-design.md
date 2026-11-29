@@ -84,6 +84,20 @@ The owner asked early on for no guessing, so ask before settling anything that i
 - Difficulty can come from more enemy spawns (the owner's suggestion): late battles get more foes per wave.
 - Carry over between runs: Merrith's blessings (bought with Grace), card unlocks, a higher level cap, hero unlocks.
 
+### Cultures replace the tech/magic lean (owner, 2026-11-29)
+
+- The tech/magic lean is gone; choices open a **culture's** cards instead. Cards show their culture in the top-right corner.
+- Wayfolk: Spears, Bows, Mauls, Knives, Skirmishers, Caravan Guard, Kin of the Road. **No bonus.**
+- Ferrin: Gun Crew, Clockwork Turret, Engineers' Barricade. **Armor 10%** (20% with 3+ Ferrin cards).
+- Ilvari: The Hedge-Witch, Hedge Charm (the Ilvari "loved the magic they lost": in the early second age they still
+  practice it in secret). Proposed by Claude: healing 15% stronger (30% with 3+ Ilvari cards).
+- Spirit: Wild Spirit (its own tag). Merrith: Merrith's Mercy, Rallying Cry, Fallen Bannerman. No bonus for either.
+- Bonuses are both kinds: a small passive always, a stronger one with 3 or more cards of that culture.
+- Bosses start with structures and play structure cards during the battle (owner's idea).
+- Pending spells are visible: yours wait above the draw pile with what they wait for; the enemy's next wave, elite,
+  roar and structure show with timers under the boss bar.
+- Choices show the real cards gained and lost; a "random" loss is decided in advance and named.
+
 ### How it works now (Claude, 2026-11-29, open to change)
 
 - **Health carries over** between stages. After every stage: pick 1 of 3 rewards (a card, an upgrade, or rest).

@@ -66,13 +66,24 @@ const SIM = (() => {
     elite:     { name: 'Elite', text: 'A big, tough enemy that hits hard.', foe: true },
     training:  { name: 'Training', text: 'Practice only. Barely hurts.', foe: true },
   };
+  /* Cultures: a tag in a card's corner. Each has a small passive, and a stronger one with 3+ cards of it in the deck. */
+  const CULTURES = {
+    wayfolk: { name: 'Wayfolk', text: 'People of the road. No bonus.' },
+    ferrin:  { name: 'Ferrin', text: 'Armor: take 10% less damage. With 3 or more Ferrin cards: 20%.', armor: [0.1, 0.2] },
+    ilvari:  { name: 'Ilvari', text: 'Their healing is 15% stronger. With 3 or more Ilvari cards: 30%.', heal: [0.15, 0.3] },
+    spirit:  { name: 'Spirit', text: 'Called by outlaw magic, not by Merrith. No bonus.' },
+    merrith: { name: 'Merrith', text: "The Summoner's own gifts from Merrith. No bonus." },
+  };
+  /* how many cards of a culture the deck holds, and which tier of its bonus applies (0 = passive, 1 = 3+ cards) */
+  const cultureCount = (cfg, c) => cfg.deck.filter(id => CARDS[id] && CARDS[id].culture === c).length;
+  const cultureTier = (cfg, c) => cultureCount(cfg, c) >= 3 ? 1 : 0;
   /* foe stats for wolf-sized enemies are scaled by T in addUnit */
   const UNITS = {
-    militia: { name: 'Spear', hp: 40, dmg: 6, cd: 1.0, range: 12, speed: 30 , kw: [] },
+    militia: { culture: 'wayfolk', name: 'Spear', hp: 40, dmg: 6, cd: 1.0, range: 12, speed: 30 , kw: [] },
     archer:  { name: 'Bow', hp: 24, dmg: 6, cd: 1.4, range: 120, speed: 28 , kw: ['ranged'] },
     heavy:   { name: 'Maul', hp: 110, dmg: 17, cd: 1.7, range: 15, speed: 24 , kw: ['breaker'] },
-    knives:  { name: 'Knife', hp: 38, dmg: 13, cd: 0.8, range: 11, speed: 39 , kw: ['hunter', 'flanker', 'swift'] },
-    banner:  { name: 'Bannerman', hp: 110, dmg: 5, cd: 1.3, range: 14, speed: 30 , kw: ['inspire'] },
+    knives:  { culture: 'wayfolk', name: 'Knife', hp: 38, dmg: 13, cd: 0.8, range: 11, speed: 39 , kw: ['hunter', 'flanker', 'swift'] },
+    banner:  { culture: 'merrith', name: 'Bannerman', hp: 110, dmg: 5, cd: 1.3, range: 14, speed: 30 , kw: ['inspire'] },
     adam:    { name: 'Adam', hp: 320, dmg: 18, cd: 1.2, range: 20, speed: 27, big: 8 , kw: ['hero', 'guard'] },
     wolf:    { name: 'Wolf', hp: 1, dmg: 1, cd: 1.0, range: 12, speed: 36 , kw: [] },
     lurker:  { name: 'Lurker', hp: 1.1, dmg: 1.2, cd: 0.9, range: 12, speed: 33 , kw: ['assassin', 'swift'] },
@@ -108,22 +119,22 @@ const SIM = (() => {
 
   const CARDS = {
     militia: { bonus: 'guard', name: 'Volunteer Spears', short: 'Spears', type: 'Unit', unit: 'militia', count: 4, text: 'Line fighters who march straight ahead.', move: 'Brace: stops a big enemy.' },
-    archers: { bonus: 'hunter', name: 'Volunteer Bows', short: 'Bows', type: 'Unit', unit: 'archer', count: 3, text: 'Archers who shoot the weakest enemy in range.', move: 'Volley: hits a bunched group.' },
-    heavies: { bonus: 'swift', name: 'Volunteer Mauls', short: 'Mauls', type: 'Unit', unit: 'heavy', count: 2, text: 'Breakers who head for elites and bosses.', move: 'Great Swing: hits all around when surrounded.' },
+    archers: { culture: 'wayfolk', bonus: 'hunter', name: 'Volunteer Bows', short: 'Bows', type: 'Unit', unit: 'archer', count: 3, text: 'Archers who shoot the weakest enemy in range.', move: 'Volley: hits a bunched group.' },
+    heavies: { culture: 'wayfolk', bonus: 'swift', name: 'Volunteer Mauls', short: 'Mauls', type: 'Unit', unit: 'heavy', count: 2, text: 'Breakers who head for elites and bosses.', move: 'Great Swing: hits all around when surrounded.' },
     knives:  { bonus: 'breaker', name: 'Volunteer Knives', short: 'Knives', type: 'Unit', unit: 'knives', count: 2, text: 'Assassins who slip around the edge to kill enemy supports.' },
     banner:  { bonus: 'guard', name: 'Fallen Bannerman', short: 'Bannerman', type: 'Spirit', unit: 'banner', count: 1, text: 'A spirit who follows your largest group. Nearby allies deal +30% damage.' },
-    mercy:   { name: "Merrith's Mercy", short: 'Mercy', type: 'Spell', text: 'Waits, then fully heals a regiment that drops below half health.' },
-    rally:   { name: 'Rallying Cry', short: 'Rally', type: 'Spell', text: 'Waits until enemies reach midfield, then your army attacks faster for 8s.' },
+    mercy:   { culture: 'merrith', name: "Merrith's Mercy", short: 'Mercy', type: 'Spell', text: 'Waits, then fully heals a regiment that drops below half health.' },
+    rally:   { culture: 'merrith', name: 'Rallying Cry', short: 'Rally', type: 'Spell', text: 'Waits until enemies reach midfield, then your army attacks faster for 8s.' },
     /* themed packs (story.js says which choices open them) */
-    wayfolk_skirmishers: { bonus: 'flanker', name: 'Wayfolk Skirmishers', short: 'Skirmish', type: 'Unit', unit: 'skirmisher', count: 3, pack: 'wayfolk', text: 'Drovers with slings and javelins. Fast, they harass from a short distance.' },
-    wayfolk_caravan: { bonus: 'swift', name: 'Caravan Guard', short: 'Caravan', type: 'Unit', unit: 'caravan', count: 2, pack: 'wayfolk', text: 'Wayfolk drivers with long poles. They form a wall in front of you and draw enemies onto it.' },
-    wayfolk_road_kin:{ name: 'Kin of the Road', short: 'Road Kin', type: 'Spell', pack: 'wayfolk', text: 'The next regiment you call brings an extra wave of Wayfolk kin behind it.' },
-    tech_gun_crew:   { bonus: 'guard', name: 'Gun Crew', short: 'Guns', type: 'Unit', unit: 'gunner', count: 2, pack: 'tech', text: 'Long iron barrels. Slow to load, very long range, heavy hits.' },
-    tech_barricade:  { name: "Engineers' Barricade", short: 'Barricade', type: 'Structure', unit: 'barricade', count: 1, pack: 'tech', text: 'Timber and sandbags at midfield. Enemies must break it or go round.' },
-    tech_turret:     { name: 'Clockwork Turret', short: 'Turret', type: 'Structure', unit: 'turret', count: 1, pack: 'tech', text: 'A brass gun near you. It fires at any enemy that comes close.' },
-    magic_hedge_charm: { name: 'Hedge Charm', short: 'Charm', type: 'Spell', pack: 'magic', text: 'Waits until enemies bunch up, then thorns bind their feet for 3 seconds.' },
-    magic_hedge_witch: { bonus: 'mend', name: 'The Hedge-Witch', short: 'Witch', type: 'Unit', unit: 'witch', count: 1, pack: 'magic', text: 'She stays at the back and heals the most hurt soldier near her.' },
-    magic_wild_spirit: { bonus: 'swift', name: 'Wild Spirit', short: 'Spirit', type: 'Spirit', unit: 'spirit', count: 1, pack: 'magic', text: 'Called by outlaw magic, not by Merrith. Hits hard, then fades.' },
+    wayfolk_skirmishers: { culture: 'wayfolk', bonus: 'flanker', name: 'Wayfolk Skirmishers', short: 'Skirmish', type: 'Unit', unit: 'skirmisher', count: 3, pack: 'wayfolk', text: 'Drovers with slings and javelins. Fast, they harass from a short distance.' },
+    wayfolk_caravan: { culture: 'wayfolk', bonus: 'swift', name: 'Caravan Guard', short: 'Caravan', type: 'Unit', unit: 'caravan', count: 2, pack: 'wayfolk', text: 'Wayfolk drivers with long poles. They form a wall in front of you and draw enemies onto it.' },
+    wayfolk_road_kin:{ culture: 'wayfolk', name: 'Kin of the Road', short: 'Road Kin', type: 'Spell', pack: 'wayfolk', text: 'The next regiment you call brings an extra wave of Wayfolk kin behind it.' },
+    tech_gun_crew:   { culture: 'ferrin', bonus: 'guard', name: 'Gun Crew', short: 'Guns', type: 'Unit', unit: 'gunner', count: 2, pack: 'ferrin', text: 'Long iron barrels. Slow to load, very long range, heavy hits.' },
+    tech_barricade:  { culture: 'ferrin', name: "Engineers' Barricade", short: 'Barricade', type: 'Structure', unit: 'barricade', count: 1, pack: 'ferrin', text: 'Timber and sandbags at midfield. Enemies must break it or go round.' },
+    tech_turret:     { culture: 'ferrin', name: 'Clockwork Turret', short: 'Turret', type: 'Structure', unit: 'turret', count: 1, pack: 'ferrin', text: 'A brass gun near you. It fires at any enemy that comes close.' },
+    magic_hedge_charm: { culture: 'ilvari', name: 'Hedge Charm', short: 'Charm', type: 'Spell', pack: 'ilvari', text: 'Waits until enemies bunch up, then thorns bind their feet for 3 seconds.' },
+    magic_hedge_witch: { culture: 'ilvari', bonus: 'mend', name: 'The Hedge-Witch', short: 'Witch', type: 'Unit', unit: 'witch', count: 1, pack: 'ilvari', text: 'She stays at the back and heals the most hurt soldier near her.' },
+    magic_wild_spirit: { culture: 'spirit', bonus: 'swift', name: 'Wild Spirit', short: 'Spirit', type: 'Spirit', unit: 'spirit', count: 1, pack: 'ilvari', text: 'Called by outlaw magic, not by Merrith. Hits hard, then fades.' },
   };
   const SKILLS = {
     bulwark: { name: 'Bulwark', text: '+35% health' },
@@ -183,6 +194,7 @@ const SIM = (() => {
     let dmg = foe ? d.dmg * T.wolfDmg * fk : d.dmg * T.ally;
     const u = Object.assign({ id: s.nextId++, kind, team: foe ? 'foe' : 'ally', x, y: clamp(y, 2, DEPTH - 2), hp, max: hp, dmg,
       cd: rand(s) * 0.5, reach: d.range + rand(s) * 4, atk: 0, moving: false, edge: 0, off: rand(s) * 80, role: foe ? roleOf(kind) : kind, kw: UNITS[kind].kw.slice() }, extra);
+    if (!foe && extra && extra.card) { const cu = CULTURES[CARDS[extra.card].culture]; if (cu) { if (cu.armor) u.armor = cu.armor[cultureTier(s.cfg, CARDS[extra.card].culture)]; if (cu.heal) u.healBonus = cu.heal[cultureTier(s.cfg, CARDS[extra.card].culture)]; } }
     if (!foe && extra && extra.card) for (const k of ((s.cfg.kws || {})[extra.card] || [])) if (!u.kw.includes(k)) u.kw.push(k);
     if (!foe) {
       let m = 1;
@@ -429,7 +441,7 @@ const SIM = (() => {
   function hurt(s, target, amount) {
     if (target.boss) s.boss.hp = Math.max(0, s.boss.hp - amount);
     else if (target.summoner) { s.summoner.hp = Math.max(0, s.summoner.hp - amount); s.events.push({ type: 'summonerHit' }); }
-    else target.hp -= amount;
+    else target.hp -= amount * (1 - (target.armor || 0));
   }
 
   function bossActs(s, dt) {
@@ -465,7 +477,7 @@ const SIM = (() => {
     b.cd -= dt;
     if (b.cd <= 0 && b.hp > 0 && b.stun <= 0) {
       const near = s.units.filter(u => u.team === 'ally' && u.hp > 0 && u.x > BOSS_X - 115 && Math.abs(u.y - MID) < 70).slice(0, 3);
-      if (near.length) { near.forEach(u => { u.hp -= B.bite; }); b.cd = 1.6; b.atk = 0.3; }
+      if (near.length) { near.forEach(u => { u.hp -= B.bite * (1 - (u.armor || 0)); }); b.cd = 1.6; b.atk = 0.3; }
     }
   }
 
@@ -549,7 +561,7 @@ const SIM = (() => {
       const plan = think(s, u, c);
       if (plan.heal) {
         const h = plan.heal;
-        if (dist(u, h) <= u.reach) { if (u.cd <= 0) { h.hp = Math.min(h.max, h.hp + d.heals * (u.dmg / d.dmg)); u.cd = d.cd; u.atk = 0.22; s.events.push({ type: 'heal', x: h.x, y: h.y }); } }
+        if (dist(u, h) <= u.reach) { if (u.cd <= 0) { h.hp = Math.min(h.max, h.hp + d.heals * (u.dmg / d.dmg) * (1 + (u.healBonus || 0))); u.cd = d.cd; u.atk = 0.22; s.events.push({ type: 'heal', x: h.x, y: h.y }); } }
         else u.moving = walk(u, h, d.speed * pace, dt);
         continue;
       }
@@ -595,6 +607,6 @@ const SIM = (() => {
     }
   }
 
-  return { KEYWORDS, cardKeywords, T, W, DEPTH, MID, SUMMONER_X, BOSS_X, STEP, PICK_EVERY, UNITS, CARDS, BOSSES, BOSS_INDEX, SKILLS, STARTER, FOES, create, start, pick, step, cardsLeft, reinforced, useLevel, countOf };
+  return { CULTURES, cultureCount, cultureTier, KEYWORDS, cardKeywords, T, W, DEPTH, MID, SUMMONER_X, BOSS_X, STEP, PICK_EVERY, UNITS, CARDS, BOSSES, BOSS_INDEX, SKILLS, STARTER, FOES, create, start, pick, step, cardsLeft, reinforced, useLevel, countOf };
 })();
 if (typeof module !== 'undefined') module.exports = SIM;

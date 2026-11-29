@@ -39,6 +39,13 @@ padding:max(8px,env(safe-area-inset-top,0px)) var(--pad-r) 18px var(--pad-l);bac
 #cam{min-width:76px}
 
 /* banner for big moments */
+/* waiting spells (yours, above the draw pile) and what the enemy has coming (under the boss bar) */
+#armed{position:absolute;left:var(--pad-l);bottom:calc(var(--pad-b) + 92px);display:grid;gap:4px;pointer-events:none;max-width:240px}
+#foeNext{position:absolute;right:var(--pad-r);top:calc(max(8px,env(safe-area-inset-top,0px)) + 34px);display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;pointer-events:none;max-width:46vw}
+.waiting{display:flex;align-items:center;gap:6px;background:rgba(27,32,52,.92);border:1px solid var(--mercy);padding:3px 7px 3px 4px;font-size:12px;line-height:1.2}
+.waiting canvas{width:22px;height:22px;image-rendering:pixelated}.waiting small{display:block;color:var(--dim);font-size:10.5px}
+.upnext{display:flex;align-items:center;gap:4px;background:rgba(40,14,20,.88);border:1px solid #8a3a44;padding:2px 6px 2px 3px;font-size:11.5px;font-variant-numeric:tabular-nums;color:#ffd9dc}
+.upnext canvas{width:18px;height:18px;image-rendering:pixelated}.upnext.soon{border-color:#ff4d5e}
 #banner{position:absolute;left:50%;top:22%;transform:translateX(-50%);max-width:80%;text-align:center;font-family:var(--display);font-size:26px;line-height:1.1;
 color:var(--ink);text-shadow:0 2px 0 #000,0 0 12px #000;pointer-events:none;opacity:0;transition:opacity .3s}
 #banner.on{opacity:1}
@@ -77,6 +84,7 @@ background:rgba(20,24,38,.92);border:1px solid var(--edge);padding:6px 10px;poin
 .kwboxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:5px}
 .kwbox{background:#141929;border-left:3px solid var(--lamp);padding:3px 7px 4px;font-size:12px;line-height:1.3;color:var(--dim)}
 .kwbox b{display:block;color:var(--lamp);font-size:12px;letter-spacing:.03em}
+.kwbox.culturebox{background:#141929;border-left-width:3px}
 .kwbox.bonus{border-left-color:var(--edge);opacity:.8}.kwbox.bonus b{color:var(--ink)}
 
 /* cards */
@@ -88,6 +96,9 @@ transform:translateY(calc(var(--y,0) * 1px)) rotate(calc(var(--r,0) * 1deg));tra
 .card canvas{flex:1;min-height:0;width:100%;object-fit:contain;image-rendering:pixelated;background:radial-gradient(#3a3f5c,#262a40 70%);border:1px solid #11131c}
 .card small{font-size:11px;color:var(--lamp);line-height:1.1;min-height:12px}
 .card em{font-style:normal;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+/* culture tag in the card's top-right corner */
+.culture{position:absolute;top:-7px;right:-5px;font-size:9px;line-height:1;padding:2px 4px;border-radius:3px;background:#2a3148;border:1px solid var(--edge);color:var(--ink);letter-spacing:.02em}
+.c-wayfolk{background:#2f4a46;border-color:#5f9f8f}.c-ferrin{background:#4a3a2a;border-color:#c08a4a}.c-ilvari{background:#24365a;border-color:#6f9be0}.c-spirit{background:#3a3458;border-color:var(--spirit)}.c-merrith{background:#4a2a3a;border-color:var(--mercy)}
 .card .kw{font-size:10px;line-height:1.15;color:#cfd6ea;text-align:center;max-width:100%}
 .kwlist{display:grid;gap:4px;text-align:left;font-size:13px;max-height:52vh;overflow:auto}.kwlist b{color:var(--lamp)}
 .foes{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--dim)}.foes span{border:1px solid var(--edge);padding:1px 6px}.foes b{color:#ff9aa4;font-weight:400}
@@ -136,7 +147,10 @@ padding:max(14px,env(safe-area-inset-top,0px)) var(--pad-r) var(--pad-b) var(--p
 #notice canvas{width:112px;height:112px;image-rendering:pixelated}
 #pileView .box{max-width:560px}
 .mini-cards{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;--cw:70px;--ch:96px}
-.mini-cards .card{pointer-events:none}.mini-cards .card strong{font-size:15px}
+.mini-cards .card{pointer-events:none}
+.choice-cards{justify-content:flex-start;--cw:58px;--ch:80px;margin-top:4px}.choice-cards .card{pointer-events:auto}.choice-cards .card strong{font-size:12px}.choice-cards .card em,.choice-cards .card .kw{display:none}
+.gaincard{border-color:#7fc77a!important}.losecard{border-color:#e0707a!important;opacity:.85}
+#peek.inspect{margin-top:8px;background:rgba(20,24,38,.95);border:1px solid #5a6584;padding:8px 10px;display:grid;gap:6px}.mini-cards .card strong{font-size:15px}
 .status{color:var(--dim);font-variant-numeric:tabular-nums}
 #rotate{position:fixed;inset:0;z-index:30;background:var(--ground);display:grid;place-items:center;text-align:center;padding:24px}
 #rotate b{font-family:var(--display);font-weight:400;font-size:28px;color:var(--lamp);display:block}
@@ -146,6 +160,7 @@ padding:max(14px,env(safe-area-inset-top,0px)) var(--pad-r) var(--pad-b) var(--p
 @media (max-height:500px){
   :root{--cw:66px;--ch:92px}
   .hud{gap:8px;padding-bottom:10px}.bar b{font-size:11px}.bar i{height:6px}#mini{height:20px}.tools button{padding:2px 6px;min-width:30px;font-size:12px}#cam{min-width:62px}
+  .culture{font-size:7.5px;padding:1px 3px}
   .card{padding:3px 2px;border-radius:5px}.card strong{font-size:14px}.card small{font-size:9px;min-height:10px}.card em{display:none}.card .kw{font-size:8.5px}
   .pile{width:48px;height:62px}.pile b{font-size:20px}.pile small{font-size:10px}
   #hero{left:calc(var(--pad-l) + 52px);width:56px}#hero .face{width:46px;height:46px}#hero canvas{width:34px;height:34px}#hero .wait{font-size:20px}
@@ -153,6 +168,8 @@ padding:max(14px,env(safe-area-inset-top,0px)) var(--pad-r) var(--pad-b) var(--p
   #tip{font-size:12px;bottom:calc(var(--ch) + var(--pad-b) + 16px);padding:4px 8px}
   #tip.inspect{width:min(600px,74vw);gap:4px;padding:5px 8px}.ins-head b{font-size:18px}.ins-text{font-size:12px}.kwboxes{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:3px}.kwbox,.kwbox b{font-size:10.5px}.stats{font-size:11px}
   #banner{font-size:20px;top:20%}
+  #armed{bottom:calc(var(--pad-b) + 70px)}.waiting{font-size:10.5px;padding:2px 5px 2px 3px}.waiting small{font-size:9px}.waiting canvas{width:16px;height:16px}
+  #foeNext{top:calc(max(8px,env(safe-area-inset-top,0px)) + 26px)}.upnext{font-size:10px}.upnext canvas{width:14px;height:14px}
   .page{gap:16px}.page h2{font-size:28px}.page .body{font-size:13px;gap:6px}.choice{padding:5px 9px;gap:4px}.choice strong{font-size:13px}.out{font-size:11.5px;gap:1px}
   button.go{font-size:20px;padding:2px 16px}
   .path .node{width:36px;height:36px}.path .node canvas{width:28px;height:28px}.path li::before{top:18px}.path li{font-size:11px}
@@ -177,6 +194,8 @@ padding:max(14px,env(safe-area-inset-top,0px)) var(--pad-r) var(--pad-b) var(--p
     </div>
   </header>
   <p id="banner" aria-live="polite"></p>
+  <div id="armed" aria-label="Your spells waiting to trigger"></div>
+  <div id="foeNext" aria-label="What the enemy does next"></div>
   <button type="button" class="pile" id="drawPile" aria-label="Draw pile"><span class="back"></span><b id="drawN">0</b><small id="drawLabel">Draw</small></button>
   <button type="button" id="hero" aria-label="Adam"><span class="face"><span class="wait" id="heroWait"></span></span><span class="skills" id="heroSkills"></span></button>
   <p id="tip" aria-live="polite"></p>
@@ -241,7 +260,7 @@ if (!ART.f_tower) variant('f_tower', 'turret', 1, [120, 80, 50]);
 if (!ART.f_totem) variant('f_totem', 'cultist', 1, [90, 140, 100]);
 if (!ART.f_fogbank) variant('f_fogbank', 'wolf', 1, [180, 185, 205]);
 /* a card's picture: its unit, its own art, or its pack's look */
-const ART_KEY = id => { const c = SIM.CARDS[id]; if (c.unit) return c.unit; if (ART[id]) return id; return { wayfolk: 'wagon', tech: 'turret', magic: 'witch' }[c.pack] || 'rally'; };
+const ART_KEY = id => { const c = SIM.CARDS[id]; if (c.unit) return c.unit; if (ART[id]) return id; return { wayfolk: 'caravan', ferrin: 'turret', ilvari: 'witch' }[c.pack] || 'rally'; };
 const ART_KEY_OF = id => SIM.CARDS[id] ? ART_KEY(id) : ART[id] ? id : 'summoner';
 function icon(key, size) {
   const s = sprite(key, 'stand'), c = document.createElement('canvas');
@@ -414,6 +433,23 @@ function intent() {
   if (B.roar) list.push({ t: b.howlT, art: null, label: 'Roar' });
   return list.sort((a, c) => a.t - c.t)[0];
 }
+function intents() {
+  const b = s.boss, B = boss(), k = b.packs + 1, list = [{ t: b.spawnT, art: B.howl && k % B.howl === 0 && B.roster.howl ? B.roster.howl : B.lurk && k % B.lurk === 0 && B.roster.lurk ? B.roster.lurk : B.roster.pack[b.packs % B.roster.pack.length], label: 'Wave' }];
+  if (B.brute) list.push({ t: b.bruteT, art: B.roster.brute || 'brute', label: 'Elite' });
+  if (B.roar) list.push({ t: b.howlT, art: null, label: 'Roar' });
+  if (B.cards && B.cards.length) list.push({ t: b.cardT, art: B.cards[b.played % B.cards.length], label: SIM.UNITS[B.cards[b.played % B.cards.length]].name });
+  return list.sort((a, c) => a.t - c.t);
+}
+/* what each waiting spell is waiting for */
+const WAITS = { mercy: 'heals a regiment that drops below half', rally: 'when enemies reach midfield', magic_hedge_charm: 'when 4 enemies bunch up', wayfolk_road_kin: 'on your next regiment' };
+let armedKey = '', foeKey = '';
+function pendingHud() {
+  const live = s.phase === 'battle' || s.phase === 'pick';
+  const ak = live ? s.armed.join() : '';
+  if (ak !== armedKey) { armedKey = ak; $('armed').replaceChildren(...(live ? s.armed : []).map(id => { const d = el('div', 'waiting'), t = el('span'); t.append(SIM.CARDS[id].name + ' waits', el('small', '', WAITS[id] || '')); d.append(icon(ART_KEY(id), 16), t); return d; })); }
+  const list = live && s.boss.hp > 0 ? intents() : [], fk = list.map(i => i.label + Math.ceil(i.t)).join();
+  if (fk !== foeKey) { foeKey = fk; $('foeNext').replaceChildren(...list.map(i => { const d = el('span', 'upnext' + (i.t < 4 ? ' soon' : '')); if (i.art) d.append(icon(i.art, 12)); d.append(`${i.label} ${Math.max(0, Math.ceil(i.t))}s`); return d; })); }
+}
 function draw() {
   backdrop();
   const list = s.units.map(u => ({ y: u.y, u }));
@@ -534,6 +570,7 @@ function cardEl(card, onClick) {
   const c = SIM.CARDS[card.id], b = el('button', 'card ' + c.type.toLowerCase()); b.type = 'button';
   const tags = [c.unit ? `${left(card)}/${SIM.countOf(s.cfg, card.id)}` : '', stars(card.id), s && SIM.reinforced(s.cfg.level, card.id) ? '⚑' : ''].filter(Boolean).join(' ');
   const kws = kwOf(card.id);
+  if (c.culture) b.append(el('span', 'culture c-' + c.culture, SIM.CULTURES[c.culture].name));
   b.append(el('strong', '', c.short), icon(ART_KEY(card.id), 24), el('small', '', tags), kws.length ? el('span', 'kw', kws.map(kwName).join(' · ')) : el('em', '', c.type));
   b.setAttribute('aria-label', describe(card)); b.setAttribute('aria-pressed', 'false');
   if (onClick) b.onclick = onClick;
@@ -561,9 +598,9 @@ let hovering = false, tipRest = null;
 const tip = t => { tipRest = { text: t || '' }; $('tip').className = ''; $('tip').textContent = t || ''; };
 const restoreTip = () => { if (!tipRest) return tip(''); if (tipRest.card) inspect(tipRest.card, true); else { $('tip').className = ''; $('tip').textContent = tipRest.text; } };
 /* the inspect panel for one card */
-function inspect(card, keep) {
-  if (!hovering || keep) tipRest = { card };
-  const c = SIM.CARDS[card.id], box = $('tip'), kws = kwOf(card.id);
+function inspect(card, keep, into) {
+  if (!into && (!hovering || keep)) tipRest = { card };
+  const c = SIM.CARDS[card.id], box = into || $('tip'), kws = kwOf(card.id);
   box.className = 'inspect'; box.replaceChildren();
   const head = el('div', 'ins-head'); head.append(el('b', '', c.name), el('span', 'pill ' + c.type.toLowerCase(), c.type));
   if (c.unit) {
@@ -580,6 +617,10 @@ function inspect(card, keep) {
     if (k === 'special' && c.move) { const [name, what] = c.move.split(': '); b.append(el('b', '', `Special · ${name}`), `${what.replace(/\.$/, '')}. Used on its own, at most once every 20s.`); }
     else b.append(el('b', '', kwName(k)), SIM.KEYWORDS[k].text);
     boxes.append(b);
+  }
+  if (c.culture) {
+    const cu = SIM.CULTURES[c.culture], n = SIM.cultureCount({ deck: run.deck }, c.culture), b = el('div', 'kwbox culturebox c-' + c.culture);
+    b.append(el('b', '', cu.name), cu.text + (cu.armor || cu.heal ? ` You have ${n} ${cu.name} card${n === 1 ? '' : 's'}.` : '')); boxes.append(b);
   }
   if (card.tired) { const b = el('div', 'kwbox'); b.append(el('b', '', 'Exhausted'), `${card.tired} of these soldiers won't come back this battle.`); boxes.append(b); }
   if (c.bonus && !kws.includes(c.bonus)) { const b = el('div', 'kwbox bonus'); b.append(el('b', '', `Upgrade can add: ${SIM.KEYWORDS[c.bonus].name}`), SIM.KEYWORDS[c.bonus].text); boxes.append(b); }
@@ -646,12 +687,12 @@ function showMap() {
   /* the stages of this place: lieutenant, lieutenant, boss */
   const stages = ACT.stagesOf(place), pips = el('div', 'stages');
   stages.forEach((id, i) => { const B = SIM.BOSSES[SIM.BOSS_INDEX[id]], d = el('span', i < run.step ? 'done' : i === run.step ? 'now' : ''); d.append(icon(B.art, 20), el('small', '', i === stages.length - 1 ? 'Boss' : `Stage ${i + 1}`)); pips.append(d); });
-  const B = boss(), packs = [...Object.keys(run.packs).map(k => STORY.packs[k].name), ...['tech', 'magic'].filter(k => run.lean[k]).map(k => `${k === 'tech' ? 'Tech' : 'Magic'} ${run.lean[k]}`)];
+  const B = boss(), packs = Object.keys(run.packs).map(k => `${STORY.packs[k].name}${run.packs[k] > 1 ? ' ×' + run.packs[k] : ''}`);
   const R = B.roster, kinds = [...new Set([...(B.start || []), ...(B.cards || []), ...R.pack, R.lurk && B.lurk ? R.lurk : null, R.howl && B.howl ? R.howl : null, R.brute && B.brute ? R.brute : null, ...(ACT.setup(meta, run).extraFoes || [])].filter(Boolean))];
   const foes = el('div', 'foes'); foes.append(...kinds.map(k => { const sp = el('span', '', SIM.UNITS[k].name + ' '), kw = SIM.UNITS[k].kw.map(x => SIM.KEYWORDS[x].name).join(', '); if (kw) sp.append(el('b', '', kw)); return sp; }));
   const hpLine = el('p', 'dim', `Your health: ${run.hp} / ${run.maxHp}. It carries over from battle to battle.`);
   page({ art: scene(['summoner', 'adam', B.art], act.id === 'greys'), kicker: `${act.name} · Run ${meta.claimed} · Level ${lv}`, title: bossOf(place).place,
-    body: [run.note, `${stages.length > 1 ? (ACT.isBossStage(run) ? 'The boss: ' : `Stage ${run.step + 1} of ${stages.length}: `) : ''}${B.name}. ${B.tests || ''}`, hpLine, packs.length ? el('p', 'dim', `Your path: ${packs.join(', ')}.`) : ''],
+    body: [run.note, `${stages.length > 1 ? (ACT.isBossStage(run) ? 'The boss: ' : `Stage ${run.step + 1} of ${stages.length}: `) : ''}${B.name}. ${B.tests || ''}`, hpLine, packs.length ? el('p', 'dim', `Cultures you have opened: ${packs.join(', ')}.`) : ''],
     extra: [stages.length > 1 ? pips : null, foes, ol, bar, xpLine].filter(Boolean),
     actions: [button('go', B.training ? 'Begin the drill' : `Prepare for battle`, () => { view = 'prep'; run.note = ''; hidePage(); render(); })] });
 }
@@ -706,9 +747,18 @@ function showEvent() {
   const ev = ACT.eventOf(run);
   page({ art: scene(ev.art || ['summoner', 'adam']), kicker: 'A choice', title: ev.title, body: [ev.text],
     actions: [(() => { const row = el('div', 'choices'); row.append(...ev.choices.map((c, i) => {
-      const b = button('choice', '', () => { ACT.choose(meta, run, i); save(); render(); }), ul = el('ul', 'out');
-      ul.append(...ACT.outcomes(c.effect, meta).map(o => el('li', o.good ? 'gain' : 'cost', o.text)));
-      b.append(el('strong', '', c.label), ul); b.setAttribute('aria-label', `${c.label}. ${c.gain}`); return b; })); return row; })()] });
+      const b = button('choice', '', () => { ACT.choose(meta, run, i); save(); render(); }), ul = el('ul', 'out'), outs = ACT.outcomes(c.effect, meta, run);
+      ul.append(...outs.map(o => el('li', o.good ? 'gain' : 'cost', o.text)));
+      /* the actual cards: hover or focus one to read it */
+      const cards = el('div', 'mini-cards choice-cards');
+      for (const o of outs.filter(o => o.card)) {
+        const cb = cardEl({ id: o.card, tired: 0 }); cb.classList.add(o.good ? 'gaincard' : 'losecard'); cb.tabIndex = -1;
+        cb.addEventListener('pointerenter', () => inspect({ id: o.card, tired: 0 }, false, peek));
+        cb.addEventListener('pointerleave', () => { peek.className = ''; peek.replaceChildren(); });
+        cards.append(cb);
+      }
+      b.append(el('strong', '', c.label), ul, cards); b.setAttribute('aria-label', `${c.label}. ${outs.map(o => o.text).join('. ')}`); return b; }));
+      const peek = el('div'); peek.id = 'peek'; const wrap = el('div'); wrap.append(row, peek); return wrap; })()] });
 }
 /* ---------- piles, Adam, notices ---------- */
 function showPile(which) {
@@ -777,7 +827,7 @@ function hud() {
   game.classList.toggle('picking', s.phase === 'pick');
   const msg = toastT > 0 && live ? banner.text : '';
   if ($('banner').dataset.t !== msg) { $('banner').dataset.t = msg; if (msg) $('banner').textContent = msg; $('banner').classList.toggle('on', !!msg); }
-  heroHud();
+  heroHud(); pendingHud();
 }
 function render() {
   const over = s.phase === 'won' || s.phase === 'lost';

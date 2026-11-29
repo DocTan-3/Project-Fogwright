@@ -68,7 +68,7 @@ const ACT = (() => {
 
   /* themed packs: which pack cards a run can find, given its choices */
   const PACK_CARDS = Object.entries(ST.packs).flatMap(([pack, p]) => p.cards.map(c => ({ id: c.id, pack, need: c.need || 1 })));
-  const packLevel = (run, pack) => pack === 'wayfolk' ? run.packs.wayfolk || 0 : pack === 'tech' ? run.lean.tech : run.lean.magic;
+  const packLevel = (run, pack) => run.packs[pack] || 0;
   const openCards = run => PACK_CARDS.filter(c => S.CARDS[c.id] && packLevel(run, c.pack) >= c.need).map(c => c.id);
   /* cards rewards can offer: the starting three, those unlocked by level, and the open pack cards */
   function cardPool(meta, run) {
@@ -84,7 +84,7 @@ const ACT = (() => {
   const maxHpOf = meta => 100 + 8 * blessed(meta, 'thread') + 10 * [5, 7, 10, 12, 15, 18].filter(l => level(meta.xp) >= l).length;
   function newRun(meta, seed) {
     const run = { seed: seed | 0, act: meta.prologueDone ? 1 : 0, battle: 0, step: 0, deck: S.STARTER.slice(), ranks: {}, plus: {}, kws: {}, skills: [],
-      hp: maxHpOf(meta), maxHp: maxHpOf(meta), packs: {}, lean: { tech: 0, magic: 0 }, flags: [], stage: 'map', pages: [], then: 'map',
+      hp: maxHpOf(meta), maxHp: maxHpOf(meta), packs: {}, flags: [], stage: 'map', pages: [], then: 'map',
       offers: null, skillOffers: null, note: '', grace: 0, won: 0, xp: 0 };
     if (level(meta.xp) >= 2) run.deck.push('mercy');
     const lv = level(meta.xp);
@@ -233,19 +233,25 @@ const ACT = (() => {
     pages(run, placeOf(run).after, lastPlace ? 'actEnd' : act.events[run.battle] ? 'event' : 'next');
   }
   const eventOf = run => actOf(run).events[run.battle];
+  /* which card a 'lose' effect takes: decided from the run's seed without using it up, so the choice can name it */
+  function lossOf(run, v) {
+    if (run.deck.length <= 4) return null;
+    if (v !== 'any') return run.deck.includes(v) ? v : null;
+    const pool = run.deck.filter((id, i) => i < run.deck.length - 1 && id !== 'mercy');
+    return pool.length ? pool[((run.seed >>> 0) * 2654435761 >>> 0) % pool.length] : null;
+  }
   /* what a choice does, as short lines for the choice buttons: { good, text } */
   const FLAG_COST = { redhook_powder: 'Redhook gets an extra enforcer', defied: 'Two rival claimed join Father Callow', silent: 'Adam learns nothing from your next boss' };
-  function outcomes(effect, meta) {
+  function outcomes(effect, meta, run) {
     const out = [];
     for (const tag of (effect || '').split(';').filter(Boolean)) {
       const [k, v] = tag.split(':');
-      if (k === 'pack') out.push({ good: true, text: `Opens the ${ST.packs[v].name} pack` });
-      else if (k === 'lean') out.push({ good: true, text: `Lean ${v === 'tech' ? 'Tech' : 'Magic'} +1` });
-      else if (k === 'card' && S.CARDS[v]) out.push({ good: true, text: meta && !typeOpen(meta, v) ? `Card: ${S.CARDS[v].name} (needs level ${TYPE_LEVEL[S.CARDS[v].type]}; until then a card grows stronger)` : `Card: ${S.CARDS[v].name}` });
+      if (k === 'pack') out.push({ good: true, text: `Opens ${ST.packs[v].name} cards (${ST.packs[v].name} rewards can appear)` });
+      else if (k === 'card' && S.CARDS[v]) out.push({ good: true, card: v, text: meta && !typeOpen(meta, v) ? `Card: ${S.CARDS[v].name} (needs level ${TYPE_LEVEL[S.CARDS[v].type]}; until then a card grows stronger)` : `Card: ${S.CARDS[v].name}` });
       else if (k === 'deck' && S.CARDS[v]) out.push({ good: true, text: `Card: another ${S.CARDS[v].short}` });
       else if (k === 'skill') out.push({ good: true, text: 'Adam learns a skill' });
       else if (k === 'hp') { const n = parseInt(v, 10); out.push({ good: n > 0, text: n > 0 ? `Heal ${n} health` : `Lose ${-n} health` }); }
-      else if (k === 'lose') out.push({ good: false, text: v === 'any' ? 'Lose a random card' : `Lose a ${S.CARDS[v].short} card` });
+      else if (k === 'lose') { const id = run ? lossOf(run, v) : null; out.push(id ? { good: false, text: `Lose: ${S.CARDS[id].name}`, card: id } : { good: false, text: 'Lose a card' }); }
       else if (k === 'flag' && FLAG_COST[v]) out.push({ good: false, text: FLAG_COST[v] });
     }
     return out;
@@ -255,15 +261,11 @@ const ACT = (() => {
     const said = [];
     for (const tag of (effect || '').split(';').filter(Boolean)) {
       const [k, v] = tag.split(':');
-      if (k === 'pack') { run.packs[v] = (run.packs[v] || 0) + 1; said.push(`The ${ST.packs[v].name} pack is open: its cards can now come as rewards.`); }
-      else if (k === 'lean') { run.lean[v]++; said.push(`You lean towards ${v} (${v} ${run.lean[v]}).`); }
+      if (k === 'pack') { run.packs[v] = (run.packs[v] || 0) + 1; said.push(`${ST.packs[v].name} cards can now come as rewards.`); }
       else if (k === 'card' && S.CARDS[v]) said.push(give(run, v, meta));
       else if (k === 'deck' && S.CARDS[v]) { run.deck.push(v); said.push(`Another ${S.CARDS[v].short} card joins your deck.`); }
       else if (k === 'hp') { const n = parseInt(v, 10); run.hp = Math.max(1, Math.min(run.maxHp, run.hp + n)); said.push(n > 0 ? `You heal ${n}.` : `You lose ${-n} health.`); }
-      else if (k === 'lose') {
-        const pool = v === 'any' ? run.deck.slice(0, -1) : run.deck.filter(id => id === v), id = pool[Math.floor(rand(run) * pool.length)];
-        if (id && run.deck.length > 5) { run.deck.splice(run.deck.indexOf(id), 1); said.push(`${S.CARDS[id].name} leave your deck.`); }
-      }
+      else if (k === 'lose') { const id = lossOf(run, v); if (id) { run.deck.splice(run.deck.indexOf(id), 1); said.push(`${S.CARDS[id].name} leave your deck.`); } }
       else if (k === 'skill') { const ch = skillChoices(run); if (ch.length) { run.skillOffers = ch; said.push('Choose what Adam remembers.'); } }
       else if (k === 'flag') run.flags.push(v);
     }

@@ -3,11 +3,10 @@
    Choice effects are ';'-separated tags:
      pack:<id>      opens that themed pack for the rest of the run
      card:<id>      puts that card in the deck (a pack card, or a sim.js card)
-     lean:tech | lean:magic   moves the Summoner one step along the tech/magic scale
      hp:+N          more Summoner health for this act
      lose:<id|any>  takes one such card (or a random one) out of the deck
      flag:<name>    remembered for later story and battles (flag:redhook_powder, flag:defied, flag:silent, flag:spared_witch)
-   Pack cards carry `need`: how far she must lean (tech or magic) before the card can appear.
+   Pack cards carry `need`: how many times that culture's pack must be chosen before the card can appear.
    Wayfolk cards use `need` as the number of times she has chosen the Wayfolk. Names are working names. */
 const STORY = {
   prologue: [
@@ -113,24 +112,24 @@ const STORY = {
           choices: [
             { label: 'Walk with the Wayfolk', gain: 'Opens the Wayfolk pack. Wayfolk Skirmishers join your deck. But the powder stays on the road: Redhook\'s raiders take it, and an extra enforcer fights for him.',
               pack: 'wayfolk', lean: null, effect: 'pack:wayfolk;card:wayfolk_skirmishers;flag:redhook_powder' },
-            { label: 'Haul the powder to Aldrath\'s engineers', gain: 'You lean towards tech. A Gun Crew joins your deck. But the caravan walks on alone and is ambushed: one Spears card leaves your deck.',
-              pack: 'tech', lean: 'tech', effect: 'lean:tech;card:tech_gun_crew;lose:militia' } ] },
+            { label: 'Haul the powder to Aldrath\'s engineers', gain: 'Opens the Ferrin cards. A Gun Crew joins your deck. But the caravan walks on alone and is ambushed: one Spears card leaves your deck.',
+              pack: 'ferrin', lean: null, effect: 'pack:ferrin;card:tech_gun_crew;lose:militia' } ] },
 
         { title: 'The wounded by the millrace', art: ['summoner', 'mercy'],
-          text: 'A refugee girl kneels over the deserters\' wounded, and her hands glow faintly green. Hedge magic, outlawed. A Wayfolk drover tells you he knows the goat paths round Redhook Keep.',
+          text: 'An Ilvari girl, blue ink on her hands, kneels over the deserters\' wounded, and her hands glow faintly green. Hedge magic, outlawed. A Wayfolk drover tells you he knows the goat paths round Redhook Keep.',
           choices: [
-            { label: 'Let her heal them, and keep watch for the claimed', gain: 'You lean towards magic. A Hedge Charm joins your deck. Outlaw magic spent beside you: \u221210 health for this act.',
-              pack: 'magic', lean: 'magic', effect: 'lean:magic;card:magic_hedge_charm;hp:-10' },
+            { label: 'Let her heal them, and keep watch for the claimed', gain: 'Opens the Ilvari cards. A Hedge Charm joins your deck. Outlaw magic spent beside you: \u221210 health for this act.',
+              pack: 'ilvari', lean: null, effect: 'pack:ilvari;card:magic_hedge_charm;hp:-10' },
             { label: 'Stop her, and take the drover\'s road instead', gain: 'Opens the Wayfolk pack. Caravan Guards join your deck. The wounded die by the millrace, and one of your volunteers walks away: you lose a random card.',
               pack: 'wayfolk', lean: null, effect: 'pack:wayfolk;card:wayfolk_caravan;lose:any' } ] },
 
         { title: 'Hangman\'s Rise', art: ['summoner', 'adam'],
-          text: 'Within sight of the new city, the gods\' own claimed have built the Ban\'s first gallows. A hedge-witch waits for the rope; she healed a village for ten years. A claimed of Ostrak offers powder and engineers against the Open Hand, if you stand aside.',
+          text: 'Within sight of the new city, the gods\' own claimed have built the Ban\'s first gallows. An Ilvari hedge-witch, blue ink on her arms, waits for the rope; she healed a village for ten years. A claimed of Ostrak offers powder and engineers against the Open Hand, if you stand aside.',
           choices: [
-            { label: 'Cut her down and run', gain: 'You lean towards magic. The Hedge-Witch joins your deck. The gods\' claimed will remember: two of them join Father Callow against you.',
-              pack: 'magic', lean: 'magic', effect: 'lean:magic;card:magic_hedge_witch;flag:defied;flag:spared_witch' },
-            { label: 'Stand with the law and the engineers', gain: 'You lean towards tech. An Engineers\' Barricade joins your deck. She hangs while you watch. Merrith goes silent: Adam learns nothing from your next win.',
-              pack: 'tech', lean: 'tech', effect: 'lean:tech;card:tech_barricade;flag:silent' } ] },
+            { label: 'Cut her down and run', gain: 'Opens the Ilvari cards. The Hedge-Witch joins your deck. The gods\' claimed will remember: two of them join Father Callow against you.',
+              pack: 'ilvari', lean: null, effect: 'pack:ilvari;card:magic_hedge_witch;flag:defied;flag:spared_witch' },
+            { label: 'Stand with the law and the engineers', gain: 'Opens the Ferrin cards. An Engineers\' Barricade joins your deck. She hangs while you watch. Merrith goes silent: Adam learns nothing from your next win.',
+              pack: 'ferrin', lean: null, effect: 'pack:ferrin;card:tech_barricade;flag:silent' } ] },
       ],
 
       outro: [
@@ -157,8 +156,8 @@ const STORY = {
           role: 'Reinforcement spell: one extra wave for the next unit card played',
           text: 'Word goes down the road. The next regiment you call brings a wave of Wayfolk kin behind it.' },
       ] },
-    tech: { name: 'Steam and Brass', lean: 'tech',
-      blurb: 'The engineers of the new age: powder, gears and iron. The further she leans, the more brass she carries.',
+    ferrin: { name: 'Ferrin', people: 'Ferrin', god: 'Ostrak',
+      blurb: 'Ferrin smiths and gunners, Ostrak\'s people: powder, gears and iron.',
       cards: [
         { id: 'tech_gun_crew', name: 'Gun Crew', short: 'Guns', type: 'Unit', need: 1, count: 2, art: 'archer',
           role: 'Slow, long-range artillery; heavy hits on groups, weak up close',
@@ -171,7 +170,7 @@ const STORY = {
           role: 'Strong defensive structure; repeating shots at anything near the Summoner',
           text: 'A wound brass gun on a tripod. It fires at any enemy that comes close to you, until its spring runs down.' },
       ] },
-    magic: { name: 'Hedge Magic', lean: 'magic',
+    ilvari: { name: 'Ilvari', people: 'Ilvari', god: 'Seraveth',
       blurb: 'The outlawed magic of hedge-witches and wise women. It works. Every spell spent outside the law goes somewhere, and the gods\' claimed are listening.',
       cards: [
         { id: 'magic_hedge_charm', name: 'Hedge Charm', short: 'Charm', type: 'Spell', need: 1,
