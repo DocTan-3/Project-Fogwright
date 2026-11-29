@@ -419,6 +419,7 @@ The overworld stays persistent and shared. Breaches are private instances for th
 | Maps     | Schematic fragments can point to a specific vault and open it on demand                                                                                     |
 | Entry *(decided 2026-11-29)* | Most Breaches open on their own and anyone can enter. Some are **sealed**: a Delver (skill web) or a costly key opens them, with better loot. **Breach maps** open one where you choose. |
 | Collapse *(decided 2026-11-29)* | When the timer runs out the Breach collapses: anyone inside is thrown out at the entrance and keeps everything, but an unopened boss chest is lost. |
+| Rewards *(decided 2026-11-29)* | Mainly **relics, relic cores, rare crafting materials and Breach maps**; gear comes mostly from crafting. A few **Fog-warped weapons** (Breach-only, about T3) drop too, each with its own Fog-themed skill. |
 
 **Fogwright twists**
 
