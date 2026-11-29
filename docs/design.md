@@ -413,7 +413,7 @@ The overworld stays persistent and shared. Breaches are private instances for th
 | Feature  | How it works                                                                                                                                                |
 |----------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Spawning | Breaches open near Fog-heavy areas and stay open for a few hours of real time or until cleared. A lookout skill or relic reveals them on the map.     |
-| Tiers    | The Fog glow shows the tier: grey, green, violet, gold. Higher tiers mean tougher Fog-touched enemies and better relics.                                    |
+| Tiers *(decided 2026-11-29)* | **T1 to T5**, matching gear tiers and Fog density: a T4 Breach opens in Fog density 4 and needs a lantern that can enter it. Deeper Fog, higher tiers, better relics. |
 | Layout   | Hand-made room templates of the old empire (archive, forge hall, flooded cistern, rune chamber, vault) stitched together by rules, ending in a boss chamber |
 | Size     | Small Breaches for 1 to 2 players, large ones for 3 to 6                                                                                                    |
 | Maps     | Schematic fragments can point to a specific vault and open it on demand                                                                                     |
