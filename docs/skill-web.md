@@ -122,3 +122,4 @@ Engineers and technomancers branch from one **decision node**, the **Mind's Fork
   It acts almost like another player: it can gather, fight, and fill different roles in a party. It takes so much of the
   technomancer's mind that they cannot run any engineer summons.
 - Switching sides uses the normal respec (the expensive respec NPC, design.md).
+- The construct **takes a party slot** *(decided 2026-11-29)*: it counts as a party member, so it can be tuned close to a player's strength. Great for solo players and small groups.
