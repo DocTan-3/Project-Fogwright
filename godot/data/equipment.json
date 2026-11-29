@@ -273,6 +273,15 @@
    "hides": [],
    "file": "res://assets/voxel/gear/grapple_bracer/%s_%s.vox"
   },
+  "spyglass_eye": {
+   "tier": "cybernetic",
+   "slots": [
+    "eye_r"
+   ],
+   "order": 9,
+   "hides": [],
+   "file": "res://assets/voxel/gear/spyglass_eye/%s_%s.vox"
+  },
   "veteran_iron_arm": {
    "tier": "cybernetic",
    "slots": [

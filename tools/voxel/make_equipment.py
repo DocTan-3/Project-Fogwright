@@ -733,6 +733,41 @@ def grapple_bracer(F, Pb, Pc):
         if (x - X0) % 2: V[(x, Y0 - 1, Z0 + 2)] = 'brass'
     V[((X0 + X1) // 2, Y0 - 2, Z0 + 2)] = 'red'
     return P
+def spyglass_eye(F, Pb, Pc):
+    """the spyglass eye (cybernetic, right eye; skill: spot - zoom while aiming and mark a target so allies deal more
+    damage to it): an iron plate bolted over the eye socket and up onto the temple, a brass telescope of three sections
+    stepping out from it with a lens at the end, a focusing wheel on the side, a red marking lamp on top and a cable
+    back to the ear. In the head's 1.25 cm voxels."""
+    h = Head(F); P = {}; n = 'spyglass@head#2'
+    c0 = h.eyes[1]; cc, vc = c0 + 2.5, 14.5                     # the eye's centre (column, row)
+    ce = min(c0 + 8, h.W - 1)
+    for c in range(c0 - 2, ce + 1):                             # the socket plate, over the eye and back toward the temple
+        for v in range(10, 20):
+            if c > c0 + 6 and v > 17: continue
+            if c < c0 - 1 and v in (10, 19): continue
+            edge = c in (c0 - 2, ce) or v in (10, 19)
+            h.put(P, n, c, -1, v, 'iron_d' if edge else 'iron')
+    for (c, v) in ((c0 - 1, 11), (ce - 1, 11), (c0 - 1, 18), (ce - 1, 17)): h.put(P, n, c, -2, v, 'brass_l')   # bolts
+    for d in range(-1, h.D // 2):                               # the plate wraps the side of the head
+        for v in range(12, 16): h.put(P, n, h.W, d, v, 'iron_d' if v in (12, 15) else 'iron')    # a band round to the ear
+    for k, (r, d0, d1, col) in enumerate(((4.2, -2, -4, 'brass_d'), (3.3, -5, -7, 'brass'), (2.5, -8, -10, 'brass_l'))):
+        for c in range(int(cc - 5), int(cc + 6)):              # the telescope's three sections, each narrower
+            for v in range(int(vc - 5), int(vc + 6)):
+                q = ((c + 0.5 - cc - 0.5) ** 2 + (v + 0.5 - vc - 0.5) ** 2) ** 0.5
+                if q > r: continue
+                for d in range(d1, d0 + 1):
+                    rim = d == d1 and q > r - 1.2
+                    h.put(P, n, c, d, v, 'brass_l' if rim else col)
+    for c in range(int(cc - 2), int(cc + 3)):                  # the lens at the end
+        for v in range(int(vc - 2), int(vc + 3)):
+            q = ((c - cc) ** 2 + (v - vc) ** 2) ** 0.5
+            if q <= 1.8: h.put(P, n, c, -11, v, 'glass_l' if (c, v) == (int(cc) - 1, int(vc) - 1) else 'glass')
+    for d in (-3, -4):                                          # the focusing wheel on the outer side, knurled
+        for v in range(int(vc - 2), int(vc + 3)):
+            h.put(P, n, int(cc + 5), d, v, 'steel_l' if v % 2 else 'steel_d')
+    h.put(P, n, int(cc), -6, int(vc - 4), 'red'); h.put(P, n, int(cc), -6, int(vc - 5), 'red'); h.put(P, n, int(cc) + 1, -6, int(vc - 4), 'brass_d')   # the marking lamp
+    for d in range(-1, h.D // 2 + 2): h.put(P, n, h.W + 1, d, 16, 'rubber')    # a cable back toward the ear
+    return P
 def cyber_arm(style):
     """a cybernetic right arm (cosmetic, no skill; it still grips any weapon), thinner than a flesh arm and openly
     mechanical: a socket housing at the shoulder, two struts and a piston for the upper arm, a drum joint at the elbow,
@@ -2969,6 +3004,7 @@ ITEMS = {
     'arm_cannons':        (arm_cannons, 'heavy', ['back'], 7, []),
     'harpoon_cannon':     (harpoon_cannon, 'cybernetic', ['shoulder_r'], 6, []),
     'grapple_bracer':     (grapple_bracer, 'cybernetic', ['wrist_l'], 4, []),
+    'spyglass_eye':       (spyglass_eye, 'cybernetic', ['eye_r'], 9, []),
     'veteran_iron_arm':   (cyber_arm('veteran'), 'cybernetic', ['arm_r'], 9, []),      # the cyber arms: cosmetic, one per arm slot
     'clockwork_arm':      (cyber_arm('clockwork'), 'cybernetic', ['arm_r'], 9, []),
     'ferrin_piston_arm':  (cyber_arm('ferrin'), 'cybernetic', ['arm_r'], 9, []),
