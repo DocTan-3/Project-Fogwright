@@ -122,6 +122,16 @@ Slowly, as a trail of clues across the story, so players can suspect before they
 
 The acts built on these are drafted in lore-proposals.md.
 
+### Adam, the undying soldier *(decided 2026-11-29)*
+
+An old soldier, now called **Adam**, who has lived since the very first war. He is a **good soldier**: a testament to how far humanity can push flesh to its limits without breaking.
+
+- **The one who held.** When the corrupted gods turned the Concord's legions on each other, he refused to fight his own people and held a bridge alone for three days so the people behind him could flee. **Merrith** blessed him for it: he would not die while there were people left to protect.
+- **Blessing and curse.** Every war since, some god or king has claimed him as their shield, and he went, because people always needed protecting. Each war took a piece of him. When Merrith poured herself into the Fog (0 TA), her blessing did not end: her thread still runs through him, the oldest thing in the world it touches.
+- **Now.** More machine than man, kept alive by Merrith's thread, a few Concord relics and his own will: grafted brass torso, colossus arms, a furnace for a heart. What is left of the man is his stubbornness and his kindness. He has forgotten his own name; "Adam" is an old Wayfolk word for *the first man*, the one who stands in front.
+- **In the game.** The fully machined Adam is **one of the most important NPCs of the main story** (his part in the acts is still to be written). He is **not** in Farhallow, and has **no questline of his own for now**. Earlier, **more human versions of him** appear in **retellings of the old world**: scenes of the first age, the split and the second-age wars, where players see (or play beside) Adam as he was, a little less flesh each time.
+- **Look:** the character thread's "steampunk Adam" loadout (grafted torsos, colossus arms).
+
 ### The Ordinal and the Censors *(decided 2026-11-28)*
 
 Aldrath's faith is **the Ordinal**, the official church of the Rule. It runs the plaza of the twelve, the courts of the outer city and the licences of the chosen. Its priests, **Ordinants**, are judges, record keepers and preachers of order. Its arm, **the Censure**, enforces the Ban: grey-coated **Censors** hunt illegal magic, cogwitches and Briarkin, carrying sounding bells that ring near unlicensed magic. Most of the Ordinal are good people who believe in order and mercy; only a few at the very top know the truth.

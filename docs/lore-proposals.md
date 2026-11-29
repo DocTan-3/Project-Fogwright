@@ -478,36 +478,7 @@ All names are working names. Map: `docs/references/main-continent-map.png`.
 | **The Antler Stones** | Briarkin | A standing-stone camp in the Kingsteeth foothills |
 | **Marrow Hill** | Briarkin | A hill camp in the south-west, above the Concord tombs |
 
-## Adam, the undying soldier (proposal, 2026-11-29)
+## Adam, the undying soldier (decided 2026-11-29)
 
-Doc Tan's addition: an old soldier, now called **Adam**, who survived the very first war. The gods made him immortal
-(a blessing, or a curse), then sent him through every war since. Little of the man is left: he is more machine than
-flesh, kept alive by magic and a few relics. A towering veteran (an Adam Smasher for this setting), and the game's first
-NPC. **He is a good soldier**: a testament to how far humanity can push flesh to its limits without breaking.
-
-- **Why he is immortal: the one who held.** When the corrupted gods turned the Concord's legions on each other, he
-  refused. He held a bridge (or a gate of Aumenor) alone for three days so the people behind him could flee. **Merrith**,
-  kindest of the gods, blessed him *(decided 2026-11-29)*: he would not die while there were people left to protect.
-  It was meant as a blessing.
-- **Why it became a curse.** Every war since, some god or king has claimed him as their shield, and he went, because
-  people always needed protecting. Each war took a piece of him. When Merrith poured herself into the Fog (0 TA), her
-  blessing did not end: her thread still runs through him, as it runs through the Fog. That is why he still lives and
-  why he still cares, and why he is drawn to wherever the chosen are. He is the oldest thing in the world that her
-  thread touches, and in a sense the first of her chosen.
-- **Why the name "Adam".** He has forgotten his own name. "Adam" is what the Wayfolk of Hollin's Cross call him: an
-  old word for *the first man*, and for the one who stands in front. His true name is one of the memories players can
-  give back.
-- **What keeps him alive.** Merrith's thread, a few Concord relics, and will. Where his flesh was lost, relics and
-  steam-iron replaced it: a grafted brass torso, colossus arms, a furnace for a heart. What is left of the man is
-  mostly his stubbornness and his kindness, and that is the point: the machine is only holding up a person who
-  refuses to break.
-- **The memory trail.** His memories are stored in the relics in his body, and many were torn out across the ages.
-  Players find his lost parts in ruins (Concord, Ford Wars, Beacon Line) and bring them back; each one returns a memory
-  as an Echo-like scene. Together they are one strand of the slow trail of clues toward the 14th.
-- **Where players meet him: the prologue.** He is in Farhallow on its last night, an old wanderer at the inn. When the
-  Wrought tears down the gate, he holds it so the villagers can reach the last ship, as he held the bridge in the first
-  war. He is not seen to die, and that is the first sign he cannot. Players meet him again at Hollin's Cross, where he
-  trains the chosen (hard, but caring) and gives quests for the main story.
-- **His tie to the Fog.** The Fog remembers what it touches, and it has touched him in a hundred wars. Echoes on old
-  battlefields sometimes wear his shape, always standing in front of someone; Fog creatures hesitate before him.
-- **His look.** The character thread's "steampunk Adam" loadout (grafted torsos, colossus arms) is a natural fit.
+Moved to lore.md, *Adam, the undying soldier*. Blessed by Merrith; not in Farhallow; no questline for now; earlier human
+versions appear in retellings of the old world; the fully machined Adam is a key main-story NPC.
