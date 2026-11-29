@@ -289,6 +289,8 @@ The Fog remembers what it touches and copies it badly. Five kinds of thing live 
 | **Echoes** | The Fog's memory of the dead or of the past, replaying where it happened | A battle that fights itself every night on an old field; Sennari walking through warps that no longer open |
 | **Remnants** | In the Sundering: the Fog's memory of the first-age beings who split the world | Endgame foes, still to design |
 
+**Breaches are Fog memories** *(decided 2026-11-29)*: when the Fog swells, it rebuilds a place it remembers, such as a Concord archive, a Ford Wars trench, an Animari machine hall, a drowned chapel or a fallen freehold. The rooms are dreamlike and reshape each time, but what is carried out is real: relics, cores and rare materials the Fog has held onto. When the memory fades, the Breach collapses and spits out anyone still inside.
+
 ### Time and money *(decided 2026-11-28)*
 
 - **Years** are counted from Merrith's sacrifice: the game begins in 312 TA.

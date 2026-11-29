@@ -414,7 +414,7 @@ The overworld stays persistent and shared. Breaches are private instances for th
 |----------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Spawning | Breaches open near Fog-heavy areas and stay open for a few hours of real time or until cleared. A lookout skill or relic reveals them on the map.     |
 | Tiers *(decided 2026-11-29)* | **T1 to T5**, matching gear tiers and Fog density: a T4 Breach opens in Fog density 4 and needs a lantern that can enter it. Deeper Fog, higher tiers, better relics. |
-| Layout   | Hand-made room templates of the old empire (archive, forge hall, flooded cistern, rune chamber, vault) stitched together by rules, ending in a boss chamber |
+| Layout *(lore decided 2026-11-29)* | Breaches are **Fog memories** of places from every age (Concord archive, Ford Wars trench, Animari machine hall, drowned chapel, fallen freehold): hand-made room templates per theme stitched together by rules, ending in a boss chamber |
 | Size     | Small Breaches for 1 to 2 players, large ones for 3 to 6                                                                                                    |
 | Maps     | Schematic fragments can point to a specific vault and open it on demand                                                                                     |
 | Entry *(decided 2026-11-29)* | Most Breaches open on their own and anyone can enter. Some are **sealed**: a Delver (skill web) or a costly key opens them, with better loot. **Breach maps** open one where you choose. |
