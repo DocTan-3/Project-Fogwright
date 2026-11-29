@@ -1224,6 +1224,75 @@ def auto_arm(head):
             feed('copper', 'copper_d', 'glass_l')             # the water tank, a glass level cap
         return P
     return fn
+def grafted_torso(weight):
+    """a grafted torso (cybernetic, the chest slot like chest armour): metal set into the flesh, not a shell - skin shows
+    between the plates and round their scarred edges. It repaints the body's own torso, so it fits every body. Weights:
+      light  - the patchwork graft: an iron plate over the heart, iron vertebrae down the spine;
+      medium - the ribcage graft: steel ribs along both sides with skin between them, brass collarbones, the heart
+               plate with a gauge, a broader spine;
+      heavy  - the ironbound graft: blackened plates over chest, belly and back, skin only along the breastbone, round
+               the navel, between the shoulder blades and between the belly plates; pistons at the flanks"""
+    mat, mat_d, trim = {'light': ('iron', 'iron_d', 'iron_l'), 'medium': ('steel', 'steel_d', 'brass'), 'heavy': ('black', 'black_d', 'steel_l')}[weight]
+    def fn(F, Pb, Pc):
+        T = Pb['torso']; top, hip = F['top'], F['hip']
+        xs = [p[0] for p in T]; x0, x1 = min(xs), max(xs)
+        ext = {}
+        for (x, y, z) in T:
+            e = ext.setdefault((x, z), [99, -99]); e[0] = min(e[0], y); e[1] = max(e[1], y)
+        zs = [p[2] for p in T]; zb, zt = min(zs), max(zs)
+        def metal(x, y, z):
+            u = (x - x0) / max(1, x1 - x0); h = (z - zb) / max(1, zt - zb)
+            fy, by = ext[(x, z)]; front, back = y == fy, y == by; side = not front and not back
+            if weight == 'light':
+                if front and u > 0.56 and 0.52 < h < 0.88: return mat if (z - zb) % 5 else mat_d
+                if back and abs(u - 0.5) < 0.13 and 0.15 < h < 0.95: return mat if (z - zb) % 3 else None   # vertebrae
+                return None
+            if weight == 'medium':
+                if front and u > 0.54 and 0.5 < h < 0.86: return mat if (z - zb) % 5 else mat_d
+                if front and h >= 0.88 and abs(u - 0.5) > 0.1: return trim                               # collarbones
+                if (side or u < 0.12 or u > 0.88) and 0.3 < h < 0.8 and (z - zb) % 3 != 2: return mat         # ribs
+                if back and abs(u - 0.5) < 0.22 and 0.12 < h < 0.95: return mat if (z - zb) % 3 else mat_d
+                return None
+            # heavy
+            if front:
+                if abs(u - 0.5) < 0.07 and h > 0.3: return None                                           # the breastbone
+                if h < 0.14 and abs(u - 0.5) < 0.2: return None                                           # the navel
+                if h < 0.5 and (z - zb) % 4 == 3: return None                                             # between belly plates
+                return mat_d if (z - zb) % 8 == 0 or abs(u - 0.5) < 0.12 else mat
+            if back:
+                if h > 0.68 and abs(u - 0.5) < 0.18: return None                                          # between the shoulder blades
+                return mat_d if (z - zb) % 6 == 0 else mat
+            return mat if (z - zb) % 3 != 2 else None
+        P = {'torso': {}}; V = P['torso']; M = {}
+        for p, c in T.items():
+            m = metal(*p); M[p] = m is not None; V[p] = m if m else c
+        for (x, y, z), c in T.items():                              # the scarred flesh round each graft
+            if M[(x, y, z)]: continue
+            if any(M.get(q) for q in ((x + 1, y, z), (x - 1, y, z), (x, y, z + 1), (x, y, z - 1), (x, y + 1, z), (x, y - 1, z))):
+                if (x, z) in ext and y in ext[(x, z)]: V[(x, y, z)] = 'scar' if (x + z) % 3 else 'scar_d'
+        n = 'graft@torso#2'; G = P.setdefault(n, {})
+        for (x, y, z) in T:                                         # rivets on the plates' edges, standing proud
+            if not M[(x, y, z)] or (x + z) % 3: continue
+            edge = any(not M.get(q, True) for q in ((x + 1, y, z), (x - 1, y, z), (x, y, z + 1), (x, y, z - 1)))
+            if not edge: continue
+            fy, by = ext[(x, z)]
+            if y == fy: G[(2 * x, 2 * y - 1, 2 * z + 1)] = trim if weight != 'light' else 'brass_l'
+            elif y == by: G[(2 * x + 1, 2 * y + 2, 2 * z + 1)] = trim if weight != 'light' else 'brass_l'
+        if weight == 'medium':                                      # a gauge on the heart plate
+            gx = round(x0 + (x1 - x0) * 0.72); gz = round(zb + (zt - zb) * 0.7); fy = ext.get((gx, gz), [0, 0])[0]
+            for dx in range(-2, 3):
+                for dz in range(-2, 3):
+                    q = (dx * dx + dz * dz) ** 0.5
+                    if q <= 2.4: G[(2 * gx + dx, 2 * fy - 1, 2 * gz + dz)] = 'brass_l' if q > 1.5 else ('red' if (dx, dz) == (0, 1) else 'glass_l')
+        if weight == 'heavy':                                       # pistons at the flanks
+            for side, X in ((-1, 2 * x0 - 2), (1, 2 * x1 + 3)):
+                zmid = (zb + zt)
+                for Z in range(2 * zb + 6, zmid + 8):
+                    fy = ext.get((x0 + 1 if side < 0 else x1 - 1, Z // 2), [1, 1])[0]
+                    for Y in (2 * fy + 6, 2 * fy + 7):
+                        G[(X, Y, Z)] = 'steel_l' if Z < zmid - 2 else ('brass' if Z == zmid - 2 else 'black_d')
+        return P
+    return fn
 def mirrored(fn):
     """an item built for one side, mirrored onto the other: across the body's centre, its left and right parts swapped"""
     def m(F, Pb, Pc):
@@ -3494,6 +3563,9 @@ ITEMS = {
     'welders_arm_right':  (mirrored(auto_arm('mender')), 'cybernetic', ['back_arm_r'], 7, []),
     'mist_sprayer_arm':   (auto_arm('medic'), 'cybernetic', ['back_arm_l'], 7, []),      # automated: heals the most hurt ally
     'mist_sprayer_arm_right': (mirrored(auto_arm('medic')), 'cybernetic', ['back_arm_r'], 7, []),
+    'patchwork_graft':    (grafted_torso('light'), 'cybernetic', ['chest'], 2, []),      # grafted torsos: light, medium, heavy
+    'ribcage_graft':      (grafted_torso('medium'), 'cybernetic', ['chest'], 2, []),
+    'ironbound_graft':    (grafted_torso('heavy'), 'cybernetic', ['chest'], 2, []),
     'douser_arm':         (auto_arm('cleanser'), 'cybernetic', ['back_arm_l'], 7, []),      # automated: clears burning, poison
     'douser_arm_right':   (mirrored(auto_arm('cleanser')), 'cybernetic', ['back_arm_r'], 7, []),
     'veteran_iron_arm':   (cyber_arm('veteran'), 'cybernetic', ['arm_r', 'wrist_r', 'hand_r'], 9, []),      # the cyber arms: cosmetic, one per arm slot

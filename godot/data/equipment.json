@@ -476,6 +476,33 @@
    "hides": [],
    "file": "res://assets/voxel/gear/mist_sprayer_arm_right/%s_%s.vox"
   },
+  "patchwork_graft": {
+   "tier": "cybernetic",
+   "slots": [
+    "chest"
+   ],
+   "order": 2,
+   "hides": [],
+   "file": "res://assets/voxel/gear/patchwork_graft/%s_%s.vox"
+  },
+  "ribcage_graft": {
+   "tier": "cybernetic",
+   "slots": [
+    "chest"
+   ],
+   "order": 2,
+   "hides": [],
+   "file": "res://assets/voxel/gear/ribcage_graft/%s_%s.vox"
+  },
+  "ironbound_graft": {
+   "tier": "cybernetic",
+   "slots": [
+    "chest"
+   ],
+   "order": 2,
+   "hides": [],
+   "file": "res://assets/voxel/gear/ironbound_graft/%s_%s.vox"
+  },
   "douser_arm": {
    "tier": "cybernetic",
    "slots": [
