@@ -477,3 +477,31 @@ All names are working names. Map: `docs/references/main-continent-map.png`.
 | **Briar Hollow** | Briarkin | A thorn-walled camp deep in the Redwold |
 | **The Antler Stones** | Briarkin | A standing-stone camp in the Kingsteeth foothills |
 | **Marrow Hill** | Briarkin | A hill camp in the south-west, above the Concord tombs |
+
+## Adam, the undying soldier (proposal, 2026-11-29)
+
+Doc Tan's addition: an old soldier, now called **Adam**, who survived the very first war. The gods made him immortal
+(a blessing, or a curse), then sent him through every war since. Little of the man is left: he is more machine than
+flesh, kept alive by magic and a few relics. A towering, terrifying veteran (an Adam Smasher for this setting), and the
+game's first NPC. Proposals to fit him in:
+
+- **Why he is immortal: the first soldier.** In the first age the first rule was *men must never fight among
+  themselves*. When the corrupted gods set men to war, he struck the first blow. The gods, in judgement, bound him:
+  he may not die until the last war ends. Everyone thinks it was the twelve's punishment. *(Hidden truth, a clue for
+  the reveal:)* it was the head of the gods who spoke the binding. Aldrath wanted one soldier who would always be there
+  to start the next war, and every war since has kept the gods weak.
+- **Why the name "Adam".** He has forgotten his own name. "Adam" is what the Wayfolk of Hollin's Cross call him: an
+  old word for *the first man*. His true name is one of the memories players can give back.
+- **What keeps him alive.** The binding is a god's magic. By the Return, all his life flows back to the god who
+  granted it. He is a quiet spring that feeds Aldrath's well. Where his flesh was lost, relics and steam-iron replaced
+  it: a grafted brass torso, colossus arms, a furnace for a heart. Each relic carries a little Concord magic.
+- **The memory trail.** His memories are stored in the relics in his body, and many were torn out across the ages.
+  Players find his lost parts in ruins (Concord, Ford Wars, Beacon Line) and bring them back; each one returns a memory
+  as an Echo-like scene. Together they are one strand of the slow trail of clues toward the 14th.
+- **Where players meet him: the prologue.** He is in Farhallow on its last night, an old wanderer at the inn. When the
+  Wrought tears down the gate, he holds it so the villagers can reach the last ship. He is not seen to die, and that
+  is the first sign he cannot. Players meet him again at Hollin's Cross, where he works as the hard trainer of the
+  chosen and a quest giver for the main story.
+- **His tie to the Fog.** The Fog remembers what it touches, and it has touched him in a hundred wars. Wrought and
+  Echoes on old battlefields sometimes wear his shape; Fog creatures hesitate before him.
+- **His look.** The character thread's "steampunk Adam" loadout (grafted torsos, colossus arms) is a natural fit.
