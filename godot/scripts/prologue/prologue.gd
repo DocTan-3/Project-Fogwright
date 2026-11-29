@@ -88,7 +88,7 @@ func _ready() -> void:
 	eq.closed.connect(func(): player.frozen = false)
 	_afternoon()
 	_villagers()
-	for id in ["Maren", "Brann", "Hew", "Dunn", "Garr"]: hud.set_tag(id, npcs[id], id)
+	for id in ["Maren", "Brann", "Hew", "Dunn", "Garr", "Kesk"]: hud.set_tag(id, npcs[id], id)
 	_world_items()
 	_run()
 
@@ -161,17 +161,22 @@ func _npc(id: String, people_: String, sex_: String, worn: Array, face_: int, at
 	return v
 
 ## Dunn the smith at his anvil outside the smithy door: a bar of iron glowing on it, sparks and a ring at every blow
+const ANVIL_AT := Vector3(-0.28, 0, 0.88)
 func _forge() -> void:
 	var at := _door_out(4, 0, 2.0); var along := (_door_out(4, 0, 2.0, 1.0) - at).normalized()
+	# Dunn stands beside the door facing back along the wall; the anvil goes where his hammer head comes down at the
+	# strike (tests/hammer_reach.gd: 0.88 m in front of him and 0.28 m to his right, at the face's height), across his front
+	var stand := at + along * 0.85
+	var yaw := atan2(-along.x, -along.z)
+	at = stand + Basis(Vector3.UP, yaw) * ANVIL_AT; at.y = stand.y   # the terrace in front of the door is level
 	var anvil := MeshInstance3D.new(); anvil.mesh = VoxelProps.mesh("anvil", 0.6, 0.4); anvil.name = "Anvil"; anvil.material_override = Vox.grain_material(0.05)
-	level.add_child(anvil); anvil.global_position = at; anvil.rotation.y = atan2(along.x, along.z) + PI * 0.5
+	level.add_child(anvil); anvil.global_position = at; anvil.rotation.y = yaw
 	var bar := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(0.36, 0.035, 0.05); bar.mesh = bm
 	var hot := StandardMaterial3D.new(); hot.albedo_color = Color(1.0, 0.55, 0.2); hot.emission_enabled = true; hot.emission = Color(1.0, 0.45, 0.12); hot.emission_energy_multiplier = 3.0
 	bar.material_override = hot; anvil.add_child(bar); bar.position = Vector3(0, 0.77, 0)
 	var glow := OmniLight3D.new(); glow.light_color = Color(1.0, 0.55, 0.25); glow.light_energy = 1.2; glow.omni_range = 2.5; anvil.add_child(glow); glow.position = Vector3(0, 0.9, 0)
-	var stand := at + along * 0.85
 	var dunn := _npc("Dunn", "ferrin", "m", ["hammer"], 2, stand, 0.0, "hammer")
-	var d := at - stand; dunn.model.rotation.y = atan2(d.x, d.z)
+	dunn.model.rotation.y = yaw
 	var sparks := CPUParticles3D.new(); sparks.emitting = false; sparks.one_shot = true; sparks.amount = 18; sparks.lifetime = 0.45; sparks.explosiveness = 1.0
 	sparks.direction = Vector3.UP; sparks.spread = 70.0; sparks.initial_velocity_min = 2.0; sparks.initial_velocity_max = 4.0; sparks.gravity = Vector3(0, -9.8, 0)
 	var sm := SphereMesh.new(); sm.radius = 0.012; sm.height = 0.024; sm.radial_segments = 4; sm.rings = 2; sparks.mesh = sm
@@ -187,12 +192,35 @@ func _forge() -> void:
 		if player.global_position.distance_to(at) < 30.0: _play(ring, at + Vector3(0, 0.8, 0), -6.0))
 	if beat >= 2: hot.emission_energy_multiplier = 0.6
 
+## the gate's brazier, lit for the wardens on the gate at night: iron, on three legs. The Wrought knocks it into the town
+var brazier: Node3D
+func _gate_brazier() -> void:
+	var v := VBox.new(0.05); var iron := Color8(52, 50, 50); var iron_l := Color8(82, 78, 74); var coal := Color8(40, 26, 20)
+	for k in 3:
+		var a := k * TAU / 3.0
+		v.beam(Vector3(cos(a) * 0.32, 0.0, sin(a) * 0.32), Vector3(cos(a) * 0.18, 0.75, sin(a) * 0.18), 0.05, iron)
+	for i in range(-6, 7):
+		for k in range(-6, 7):
+			var r := Vector2(i, k).length()
+			if r > 6.4: continue
+			v.put(Vector3i(i, 15, k), iron)
+			if r > 5.0: v.put(Vector3i(i, 16, k), iron_l); v.put(Vector3i(i, 17, k), iron)
+			else: v.put(Vector3i(i, 16, k), coal)
+	brazier = _vbox_node(v); brazier.name = "GateBrazier"; level.add_child(brazier)
+	brazier.global_position = P(59.6, 7.2)
+	var f := VoxelProps.flame(0.45, true); brazier.add_child(f); f.position = Vector3(0, 0.85, 0)
+
 func _villagers() -> void:
 	_npc("Maren", "wayfolk", "f", [], 2, P(61.6, 48.2), 0.9)
 	_npc("Brann", "hrimfolk", "m", [], 3, _door_out(0, 0, 1.4), 1.6)
 	_npc("Hew", "ruadhan", "m", [], 4, _door_out(10, 0, 1.4, 1.5), 2.4, "mend")
 	_forge()
-	_npc("Garr", "hrimfolk", "f", ["spear"], 1, P(64.6, 8.2), 0.0)
+	# Farhallow's two wardens (design.md: the Warden path, scouts and Fog-pushers): Garr on the gate and its bell in the
+	# warden's light leathers; Kesk, a Ferrin tinker-warden, in a brigandine and goggles with a canister gauntlet, a
+	# halberd on her back - the steam gear the villages beyond Aldrath's circle can just afford
+	_npc("Garr", "hrimfolk", "f", ["warden_hood", "warden_jerkin", "warden_bracers", "warden_boots", "warden_belt", "iron_spear"], 1, P(64.6, 8.2), 0.0)
+	_npc("Kesk", "ferrin", "f", ["tinker_goggles", "tinker_brigandine", "tinker_pauldron", "canister_gauntlet", "tinker_belt", "work_trousers", "shoes", "iron_halberd"], 3, P(59.4, 53.6), 0.6)
+	_gate_brazier()
 	_npc("Ysolde", "ilvari", "f", [], 3, P(87.5, 90.0), PI * 0.5, "mend")
 	_npc("Tamsin", "zarhim", "f", [], 2, P(66.5, 47.0), -2.3)
 	_npc("Oro", "aurelan", "m", [], 1, P(57.5, 52.2), 2.0)
@@ -203,8 +231,8 @@ func _villagers() -> void:
 const TO_SHIP := [Vector2(66.5, 52.5), Vector2(72, 58), Vector2(80, 66), Vector2(84, 74), Vector2(86.6, 79.5), Vector2(87.5, 90), Vector2(87.6, 100.6), Vector2(91.2, 100.6), Vector2(91.2, 102.0), Vector2(91.2, 104.6)]
 const DECK_SPOTS := [Vector2(88.5, 105.4), Vector2(94.5, 105.4), Vector2(90.0, 106.6), Vector2(93.0, 106.6), Vector2(87.0, 106.2), Vector2(96.0, 106.2), Vector2(91.5, 107.0)]
 var _aboard := 0
-func _flee(id: String, from_index := 0, spd := 4.6) -> void:
-	var pts := []
+func _flee(id: String, from_index := 0, spd := 4.6, first := []) -> void:
+	var pts := first.duplicate()
 	if id == "Brann": pts.append(_door_out(0, 0, 3.0))   # out from his door first, clear of the inn's porch
 	for k in range(from_index, TO_SHIP.size()): pts.append(P(TO_SHIP[k].x, TO_SHIP[k].y))
 	var spot: Vector2 = DECK_SPOTS[_aboard % DECK_SPOTS.size()]; _aboard += 1; pts.append(P(spot.x, spot.y))
@@ -219,6 +247,9 @@ func _world_items() -> void:
 	jug.blob(Vector3(0, 0.14, 0), Vector3(0.1, 0.14, 0.1), Color8(150, 104, 70), 0.06); jug.box(Vector3(-0.035, 0.26, -0.035), Vector3(0.035, 0.33, 0.035), Color8(130, 90, 60))
 	jug.box(Vector3(-0.025, 0.33, -0.025), Vector3(0.025, 0.36, 0.025), Color8(160, 130, 90)); jug.beam(Vector3(0.05, 0.3, 0), Vector3(0.1, 0.18, 0), 0.025, Color8(156, 138, 106))
 	_pickup("oil", "Take the jug of lamp oil", _vbox_node(jug), _door_out(0, 0, 1.0, 1.2))
+	var ws: Dictionary = level.fh.PLAN.waystone
+	var lamp := Node3D.new(); lamp.name = "HollinLamp"
+	_pickup("lamp", "Fill Hollin's lamp", lamp, P(ws.x, ws.y) + Vector3(0, 1.5, 0))
 	var hat := VBox.new(0.025)   # the hatchet, its head bitten into the block
 	hat.box(Vector3(-0.015, 0, -0.015), Vector3(0.015, 0.42, 0.015), Color8(150, 120, 80)); hat.box(Vector3(-0.02, 0.0, -0.06), Vector3(0.02, 0.1, 0.05), Color8(90, 92, 96))
 	hat.box(Vector3(-0.012, -0.02, -0.08), Vector3(0.012, 0.11, -0.06), Color8(150, 152, 156))
@@ -249,8 +280,17 @@ func _process(_d: float) -> void:
 		var d: float = (pk.node as Node3D).global_position.distance_to(me)
 		if d < bd: bd = d; best = id; label = pk.label
 	hud.show_prompt(("[E]  " + label) if best != "" and not player.frozen else "")
-	if best != "" and not player.frozen and Input.is_action_just_pressed("interact"): _interacted = best
+	if best != "" and not player.frozen and Input.is_action_just_pressed("interact"):
+		_interacted = best
+		if chatter.has(best): _chat(best)
 	if Input.is_action_just_pressed("interact"): _skip = true
+
+## people with something to say that is not a chore: talked to once, whenever the player likes
+var chatter := {}
+func _chat(id: String) -> void:
+	var lines: Array = chatter[id]; chatter.erase(id); talkable.erase(id); _interacted = ""
+	await _say(lines)
+	talked += 1
 
 func _wait(secs: float) -> void:
 	if auto: secs = minf(secs, 0.6)
@@ -274,7 +314,10 @@ func _interact(id: String) -> void:
 	_interacted = ""
 	if auto:
 		var n: Node3D = npcs[id] if npcs.has(id) else pickups[id].node
-		await _reach(n.global_position, 1.8); _interacted = id
+		# put beside them, not on top: a body dropped onto someone's head carries them off when it next moves
+		var side := player.global_position - n.global_position; side.y = 0
+		side = side.normalized() * 1.2 if side.length() > 0.1 else Vector3(1.2, 0, 0)
+		await _reach(n.global_position + (side if npcs.has(id) else Vector3.ZERO), 1.8); _interacted = id
 	await _until(func(): return _interacted == id)
 	_interacted = ""
 
@@ -327,47 +370,146 @@ func _run() -> void:
 	checkpoint = player.global_position
 	if from_beat <= 1: await _beat1()
 	if from_beat <= 2: await _beat2()
-	else: _fog_rolls_in(0.5); _shut_gate(0.05); pickups.hatchet.live = true
+	else: _fog_rolls_in(0.5); _shut_gate(0.05); pickups.hatchet.live = true; npcs.Kesk.global_position = P(61.4, 9.0) + Vector3(0, 0.05, 0)
 	if from_beat <= 3: await _beat3()
 	else: pickups.hatchet.taken = true; pickups.hatchet.node.visible = false; eq.give("hatchet"); eq.equip("hatchet"); player.global_position = pickups.hatchet.node.global_position + Vector3(2, 0.3, 0)
 	if from_beat <= 4: await _beat4()
 	if from_beat <= 5: await _beat5()
 	if from_beat <= 6: await _beat6()
-	await _beat7()
+	if from_beat <= 7: await _beat7()
+	else: player.global_position = P(91.2, 105.0) + Vector3(0, 0.5, 0)
 	await _ending()
 
 func _beat1() -> void:
+	# the chores teach by doing, and only the first has a marker: the rest you find from what people tell you
 	beat = 1
+	talkable["Kesk"] = "Talk to Kesk"
+	chatter["Kesk"] = [["Kesk", "Mind the goggles, they're dearer than my boots. Warden's kit, what Farhallow can stretch to."],
+		["Kesk", "Canister on the gauntlet's steam: one good shove, enough to put a wolf on its back. We're two wardens and a bell, here."],
+		["Kesk", "The Fog's been closer every week. Aldrath's glow doesn't reach this far, whatever the priests say."]]
 	hud.show_hint("Move with W A S D.  The mouse turns the view; the wheel zooms.")
 	_objective("Talk to Maren at the well", npcs.Maren.global_position + Vector3(0, 2, 0), "Maren")
 	talkable["Maren"] = "Talk to Maren"
 	await _shot("1a_start", npcs.Maren.global_position)
 	await _interact("Maren"); hud.show_hint("")
 	await _say([["Maren", "There you are. Hollin's lamp on the waystone has burned dry again, and the ship's due in tonight."],
-		["Maren", "Brann has a jug of oil for it at the Gull & Lantern. Fetch it for me? It'll be by his door."]])
+		["Maren", "Brann keeps a jug of oil by his door at the Gull & Lantern, the big inn west of the square. Fill the lamp for me?"]])
 	talkable.erase("Maren")
 	pickups.oil.live = true
-	_objective("Fetch the oil jug from the Gull & Lantern", pickups.oil.node.global_position + Vector3(0, 1, 0), "Oil")
+	_objective("Fetch the lamp oil from the Gull & Lantern, west of the square")
 	hud.show_hint("E talks and takes.  Hold Shift to run, Ctrl walks.")
 	talkable["Brann"] = "Talk to Brann"
 	await _interact("oil"); hud.show_hint("")
 	pickups.oil.taken = true; pickups.oil.node.visible = false; eq.give("oil"); talkable.erase("Brann")
-	await _say([["Brann", "Mind you don't spill it. Tell Maren the ship's late if it's late - it always is."]])
-	_objective("Bring the oil to Maren", npcs.Maren.global_position + Vector3(0, 2, 0), "Maren")
-	talkable["Maren"] = "Give Maren the oil"
-	await _shot("1b_oil", npcs.Maren.global_position)
-	await _interact("Maren")
-	eq.take("oil"); talkable.erase("Maren")
+	await _say([["Brann", "Mind you don't spill it. Fresh from the rendering still: fish fat in, lamp oil out, and only smells half as bad."]])
+	await _shot("1b_oil", pickups.lamp.node.global_position)
+	pickups.lamp.live = true
+	_objective("Fill Hollin's lamp on the old waystone, at the edge of the square")
+	await _interact("lamp")
+	pickups.lamp.taken = true; eq.take("oil"); _light_waystone()
+	await _wait(1.0)
+	talkable["Maren"] = "Talk to Maren"
+	_objective("Tell Maren the lamp is lit")
+	await _interact("Maren"); talkable.erase("Maren")
 	await _say([["Maren", "Bless you. There. Hollin keeps the road, and the road keeps us."],
-		["Maren", "One more thing. Take this loaf down to Hew, by the nets. He forgets to eat when he's mending."]])
+		["Maren", "Two more things, then you're free. Dunn's after wood split for his forge: he's at the smithy, east of the square."],
+		["Maren", "And take this loaf down to Hew, by the nets past the fishers' cottages. He forgets to eat when he's mending."]])
 	eq.give("bread")
+	# Dunn's wood: the first swing of the game, at something that cannot hit back
+	talkable["Dunn"] = "Talk to Dunn"
+	_objective("Find Dunn the smith, east of the square")
+	await _interact("Dunn"); talkable.erase("Dunn")
+	npcs.Dunn.working = ""
+	await _say([["Dunn", "Wood? Bless Maren. My hatchet's in the block there. Three logs: split them, and I'll have heat till morning."],
+		["Dunn", "Look at what you mean to hit, then swing. And mind your feet."]])
+	await _chop()
+	talkable["Dunn"] = "Give Dunn the wood"
+	_objective("Bring Dunn the split wood")
+	await _interact("Dunn"); talkable.erase("Dunn")
+	await _say([["Dunn", "Good arm. You'd make a smith. Or a warden, gods help you - ask Kesk what that pays."]])
+	_forge_up()
+	npcs.Dunn.working = "hammer"
+	# Hew's net: the rhythm of the guard, before anything is trying to bite you
 	var hew: PrologueVillager = npcs.Hew
-	_objective("Take the bread to Hew the net-mender", hew.global_position + Vector3(0, 2, 0), "Hew")
+	_objective("Take the bread to Hew, down by the nets")
 	talkable["Hew"] = "Give Hew the bread"
 	await _interact("Hew")
 	eq.take("bread"); talkable.erase("Hew")
-	await _say([["Hew", "Barley bread. Maren spoils me."], ["Hew", "Listen to the gulls. They've gone quiet. They do that, lately, at dusk."]])
+	await _say([["Hew", "Barley bread. Maren spoils me."],
+		["Hew", "Lend us your back a moment? The net's snagged on the slip. When the rope goes tight, pull - hold RIGHT MOUSE. Not before."]])
+	await _haul(hew)
+	await _say([["Hew", "That's it in. You've the knack: wait for it to come to you, then meet it. Same as anything worth doing."],
+		["Hew", "Listen to the gulls. They've gone quiet. They do that, lately, at dusk."]])
 	await _shot("1c_hew", hew.global_position)
+
+## three logs by the chopping block, split with Dunn's hatchet (taken from the block and put back after): left click
+func _chop() -> void:
+	var block := level.find_child("ChoppingBlock", true, false) as Node3D
+	var c: Vector3 = block.global_position if block else _door_out(4, 0, 2.6)
+	var hat: Node3D = pickups.hatchet.node; hat.visible = false
+	fighter.weapon = "hatchet"; _dress_player(true)
+	var logs: Array[ChopLog] = []
+	var left := [3]
+	for k in 3:
+		var lg := ChopLog.new(); lg.name = "Log%d" % k; level.add_child(lg)
+		var off := Vector3(cos(k * 2.1 + 0.4), 0, sin(k * 2.1 + 0.4)) * 1.5
+		var at := c + off; at.y = _ground(Vector2(at.x, at.z) + O())
+		lg.global_position = at; logs.append(lg)
+		lg.split.connect(func():
+			left[0] -= 1
+			_objective("Split three logs for Dunn (%d of 3)" % (3 - left[0])))
+	_objective("Split three logs for Dunn (0 of 3)", logs[0].global_position + Vector3(0, 0.9, 0), "")
+	hud.show_hint("Left click swings where you look. Turn the view onto a log, get close, and swing.")
+	while left[0] > 0:
+		var next: ChopLog = null
+		for lg in logs: if not lg.done: next = lg; break
+		if next: hud.set_marker("objective", next.global_position + Vector3(0, 0.9, 0))
+		if auto and next:
+			var d := next.global_position - player.global_position; d.y = 0
+			if d.length() > 1.4: player.global_position = next.global_position - d.normalized() * 1.2 + Vector3(0, 0.3, 0)
+			rig.yaw = atan2(-d.x, -d.z)
+			if fighter._swing < 0.0: fighter.start_swing()
+		await get_tree().process_frame
+	hud.show_hint(""); hud.clear_marker("objective")
+	await _shot("1_chop", c)
+	await _wait(0.8)
+	fighter.weapon = ""; _dress_player(false); hat.visible = true
+	for lg in logs: create_tween().tween_interval(30.0); lg.remove_from_group("hittable")
+
+## Hew's net: the rope pulls taut (a bar over Hew fills); hold the guard just as it is full, three times
+func _haul(hew: PrologueVillager) -> void:
+	hew.working = "haul"; hew.face(player.global_position + Vector3(0, 0, 3))
+	hud.show_hint("Hold RIGHT MOUSE as the bar over Hew fills: not before.")
+	var good := 0; var t := 0.0; const FILL := 1.6; const WINDOW := 0.5
+	var pressed_early := false
+	while good < 3:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		hud.tag_cast("Hew", clampf(t / FILL, 0.0, 1.0))
+		var pull := Input.is_action_just_pressed("block") or (auto and t > FILL + 0.1)
+		if pull and t < FILL - 0.15 and not pressed_early:
+			pressed_early = true; hud.show_hint("Too soon: it's still slack. Wait for the bar to fill.")
+		elif pull and t >= FILL - 0.15 and not pressed_early:
+			good += 1; Sfx.at("guard_wood", hew.global_position + Vector3(0, 1, 0))
+			hud.show_hint(["Heave!", "Heave! One more.", "That's it!"][good - 1]); t = -0.4; pressed_early = false
+		elif t > FILL + WINDOW:
+			hud.show_hint("Too late: it's gone slack again. Wait for it..."); t = -0.3; pressed_early = false
+		elif t < 0.0: pressed_early = false
+	hud.tag_cast("Hew", -1.0); hew.working = "mend"
+	await _wait(1.0); hud.show_hint("")
+
+## the oil poured: the lamp on Hollin's waystone burns up bright
+func _light_waystone() -> void:
+	var l: Node3D = pickups.lamp.node
+	var f := VoxelProps.flame(0.22, true); l.add_child(f)
+	Sfx.at("guard_wood", l.global_position, -10.0)
+
+## the split wood in: Dunn's forge glows hotter
+func _forge_up() -> void:
+	var a := level.find_child("Anvil", true, false)
+	if a == null: return
+	for c in a.get_children():
+		if c is OmniLight3D: create_tween().tween_property(c, "light_energy", 2.2, 1.5)
 
 func _beat2() -> void:
 	beat = 2
@@ -378,6 +520,8 @@ func _beat2() -> void:
 	var hew: PrologueVillager = npcs.Hew; hew.go([_door_out(10, 0, 0.6), _door_out(10, 0, -1.0)], 1.4)   # inside, to bar his door
 	for id in ["Ysolde", "Tamsin", "Oro", "Brann"]: _flee(id, 0 if id != "Ysolde" else 6, 4.2)
 	npcs.Dunn.working = ""; npcs.Maren.go([P(64.0, 51.6)], 1.2)
+	chatter.erase("Kesk"); talkable.erase("Kesk")
+	npcs.Kesk.go([P(62.5, 40.0), P(62.2, 22.0), P(61.4, 9.0)], 4.8)   # Kesk to the gate, to hold it with Garr
 	pickups.hatchet.live = true
 	_objective("Take the hatchet from the chopping block", pickups.hatchet.node.global_position + Vector3(0, 1, 0), "Hatchet")
 	hud.show_hint("Hold Shift to run.")
@@ -515,13 +659,14 @@ func _beat6() -> void:
 	w.smash()
 	await w.smashed
 	_gate_falls(); _crash(); _shake(0.8)
+	_brazier_flung(); _kesk_thrown()
 	await _wait(0.5)
 	await _shot("6a_wrought")
 	await _wait(1.5)
 	await _say([["Maren", "The ship! Run, child! Don't look back!"]])
 	push.kill(); cc.queue_free(); cam.current = true; hud.cinema(false)
 	create_tween().tween_property(env, "fog_density", 0.03, 3.0)
-	_flee("Maren", 0, 4.4); _flee("Dunn", 1, 4.4)
+	_flee("Maren", 0, 4.4); _flee("Dunn", 1, 4.4); _flee("Kesk", 0, 4.6, [P(62.2, 22.0), P(62.5, 40.0)])
 	player.frozen = false
 
 func _shut_gate(secs: float) -> void:
@@ -531,7 +676,7 @@ func _shut_gate(secs: float) -> void:
 
 func _beat7() -> void:
 	beat = 7
-	_fires()
+	_oil_store_blows()
 	var ship_at := P(91.2, 105.0)
 	_objective("Get to the last ship", ship_at + Vector3(0, 3, 0), "The ship")
 	hud.set_marker("thread", ship_at + Vector3(0, 3, 0), PrologueHUD.GOLD)
@@ -543,22 +688,187 @@ func _beat7() -> void:
 	await _reach(ship_at, 2.2)
 	hud.show_hint(""); hud.clear_marker("objective"); hud.clear_marker("thread")
 
+# ---------------------------------------------------------------- the crossing, and Hollin's Cross
+const SEA_OFFSET := Vector3(170.0, 0.0, 250.0)   # where the ship lies at sea (and Hollin's Cross is built round it)
+var ship: Node3D
+var hollins: Node3D
+var wake: MeshInstance3D
+var talked := 0
+
 func _ending() -> void:
+	await _beat8()
+	await _beat9()
+	await hud.fade_to(1.0, 2.5).finished
+	hud.card("Hollin's Cross", "Where the world opens.\n\nEnd of the demo. Thank you for playing.\n(Esc quits)")
+	await _shot("9_end")
+	if auto:
+		await _wait(1.0); get_tree().quit(); return
+	await _until(func(): return Input.is_key_pressed(KEY_ESCAPE))
+	get_tree().quit()
+
+func _beat8() -> void:
+	# the crossing: night on the open sea. Talk to the others; rest; wake to the dawn and the colour coming back
+	beat = 8
 	player.frozen = true
 	await _say([["", "(Hands pull you aboard. Ropes are cut. The last ship of Farhallow pulls away from a village on fire.)"]])
-	await hud.fade_to(1.0, 2.5).finished
-	hud.card("The crossing", "Through the night the Fog thinned behind you, and the colour came back into the world.\nAt dawn, Aldrath's glow rose over the sea.")
-	await _wait(7.0); hud.clear_card(); await _wait(1.0)
-	hud.card("Hollin's Cross", "Where the world opens.\n\nEnd of the demo. Thank you for playing.\n(Esc quits)")
-	await _shot("8_end")
-	if auto:
-		await get_tree().create_timer(25.0).timeout   # tests: give the fleeing villagers time to get aboard, then say where they are
+	if auto:   # tests: give the fleeing villagers time to get aboard, then say where they are
+		await get_tree().create_timer(25.0).timeout
 		for id in npcs:
 			var v: PrologueVillager = npcs[id]
 			print("NPC %s %s, %d waypoints left at (%.1f, %.1f)" % [id, "aboard" if v.route.is_empty() and v.global_position.z + O().y > 104.0 else "NOT aboard", v.route.size(), v.global_position.x + O().x, v.global_position.z + O().y])
-		get_tree().quit(); return
-	await _until(func(): return Input.is_key_pressed(KEY_ESCAPE))
-	get_tree().quit()
+	await hud.fade_to(1.0, 2.0).finished
+	hud.card("The crossing", "Night, on the open sea.")
+	ship = level.find_child("LastShip", true, false) as Node3D
+	var aboard := []
+	for id in npcs:
+		var v: PrologueVillager = npcs[id]
+		if v.global_position.distance_to(ship.global_position) < 14.0 and v.greyed < 0.5: aboard.append(id)
+	ship.global_position += SEA_OFFSET
+	_gangplank(false)
+	for id in aboard:
+		var v: PrologueVillager = npcs[id]; v.route.clear(); v.velocity = Vector3.ZERO; v.global_position += SEA_OFFSET; v.working = ""
+	for k in aboard.size():
+		var v: PrologueVillager = npcs[aboard[k]]; v.face(ship.global_position + Vector3(0, 0, 0))
+	player.global_position = ship.global_position + Vector3(1.0, 1.9, 0.6); player.velocity = Vector3.ZERO
+	checkpoint = player.global_position
+	_night_at_sea()
+	hollins = HollinsCross.build(level, ship, [[level.get_node("Building1"), level.fh.BUILDINGS[1].foot], [level.get_node("Building5"), level.fh.BUILDINGS[5].foot],
+		[level.get_node("Building18"), level.fh.BUILDINGS[18].foot], [level.get_node("Building7"), level.fh.BUILDINGS[7].foot],
+		[level.get_node("Building2"), level.fh.BUILDINGS[2].foot], [level.get_node("Building16"), level.fh.BUILDINGS[16].foot]])
+	for f in level.get_children():   # Farhallow's fires, far behind now: out of mind, and out of the frame
+		if f is CPUParticles3D or (f.name.begins_with("Flame") if f is Node3D else false): f.visible = false
+	await _wait(3.0); hud.clear_card(); hud.fade_to(0.0, 2.0)
+	player.frozen = false
+	# the survivors, each with something to say about the night
+	var lines := {
+		"Maren": [["Maren", "Farhallow. Forty years I drew water from that well."], ["Maren", "I saw you go down by the smithy, and get up again with a light on you. Don't tell me it was nothing. Merrith's touch, my mother would've called it."]],
+		"Dunn": [["Dunn", "Left my anvil. Left the forge lit."], ["Dunn", "That thing at the gate... it had a cart wheel in it. And a door. The Fog makes what it's touched, they say. Badly."]],
+		"Kesk": [["Kesk", "Garr stayed on the bell. Someone has to, so the rest can run. That's the whole of being a warden."], ["Kesk", "Hollin's Cross by dawn, if the wind holds. Inside Aldrath's circle. The Fog doesn't come that far in. Not yet."]]}
+	talked = 0
+	for id in lines:
+		if npcs.has(id) and aboard.has(id): chatter[id] = lines[id]; talkable[id] = "Talk to " + id
+		else: talked += 1
+	_objective("Talk to the survivors (%d of 3)" % talked)
+	hud.show_hint("")
+	await _shot("8a_night", ship.global_position + Vector3(4, 2, 0))
+	while talked < 3:
+		if auto:
+			for id in chatter.keys():
+				await _reach(npcs[id].global_position + Vector3(1.2, 0, 0), 1.8); await _chat(id)
+		await get_tree().process_frame
+		_objective("Talk to the survivors (%d of 3)" % talked)
+	# rest by the mast
+	var mast := Node3D.new(); mast.name = "MastRest"
+	_pickup("mast", "Rest by the mast", mast, ship.global_position + Vector3(-1.5, 1.6, 0.6)); pickups.mast.live = true
+	_objective("Rest by the mast until morning")
+	await _interact("mast"); pickups.mast.taken = true
+	player.frozen = true
+	await hud.fade_to(1.0, 2.0).finished
+	_dawn()
+	await _wait(2.0)
+	hud.fade_to(0.0, 3.0)
+	_face_camera(ship.global_position + Vector3(0, 30, -400))
+	await _wait(1.5)
+	await _say([["Maren", "Look. There, over the sea: that's Aldrath's glow. We're inside the circle."]])
+	await _shot("8b_dawn", ship.global_position + Vector3(0, 30, -400))
+	player.frozen = false
+
+## the ship at sea in the night: the colour still gone, a cold moon, mist on the water, the sea running past the hull
+func _night_at_sea() -> void:
+	env.fog_density = 0.022; env.fog_light_color = Color(0.32, 0.36, 0.44)
+	env.adjustment_saturation = 0.35; env.adjustment_brightness = 0.78
+	sun.light_color = Color(0.6, 0.68, 0.85); sun.light_energy = 0.35; sun.rotation_degrees = Vector3(-38, 120, 0)
+	var sky := env.sky.sky_material as ProceduralSkyMaterial
+	sky.sky_top_color = Color(0.08, 0.1, 0.16); sky.sky_horizon_color = Color(0.22, 0.25, 0.32); sky.ground_horizon_color = Color(0.22, 0.25, 0.32)
+	var lh := level.find_child("Mist", true, false)
+	if lh: (lh as Node3D).visible = true
+	wake = MeshInstance3D.new(); wake.name = "SeaRunning"; var pm := PlaneMesh.new(); pm.size = Vector2(240, 240); pm.subdivide_width = 60; pm.subdivide_depth = 60; wake.mesh = pm
+	var sh := Shader.new(); sh.code = """
+shader_type spatial;
+render_mode cull_disabled;
+uniform float speed = 3.0;
+float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+varying vec2 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz + vec2(TIME * speed, 0.0);
+	VERTEX.y += (n(wp * 0.15) - 0.5) * 0.5 + sin(wp.x * 0.4 + TIME) * 0.08; }
+void fragment() {
+	float foam = smoothstep(0.72, 0.9, n(wp * vec2(0.35, 1.4))) * 0.6;
+	ALBEDO = mix(vec3(0.06, 0.1, 0.13), vec3(0.6, 0.66, 0.7), foam); ROUGHNESS = 0.15; METALLIC = 0.2; SPECULAR = 0.7;
+	ALPHA = 0.92; }
+"""
+	var m := ShaderMaterial.new(); m.shader = sh; wake.material_override = m
+	level.add_child(wake); wake.global_position = Vector3(ship.global_position.x, 0.06, ship.global_position.z)
+
+## the dawn: the Fog thinned behind, the sun up over the sea, the colour come back into the world
+func _dawn() -> void:
+	env.fog_density = 0.0035; env.fog_light_color = Color(0.95, 0.86, 0.74)
+	env.adjustment_saturation = 1.0; env.adjustment_brightness = 1.02
+	sun.light_color = Color(1.0, 0.82, 0.62); sun.light_energy = 1.15; sun.rotation_degrees = Vector3(-14, -95, 0)
+	env.ambient_light_energy = 0.8
+	var sky := env.sky.sky_material as ProceduralSkyMaterial
+	sky.sky_top_color = Color(0.42, 0.58, 0.8); sky.sky_horizon_color = Color(1.0, 0.8, 0.6); sky.ground_horizon_color = Color(0.95, 0.78, 0.6)
+	var mist := player.find_child("Mist", true, false)
+	if mist: (mist as Node3D).visible = false
+	if wake: (wake.material_override as ShaderMaterial).set_shader_parameter("speed", 2.0)
+	var glow: Node3D = hollins.get_meta("glow")
+	if glow: glow.visible = true
+
+func _gangplank(on: bool) -> void:
+	var g := ship.find_child("Gangplank", true, false) as Node3D
+	if g == null: return
+	g.visible = on
+	for b in g.find_children("*", "StaticBody3D", true, false): (b as StaticBody3D).collision_layer = 1 if on else 0
+
+func _beat9() -> void:
+	# Hollin's Cross: ashore at the starter port, where all peoples meet; the thread points on, north to Aldrath
+	beat = 9
+	_objective("")
+	await _wait(4.0)
+	player.frozen = true
+	await hud.fade_to(1.0, 2.0).finished
+	hud.card("Hollin's Cross", "The starter port, where all the roads meet.")
+	hollins.visible = true
+	if wake: wake.visible = false
+	_gangplank(true)
+	var hc := hollins.global_position
+	# the harbour's people, of every people; Ines the harbourmaster at the foot of the plank, Sister Wenna of Hollin at the stone
+	var crowd := [["wayfolk", "m", Vector3(-14, 0, -12), "mend"], ["aurelan", "f", Vector3(-9, 0, -16), ""], ["zarhim", "m", Vector3(11, 0, -11), ""],
+		["ilvari", "f", Vector3(16, 0, -16), ""], ["ruadhan", "m", Vector3(22, 0, -10), "mend"], ["hrimfolk", "f", Vector3(-22, 0, -15), ""],
+		["ferrin", "m", Vector3(4, 0, -28), ""], ["wayfolk", "f", Vector3(-5, 0, -36), ""], ["aurelan", "m", Vector3(8, 0, -38), ""]]
+	for k in crowd.size():
+		var c: Array = crowd[k]
+		var v := _npc("Dock%d" % k, c[0], c[1], ["cloth_cap", "work_trousers", "shoes"] if k % 3 == 0 else ["gambeson", "work_trousers", "shoes"], k % 4 + 1, hc + c[2] + Vector3(0, HollinsCross.DECK, 0), randf() * TAU, c[3])
+		v.global_position.y = HollinsCross.DECK + 0.05
+	var ines := _npc("Ines", "wayfolk", "f", ["long_coat", "plain_belt", "work_trousers", "shoes", "spectacles"], 2, hc + Vector3(-1.0, HollinsCross.DECK + 0.05, -7.0), 0.0)
+	var wenna := _npc("Wenna", "wayfolk", "f", ["long_coat", "wool_scarf", "shoes"], 3, hc + Vector3(2.2, HollinsCross.DECK + 0.35, -29.6), 0.0)
+	hud.set_tag("Ines", ines, "Ines, harbourmaster"); hud.set_tag("Wenna", wenna, "Sister Wenna")
+	chatter["Ines"] = [["Ines", "Farhallow? Gods. You're the third ship from the far coast this month, and the fullest."],
+		["Ines", "There's soup at the Wayhouse and blankets on the quay. Nobody here asks what people you are. That's Hollin's rule."]]
+	talkable["Ines"] = "Talk to Ines"
+	for id in ["Maren", "Dunn", "Kesk"]:
+		if npcs.has(id) and npcs[id].global_position.distance_to(ship.global_position) < 14.0:
+			npcs[id].go([ship.global_position + Vector3(-0.3, 1.6, -1.2), hc + Vector3(-0.3, HollinsCross.DECK, -6.0), hc + Vector3(-4.0 + randf() * 8.0, HollinsCross.DECK, -14.0)], 1.4)
+	player.global_position = ship.global_position + Vector3(-0.3, 1.9, 0.4)
+	_face_camera(hc + Vector3(0, 2, -20))
+	await _wait(3.0); hud.clear_card(); hud.fade_to(0.0, 2.0)
+	player.frozen = false
+	_objective("Go ashore", hc + Vector3(-0.3, HollinsCross.DECK + 1.5, -7.5), "The quay")
+	hud.show_hint("")
+	await _reach(hc + Vector3(-0.3, HollinsCross.DECK, -8.0), 2.5)
+	await _shot("9a_quay", hc + Vector3(0, 3, -30))
+	talkable["Wenna"] = "Talk to Sister Wenna"
+	_objective("Find Hollin's waystone in the plaza", hc + Vector3(0, HollinsCross.DECK + 7.5, -33.0), "Hollin's stone")
+	await _interact("Wenna"); talkable.erase("Wenna")
+	await _say([["Wenna", "Welcome to the Cross, traveller. Hollin keeps the road, and the welcome at its end. You're at the end of one."],
+		["Wenna", "...You've a thread on you. Gold, thin as a hair. I've seen it twice in my life."],
+		["Wenna", "That's Merrith's mercy, what's left of it in the world. It finds the ones a god is looking for."],
+		["Wenna", "Every people's god keeps a shrine in Aldrath's outer city, two hours up the north road. Follow the thread there. One of them will claim you."]])
+	hud.set_marker("thread", hc + Vector3(0, 12, -110), PrologueHUD.GOLD)
+	hud.show_hint("A thread of gold in the compass: north, up the road to Aldrath.")
+	await _shot("9b_wenna", wenna.global_position)
+	await _wait(4.0)
 
 # ---------------------------------------------------------------- set pieces
 func _on_downed() -> void:
@@ -614,25 +924,69 @@ func _gate_falls() -> void:
 		var t2 := create_tween(); t2.tween_property(b, "global_position", to, randf_range(0.6, 1.1)).set_trans(Tween.TRANS_QUAD)
 		create_tween().tween_property(b, "rotation", Vector3(randf() * 6, randf() * 6, randf() * 6), 1.0)
 
+## the Wrought's smash flings the gate brazier and burning timbers over the roofs, down into the lower town: you see
+## them go, and the granary by the gate catches at once
+func _brazier_flung() -> void:
+	if brazier:
+		var t := create_tween().set_parallel().set_trans(Tween.TRANS_QUAD)
+		t.tween_property(brazier, "rotation", Vector3(1.4, 0.3, 0.6), 0.5)
+		t.tween_property(brazier, "global_position", brazier.global_position + Vector3(-1.2, -0.3, 2.4), 0.5)
+	_burn(13, 1)
+	for k in 5:   # burning brands thrown high, south over the roofs toward the harbour
+		var f := VoxelProps.flame(randf_range(0.25, 0.4), k == 0); level.add_child(f)
+		var a := P(62 + randf_range(-3, 3), 4.5) + Vector3(0, 6.0, 0)
+		var b := P([75.5, 62.5, 56.1, 51.3, 98.9][k] + randf_range(-2, 2), [77.0, 67.6, 91.2, 74.6, 54.5][k]) + Vector3(0, 4.0, 0)
+		f.global_position = a
+		var arc := func(u: float): f.global_position = a.lerp(b, u) + Vector3(0, sin(u * PI) * 26.0, 0)
+		var t2 := create_tween(); t2.tween_interval(k * 0.15); t2.tween_method(arc, 0.0, 1.0, 3.2)
+		t2.tween_callback(f.queue_free)
+
+func _kesk_thrown() -> void:
+	var k: PrologueVillager = npcs.Kesk; k.route.clear(); k.working = ""
+	var t := create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_property(k, "global_position", k.global_position + Vector3(1.5, 0, 4.0), 0.5)
+	t.tween_property(k.model, "rotation:x", -1.4, 0.4)
+	var up := create_tween(); up.tween_interval(2.2); up.tween_property(k.model, "rotation:x", 0.0, 0.6)
+
+## the burning brands come down on the salt house, where the rendering still's oil is barrelled: it goes up with a
+## flash and a roar, and the fire runs through the thatch of the lower town
+func _oil_store_blows() -> void:
+	await _wait(3.0)
+	var b := level.get_node_or_null("Building6") as Node3D
+	var c := P(75.5, 77.0) + Vector3(0, 3, 0)
+	if b: c = _top_of(b).get_center()
+	var flash := OmniLight3D.new(); flash.light_color = Color(1.0, 0.6, 0.25); flash.light_energy = 16.0; flash.omni_range = 40.0; level.add_child(flash); flash.global_position = c
+	create_tween().tween_property(flash, "light_energy", 0.0, 1.6).finished.connect(flash.queue_free)
+	_crash(); _shake(0.5)
+	await _say([["Maren", "The salt house - the oil! Keep to the middle of the road, and don't stop!"]])
+	for i in [6, 10, 11, 9, 12]:
+		_burn(i, 3); await _wait(0.7)
+
+func _top_of(b: Node3D) -> AABB:
+	var box := AABB(); var first := true
+	for mi in b.find_children("*", "MeshInstance3D", true, false):
+		var a := (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+		box = a if first else box.merge(a); first = false
+	return box
+
 func _fires() -> void:
-	# the lower town burns: thatch roofs along the way down (flames and smoke: not voxels)
-	for i in [9, 10, 11, 6, 12]:
-		var b := level.get_node_or_null("Building%d" % i) as Node3D
-		if b == null: continue
-		var box := AABB(); var first := true
-		for mi in b.find_children("*", "MeshInstance3D", true, false):
-			var a := (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
-			box = a if first else box.merge(a); first = false
-		for k in 3:
-			var f := VoxelProps.flame(randf_range(0.9, 1.5), k == 0)
-			level.add_child(f); f.global_position = Vector3(box.get_center().x + randf_range(-1.5, 1.5), box.end.y - randf_range(0.6, 1.4), box.get_center().z + randf_range(-1.5, 1.5))
-			if k == 0: (f.get_child(f.get_child_count() - 1) as OmniLight3D).light_energy = 4.0; (f.get_child(f.get_child_count() - 1) as OmniLight3D).omni_range = 14.0
-		var smoke := CPUParticles3D.new(); smoke.amount = 40; smoke.lifetime = 6.0; smoke.preprocess = 6.0
-		smoke.direction = Vector3(-0.4, 1, -0.3); smoke.spread = 12; smoke.initial_velocity_min = 1.5; smoke.initial_velocity_max = 2.5; smoke.gravity = Vector3(-0.3, 0.2, -0.2)
-		smoke.scale_amount_min = 1.5; smoke.scale_amount_max = 3.5
-		var qm := QuadMesh.new(); var sm := StandardMaterial3D.new(); sm.albedo_color = Color(0.16, 0.15, 0.15, 0.35); sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		sm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; qm.material = sm; smoke.mesh = qm
-		level.add_child(smoke); smoke.global_position = Vector3(box.get_center().x, box.end.y, box.get_center().z)
+	for i in [9, 10, 11, 6, 12]: _burn(i, 3)
+
+## flames on building i's roof (n of them) and a column of smoke (fire and smoke: not voxels)
+func _burn(i: int, n: int) -> void:
+	var b := level.get_node_or_null("Building%d" % i) as Node3D
+	if b == null: return
+	var box := _top_of(b)
+	for k in n:
+		var f := VoxelProps.flame(randf_range(0.9, 1.5), k == 0)
+		level.add_child(f); f.global_position = Vector3(box.get_center().x + randf_range(-1.5, 1.5), box.end.y - randf_range(0.6, 1.4), box.get_center().z + randf_range(-1.5, 1.5))
+		if k == 0: (f.get_child(f.get_child_count() - 1) as OmniLight3D).light_energy = 4.0; (f.get_child(f.get_child_count() - 1) as OmniLight3D).omni_range = 14.0
+	var smoke := CPUParticles3D.new(); smoke.amount = 40; smoke.lifetime = 6.0; smoke.preprocess = 6.0
+	smoke.direction = Vector3(-0.4, 1, -0.3); smoke.spread = 12; smoke.initial_velocity_min = 1.5; smoke.initial_velocity_max = 2.5; smoke.gravity = Vector3(-0.3, 0.2, -0.2)
+	smoke.scale_amount_min = 1.5; smoke.scale_amount_max = 3.5
+	var qm := QuadMesh.new(); var sm := StandardMaterial3D.new(); sm.albedo_color = Color(0.16, 0.15, 0.15, 0.35); sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; qm.material = sm; smoke.mesh = qm
+	level.add_child(smoke); smoke.global_position = Vector3(box.get_center().x, box.end.y, box.get_center().z)
 
 func _shake(secs: float) -> void:
 	var t := 0.0

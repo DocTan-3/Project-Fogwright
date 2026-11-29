@@ -20,6 +20,8 @@ var _twitch := 0.0
 var _stuck := 0.0; var _last := Vector3.ZERO; var _side := 1.0   # walking into something: step round it
 var _head: Node3D
 const GRAVITY := 14.0
+var ham := [45.0, 0.0, 14.0, 10.0, 90.0]   # the strike pose in degrees: arm forward, elbow, arm in, lean, wrist (tests/hammer_reach.gd searched it)
+var _tool: Node3D; var _tool_rest := Basis()
 
 static func make(people: String, sex: String, worn: Array, face: int, name_: String, look := {}) -> PrologueVillager:
 	var v := PrologueVillager.new(); v.name = name_.replace(" ", ""); v.display_name = name_
@@ -79,13 +81,24 @@ func _pose(delta: float) -> void:
 			var c := fmod(_t, 1.15) / 1.15; var prev := fmod(_t - delta, 1.15) / 1.15
 			var up := smoothstep(0.0, 0.55, c) * (1.0 - smoothstep(0.62, 0.7, c))
 			var rest := smoothstep(0.7, 1.0, c) * 0.25
-			ex["arm_upper_r"] = Vector3(-45.0 - 120.0 * up + 20.0 * rest, 0, -12); ex["arm_lower_r"] = Vector3(-70.0 * up - 25.0, 0, 0)
-			ex["arm_upper_l"] = Vector3(-50, 0, 12); ex["arm_lower_l"] = Vector3(-55, 0, 0)   # the tongs, holding the work on the anvil
-			ex["torso"] = Vector3(12.0 - 10.0 * up, 0, 0)
+			# at the strike (up 0) the arm reaches forward and in, the forearm level, so the head lands on the anvil's face
+			ex["arm_upper_r"] = Vector3(-ham[0] - 95.0 * up + 10.0 * rest, 0, ham[2] - 20.0 * up); ex["arm_lower_r"] = Vector3(-ham[1] - 80.0 * up, 0, 0)
+			ex["arm_upper_l"] = Vector3(-55, 0, 14); ex["arm_lower_l"] = Vector3(-40, 0, 0)   # the tongs, holding the work on the anvil
+			ex["torso"] = Vector3(ham[3] - 14.0 * up, 0, 0)
+			# the wrist: cocked back on the lift, snapped over at the strike so the head comes down flat on the face
+			if _tool == null:
+				_tool = model.find_child("weapon_hand_r", true, false) as Node3D
+				if _tool: _tool_rest = _tool.transform.basis
+			if _tool: _tool.transform.basis = _tool_rest * Basis(Vector3.RIGHT, deg_to_rad(float(ham[4]) * (1.0 - up)))
 			if prev < 0.7 and c >= 0.7: struck.emit()
 		"mend":
 			ex["arm_upper_r"] = Vector3(-35 + 8 * sin(_t * 3.0), 0, -8); ex["arm_upper_l"] = Vector3(-35 + 8 * sin(_t * 3.0 + 1.5), 0, 8)
 			ex["arm_lower_r"] = Vector3(-50, 0, 0); ex["arm_lower_l"] = Vector3(-50, 0, 0)
+		"haul":   # both hands on the rope, leaning back on it, the pull coming in waves
+			var k := 0.5 + 0.5 * sin(_t * 3.9)
+			ex["arm_upper_r"] = Vector3(-75 + 25 * k, 0, 6); ex["arm_upper_l"] = Vector3(-75 + 25 * k, 0, -6)
+			ex["arm_lower_r"] = Vector3(-20 - 30 * k, 0, 0); ex["arm_lower_l"] = Vector3(-20 - 30 * k, 0, 0)
+			ex["torso"] = Vector3(-10.0 * k, 0, 0)
 		"wave":
 			ex["arm_upper_r"] = Vector3(-150, 0, -10 + 25 * sin(_t * 7.0)); ex["arm_lower_r"] = Vector3(-30, 0, 0)
 		"ring":

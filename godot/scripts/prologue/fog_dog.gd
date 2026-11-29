@@ -147,6 +147,7 @@ func windup_frac() -> float: return clampf(_t / 0.75, 0.0, 1.0) if state == "win
 
 func _go(s: String) -> void:
 	state = s; _t = 0.0; _hit_this = false
+	if s == "windup" or (s == "snap" and randf() < 0.5): Sfx.at("wolf", global_position + Vector3(0, 0.8, 0), -1.0, 0.1)
 	if s != "windup": telegraph.visible = false
 
 func _face(dir: Vector3, delta: float, rate := 8.0) -> void:

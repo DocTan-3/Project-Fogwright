@@ -30,6 +30,7 @@ static func build(height_fn: Callable, rect: Rect2, kind_fn: Callable, grass_per
 	for j in nz + 1:
 		for i in nx + 1:
 			H[j * (nx + 1) + i] = snappedf(height_fn.call(rect.position + Vector2(i, j) * CELL), STEP)
+	_smooth_paths(H, nx, nz, height_fn, rect, kind_fn)
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rock := SurfaceTool.new(); rock.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var grass_tris := []   # [a, b, c] world points of grassy triangles, where the tufts grow
@@ -76,6 +77,22 @@ static func build(height_fn: Callable, rect: Rect2, kind_fn: Callable, grass_per
 	root.add_child(_grass(grass_tris, grass_per_m2, seed, kind_fn))
 	root.set_meta("pieces", counts)
 	return root
+
+## Roads and paths are not stepped. On a graded street the 0.5 m steps turned a gentle 1 in 8 into stairs, and where a
+## street bends or meets another the steps' corner pieces stood up out of it as triangular bumps. So every corner of a
+## path cell keeps its true height: the road is a smooth ramp, the turf beside it meets it at those same corners (no
+## gaps), and the kit's snapped pieces carry on everywhere else. Returns how many corners were left unsnapped.
+static func _smooth_paths(H: PackedFloat32Array, nx: int, nz: int, height_fn: Callable, rect: Rect2, kind_fn: Callable) -> int:
+	var done := {}
+	for j in nz:
+		for i in nx:
+			var k: String = kind_fn.call(rect.position + Vector2(i + 0.5, j + 0.5) * CELL, 0.0)
+			if k != "path": continue
+			for ci in [j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i]:
+				if done.has(ci): continue
+				done[ci] = true
+				H[ci] = float(height_fn.call(rect.position + Vector2(ci % (nx + 1), ci / (nx + 1)) * CELL))
+	return done.size()
 
 ## the ground's kind every KMAP metres as a texture: red = path, green = sand, blue = dirt, none = turf. Read with
 ## linear filtering, so the shader finds a smooth edge between texels and roughens it with noise

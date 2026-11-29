@@ -77,19 +77,23 @@ func _physics_process(delta: float) -> void:
 
 func start_swing() -> void:
 	_swing = 0.0; _hit_done = false; _side = -_side
+	Sfx.at("swing", player.global_position + Vector3(0, 1.3, 0), -4.0)
 	player.face_yaw = atan2(aim_dir().x, aim_dir().z); player.face_lock = SWING
 
 func _cut() -> void:
 	var me := player.global_position; var f := aim_dir()
-	for e in player.get_tree().get_nodes_in_group("fog_enemy"):
+	# the Fog's things, and anything else that takes a blow (the logs for Dunn's forge)
+	for e in player.get_tree().get_nodes_in_group("fog_enemy") + player.get_tree().get_nodes_in_group("hittable"):
 		if not is_instance_valid(e) or not e.has_method("take_hit"): continue
 		var d: Vector3 = e.global_position - me; d.y = 0.0
 		if d.length() > REACH + float(e.get("radius") if e.get("radius") != null else 0.4): continue
 		if d.length() > 0.3 and f.angle_to(d.normalized()) > ARC: continue
 		e.take_hit(DAMAGE, d.normalized())
+		Sfx.at(e.hit_sound() if e.has_method("hit_sound") else "hit_flesh", e.global_position + Vector3(0, 0.6, 0))
 
 func dodge() -> void:
 	stamina -= 20.0; _dodge = 0.42; _swing = -1.0
+	Sfx.at("dodge", player.global_position + Vector3(0, 0.8, 0), -2.0)
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var b := rig.global_transform.basis
 	var fw := -b.z; fw.y = 0; fw = fw.normalized(); var rt := b.x; rt.y = 0; rt = rt.normalized()
@@ -105,15 +109,21 @@ func take_hit(amount: float, from: Vector3, attacker: Node = null) -> String:
 	if _guard and front:
 		if _guard_t < 0.25:
 			if attacker and attacker.has_method("stagger"): attacker.stagger(1.0)
+			Sfx.at("parry", player.global_position + Vector3(0, 1.2, 0))
 			return "parried"
 		stamina = maxf(0.0, stamina - amount * 1.5)
 		if stamina > 0.0:
+			Sfx.at(block_sound(), player.global_position + Vector3(0, 1.2, 0))
 			hp -= amount * 0.25; hurt.emit(amount * 0.25); _check(); return "blocked"
 	hp -= amount; hurt.emit(amount)
 	var push := -to.normalized() if to.length() > 0.01 else Vector3.ZERO
 	player.forced = push * 4.0; player.control_lock = 0.15
 	_check()
 	return "hit"
+
+## the guard's sound: a wooden haft (the hatchet, a club) takes a blow with a knock, a metal one rings
+var guard_material := "wood"
+func block_sound() -> String: return "guard_metal" if guard_material == "metal" else "guard_wood"
 
 func _check() -> void:
 	if min_hp > 0.0: hp = maxf(hp, min_hp)
