@@ -173,6 +173,23 @@ const ACT = (() => {
     }
     return said.filter(Boolean).join(' ');
   }
+  /* what a choice does, as short lines for the choice buttons: { good, text } */
+  const FLAG_COST = { redhook_powder: 'Redhook gets an extra enforcer', defied: 'Two rival claimed join Father Callow', silent: 'Adam learns nothing from your next win' };
+  function outcomes(effect) {
+    const out = [];
+    for (const tag of (effect || '').split(';').filter(Boolean)) {
+      const [k, v] = tag.split(':');
+      if (k === 'pack') out.push({ good: true, text: `Opens the ${ST.packs[v].name} pack` });
+      else if (k === 'lean') out.push({ good: true, text: `Lean ${v === 'tech' ? 'Tech' : 'Magic'} +1` });
+      else if (k === 'card' && S.CARDS[v]) out.push({ good: true, text: `Card: ${S.CARDS[v].name}` });
+      else if (k === 'deck' && S.CARDS[v]) out.push({ good: true, text: `Card: another ${S.CARDS[v].short}` });
+      else if (k === 'skill') out.push({ good: true, text: 'Adam learns a skill' });
+      else if (k === 'hp') { const n = parseInt(v, 10); out.push({ good: n > 0, text: `${n > 0 ? '+' : '\u2212'}${Math.abs(n)} health this act` }); }
+      else if (k === 'lose') out.push({ good: false, text: v === 'any' ? 'Lose a random card' : `Lose a ${S.CARDS[v].short} card` });
+      else if (k === 'flag' && FLAG_COST[v]) out.push({ good: false, text: FLAG_COST[v] });
+    }
+    return out;
+  }
   function choose(meta, run, i) {
     run.note = apply(run, eventOf(run).choices[i].effect);
     flush(meta, run);
@@ -188,6 +205,6 @@ const ACT = (() => {
     return run;
   }
 
-  return { LEVEL_XP, ACTS, level, newMeta, newRun, setup, finish, afterReward, choose, nextClaimed, restartAct, turnPage, eventOf, actOf, openCards, apply };
+  return { outcomes, LEVEL_XP, ACTS, level, newMeta, newRun, setup, finish, afterReward, choose, nextClaimed, restartAct, turnPage, eventOf, actOf, openCards, apply };
 })();
 if (typeof module !== 'undefined') module.exports = ACT;
