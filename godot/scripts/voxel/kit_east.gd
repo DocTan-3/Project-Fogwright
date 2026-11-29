@@ -5,10 +5,10 @@
 class_name KitEast
 extends RefCounted
 
-const TILE := Color8(78, 128, 108); const TILE_L := Color8(108, 154, 130); const TILE_D := Color8(56, 98, 82)
-const LACQ := Color8(150, 62, 48); const LACQ_D := Color8(118, 50, 40); const GOLD := Color8(206, 168, 82)
-const COPPER := Color8(176, 116, 76); const COPPER_D := Color8(158, 102, 66); const VERDI := Color8(100, 146, 124)
-const BRASS := Color8(184, 146, 74); const IRON := Color8(64, 64, 68); const PAPER := Color8(226, 214, 184)
+const TILE := Color8(104, 112, 108); const TILE_L := Color8(122, 128, 122); const TILE_D := Color8(82, 88, 86)
+const LACQ := Color8(96, 66, 56); const LACQ_D := Color8(66, 50, 44); const GOLD := Color8(96, 94, 92)
+const COPPER := Color8(122, 90, 68); const COPPER_D := Color8(100, 76, 60); const VERDI := Color8(88, 106, 98)
+const BRASS := Color8(132, 112, 76); const IRON := Color8(64, 64, 68); const PAPER := Color8(170, 162, 146)
 const STONE := Color8(122, 121, 116); const EMBER := Color8(255, 140, 60)
 
 ## the roof, over a W x D footprint whose walls stop at z. ea: {"over": eave overhang in voxels, "rise": voxels from
@@ -160,7 +160,7 @@ static func smoke(_at: Vector3) -> CPUParticles3D:
 	p.gravity = Vector3(0.25, 0.12, 0); p.damping_min = 0.05; p.damping_max = 0.1
 	p.scale_amount_min = 0.6; p.scale_amount_max = 1.0
 	var cv := Curve.new(); cv.add_point(Vector2(0, 0.3)); cv.add_point(Vector2(1, 1.6)); p.scale_amount_curve = cv
-	var gr := Gradient.new(); gr.set_color(0, Color(0.62, 0.61, 0.6, 0.85)); gr.set_color(1, Color(0.7, 0.7, 0.7, 0.0)); p.color_ramp = gr
+	var gr := Gradient.new(); gr.set_color(0, Color(0.36, 0.35, 0.34, 0.9)); gr.set_color(1, Color(0.5, 0.5, 0.5, 0.0)); p.color_ramp = gr
 	var q := QuadMesh.new(); q.size = Vector2(1.3, 1.3)
 	var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.vertex_color_use_as_albedo = true

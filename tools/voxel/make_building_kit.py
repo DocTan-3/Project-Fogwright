@@ -257,9 +257,9 @@ box('waystone', 0, 4, 0, 2, 0, 11, lambda x, y, z: 'fst_l' if (y == 0 and ((x ==
 # a head beam with a jade-green painted frieze, lattice windows, a studded red door. Their roofs (green glazed barrel
 # tiles, curved, corners turned up) are built by the builder (BuildingKit._east_roof), not from pieces.
 PAL.update({
-    'lacq': (150, 62, 48), 'lacq_d': (118, 50, 40), 'lacq_l': (172, 80, 60), 'plaster': (200, 192, 176), 'plaster_d': (182, 174, 158),
-    'paper': (226, 214, 184), 'lattice': (96, 60, 42), 'jade': (78, 128, 108), 'jade_d': (56, 98, 82), 'jade_l': (108, 154, 130),
-    'brass': (184, 146, 74), 'copper': (168, 102, 62), 'copper_d': (132, 78, 48), 'verdi': (100, 146, 124), 'gold': (206, 168, 82),
+    'lacq': (96, 66, 56), 'lacq_d': (74, 54, 46), 'lacq_l': (110, 80, 66), 'plaster': (150, 146, 136), 'plaster_d': (128, 124, 116),
+    'paper': (166, 158, 140), 'lattice': (58, 52, 48), 'jade': (84, 92, 88), 'jade_d': (66, 72, 70), 'jade_l': (100, 108, 102),
+    'brass': (132, 112, 76), 'copper': (120, 88, 66), 'copper_d': (96, 72, 56), 'verdi': (88, 106, 98), 'gold': (138, 118, 80), 'glass_g': (96, 104, 100),
 })
 def lacq_wall(name, h, opening=None):
     top = h - 6
@@ -267,7 +267,7 @@ def lacq_wall(name, h, opening=None):
         if x < 2: return 'fst_d' if z < 2 else ('lacq_d' if x == 0 and z % 9 == 0 else 'lacq')    # the post, on a stone base
         if z < 2: return 'lacq_d'                                                                      # sill beam
         if z >= h - 2: return 'lacq_d'                                                                 # top beam
-        if z >= h - 4: return ('jade_l' if (x // 3) % 2 else 'jade') if y == 0 else 'jade_d'           # the painted frieze
+        if z >= h - 4: return ('brass' if x % 5 == 2 and z == h - 3 else 'iron') if y == 0 else 'lacq_d'   # an iron strap, riveted
         if z >= top: return 'lacq'                                                                     # head beam
         if z in (10, 11): return 'lacq'                                                                # waist rail
         if y == 0: return None                                                                         # panels sit back
@@ -288,11 +288,11 @@ for h in (30, 44):
     box('post_lacq_%d' % h, 0, 1, 0, WALL - 1, 0, h - 1, lambda x, y, z: 'fst_d' if z < 2 else 'lacq')
 lacq_wall('wall_lacq_12', 12)
 # a lattice window: a fret of square-turned bars over paper, in place of leaded glass
-box('window_lattice', 0, WIN_W - 1, 0, 0, 0, WIN_H - 1, lambda x, y, z: 'lattice' if x in (0, WIN_W - 1) or z in (0, WIN_H - 1) or x % 3 == 0 or z % 3 == 0 else 'paper')
+box('window_lattice', 0, WIN_W - 1, 0, 0, 0, WIN_H - 1, lambda x, y, z: 'iron' if x in (0, WIN_W - 1) or z in (0, WIN_H - 1) or x % 3 == 0 or z % 4 == 0 else 'glass_g')
 # the red door: two leaves' worth of lacquered boards, rows of brass studs, a brass ring pull
 box('door_leaf_lacq', 0, DOOR_W - 1, 0, 1, 0, DOOR_H - 1, lambda x, y, z:
-    'brass' if y == 0 and ((x % 3 == 1 and z % 3 == 1 and 2 < z < DOOR_H - 3 and x not in (6, 7)) or (x in (5, 8) and z in (10, 11))) else
-    ('lacq_d' if x in (6, 7) or x in (0, DOOR_W - 1) or z in (0, DOOR_H - 1) else 'lacq'))
+    ('brass' if x % 3 == 1 else 'iron') if y == 0 and z in (3, 4, 10, 11, DOOR_H - 5, DOOR_H - 4) and x not in (6, 7) else
+    ('lacq_d' if x % 3 == 2 or x in (6, 7) else 'lacq'))
 
 mb.COL = PAL; mb.NAMES = list(PAL)
 out = os.path.join(HERE, '..', '..', 'godot', 'assets', 'voxel', 'buildings'); os.makedirs(out, exist_ok=True)
@@ -311,7 +311,7 @@ for name in sorted(P):
 # the front, z up) but meshed at 5 cm. Sizes in 5 cm voxels.
 F = {}
 FPAL = dict(PAL, board=(156, 140, 118), board_d=(130, 115, 98), board_l=(176, 160, 135), oak=(105, 88, 72), oak_d=(78, 65, 55), oak_l=(125, 108, 88), straw=(196, 168, 104), wool=(120, 46, 40), wool_d=(96, 36, 32), linen=(200, 192, 170), ale=(150, 104, 52),
-            pewter=(128, 130, 132), flame=(255, 196, 92), hoop=(70, 68, 66), lan=(196, 58, 44), lan_d=(150, 40, 34), lan_l=(226, 96, 62), ink=(40, 34, 32))
+            pewter=(128, 130, 132), flame=(255, 196, 92), hoop=(70, 68, 66), lan=(150, 104, 58), lan_d=(52, 50, 50), lan_l=(196, 140, 72), ink=(44, 40, 38))
 def fput(part, x, y, z, c): F.setdefault(part, {})[(x, y, z)] = c
 def fbox(part, x0, x1, y0, y1, z0, z1, c):
     for x in range(x0, x1 + 1):
