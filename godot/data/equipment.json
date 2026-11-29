@@ -521,6 +521,42 @@
    "hides": [],
    "file": "res://assets/voxel/gear/douser_arm_right/%s_%s.vox"
   },
+  "cartridge_wheel_arm": {
+   "tier": "cybernetic",
+   "slots": [
+    "back_arm_l"
+   ],
+   "order": 7,
+   "hides": [],
+   "file": "res://assets/voxel/gear/cartridge_wheel_arm/%s_%s.vox"
+  },
+  "cartridge_wheel_arm_right": {
+   "tier": "cybernetic",
+   "slots": [
+    "back_arm_r"
+   ],
+   "order": 7,
+   "hides": [],
+   "file": "res://assets/voxel/gear/cartridge_wheel_arm_right/%s_%s.vox"
+  },
+  "bolt_crank_arm": {
+   "tier": "cybernetic",
+   "slots": [
+    "back_arm_l"
+   ],
+   "order": 7,
+   "hides": [],
+   "file": "res://assets/voxel/gear/bolt_crank_arm/%s_%s.vox"
+  },
+  "bolt_crank_arm_right": {
+   "tier": "cybernetic",
+   "slots": [
+    "back_arm_r"
+   ],
+   "order": 7,
+   "hides": [],
+   "file": "res://assets/voxel/gear/bolt_crank_arm_right/%s_%s.vox"
+  },
   "veteran_iron_arm": {
    "tier": "cybernetic",
    "slots": [

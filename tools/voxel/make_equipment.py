@@ -1135,7 +1135,10 @@ def auto_arm(head):
       medic  - the mist sprayer arm (heals the most hurt ally near you by itself): a flared copper nozzle puffing green
                mist, fed from a tonic bottle on the mount;
       cleanser - the douser arm (clears burning and poison off you by itself): a brass shower rose spraying water, fed
-               from a copper tank on the mount"""
+               from a copper tank on the mount;
+      gunloader  - the cartridge wheel (reloads your guns by itself): a turning brass drum with rounds round its rim, a
+                   box of rounds on the mount;
+      boltloader - the bolt crank (winds your crossbow by itself): a big brass gear and crank handle, a box of bolts"""
     def fn(F, Pb, Pc):
         P = {}; n = 'autoarm@torso#2'; V = P.setdefault(n, {})
         top, TW, TD, cx = F['top'], F['TW'], F['TD'], F['cx']
@@ -1222,6 +1225,41 @@ def auto_arm(head):
             for (dx, dy, dz) in ((-2, -2, -5), (1, -3, -6), (3, -2, -7), (-1, -4, -8), (2, -4, -9), (0, -2, -4), (-3, -3, -7), (1, -1, -10)):
                 V[(rx + dx, ry + dy, rz + dz)] = 'glass_l' if (dx + dz) % 2 else 'glass'                     # the spray
             feed('copper', 'copper_d', 'glass_l')             # the water tank, a glass level cap
+        def crate(fill):
+            """a small wooden ammunition box on the mount, brass-cornered, its contents showing at the top"""
+            bx0, by0, bz0 = 2 * cx - 7, backy + 1, Zt - 14
+            for x in range(bx0, bx0 + 8):
+                for y in range(by0, by0 + 5):
+                    for z in range(bz0, bz0 + 8):
+                        corner = (x in (bx0, bx0 + 7)) + (y in (by0, by0 + 4)) + (z in (bz0, bz0 + 7)) >= 2
+                        V[(x, y, z)] = 'brass' if corner else ('wood_d' if (z - bz0) % 4 == 0 else 'wood')
+            for x in range(bx0 + 1, bx0 + 7):
+                for y in range(by0 + 1, by0 + 4): fill(x, y, bz0 + 8)
+        if head == 'gunloader':                               # the cartridge wheel: a brass drum turning across, rounds round its rim
+            wx, wy, wz = tx, ty - 4, tz - 2
+            for x in range(wx - 2, wx + 3):
+                for y in range(wy - 6, wy + 7):
+                    for z in range(wz - 6, wz + 7):
+                        q = ((y - wy) ** 2 + (z - wz) ** 2) ** 0.5
+                        if q <= 4.4: V[(x, y, z)] = 'steel_l' if q < 1.2 else ('brass_d' if abs(x - wx) == 2 else 'brass')
+            for k in range(10):                               # ten cartridges standing out of the rim
+                a = k * math.pi / 5; cy_, cz_ = math.cos(a), math.sin(a)
+                for r in (5, 6):
+                    V[(wx, int(round(wy + cy_ * r)), int(round(wz + cz_ * r)))] = 'brass_l' if r == 5 else 'copper'
+            for y in range(ty - 3, ty + 1): V[(tx, y, tz - 1)] = frd                       # the hub's axle bracket
+            crate(lambda x, y, z: V.__setitem__((x, y, z), 'brass_l' if (x + y) % 2 else 'copper'))   # rounds in the box
+        if head == 'boltloader':                              # the bolt crank: a big gear facing forward, a crank handle
+            gx, gy, gz = tx, ty - 3, tz - 2
+            for x in range(gx - 6, gx + 7):
+                for z in range(gz - 6, gz + 7):
+                    q = ((x - gx) ** 2 + (z - gz) ** 2) ** 0.5
+                    if q <= 4.2 or (q <= 5.4 and (math.atan2(z - gz, x - gx) * 12 / math.pi) % 2 < 1):
+                        V[(x, gy, z)] = 'steel_l' if q < 1.3 else ('brass_l' if q > 4.2 else 'brass')
+                        if q <= 4.2: V[(x, gy + 1, z)] = 'brass_d'
+            for y in range(gy - 4, gy): V[(gx, y, gz)] = 'steel'                            # the shaft out of the gear
+            for z in range(gz - 4, gz + 1): V[(gx, gy - 4, z)] = 'steel'                    # the crank's arm
+            V[(gx, gy - 5, gz - 4)] = 'wood_d'; V[(gx, gy - 6, gz - 4)] = 'wood_d'          # and its wooden grip
+            crate(lambda x, y, z: [V.__setitem__((x, y, z + k), 'ash' if k < 2 else ('red' if (x + y) % 2 else 'canvas')) for k in range(4)] if (x + y) % 2 == 0 else None)   # bolts standing in the box
         return P
     return fn
 def grafted_torso(weight):
@@ -3570,6 +3608,10 @@ ITEMS = {
     'ironbound_graft':    (grafted_torso('heavy'), 'cybernetic', ['chest'], 2, []),
     'douser_arm':         (auto_arm('cleanser'), 'cybernetic', ['back_arm_l'], 7, []),      # automated: clears burning, poison
     'douser_arm_right':   (mirrored(auto_arm('cleanser')), 'cybernetic', ['back_arm_r'], 7, []),
+    'cartridge_wheel_arm': (auto_arm('gunloader'), 'cybernetic', ['back_arm_l'], 7, []),    # automated: reloads guns
+    'cartridge_wheel_arm_right': (mirrored(auto_arm('gunloader')), 'cybernetic', ['back_arm_r'], 7, []),
+    'bolt_crank_arm':     (auto_arm('boltloader'), 'cybernetic', ['back_arm_l'], 7, []),     # automated: winds crossbows
+    'bolt_crank_arm_right': (mirrored(auto_arm('boltloader')), 'cybernetic', ['back_arm_r'], 7, []),
     'veteran_iron_arm':   (cyber_arm('veteran'), 'cybernetic', ['arm_r', 'wrist_r', 'hand_r'], 9, []),      # the cyber arms: cosmetic, one per arm slot
     'veteran_iron_arm_left': (mirrored(cyber_arm('veteran')), 'cybernetic', ['arm_l', 'wrist_l', 'hand_l'], 9, []),
     'clockwork_arm':      (cyber_arm('clockwork'), 'cybernetic', ['arm_r', 'wrist_r', 'hand_r'], 9, []),
