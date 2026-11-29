@@ -9,7 +9,7 @@ prompts for making them. Choices made with the user are marked **(chosen)**; the
 | --- | --- | --- | --- | --- |
 | **Melee** | sword, axe, mace, hammer, dagger | greatsword, greataxe, warhammer, spear | shield, tower shield, parrying dagger | daggers at hip, boot or back; one-handers at the hip; two-handers and spears across the back; shields on back or forearm |
 | **Bows and crossbows** | | bow, crossbow (heavy, with a crank) | | bows across the back; crossbows slung from the shoulder |
-| **Gunpowder** | pistol, pepperbox | rifle, musket, blunderbuss, hand cannon | | pistols in a hip or thigh holster; long guns slung from the shoulder |
+| **Gunpowder** | pistol, pepperbox | rifle (muskets included), blunderbuss, hand cannon | | pistols in a hip or thigh holster; long guns slung from the shoulder |
 
 **Cut (chosen, 2026-11-28):** buckler and hand crossbow (pistols cover it); halberd and glaive; short and long bows are
 one **bow** whose damage to speed ratio is a stat, not a separate model; the **caster foci family** (wand, rod, relic
