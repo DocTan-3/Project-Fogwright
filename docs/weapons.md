@@ -9,7 +9,7 @@ prompts for making them. Choices made with the user are marked **(chosen)**; the
 | --- | --- | --- | --- | --- |
 | **Melee** | sword, axe, mace, hammer, dagger | greatsword, greataxe, warhammer, spear | shield, tower shield, parrying dagger | daggers at hip, boot or back; one-handers at the hip; two-handers and spears across the back; shields on back or forearm |
 | **Bows and crossbows** | | bow, crossbow (heavy, with a crank) | | bows across the back; crossbows slung from the shoulder |
-| **Gunpowder** | pistol, pepperbox | rifle (muskets included), blunderbuss, hand cannon | | pistols in a hip or thigh holster; long guns slung from the shoulder |
+| **Gunpowder** | pistol, pepperbox | rifle (muskets included), blunderbuss | | pistols in a hip or thigh holster; long guns slung from the shoulder |
 
 **Cut (chosen, 2026-11-28):** buckler and hand crossbow (pistols cover it); halberd and glaive; short and long bows are
 one **bow** whose damage to speed ratio is a stat, not a separate model; the **caster foci family** (wand, rod, relic
@@ -24,9 +24,8 @@ pouches** (cartridge box, shot bag, powder flask) for guns, both at the back of 
 
 | Type | Examples | Notes |
 | --- | --- | --- |
-| **Fist weapons** (melee) | knuckles, claws, steam fists | main and off hand; the colossus gauntlets and colossus arms are the heaviest (see below) |
+| **Fist weapons** (melee) | power gauntlets, at every tier (knuckles and claws cut) | main and off hand; the colossus gauntlets and colossus arms are the heaviest (see below) |
 | **Harpoon and grapple guns** (gunpowder) | harpoon gun, grapple launcher | pull an enemy to you or yourself to a ledge; tied to ships and getting about |
-| **Mechanical melee** (melee) | chain blade, steam hammer, spring spear | melee with an engine; epic and up only, since the mechanism is the epic step |
 
 **Cybernetics and weapons (chosen):** a normal-sized cybernetic arm works as an arm and holds any weapon. Huge ones,
 the colossus gauntlets and colossus arms, are the weapon: they fill the main and off hand, can't hold anything, and
@@ -63,10 +62,10 @@ Ferrin's Slag Isles. Early guns are crude and badly made. The tiers **(chosen)**
 | Tier | Where and when | Examples | How it handles |
 | --- | --- | --- | --- |
 | **Scrap guns** | early, rare: smuggled or home-made | pipe pistol, nail blunderbuss, a cracked matchlock | slow to load, inaccurate, can misfire or jam; a puff of black smoke |
-| **Matchlocks** | early-mid, from traders | matchlock musket, hand cannon | slow, heavy, a glowing match cord; strong at short range |
+| **Matchlocks** | early-mid, from traders | matchlock musket | slow, heavy, a glowing match cord; strong at short range |
 | **Flintlocks** | mid levels, Wayfolk and Aurelan gunsmiths | flintlock pistol, musket, blunderbuss | dependable, still one shot per load |
 | **Ferrin rifles** | high levels, the Slag Isles | rifled long gun, pepperbox, breech-loading pistol | accurate and long-ranged, faster to reload |
-| **Steam and arcane guns** | endgame (steam and arcane eras) | pressure rifle, rotary hand cannon | late inventions; very rare |
+| **Steam and arcane guns** | endgame (steam and arcane eras) | pressure rifle, steam scattergun | late inventions; very rare |
 
 ## Sets: weapons made to match (chosen: looks only)
 
