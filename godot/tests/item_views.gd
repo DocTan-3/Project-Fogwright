@@ -1,9 +1,9 @@
 extends Node3D
 ## one character wearing the given items, from four sides (front, right, back, front-left three-quarter) and a close
 ## shot of the front-right; prints GROUND FAIL for anything below the ground
-##   godot --path . --rendering-driver opengl3 res://tests/item_views.tscn -- items=a,b out=<png prefix> [people=] [sex=] [focus=1.5]
+##   godot --path . --rendering-driver opengl3 res://tests/item_views.tscn -- items=a,b out=<png prefix> [people=] [sex=] [focus=1.5] [side=l|r]
 func _ready() -> void:
-	var out := "/tmp/item"; var people := "hrimfolk"; var sex := "m"; var items := []; var focus := 1.4
+	var out := "/tmp/item"; var people := "hrimfolk"; var sex := "m"; var items := []; var focus := 1.4; var side := -1.0
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=")
 		match kv[0]:
@@ -12,6 +12,7 @@ func _ready() -> void:
 			"sex": sex = kv[1]
 			"items": items = Array(kv[1].split(","))
 			"focus": focus = float(kv[1])
+			"side": side = 1.0 if kv[1] == "l" else -1.0
 	var env := WorldEnvironment.new(); env.environment = Environment.new(); var e := env.environment
 	var sky := Sky.new(); var sm := ProceduralSkyMaterial.new(); sky.sky_material = sm
 	sm.sky_top_color = Color(0.42, 0.56, 0.74); sm.sky_horizon_color = Color(0.93, 0.78, 0.6); sm.ground_horizon_color = Color(0.93, 0.78, 0.6)
@@ -33,7 +34,7 @@ func _ready() -> void:
 			for k in 8: low = minf(low, bb.get_endpoint(k).y)
 		if low < -0.01 and i == 0: print("GROUND FAIL: %.3f m below" % -low)
 	var cam := Camera3D.new(); add_child(cam); get_viewport().size = Vector2i(2400, 1000); cam.fov = 34.0
-	for sh in [["views", Vector3(2.1, 1.15, 5.6), Vector3(2.1, 0.95, 0)], ["close", Vector3(-0.9, focus + 0.25, 1.5), Vector3(0, focus, 0)]]:
+	for sh in [["views", Vector3(2.1, 1.15, 5.6), Vector3(2.1, 0.95, 0)], ["close", Vector3(1.3 * side, focus + 0.2, 0.9), Vector3(0, focus, 0)]]:
 		cam.position = sh[1]; cam.look_at(sh[2])
 		for k in 6: await get_tree().process_frame
 		await RenderingServer.frame_post_draw

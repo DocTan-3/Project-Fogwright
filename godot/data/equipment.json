@@ -264,6 +264,15 @@
    "hides": [],
    "file": "res://assets/voxel/gear/harpoon_cannon/%s_%s.vox"
   },
+  "grapple_bracer": {
+   "tier": "cybernetic",
+   "slots": [
+    "wrist_l"
+   ],
+   "order": 4,
+   "hides": [],
+   "file": "res://assets/voxel/gear/grapple_bracer/%s_%s.vox"
+  },
   "colossus_gauntlets": {
    "tier": "heavy",
    "slots": [

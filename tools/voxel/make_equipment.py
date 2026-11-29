@@ -675,6 +675,63 @@ def harpoon_cannon(F, Pb, Pc):
             put(x, -2, z - dz, 'leather_d'); put(x, 2 * TD + 1, z - dz, 'leather_d')
         if k in (12, 28): put(x, -3, z, 'brass')
     return P
+def grapple_bracer(F, Pb, Pc):
+    """the climber's claw bracer (cybernetic, left wrist; skill: hook a ledge or beam and swing or climb to it, let go
+    mid-swing to fling): a bulky iron bracer over the forearm in two riveted bands, a launch tube down its outer side
+    with a three-claw hook folded at the wrist end, a cable spool with a crank above it, the cable wound and run down to
+    the hook, a trigger ring under the wrist. Finer voxels (#2) on the forearm; the bare forearm stays inside."""
+    s = 'l'; x0, x1, ay0, au0, al0, h0 = F['arms'][s]; AW = F['AW']; o = out_side(F, s)
+    P = {'arm_lower_' + s: dict(Pb['arm_lower_' + s])}; part = 'grapple@arm_lower_%s#2' % s; P[part] = {}; V = P[part]
+    X0, X1, Y0, Y1 = 2 * x0 - 2, 2 * x1 + 3, 2 * ay0 - 2, 2 * (ay0 + AW) + 1
+    Z0, Z1 = 2 * al0, 2 * au0 - 5
+    for x in range(X0, X1 + 1):                       # the bracer: a shell round the forearm
+        for y in range(Y0, Y1 + 1):
+            if X0 < x < X1 and Y0 < y < Y1: continue
+            if x in (X0, X1) and y in (Y0, Y1): continue
+            for z in range(Z0, Z1 + 1):
+                band = z in (Z0, Z0 + 1, Z1 - 1, Z1) or z == (Z0 + Z1) // 2
+                seam = (x - X0) % 4 == 0 if y in (Y0, Y1) else (y - Y0) % 4 == 0      # the plates' seams
+                c = 'iron_d' if band else ('iron_d' if seam else ('iron_l' if (z - Z0) % 7 == 3 and (x + y) % 2 else 'iron'))
+                if band and (x + y) % 4 == 0: c = 'brass_l'           # rivets in the bands
+                V[(x, y, z)] = c
+    ox = X1 + 1 if o > 0 else X0 - 1; d = 1 if o > 0 else -1        # the outer side
+    yc = (Y0 + Y1) // 2
+    for z in range(Z0 - 2, Z1 - 3):                   # the launch tube, down the outer side to the wrist
+        for dx in range(0, 4):
+            for dy in range(-2, 3):
+                if (dx - 1.5) ** 2 + dy * dy <= 4.5: V[(ox + d * dx, yc + dy, z)] = 'black_d' if z == Z0 - 2 and abs(dy) < 1 and 1 <= dx <= 2 else ('brass' if z in (Z0 - 2, Z0 - 1) else 'iron_d')
+    hx = ox + d * 1                                  # the hook, folded, its three claws reaching down past the wrist
+    for z in range(Z0 - 8, Z0 - 2): V[(hx, yc, z)] = 'steel'; V[(hx + d, yc, z)] = 'steel'
+    for k, (dy, dx) in enumerate(((-3, 0), (3, 0), (0, 3))):
+        for t in range(6):
+            zz = Z0 - 8 - t // 2; yy = yc + round(dy * min(t, 3) / 3); xx = hx + d * round(dx * min(t, 3) / 3)
+            V[(xx, yy, zz)] = 'steel_l' if t >= 4 else 'steel'
+        V[(hx + d * round(dx * 0.4), yc + round(dy * 0.4), Z0 - 12 + (1 if dx else 0))] = 'steel_l'   # the curled tips
+    sz = (Z0 + Z1) // 2 + 4                           # the spool: a drum on its side, the cable wound on it, a crank
+    for dy in range(-5, 6):
+        for dz in range(-5, 6):
+            r = (dy * dy + dz * dz) ** 0.5
+            if r > 5.2: continue
+            for dx in range(1, 5):
+                rim = dx in (1, 4)
+                if rim: V[(ox + d * dx, yc + dy, sz + dz)] = 'brass' if r > 4.2 else 'iron'
+                elif r <= 3.8: V[(ox + d * dx, yc + dy, sz + dz)] = 'cord' if (dy + dz) % 2 else 'canvas'
+    for dx in range(5, 7): V[(ox + d * dx, yc, sz)] = 'brass_d'
+    for dz in range(0, 4): V[(ox + d * 6, yc, sz + dz)] = 'brass'
+    V[(ox + d * 7, yc, sz + 3)] = 'wood_d'
+    for z in range(Z0, sz - 4): V[(ox + d * 4, yc - 2, z)] = 'cord'       # the cable down to the tube
+    for x in range(X0 - 1, X1 + 2):                   # a padded leather cuff above the bracer, buckled at the front
+        for y in range(Y0 - 1, Y1 + 2):
+            if X0 - 1 < x < X1 + 1 and Y0 - 1 < y < Y1 + 1: continue
+            for z in (Z1 + 1, Z1 + 2): V[(x, y, z)] = 'leather' if z == Z1 + 1 else 'leather_d'
+    V[((X0 + X1) // 2, Y0 - 2, Z1 + 1)] = 'brass'; V[((X0 + X1) // 2 + 1, Y0 - 2, Z1 + 1)] = 'brass'
+    for dy in range(-3, 4):                          # a ratchet gear on the spool's outer face
+        for dz in range(-3, 4):
+            if 4 <= dy * dy + dz * dz <= 10 or (dy, dz) == (0, 0): V[(ox + d * 5, yc + dy, sz + dz)] = 'brass_l' if (dy + dz) % 2 else 'brass_d'
+    for x in range(X0 + 2, X1 - 1):                   # a trigger ring under the wrist, inside, toward the palm
+        if (x - X0) % 2: V[(x, Y0 - 1, Z0 + 2)] = 'brass'
+    V[((X0 + X1) // 2, Y0 - 2, Z0 + 2)] = 'red'
+    return P
 def colossus_gauntlets(F, Pb, Pc):
     """the colossus arms as gauntlets only (the Vi reference): huge plated forearms and fists from the elbow down, blued
     steel panels in brass frames, a glowing gem at the wrist, segmented fingers; the upper arm and sleeve stay"""
@@ -2777,6 +2834,7 @@ ITEMS = {
     'arm_bulwark':        (arm_bulwark, 'heavy', ['back'], 7, []),
     'arm_cannons':        (arm_cannons, 'heavy', ['back'], 7, []),
     'harpoon_cannon':     (harpoon_cannon, 'cybernetic', ['shoulder_r'], 6, []),
+    'grapple_bracer':     (grapple_bracer, 'cybernetic', ['wrist_l'], 4, []),
     'colossus_gauntlets': (colossus_gauntlets, 'heavy', ['wrists', 'hands', 'main_hand', 'off_hand'], 4, []),
     'colossus_arms':      (colossus_arms, 'heavy', ['shoulder_l', 'shoulder_r', 'arms', 'wrists', 'hands', 'main_hand', 'off_hand'], 6, []),
 }
