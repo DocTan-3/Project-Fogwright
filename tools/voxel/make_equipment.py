@@ -970,6 +970,104 @@ def furnace_heart(style):
                     put(X, Z + (X - XC) // 4, 0, 'brass_d' if (X + k) % 5 == 0 else 'brass')
         return P
     return fn
+def cyber_legs(style):
+    """cybernetic legs, both (they take the legs and feet slots). Each base leg part is replaced by two hidden voxels at
+    its top corners inside a joint housing, which keep the joint where the body's is; the legs are built round them in
+    finer voxels (#2) to the body's own legs. Styles:
+      sprinter - sprinter's legs (skill: dash - a quick dash any way that passes through attacks): slim steel struts, a
+                 coil spring and a piston behind each knee, narrow blade feet;
+      stomper  - stomper legs (skill: quake - a ground slam that staggers enemies round you): heavy plated iron, a big
+                 hydraulic ram down each shin with red hoses, wide flat feet;
+      strider  - strider legs (passive: run faster, and you can't be knocked down or slowed): brass jointed struts with a
+                 gyroscope of crossed rings at each knee, clawed brass feet"""
+    M = {'sprinter': dict(fr='steel', frd='steel_d', ac='brass', acl='steel_l', pi='steel_l', foot='steel'),
+         'stomper':  dict(fr='iron', frd='iron_d', ac='red_d', acl='brass_l', pi='steel_l', foot='iron_d'),
+         'strider':  dict(fr='brass', frd='brass_d', ac='copper', acl='brass_l', pi='steel', foot='brass')}[style]
+    def fn(F, Pb, Pc):
+        P = {}
+        for s in SIDES:
+            u, l, f = 'cyber@leg_upper_%s#2' % s, 'cyber@leg_lower_%s#2' % s, 'cyber@foot_%s#2' % s
+            P[u] = {}; P[l] = {}; P[f] = {}
+            def put(n, x, y, z, c): P[n][(x, y, z)] = c
+            def bounds(part):
+                v = Pb[part]; return (min(p[0] for p in v), max(p[0] for p in v), min(p[1] for p in v), max(p[1] for p in v), min(p[2] for p in v), max(p[2] for p in v))
+            for seg, n in (('leg_upper', u), ('leg_lower', l)):
+                x0, x1, y0, y1, z0, z1 = bounds(seg + '_' + s)
+                P[seg + '_' + s] = {(x0, y0, z1): M['frd'], (x1, y1, z1): M['frd']}      # the hidden joint voxels
+                FX0, FX1, FY0, FY1, ZB, ZT = 2 * x0, 2 * x1 + 1, 2 * y0, 2 * y1 + 1, 2 * z0, 2 * z1 + 1
+                cx, cy = (FX0 + FX1 + 1) / 2.0, (FY0 + FY1 + 1) / 2.0; hw = (FX1 - FX0 + 1) / 2.0
+                def fill(test, col, zr):
+                    for x in range(FX0 - 4, FX1 + 5):
+                        for y in range(FY0 - 5, FY1 + 5):
+                            for z in zr:
+                                if test(x + 0.5, y + 0.5, z + 0.5): put(n, x, y, z, col(x, y, z) if callable(col) else col)
+                # the socket housing at the top, as wide as the flesh leg plus one, corners cut
+                fill(lambda x, y, z: FX0 - 1 <= x - 0.5 <= FX1 + 1 and FY0 - 1 <= y - 0.5 <= FY1 + 1 and not ((x < FX0 + 0.5 or x > FX1 + 0.5) and (y < FY0 + 0.5 or y > FY1 + 0.5)),
+                     lambda x, y, z: M['ac'] if z == ZT - 2 else M['frd'], range(ZT - 2, ZT + 2))
+                if style == 'stomper':   # heavy: the leg's whole volume in riveted plate, a size bigger
+                    fill(lambda x, y, z: FX0 - 1 <= x - 0.5 <= FX1 + 1 and FY0 - 1 <= y - 0.5 <= FY1 + 1,
+                         lambda x, y, z: M['frd'] if (z - ZB) % 6 == 0 else (M['acl'] if (z - ZB) % 6 == 1 and (x + y) % 4 == 0 else M['fr']), range(ZB + 1, ZT - 2))
+                    if seg == 'leg_upper':                 # the knee cap
+                        fill(lambda x, y, z: abs(x - cx) < hw * 0.7 and FY0 - 3 <= y - 0.5 <= FY0 - 2, M['frd'], range(ZB, ZB + 6))
+                    else:                                  # the hydraulic ram down the front of the shin, red hoses
+                        rc_ = lambda r: (lambda x, y, z: (x - cx) ** 2 + (y - (FY0 - 2.5)) ** 2 <= r * r)
+                        fill(rc_(2.2), M['frd'], range((ZB + ZT) // 2, ZT - 3)); fill(rc_(1.2), M['pi'], range(ZB + 3, (ZB + ZT) // 2))
+                        fill(rc_(2.4), 'brass', ((ZB + ZT) // 2,))
+                        for side in (-1, 1):
+                            for z in range(ZB + 4, ZT - 3): put(n, int(cx + side * (hw + 1.5)) - (1 if side < 0 else 0), int(cy), z, 'hose' if z % 6 else 'hose_d')
+                    continue
+                k = 1.0 if style == 'sprinter' else 1.3
+                ky = max(1.6, (FY1 - FY0 + 1) / 2.0 * 0.5)
+                for yc in (cy - ky, cy + ky):              # struts, front and back
+                    fill(lambda x, y, z, yc=yc: abs(x - cx) < k and abs(y - yc) < k, M['fr'], range(ZB + 4, ZT - 2))
+                fill(lambda x, y, z: (x - cx) ** 2 + (y - cy) ** 2 <= 1.0, M['frd'], range(ZB + 4, ZT - 2))   # a core rod
+                for z in range(ZB + 7, ZT - 4, 7):         # clamps
+                    fill(lambda x, y, z_: abs(x - cx) < 1.8 and abs(y - cy) < ky + 1.6, M['ac'], (z,))
+                if seg == 'leg_upper':                     # the knee: a drum, its axle across
+                    er = min(3.2, hw * 0.7); ez = ZB + 1 + er
+                    fill(lambda x, y, z: (y - cy) ** 2 + (z - ez) ** 2 <= er * er and abs(x - cx) < max(2.5, hw * 0.75),
+                         lambda x, y, z: M['acl'] if abs(x + 0.5 - cx) > max(2.5, hw * 0.75) - 1 else M['frd'], range(ZB, ZB + 8))
+                    if style == 'strider':                 # the gyroscope: two crossed rings round the knee
+                        for a in range(40):
+                            t = a * math.pi / 20; R = er + 2
+                            put(n, int(cx + R * math.cos(t)), int(cy), int(ez + R * math.sin(t)), 'brass_l')
+                            put(n, int(cx), int(cy + R * math.cos(t)), int(ez + R * math.sin(t)), 'copper')
+                        put(n, int(cx), int(cy - er - 2), int(ez), 'steel_l')
+                else:                                      # the ankle collar
+                    fill(lambda x, y, z: abs(x - cx) < hw * 0.8 and abs(y - cy) < hw * 0.8, M['frd'], range(ZB, ZB + 3))
+                    if style == 'sprinter':                # the coil spring and piston behind the knee, down the calf
+                        yb = FY1 + 1
+                        for z in range(ZT - 14, ZT - 2):
+                            for x in range(int(cx) - 2, int(cx) + 2):
+                                if (z + (x - int(cx))) % 4 < 2: put(n, x, yb + (z % 2), z, 'brass_l')
+                        for z in range(ZB + 4, ZT - 14): put(n, int(cx) - 1, yb, z, M['pi']); put(n, int(cx), yb, z, M['pi'])
+            # the foot: the flesh foot's volume, shaped per style, mechanical
+            base = Pb['foot_' + s]
+            hx = [p[0] for p in base]; hy = [p[1] for p in base]; mx = (min(hx) + max(hx)) / 2.0; my = (min(hy) + max(hy)) / 2.0
+            P['foot_' + s] = {p: 'black_d' for p in base if abs(p[0] - mx) < 1 and abs(p[1] - my) < 1}
+            V = {(2 * x + i, 2 * y + j, 2 * z + k): 1 for (x, y, z) in base for i in (0, 1) for j in (0, 1) for k in (0, 1)}
+            X0, X1 = min(p[0] for p in V), max(p[0] for p in V); Y0, Y1 = min(p[1] for p in V), max(p[1] for p in V)
+            Z1 = max(p[2] for p in V)
+            if style == 'sprinter':
+                V = {p: 1 for p in V if X0 < p[0] < X1}; X0 += 1; X1 -= 1
+            elif style == 'stomper':
+                V = grow(V, 1, zs=range(0, 5))
+                for x in range(X0 - 1, X1 + 2):
+                    for y in range(Y0 - 3, Y0 - 1):
+                        for z in range(0, 4): V[(x, y, z)] = 1                # the wide toe
+                X0, X1, Y0 = X0 - 1, X1 + 1, Y0 - 3
+            for (x, y, z) in V:
+                c = M['foot']
+                if z == 0: c = 'rubber' if style == 'stomper' else M['frd']    # the sole
+                elif z >= Z1 - 1: c = M['frd']
+                elif y <= Y0 + 1 and (x - X0) % 3 == 2: c = M['frd']           # toe seams
+                elif z == 3 and (x + y) % 3 == 0: c = M['acl']
+                put(f, x, y, z, c)
+            if style == 'strider':                         # three claws at the toe
+                for x in (X0 + 1, (X0 + X1) // 2, X1 - 1):
+                    put(f, x, Y0 - 1, 1, 'brass_l'); put(f, x, Y0 - 2, 0, 'steel_l')
+        return P
+    return fn
 def cyber_arm(style):
     """a cybernetic right arm (cosmetic, no skill; it still grips any weapon), thinner than a flesh arm and openly
     mechanical: a socket housing at the shoulder, two struts and a piston for the upper arm, a drum joint at the elbow,
@@ -3216,6 +3314,9 @@ ITEMS = {
     'steam_heart':        (furnace_heart('steam'), 'cybernetic', ['chest'], 9, []),
     'arc_heart':          (furnace_heart('arc'), 'cybernetic', ['chest'], 9, []),
     'ember_heart':        (furnace_heart('ember'), 'cybernetic', ['chest'], 9, []),
+    'sprinter_legs':      (cyber_legs('sprinter'), 'cybernetic', ['legs', 'feet'], 2, []),
+    'stomper_legs':       (cyber_legs('stomper'), 'cybernetic', ['legs', 'feet'], 2, []),
+    'strider_legs':       (cyber_legs('strider'), 'cybernetic', ['legs', 'feet'], 2, []),
     'veteran_iron_arm':   (cyber_arm('veteran'), 'cybernetic', ['arm_r'], 9, []),      # the cyber arms: cosmetic, one per arm slot
     'clockwork_arm':      (cyber_arm('clockwork'), 'cybernetic', ['arm_r'], 9, []),
     'ferrin_piston_arm':  (cyber_arm('ferrin'), 'cybernetic', ['arm_r'], 9, []),

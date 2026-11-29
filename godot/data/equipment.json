@@ -381,6 +381,36 @@
    "hides": [],
    "file": "res://assets/voxel/gear/ember_heart/%s_%s.vox"
   },
+  "sprinter_legs": {
+   "tier": "cybernetic",
+   "slots": [
+    "legs",
+    "feet"
+   ],
+   "order": 2,
+   "hides": [],
+   "file": "res://assets/voxel/gear/sprinter_legs/%s_%s.vox"
+  },
+  "stomper_legs": {
+   "tier": "cybernetic",
+   "slots": [
+    "legs",
+    "feet"
+   ],
+   "order": 2,
+   "hides": [],
+   "file": "res://assets/voxel/gear/stomper_legs/%s_%s.vox"
+  },
+  "strider_legs": {
+   "tier": "cybernetic",
+   "slots": [
+    "legs",
+    "feet"
+   ],
+   "order": 2,
+   "hides": [],
+   "file": "res://assets/voxel/gear/strider_legs/%s_%s.vox"
+  },
   "veteran_iron_arm": {
    "tier": "cybernetic",
    "slots": [

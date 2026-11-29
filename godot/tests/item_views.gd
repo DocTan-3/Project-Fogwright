@@ -1,9 +1,9 @@
 extends Node3D
 ## one character wearing the given items, from four sides (front, right, back, front-left three-quarter) and a close
 ## shot of the front-right; prints GROUND FAIL for anything below the ground
-##   godot --path . --rendering-driver opengl3 res://tests/item_views.tscn -- items=a,b out=<png prefix> [people=] [sex=] [focus=1.5] [side=l|r]
+##   godot --path . --rendering-driver opengl3 res://tests/item_views.tscn -- items=a,b out=<png prefix> [people=] [sex=] [focus=1.5] [side=l|r] [clothes=1: the starter clothes under the items; default the bare body]
 func _ready() -> void:
-	var out := "/tmp/item"; var people := "hrimfolk"; var sex := "m"; var items := []; var focus := 1.4; var side := -1.0
+	var out := "/tmp/item"; var people := "hrimfolk"; var sex := "m"; var items := []; var focus := 1.4; var side := -1.0; var wardrobe := false
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=")
 		match kv[0]:
@@ -13,6 +13,7 @@ func _ready() -> void:
 			"items": items = Array(kv[1].split(","))
 			"focus": focus = float(kv[1])
 			"side": side = 1.0 if kv[1] == "l" else -1.0
+			"clothes": wardrobe = kv[1] == "1"
 	var env := WorldEnvironment.new(); env.environment = Environment.new(); var e := env.environment
 	var sky := Sky.new(); var sm := ProceduralSkyMaterial.new(); sky.sky_material = sm
 	sm.sky_top_color = Color(0.42, 0.56, 0.74); sm.sky_horizon_color = Color(0.93, 0.78, 0.6); sm.ground_horizon_color = Color(0.93, 0.78, 0.6)
@@ -25,7 +26,7 @@ func _ready() -> void:
 	var gm := StandardMaterial3D.new(); gm.albedo_color = Color(0.36, 0.42, 0.26); g.material_override = gm; add_child(g)
 	var angles := [0.0, 90.0, 180.0, -40.0]
 	for i in angles.size():
-		var m := Equipment.dress(people, sex, items, true, true); add_child(m)
+		var m := Equipment.dress(people, sex, items, wardrobe, true); add_child(m)
 		m.position = Vector3(i * 1.4, 0, 0); m.rotation_degrees.y = angles[i]
 		var low := INF
 		for mi in m.find_children("*", "MeshInstance3D", true, false):
