@@ -35,7 +35,10 @@
     "feet"
    ],
    "order": 1,
-   "hides": [],
+   "hides": [
+    "cyberfoot",
+    "cybershin"
+   ],
    "file": "res://assets/voxel/gear/warden_boots/%s_%s.vox"
   },
   "warden_belt": {
@@ -207,7 +210,9 @@
     "feet"
    ],
    "order": 1,
-   "hides": [],
+   "hides": [
+    "cyberfoot"
+   ],
    "file": "res://assets/voxel/gear/iron_sabatons/%s_%s.vox"
   },
   "arcane_rig": {
@@ -384,32 +389,56 @@
   "sprinter_legs": {
    "tier": "cybernetic",
    "slots": [
-    "legs",
-    "feet"
+    "legs"
    ],
-   "order": 2,
+   "order": 0,
    "hides": [],
    "file": "res://assets/voxel/gear/sprinter_legs/%s_%s.vox"
   },
   "stomper_legs": {
    "tier": "cybernetic",
    "slots": [
-    "legs",
-    "feet"
+    "legs"
    ],
-   "order": 2,
+   "order": 0,
    "hides": [],
    "file": "res://assets/voxel/gear/stomper_legs/%s_%s.vox"
   },
   "strider_legs": {
    "tier": "cybernetic",
    "slots": [
-    "legs",
-    "feet"
+    "legs"
    ],
-   "order": 2,
+   "order": 0,
    "hides": [],
    "file": "res://assets/voxel/gear/strider_legs/%s_%s.vox"
+  },
+  "jumpers_heels": {
+   "tier": "cybernetic",
+   "slots": [
+    "heels"
+   ],
+   "order": 3,
+   "hides": [],
+   "file": "res://assets/voxel/gear/jumpers_heels/%s_%s.vox"
+  },
+  "pouncers_heels": {
+   "tier": "cybernetic",
+   "slots": [
+    "heels"
+   ],
+   "order": 3,
+   "hides": [],
+   "file": "res://assets/voxel/gear/pouncers_heels/%s_%s.vox"
+  },
+  "featherfall_heels": {
+   "tier": "cybernetic",
+   "slots": [
+    "heels"
+   ],
+   "order": 3,
+   "hides": [],
+   "file": "res://assets/voxel/gear/featherfall_heels/%s_%s.vox"
   },
   "veteran_iron_arm": {
    "tier": "cybernetic",
@@ -587,7 +616,9 @@
     "feet"
    ],
    "order": 1,
-   "hides": [],
+   "hides": [
+    "cyberfoot"
+   ],
    "file": "res://assets/voxel/gear/shoes/%s_%s.vox"
   },
   "knapsack": {
@@ -1862,7 +1893,10 @@
     "feet"
    ],
    "order": 1,
-   "hides": [],
+   "hides": [
+    "cyberfoot",
+    "cybershin"
+   ],
    "file": "res://assets/voxel/gear/ranger_boots/%s_%s.vox"
   },
   "fogrunner_mask": {
@@ -1909,7 +1943,10 @@
     "feet"
    ],
    "order": 1,
-   "hides": [],
+   "hides": [
+    "cyberfoot",
+    "cybershin"
+   ],
    "file": "res://assets/voxel/gear/fogrunner_boots/%s_%s.vox"
   },
   "shadeweave_hood": {
@@ -1957,7 +1994,10 @@
     "feet"
    ],
    "order": 1,
-   "hides": [],
+   "hides": [
+    "cyberfoot",
+    "cybershin"
+   ],
    "file": "res://assets/voxel/gear/shadeweave_boots/%s_%s.vox"
   },
   "militia_cap": {
@@ -2002,7 +2042,10 @@
     "feet"
    ],
    "order": 1,
-   "hides": [],
+   "hides": [
+    "cyberfoot",
+    "cybershin"
+   ],
    "file": "res://assets/voxel/gear/militia_boots/%s_%s.vox"
   },
   "studded_cap": {
@@ -2058,7 +2101,10 @@
     "feet"
    ],
    "order": 1,
-   "hides": [],
+   "hides": [
+    "cyberfoot",
+    "cybershin"
+   ],
    "file": "res://assets/voxel/gear/studded_boots/%s_%s.vox"
   },
   "mechanist_mask": {
@@ -2114,7 +2160,10 @@
     "feet"
    ],
    "order": 1,
-   "hides": [],
+   "hides": [
+    "cyberfoot",
+    "cybershin"
+   ],
    "file": "res://assets/voxel/gear/mechanist_boots/%s_%s.vox"
   },
   "runeguard_sallet": {
@@ -2171,7 +2220,10 @@
     "feet"
    ],
    "order": 1,
-   "hides": [],
+   "hides": [
+    "cyberfoot",
+    "cybershin"
+   ],
    "file": "res://assets/voxel/gear/runeguard_boots/%s_%s.vox"
   },
   "scrap_kettle": {
@@ -2227,7 +2279,10 @@
     "feet"
    ],
    "order": 1,
-   "hides": [],
+   "hides": [
+    "cyberfoot",
+    "cybershin"
+   ],
    "file": "res://assets/voxel/gear/scrap_boots/%s_%s.vox"
   },
   "halfplate_sallet": {
@@ -2285,7 +2340,9 @@
     "feet"
    ],
    "order": 1,
-   "hides": [],
+   "hides": [
+    "cyberfoot"
+   ],
    "file": "res://assets/voxel/gear/halfplate_sabatons/%s_%s.vox"
   },
   "arcplate_helm": {
@@ -2347,7 +2404,9 @@
     "feet"
    ],
    "order": 1,
-   "hides": [],
+   "hides": [
+    "cyberfoot"
+   ],
    "file": "res://assets/voxel/gear/arcplate_sabatons/%s_%s.vox"
   }
  },

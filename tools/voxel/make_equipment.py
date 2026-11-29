@@ -973,7 +973,8 @@ def furnace_heart(style):
 def cyber_legs(style):
     """cybernetic legs, both (they take the legs and feet slots). Each base leg part is replaced by two hidden voxels at
     its top corners inside a joint housing, which keep the joint where the body's is; the legs are built round them in
-    finer voxels (#2) to the body's own legs. Styles:
+    finer voxels (#2) to the body's own legs. Boots worn over them hide the mechanical feet ("cyberfoot") and, when
+    they come up the shin, the shins ("cybershin"). Styles:
       sprinter - sprinter's legs (skill: dash - a quick dash any way that passes through attacks): slim steel struts, a
                  coil spring and a piston behind each knee, narrow blade feet;
       stomper  - stomper legs (skill: quake - a ground slam that staggers enemies round you): heavy plated iron, a big
@@ -986,7 +987,7 @@ def cyber_legs(style):
     def fn(F, Pb, Pc):
         P = {}
         for s in SIDES:
-            u, l, f = 'cyber@leg_upper_%s#2' % s, 'cyber@leg_lower_%s#2' % s, 'cyber@foot_%s#2' % s
+            u, l, f = 'cyber@leg_upper_%s#2' % s, 'cybershin@leg_lower_%s#2' % s, 'cyberfoot@foot_%s#2' % s
             P[u] = {}; P[l] = {}; P[f] = {}
             def put(n, x, y, z, c): P[n][(x, y, z)] = c
             def bounds(part):
@@ -1066,6 +1067,62 @@ def cyber_legs(style):
             if style == 'strider':                         # three claws at the toe
                 for x in (X0 + 1, (X0 + X1) // 2, X1 - 1):
                     put(f, x, Y0 - 1, 1, 'brass_l'); put(f, x, Y0 - 2, 0, 'steel_l')
+        return P
+    return fn
+def spring_heels(style):
+    """spring heels (cybernetic, the heels slot: they bolt onto whatever foot is there - flesh, boot or cyber foot - so
+    they are worn with boots and cyber legs). A cage behind each heel standing a little out from the foot, its spring
+    inside, a strap round the ankle. Finer voxels (#2) riding on the feet. Styles:
+      jumper    - jumper's heels (skill: double jump): an iron cage, a long open copper coil;
+      pouncer   - pouncer's heels (skill: charged jump - hold to crouch and wind the spring, release to leap high; fall
+                  damage much reduced): steel, a tight-wound spring held by a brass catch, a ratchet wheel;
+      feather   - featherfall heels (passive: no fall damage): brass plates with a pleated leather bellows damper and a
+                  little valve between them"""
+    M = {'jumper': ('iron', 'iron_d', 'copper', 'leather_d'), 'pouncer': ('steel', 'steel_d', 'steel_l', 'black_d'),
+         'feather': ('brass', 'brass_d', 'leather', 'leather_d')}[style]
+    fr, frd, spring, strap = M
+    def fn(F, Pb, Pc):
+        P = {}
+        for s in SIDES:
+            n = 'heels@foot_%s#2' % s; V = P.setdefault(n, {})
+            base = Pb['foot_' + s]
+            X0, X1 = 2 * min(p[0] for p in base), 2 * max(p[0] for p in base) + 1
+            Y1 = 2 * max(p[1] for p in base) + 1; Z1 = 2 * max(p[2] for p in base) + 1
+            cx = (X0 + X1) // 2; yb = Y1 + 3                       # the cage's centre line, behind the heel
+            top = min(Z1 + 1, 12)
+            for z in range(0, top + 1):                           # the cage's side rods, a plate at top and bottom
+                for x in (cx - 3, cx + 2): V[(x, yb, z)] = frd
+            for z in (0, top):
+                for x in range(cx - 3, cx + 3):
+                    for y in range(Y1 + 1, yb + 2): V[(x, y, z)] = fr
+            for z in range(1, top):                               # the spring inside
+                if style == 'jumper':
+                    k = z % 4
+                    for (dx, dy) in (((-2, 0), (-1, -1)), ((0, -1), (1, 0)), ((1, 1), (0, 1)), ((-1, 1), (-2, 1)))[k]:
+                        V[(cx + dx, yb + dy, z)] = spring
+                elif style == 'pouncer':
+                    if z < top // 2 + 1:
+                        for dx in range(-2, 2):
+                            for dy in (-1, 0, 1):
+                                if (abs(dy) == 1 or dx in (-2, 1)) and (z + dx) % 2 == 0: V[(cx + dx, yb + dy, z)] = spring
+                    else: V[(cx - 1, yb, z)] = fr; V[(cx, yb, z)] = fr                 # the rod up to the catch
+                else:   # feather: the pleated bellows
+                    for dx in range(-2, 2):
+                        for dy in (-1, 0, 1): V[(cx + dx, yb + dy, z)] = spring if z % 2 else strap
+            if style == 'pouncer':                                # the brass catch and a ratchet wheel on the outer side
+                for z in range(top // 2 + 1, top // 2 + 4): V[(cx - 4, yb, z)] = 'brass'
+                V[(cx - 4, yb - 1, top // 2 + 3)] = 'brass_l'
+                o = 1 if s == 'l' else -1; wx = (X1 + 1) if o > 0 else (X0 - 1)
+                for dy in range(-2, 3):
+                    for dz in range(-2, 3):
+                        if 1 <= dy * dy + dz * dz <= 5: V[(wx, Y1 - 1 + dy, 4 + dz)] = 'brass_l' if (dy + dz) % 2 else 'brass_d'
+            if style == 'feather':
+                V[(cx - 4, yb, top // 2)] = 'brass_l'; V[(cx - 5, yb, top // 2)] = 'red'      # the valve
+            for x in range(X0 - 2, X1 + 3):                       # the strap round the ankle
+                for y in range(Y1 - 5, Y1 + 3):
+                    if X0 - 2 < x < X1 + 2 and y < Y1 + 2: continue
+                    V[(x, y, top)] = strap
+            V[(X0 - 2 if s == 'r' else X1 + 2, Y1 - 4, top)] = 'brass_l'                      # its buckle
         return P
     return fn
 def cyber_arm(style):
@@ -3314,9 +3371,12 @@ ITEMS = {
     'steam_heart':        (furnace_heart('steam'), 'cybernetic', ['chest'], 9, []),
     'arc_heart':          (furnace_heart('arc'), 'cybernetic', ['chest'], 9, []),
     'ember_heart':        (furnace_heart('ember'), 'cybernetic', ['chest'], 9, []),
-    'sprinter_legs':      (cyber_legs('sprinter'), 'cybernetic', ['legs', 'feet'], 2, []),
-    'stomper_legs':       (cyber_legs('stomper'), 'cybernetic', ['legs', 'feet'], 2, []),
-    'strider_legs':       (cyber_legs('strider'), 'cybernetic', ['legs', 'feet'], 2, []),
+    'sprinter_legs':      (cyber_legs('sprinter'), 'cybernetic', ['legs'], 0, []),
+    'stomper_legs':       (cyber_legs('stomper'), 'cybernetic', ['legs'], 0, []),
+    'strider_legs':       (cyber_legs('strider'), 'cybernetic', ['legs'], 0, []),
+    'jumpers_heels':      (spring_heels('jumper'), 'cybernetic', ['heels'], 3, []),
+    'pouncers_heels':     (spring_heels('pouncer'), 'cybernetic', ['heels'], 3, []),
+    'featherfall_heels':  (spring_heels('feather'), 'cybernetic', ['heels'], 3, []),
     'veteran_iron_arm':   (cyber_arm('veteran'), 'cybernetic', ['arm_r'], 9, []),      # the cyber arms: cosmetic, one per arm slot
     'clockwork_arm':      (cyber_arm('clockwork'), 'cybernetic', ['arm_r'], 9, []),
     'ferrin_piston_arm':  (cyber_arm('ferrin'), 'cybernetic', ['arm_r'], 9, []),
@@ -3380,6 +3440,15 @@ for (_key, _t), _name in NEW_SETS.items():
     _S = armour_set(_key, _t)
     for _n, _fn, _slots, _order, _hides in _S: ITEMS[_n] = (_fn, _key, _slots, _order, _hides)
     SETS['%s_t%d' % (_key, _t)] = (_name, [_n for _n, *_ in _S])
+
+def _cover_cyber_legs():
+    """boots and sabatons hide the cyber legs' feet, and their shins where the boot replaces the shin"""
+    Pb, _ = mc.build('hrimfolk', 'm', dressed=False); F = mc.build.frame; Pc, _ = mc.build('hrimfolk', 'm', dressed=True)
+    for name, (fn, tier, slots, order, hides, *rest) in list(ITEMS.items()):
+        if 'feet' not in slots or tier == 'cybernetic': continue
+        parts = fn(F, Pb, Pc); add = ['cyberfoot'] + (['cybershin'] if any(k.startswith('leg_lower') for k in parts) else [])
+        ITEMS[name] = (fn, tier, slots, order, list(hides) + [h for h in add if h not in hides], *rest)
+_cover_cyber_legs()
 
 if __name__ == '__main__':
     db = {'items': {}, 'sets': {k: {'name': n, 'items': v} for k, (n, v) in SETS.items()}}
