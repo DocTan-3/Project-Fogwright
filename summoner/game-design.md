@@ -27,8 +27,9 @@ The owner asked early on for no guessing, so ask before settling anything that i
   run, as if the hero is discovering themselves.
 - Level 3 unlocks reinforcements: some cards gain barracks summons that send waves of the same unit.
 - An upgrade must be shown as a notice the player sees and has to press to confirm.
-- Lurkers should appear later.
+- Lurkers should appear later in the act, not later within a battle (clarified 2026-11-29).
 - Special moves "exhaust" units, removing them for the round, so some cards return with fewer units.
+  A "round" is one battle: exhausted units return in the next battle (confirmed 2026-11-29).
 - Small armies at the start: a lowly summoner.
 - Units have roles (such as tanks and assassins), favorite targets and unique paths.
 - Heroes, elites, bosses and the Summoner get larger sprites.
@@ -46,7 +47,8 @@ The owner asked early on for no guessing, so ask before settling anything that i
 
 ## Open feedback
 
-- "The UI deserves some work." Which parts has not been said yet: ask.
+- "The UI deserves some work." On the landscape build (2026-11-29): too much text in the right column. The game
+  should use the whole screen, like Slay the Spire, with the card hand shown over the battlefield like Slay the Spire.
 
 ## Approved suggestions
 
@@ -63,7 +65,6 @@ The owner asked early on for no guessing, so ask before settling anything that i
 
 ## Temporary choices (Claude)
 
-- "Round" in the exhaustion rule is read as **one battle**. The question was asked and not answered directly.
 - Experience: a win gives 80 + 20 per battle position; a loss 25 to 75 by damage dealt.
   Level 2 at 80, level 3 at 170. Experience is given after each battle (the owner described it at the end of a run).
 - Rewards: one random card. A duplicate unit gives that type +12% health and damage.
@@ -72,8 +73,6 @@ The owner asked early on for no guessing, so ask before settling anything that i
 - Three events: "A torn banner", "Voices in the mud", "The bridge at Gunhill".
 - Level 2 adds Merrith's Mercy to the deck. Rallying Cry can appear as a reward.
 - Reinforcements apply to Spears and Bows. Volunteer Knives (assassin) and the Fallen Bannerman are rewards or events.
-- "Lurkers should appear later" is read as **later within a battle**: none before 35 seconds. The owner may have meant
-  a later battle in the act: ask.
 - Foes within reach of the Summoner's side now call fighters back: Adam, anyone close, and at least three others.
   Lurkers are noticed from farther away. Cause of the old bug: Adam ignored lurkers and Spears barely saw them.
 - The second battle was retuned after those changes.
