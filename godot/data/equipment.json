@@ -909,6 +909,78 @@
    "hides": [],
    "file": "res://assets/voxel/gear/warp_pouch/%s_%s.vox"
   },
+  "tonic_injector": {
+   "tier": "common",
+   "slots": [
+    "socket_1"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/tonic_injector/%s_%s.vox"
+  },
+  "tonic_injector_2": {
+   "tier": "common",
+   "slots": [
+    "socket_2"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/tonic_injector_2/%s_%s.vox"
+  },
+  "smelling_salts": {
+   "tier": "common",
+   "slots": [
+    "socket_1"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/smelling_salts/%s_%s.vox"
+  },
+  "smelling_salts_2": {
+   "tier": "common",
+   "slots": [
+    "socket_2"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/smelling_salts_2/%s_%s.vox"
+  },
+  "antidote_atomiser": {
+   "tier": "common",
+   "slots": [
+    "socket_1"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/antidote_atomiser/%s_%s.vox"
+  },
+  "antidote_atomiser_2": {
+   "tier": "common",
+   "slots": [
+    "socket_2"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/antidote_atomiser_2/%s_%s.vox"
+  },
+  "smoke_bomb": {
+   "tier": "common",
+   "slots": [
+    "socket_1"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/smoke_bomb/%s_%s.vox"
+  },
+  "smoke_bomb_2": {
+   "tier": "common",
+   "slots": [
+    "socket_2"
+   ],
+   "order": 6,
+   "hides": [],
+   "file": "res://assets/voxel/gear/smoke_bomb_2/%s_%s.vox"
+  },
   "quiver_t2": {
    "tier": "uncommon",
    "slots": [

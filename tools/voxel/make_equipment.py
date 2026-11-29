@@ -1803,6 +1803,61 @@ def warp_pouch(F, Pb, Pc):
         for z in range(z1 + 2, 2 * hip + 7): V[(lx, y1, z)] = 'leather_d'
         V[(lx, y1, 2 * hip + 5)] = 'brass'
     return P
+BELT_TOOLS = ['tonic_injector', 'smelling_salts', 'antidote_atomiser', 'smoke_bomb']   # the starter set (Doc Tan)
+def belt_tool(kind, i=0):
+    """a belt tool (one active skill each). The tool belt has two sockets at the front of the left hip (i 0 or 1), so two
+    tool types at a time; each is a stack of consumables, and the two can't be changed during a fight (Doc Tan). Each
+    hangs in its own small leather loop. Finer voxels (#2) on the torso.
+      tonic_injector    - heal yourself over a few seconds: a brass syringe of red tonic, needle down in a sleeve
+      smelling_salts    - revive a downed ally faster, from a short way off: a round tin with a brass lid and a label
+      antidote_atomiser - clear poison and Fog sickness off allies in a cone: a green glass bottle, a brass nozzle and a
+                          red squeeze bulb
+      smoke_bomb        - a cloud that makes enemies lose track of you and your allies: a black iron ball, a brass band
+                          and a short fuse"""
+    def fn(F, Pb, Pc):
+        P = {}; hip, cx = F['hip'], F['cx']; part = 'belttool%d@torso#2' % (i + 1); V = P.setdefault(part, {})
+        fy = 2 * min((y for (x, y, z) in Pc['torso'] if z == hip + 1), default=0)
+        x0 = 2 * cx + 4 + 7 * i; xm = x0 + 1; y = fy - 2; zt = 2 * hip + 3      # the socket's centre column and the belt's top
+        for x in range(x0, x0 + 3):                      # the leather loop round the belt
+            for z in (zt, zt - 1, zt - 2): V[(x, y - 1, z)] = 'leather_d'
+        V[(xm, y - 2, zt - 1)] = 'brass'                 # its stud
+        def put(dx, dy, z, c): V[(xm + dx, y + dy, z)] = c
+        if kind == 'tonic_injector':
+            for z in range(zt - 12, zt + 3):
+                for dx in (-1, 0, 1):
+                    for dy in (-3, -2):
+                        if z < zt - 7: c = 'leather' if dx or dy == -3 else 'leather_d'        # the sleeve over the needle
+                        elif z in (zt - 7, zt + 1): c = 'brass'
+                        else: c = 'red' if dx == 0 and dy == -3 else ('glass_l' if (dx, z % 3) == (-1, 0) else 'glass')
+                        put(dx, dy, z, c)
+            for z in (zt + 2, zt + 3): put(0, -2, z, 'brass_l')                               # the plunger
+            for dx in (-2, 2): put(dx, -2, zt + 3, 'brass_l')                                 # its finger ring
+        if kind == 'smelling_salts':
+            for z in range(zt - 7, zt - 1):
+                for dx in (-1, 0, 1):
+                    for dy in (-4, -3, -2):
+                        put(dx, dy, z, 'brass_l' if z >= zt - 3 else ('ivory' if z in (zt - 5, zt - 6) and dy == -4 else 'iron'))
+            put(0, -4, zt - 5, 'red')                                                         # the label's mark
+        if kind == 'antidote_atomiser':
+            for z in range(zt - 9, zt - 2):
+                for dx in (-1, 0, 1):
+                    for dy in (-4, -3, -2):
+                        if (abs(dx) + (dy in (-4, -2))) == 2 and z in (zt - 9, zt - 3): continue  # rounded shoulders
+                        put(dx, dy, z, 'glass_l' if (dx, dy) == (-1, -4) else 'potion')
+            for z in (zt - 2, zt - 1): put(0, -3, z, 'brass')                                 # the neck and nozzle
+            put(0, -4, zt - 1, 'brass_l'); put(0, -5, zt - 1, 'brass_d')
+            for dz in (0, 1): put(1, -3, zt - 1 + dz, 'hose'); put(2, -3, zt - 1 + dz, 'hose_d')   # the squeeze bulb
+        if kind == 'smoke_bomb':
+            cz = zt - 6
+            for dx in range(-2, 3):
+                for dy in range(-5, 0):
+                    for z in range(cz - 2, cz + 3):
+                        r = dx * dx + (dy + 3) ** 2 + (z - cz) ** 2
+                        if r <= 5: put(dx, dy, z, 'brass' if z == cz else ('black' if (dx + z) % 3 else 'black_d'))
+            for z in (cz + 3, cz + 4): put(0, -3, z, 'cord')                                    # the fuse
+            put(0, -3, cz + 5, 'glow')
+        return P
+    return fn
 def bullet_pouch(F, Pb, Pc):
     """bullet pouches for guns at the back of the belt: a stiff cartridge box with a flap and a brass badge, a round
     shot bag on a drawstring beside it, and a small brass powder flask"""
@@ -3777,7 +3832,8 @@ ITEMS.update({
     'quiver':         (quiver, 'common', ['ammo'], 6, []),
     'bolt_case':      (bolt_case, 'common', ['ammo'], 6, []),
     'bullet_pouch':   (bullet_pouch, 'common', ['ammo'], 6, []),
-    'warp_pouch':     (warp_pouch, 'common', ['pouch'], 6, []),          # everyone's inventory: opens into warp space
+    'warp_pouch':     (warp_pouch, 'common', ['pouch'], 6, []),
+    **{_k + ('_2' if _i else ''): (belt_tool(_k, _i), 'common', ['socket_%d' % (_i + 1)], 6, []) for _k in BELT_TOOLS for _i in (0, 1)},   # belt tools: two sockets
     **{'%s_t%d' % (k, t): (ammo_tier(k, t), TIERS[t], ['ammo'], 6, []) for k in ('quiver', 'bolt_case', 'bullet_pouch') for t in (2, 3)},
 })
 for _k, _c in TOOLS.items():
