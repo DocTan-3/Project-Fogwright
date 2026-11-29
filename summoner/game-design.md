@@ -45,6 +45,12 @@ The owner asked early on for no guessing, so ask before settling anything that i
 - Adam can be a hero. His lore ("Adam, the undying soldier") is in docs/lore.md on the Fogwright branch
   `claude/project-thread-lajxss`. There he is alive and blessed by Merrith, so he is not a spirit.
 
+### Story direction (2026-11-29)
+
+- Start with a prologue and an actual story before the war, so the game doesn't open on Fog monsters. The game tells
+  how the second age started and passed, and the story is built around the battles. The outline proposed for this is
+  in `story.md` and is not yet approved.
+
 ## Open feedback
 
 - "The UI deserves some work." On the landscape build (2026-11-29): too much text in the right column. The game

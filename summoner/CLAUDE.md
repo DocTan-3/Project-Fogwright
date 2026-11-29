@@ -14,6 +14,7 @@ Read `game-design.md` before changing anything. It separates the owner's decisio
 
 | File | What it is |
 | --- | --- |
+| `story.md` | Story outline across the second age (proposal until approved) |
 | `page.html` | Screens, camera, drawing, upgrade notices |
 | `sim.js` | Battle rules; balance numbers at the top |
 | `act.js` | Act 1 progress, levels, rewards, events, upgrades |
