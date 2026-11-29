@@ -482,26 +482,30 @@ All names are working names. Map: `docs/references/main-continent-map.png`.
 
 Doc Tan's addition: an old soldier, now called **Adam**, who survived the very first war. The gods made him immortal
 (a blessing, or a curse), then sent him through every war since. Little of the man is left: he is more machine than
-flesh, kept alive by magic and a few relics. A towering, terrifying veteran (an Adam Smasher for this setting), and the
-game's first NPC. Proposals to fit him in:
+flesh, kept alive by magic and a few relics. A towering veteran (an Adam Smasher for this setting), and the game's first
+NPC. **He is a good soldier**: a testament to how far humanity can push flesh to its limits without breaking.
 
-- **Why he is immortal: the first soldier.** In the first age the first rule was *men must never fight among
-  themselves*. When the corrupted gods set men to war, he struck the first blow. The gods, in judgement, bound him:
-  he may not die until the last war ends. Everyone thinks it was the twelve's punishment. *(Hidden truth, a clue for
-  the reveal:)* it was the head of the gods who spoke the binding. Aldrath wanted one soldier who would always be there
-  to start the next war, and every war since has kept the gods weak.
+- **Why he is immortal: the one who held.** When the corrupted gods turned the Concord's legions on each other, he
+  refused. He held a bridge (or a gate of Aumenor) alone for three days so the people behind him could flee. The gods
+  rewarded him: he would not die while there were people left to protect. It was meant as a blessing.
+- **Why it became a curse.** Every war since, some god or king has claimed him as their shield, and he went, because
+  people always needed protecting. Each war took a piece of him. *(Hidden truth, a clue for the reveal, if chosen:)* it
+  was the head of the gods who spoke the blessing, and who kept sending him into the wars that kept the gods weak.
+  Adam never knew. He is a good man used well by a bad god.
 - **Why the name "Adam".** He has forgotten his own name. "Adam" is what the Wayfolk of Hollin's Cross call him: an
-  old word for *the first man*. His true name is one of the memories players can give back.
-- **What keeps him alive.** The binding is a god's magic. By the Return, all his life flows back to the god who
-  granted it. He is a quiet spring that feeds Aldrath's well. Where his flesh was lost, relics and steam-iron replaced
-  it: a grafted brass torso, colossus arms, a furnace for a heart. Each relic carries a little Concord magic.
+  old word for *the first man*, and for the one who stands in front. His true name is one of the memories players can
+  give back.
+- **What keeps him alive.** A god's blessing, a few Concord relics, and will. Where his flesh was lost, relics and
+  steam-iron replaced it: a grafted brass torso, colossus arms, a furnace for a heart. What is left of the man is
+  mostly his stubbornness and his kindness, and that is the point: the machine is only holding up a person who
+  refuses to break.
 - **The memory trail.** His memories are stored in the relics in his body, and many were torn out across the ages.
   Players find his lost parts in ruins (Concord, Ford Wars, Beacon Line) and bring them back; each one returns a memory
   as an Echo-like scene. Together they are one strand of the slow trail of clues toward the 14th.
 - **Where players meet him: the prologue.** He is in Farhallow on its last night, an old wanderer at the inn. When the
-  Wrought tears down the gate, he holds it so the villagers can reach the last ship. He is not seen to die, and that
-  is the first sign he cannot. Players meet him again at Hollin's Cross, where he works as the hard trainer of the
-  chosen and a quest giver for the main story.
-- **His tie to the Fog.** The Fog remembers what it touches, and it has touched him in a hundred wars. Wrought and
-  Echoes on old battlefields sometimes wear his shape; Fog creatures hesitate before him.
+  Wrought tears down the gate, he holds it so the villagers can reach the last ship, as he held the bridge in the first
+  war. He is not seen to die, and that is the first sign he cannot. Players meet him again at Hollin's Cross, where he
+  trains the chosen (hard, but caring) and gives quests for the main story.
+- **His tie to the Fog.** The Fog remembers what it touches, and it has touched him in a hundred wars. Echoes on old
+  battlefields sometimes wear his shape, always standing in front of someone; Fog creatures hesitate before him.
 - **His look.** The character thread's "steampunk Adam" loadout (grafted torsos, colossus arms) is a natural fit.
