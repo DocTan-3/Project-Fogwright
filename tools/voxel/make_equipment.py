@@ -3213,9 +3213,9 @@ ITEMS = {
     'survey_crown':       (skull_plate('survey'), 'cybernetic', ['head'], 8, ['hair', 'hair_bun', 'hair_crown', 'hair_mane']),   # passive: accuracy
     'seers_lattice':      (skull_plate('seer'), 'cybernetic', ['head'], 8, ['hair', 'hair_bun', 'hair_crown', 'hair_mane']),    # passive: critical rate
     'surgeons_plate':     (skull_plate('surgeon'), 'cybernetic', ['head'], 8, ['hair*']),                                     # passive: armour
-    'steam_heart':        (furnace_heart('steam'), 'cybernetic', ['heart'], 9, []),
-    'arc_heart':          (furnace_heart('arc'), 'cybernetic', ['heart'], 9, []),
-    'ember_heart':        (furnace_heart('ember'), 'cybernetic', ['heart'], 9, []),
+    'steam_heart':        (furnace_heart('steam'), 'cybernetic', ['chest'], 9, []),
+    'arc_heart':          (furnace_heart('arc'), 'cybernetic', ['chest'], 9, []),
+    'ember_heart':        (furnace_heart('ember'), 'cybernetic', ['chest'], 9, []),
     'veteran_iron_arm':   (cyber_arm('veteran'), 'cybernetic', ['arm_r'], 9, []),      # the cyber arms: cosmetic, one per arm slot
     'clockwork_arm':      (cyber_arm('clockwork'), 'cybernetic', ['arm_r'], 9, []),
     'ferrin_piston_arm':  (cyber_arm('ferrin'), 'cybernetic', ['arm_r'], 9, []),
