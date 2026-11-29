@@ -31,7 +31,7 @@ it reads as a life, not a class.
 
 ## 2. The crossing (5 min, being built)
 
-Talk to survivors on deck, rest, dawn, Aldrath's glow. **New here:** the **compass** appears, and Merrith's gold thread
+About 8 km by sea from Farhallow on the Greying Coast, west past the Mourning Abbey and Pennick into the south sea bay to Hollin's Cross (per the map). Talk to survivors on deck, rest, dawn, Aldrath's glow. **New here:** the **compass** appears, and Merrith's gold thread
 shows on it for the first time.
 
 ## 3. Hollin's Cross, the first hub (20 to 30 min)
@@ -50,7 +50,7 @@ Refugees land with nothing. Each need teaches one system:
 
 ## 4. The road to Aldrath (10 min)
 
-Two kilometres on the **lantern road** across the Downs. On the road the Fog is thin; a side path shows it thickening.
+About 2.5 km north on the **lantern road** across the Downs, along the Aldwater (checked against the main-continent map). On the road the Fog is thin; a side path shows it thickening.
 First open-world enemies, a small **Unlit** ambush at a dark lamp (relight it), first **downed and revived** (an NPC
 companion picks you up, then you pick them up). First **gathering spot** and **loot** on the way.
 
