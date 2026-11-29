@@ -39,6 +39,7 @@ the wedges, so no wedge is more than a few points away.
 | **Protector** (protect others) | Taunts, guards, intercepts; sits beside Guard | **Challenger** (taunts last longer), **Interpose** (take part of a nearby ally's damage), **Guardian's Leap** (jump to an ally), **Shield Wall** (allies behind your shield take less) | **Sworn Shield**: bond one ally; all damage they take is split with you |
 | **Support** | Heals, buffs, cleanses, shields, revives | **Steady Hands** (heals snap from farther), **Potion Toss** (throw potions at allies; decided), **Cleanse** (heals also clear poison, burn, Fog effects), **Barrier** (overheal becomes a shield), **Field Medic** (revive faster) | **Lifeline**: you cannot be downed while an ally you healed in the last 5 s stands |
 | **Engineer** (summons) | Drones, sentries, turrets | **Drone Bay** (+1 summon cap; several of these, since the cap starts at 0), **Sentry Hardening**, **Overclock** (summons hit harder, last shorter) | **Swarm**: +2 cap, each summon weaker |
+| **Technomancer** (the construct) | One big construct powered by an identified relic core | **Core Fitting** (fit stronger cores), **Second Hands** (the construct gathers beside you), **Role Frames** (switch the construct between fighter, guard and mender frames) | |
 | **Movement** | Advanced mobility | **Dash**, **Leap**, **Slide**, **Climb** (all decided as nodes) | Exclusive dodge forms: **Dash** or the default **Roll**, one only |
 | **Armour training** | Light, medium, heavy | Proficiencies: wear heavier armour without its slow, plus small bonuses per weight | |
 
@@ -84,7 +85,8 @@ between cities, taming for mounts only):
 | **Beastbinder** | Mounts (taming is for mounts only) | **Tamer** (tame faster), **Rider** (mount moves cost less), **Sure Footing** (mounts climb steeper) | |
 | **Warpwalker** | Warp craft (no new fast travel) | **Deep Pockets** (warp bag holds more), **Anchor** (a party respawn point in the wild, one at a time), **Reach Home** (open your warp space's storage briefly in the field) | |
 | **Engineer** *(was Tinker)* | Deploys inventions anywhere | Shares the Combat wedge's Engineer region (summons) | |
-| **Delver** *(proposed in place of Technomancer)* | Reads ruins | **Old Tongue** (read Concord inscriptions), **Relic Sense** (relic fragments show on the compass), **Lockwork** (open Concord and Ford Wars doors) | |
+| **Technomancer** | One construct | Shares the Combat wedge's Technomancer region | |
+| **Delver** *(proposed)* | Reads ruins | **Old Tongue** (read Concord inscriptions), **Relic Sense** (relic fragments show on the compass), **Lockwork** (open Concord and Ford Wars doors) | |
 
 Also in Utility: **Trader** nodes (lower listing fees and tax, the **vending stall** node; decided) and **Wayfarer**
 nodes (swim, sprint, carry weight).
@@ -110,3 +112,12 @@ Each pick grants one or two mechanic-changing nodes (decided):
 | Engineer | Drone Bay (first summon) |
 | Delver | Old Tongue |
 | Each craft | Its field-service notable at a weak rank |
+
+## The Mind's Fork *(decided 2026-11-29)*
+
+Engineers and technomancers branch from one **decision node**, the **Mind's Fork**. Taking one side locks the other.
+
+- **Engineer side:** many small summons (drones, sentries, turrets). No construct.
+- **Technomancer side:** one **construct**, powered by an identified relic core (licensed technomancy, see lore.md Magic).
+  It acts almost like another player: it can gather, fight, and fill different roles in a party. It takes so much of the
+  technomancer's mind that they cannot run any engineer summons.
