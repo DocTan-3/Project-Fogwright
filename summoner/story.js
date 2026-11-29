@@ -121,8 +121,8 @@ const STORY = {
           choices: [
             { label: 'Let her heal them, and keep watch for the claimed', gain: 'You lean towards magic. A Hedge Charm joins your deck. Outlaw magic spent beside you: \u221210 health for this act.',
               pack: 'magic', lean: 'magic', effect: 'lean:magic;card:magic_hedge_charm;hp:-10' },
-            { label: 'Stop her, and take the drover\'s road instead', gain: 'Opens the Wayfolk pack. A Supply Wagon joins your deck. The wounded die by the millrace, and one of your volunteers walks away: you lose a random card.',
-              pack: 'wayfolk', lean: null, effect: 'pack:wayfolk;card:wayfolk_wagon;lose:any' } ] },
+            { label: 'Stop her, and take the drover\'s road instead', gain: 'Opens the Wayfolk pack. Caravan Guards join your deck. The wounded die by the millrace, and one of your volunteers walks away: you lose a random card.',
+              pack: 'wayfolk', lean: null, effect: 'pack:wayfolk;card:wayfolk_caravan;lose:any' } ] },
 
         { title: 'Hangman\'s Rise', art: ['summoner', 'adam'],
           text: 'Within sight of the new city, the gods\' own claimed have built the Ban\'s first gallows. A hedge-witch waits for the rope; she healed a village for ten years. A claimed of Ostrak offers powder and engineers against the Open Hand, if you stand aside.',
@@ -150,9 +150,9 @@ const STORY = {
           role: 'Fast, light skirmishers; harass the flanks and fall back to the main line when hurt',
           text: 'Drovers with slings and long knives. They strike the enemy\'s edges and never stand still.',
           move: 'Scatter: when caught, they break apart and regroup behind your line.' },
-        { id: 'wayfolk_wagon', name: 'Supply Wagon', short: 'Wagon', type: 'Structure', need: 1,
-          role: 'Support structure near the Summoner; slow healing, no attack',
-          text: 'A wagon drawn up behind your line. Nearby allies slowly heal, and exhausted soldiers return sooner.' },
+        { id: 'wayfolk_caravan', name: 'Caravan Guard', short: 'Caravan', type: 'Unit', need: 1, count: 2, art: 'caravan',
+          role: 'Wall in front of the Summoner: Guard and Taunt',
+          text: 'Wayfolk drivers with long poles. They form a wall in front of you and draw enemies onto it.' },
         { id: 'wayfolk_road_kin', name: 'Kin of the Road', short: 'Road Kin', type: 'Spell', need: 2,
           role: 'Reinforcement spell: one extra wave for the next unit card played',
           text: 'Word goes down the road. The next regiment you call brings a wave of Wayfolk kin behind it.' },

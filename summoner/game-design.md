@@ -72,6 +72,37 @@ The owner asked early on for no guessing, so ask before settling anything that i
   Ruadhan: beast riders, war hounds, tamers. Aurelans: pikes, builders, structures. Wayfolk: skirmishers, supply
   wagons, reinforcements.
 
+### Roguelite structure (owner, 2026-11-29)
+
+- **You shouldn't win on the first run.** Act 1 (through Father Callow) should take a new player about **5–10 runs**.
+- **When the Summoner falls, the whole run ends** (replaces "a loss restarts the act"). The prologue plays once.
+- **Soldiers don't gain experience any more** (replaces "card usage experience raises basic stats").
+- **Battles come in stages**, so upgrades come more often: each place is two lieutenant stages, then the boss.
+- **You choose how heroes grow:** after each boss, pick 1 of 3 skills for Adam (replaces the random skill).
+- **Card types unlock with level**, not with the story; story choices still pick the theme (pack).
+- **The Supply Wagon is replaced by the Caravan Guard** (Wayfolk drivers with long poles: Guard, Taunt).
+- Difficulty can come from more enemy spawns (the owner's suggestion): late battles get more foes per wave.
+- Carry over between runs: Merrith's blessings (bought with Grace), card unlocks, a higher level cap, hero unlocks.
+
+### How it works now (Claude, 2026-11-29, open to change)
+
+- **Health carries over** between stages. After every stage: pick 1 of 3 rewards (a card, an upgrade, or rest).
+  Upgrades: +1 soldier (twice per card), strength +1 (+12%, up to 4), or the card's keyword (Spears Guard, Bows
+  Hunter, Mauls Swift, Knives Breaker, Bannerman Guard, Skirmishers Flanker, Caravan Swift, Gun Crew Guard, Witch
+  Mend, Spirit Swift). A card you already have gives strength instead. Rest heals 30% (offered under 70% health).
+- **Levels 1–10** (experience from every stage): 2 Spells unlock (Mercy joins the starting deck), 3 reinforcements,
+  4 Structures unlock, 5 +10 health and Knives, 6 Spirits unlock, 7 +10 health, 8 four reward choices, 9 a free upgrade
+  at the start of each run, 10 +10 health. A choice that gives a locked type gives strength to a card instead.
+- **Grace**: 1 per stage won, 2 per boss, +1 per run. **Blessings**: Merrith's Thread (+8 health, 3 ranks: 2/4/6),
+  Kind Hands (rest 45%: 3), Swift Answer (first pick 5s sooner: 3), Veterans (Spears start at strength 1: 4),
+  Steady Call (keep 4 of 5 starting cards: 6), Foresight (one more reward choice: 7).
+- Lieutenants: Jack's lookout, Vane's sergeant, Redhook's hookman, an Open Hand acolyte; grey wolves in Act 3.
+  Stage 1 is a third of the boss's health with smaller waves; stage 2 is about half, with the boss's flankers and elites.
+- Enemy pressure ramps through Act 1 (`foeK`: Tollford 1.3, Redhook 1.75, Kingsbarrows 2.28): half as tougher foes,
+  half as more foes per wave. Computer player: median 7 runs to clear Act 1 (quartiles 4 and 17); most runs end at
+  the Kingsbarrows, some at Redhook Keep.
+- **Hero unlocks are not built yet:** which heroes, and how they unlock, is for the owner to decide.
+
 ## Open feedback
 
 - "The UI deserves some work." On the landscape build (2026-11-29): too much text in the right column. The game

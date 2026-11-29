@@ -113,6 +113,11 @@ padding:max(14px,env(safe-area-inset-top,0px)) var(--pad-r) var(--pad-b) var(--p
 .out{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:13px}
 .out li{padding-left:18px;position:relative;line-height:1.3}
 .out li::before{position:absolute;left:0;font-weight:700}
+.stages{display:flex;gap:10px}.stages span{display:grid;justify-items:center;gap:2px;font-size:11px;color:var(--dim);border:1px solid var(--edge);padding:4px 8px;background:#1b2034}
+.stages span.done{opacity:.5}.stages span.now{border-color:var(--lamp);color:var(--ink)}.stages canvas{width:28px;height:28px;image-rendering:pixelated}
+.reward-choice{align-items:center;text-align:center}.reward-choice canvas{width:44px;height:44px;image-rendering:pixelated}.reward-choice .out li{padding-left:0}.reward-choice .out li::before{content:none}
+.blessings{display:grid;gap:5px;max-height:38vh;overflow:auto}.blessing{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--edge);padding:5px 8px;background:#1b2034}
+.blessing div{display:grid}.blessing small{color:var(--dim)}.blessing.owned{border-color:#5e7a5a}
 .out .gain{color:#a8dca2}.out .gain::before{content:'+'}
 .out .cost{color:#f09a9f}.out .cost::before{content:'\2212'}
 .xp{height:7px;background:#0c0f18;border:1px solid var(--edge)}.xp i{display:block;height:100%;background:var(--lamp)}
@@ -2795,7 +2800,684 @@ const ART3 = {
 };
 if (typeof module !== 'undefined') module.exports = ART3;
 
-Object.assign(ART, ART2, ART3);
+// Original pixel art for The Summoner, fourth set: the Wayfolk caravan guard (ally, faces right) and the act lieutenants
+// (mid-sized sub-bosses that face left). One character per pixel, '.' is transparent.
+const ART4 = {
+  caravan: {
+    palette: { o: '#0d0a12', h: '#5a3c2a', H: '#7a5636', k: '#3e2a1e', f: '#dca882', F: '#a87258', e: '#1c1218', T: '#3e8a8a', t: '#2a5e60', A: '#d0a040', C: '#b4a684', c: '#8c8064', d: '#625a48', b: '#5a4030', Y: '#d0a848', l: '#6a5e4c', L: '#4a4236', w: '#8a6440', W: '#c8a070' },
+    frames: {
+      stand: [
+        '..............o...',
+        '.....oooo....oWo..',
+        '....ohhhho...oWo..',
+        '..oohhhhHhoo.owo..',
+        '.okkkkkkkkkkoowo..',
+        '..oohhFfffooowo...',
+        '...ohhFfefo.owo...',
+        '....ohFffffoowo...',
+        '...otATATAToowo...',
+        '..otTtATATAoowo...',
+        '..oTdccCCCCoFfo...',
+        '..oddcCcCCcCowo...',
+        '..odddccCCCCowo...',
+        '...odbbbbYbowo....',
+        '...odcccCcCowo....',
+        '....olloollowo....',
+        '....oLloollowo....',
+        '....okkkokkkwo....',
+        '.....ooo.oooo.....',
+      ],
+      step: [
+        '..................',
+        '..............o...',
+        '.....oooo....oWo..',
+        '....ohhhho...oWo..',
+        '..oohhhhHhoo.owo..',
+        '.okkkkkkkkkkoowo..',
+        '..oohhFfffooowo...',
+        '...ohhFfefo.owo...',
+        '....ohFffffoowo...',
+        '...otATATAToowo...',
+        '..otTtATATAoowo...',
+        '..oTdccCCCCoFfo...',
+        '..oddcCcCCcCowo...',
+        '..odddccCCCCowo...',
+        '...odbbbbYbowo....',
+        '...odcccCcCowo....',
+        '....ollooollwo....',
+        '....okkkookkko....',
+        '.....ooo..ooo.....',
+      ],
+      attack: [
+        '..................',
+        '..................',
+        '.....oooo.........',
+        '....ohhhho........',
+        '..oohhhhHhoo......',
+        '.okkkkkkkkkko.....',
+        '..oohhFfffoo......',
+        '...ohhFfefo.......',
+        '....ohFffffo......',
+        '.oootATATATo......',
+        'owwwwwwwwTAoooooo.',
+        '.ooTdcFFCwwFfwwWWo',
+        '..oddcCcCCcCooooo.',
+        '..odddccCCCCo.....',
+        '...odbbbbYbooo....',
+        '...odcllCcCollo...',
+        '....ooLlooo.olo...',
+        '....okkko..okko...',
+        '.....ooo....oo....',
+      ],
+    }
+  },
+  lt_road: {
+    palette: { o: '#0d0a12', H: '#6e5d4a', h: '#4a3d32', f: '#d8a07c', F: '#a46c56', e: '#1c1218', M: '#a8402e', m: '#702a22', C: '#8c7a5c', c: '#6a5a44', d: '#4a3e30', b: '#3a2a1e', Y: '#d0a848', l: '#585048', L: '#3c3632', k: '#3a2820', K: '#5a4030', w: '#7a5232', W: '#a87a4c', n: '#e0d4b4', N: '#a8987a', X: '#e8ecf0', I: '#9aa2aa', z: '#c8ccd0' },
+    frames: {
+      stand: [
+        '...........ooooooo......',
+        '..........oHHHHHHho.....',
+        '.........oHHHHHHHhho....',
+        '.........oHHfffFHhhho...',
+        '...oo..o..ofhffFHhhho...',
+        '..oXIoowo.ofeffFHhhho...',
+        '.oXIIIoWoofffffFHhhho...',
+        '.oXIIIowoofffffFHhho....',
+        '.oXIIIowo.oMMMMmHhho....',
+        '.oXIIoowooMMMMMmHhho....',
+        '..oXo.owooMMMMMMmmMo....',
+        '...o..owooCCCccccdbMo...',
+        '......owoCCCCccccbddMo..',
+        '......owCCCCCcccbdddMoo.',
+        '......owCCCCCccbcdddoMmo',
+        '......owCCoCCcbccddddmo.',
+        '.....ofwfoCCCbcccddddo..',
+        '.....ofwFoCCbcccccdddo..',
+        '......owooCbccYYnnnddo..',
+        '......owoobbYbbnNNNNFo..',
+        '......owooCCccdcnnddFo..',
+        '.......o.oCCccdcccdNNo..',
+        '..........ollLdcccdoo...',
+        '..........ollLoLLLo.....',
+        '..........ollLoLLLo.....',
+        '..........ollLoLLLo.....',
+        '..........ollLoLLLo.....',
+        '.........oollLoLLLo.....',
+        '........okKKkkKKkko.....',
+        '........okkkkkkkkko.....',
+        '........okkkkkkkkko.....',
+        '.........ooooooooo......',
+      ],
+      step: [
+        '........................',
+        '...........ooooooo......',
+        '..........oHHHHHHho.....',
+        '.........oHHHHHHHhho....',
+        '.........oHHfffFHhhho...',
+        '...oo..o..ofhffFHhhho...',
+        '..oXIoowo.ofeffFHhhho...',
+        '.oXIIIoWoofffffFHhhho...',
+        '.oXIIIowoofffffFHhho....',
+        '.oXIIIowo.oMMMMmHhho....',
+        '.oXIIoowooMMMMMmHhho....',
+        '..oXo.owooMMMMMMmmMo....',
+        '...o..owooCCCccccdbMo...',
+        '......owoCCCCccccbddMo..',
+        '......owCCCCCcccbdddMoo.',
+        '......owCCCCCccbcdddoMmo',
+        '......owCCoCCcbccddddmo.',
+        '.....ofwfoCCCbcccddddo..',
+        '.....ofwFoCCbcccccdddo..',
+        '......owooCbccYYnnnddo..',
+        '......owoobbYbbnNNNNFo..',
+        '......owooCCccdcnnddFo..',
+        '.......o.oCCccdcccdNNo..',
+        '.........ollLodcccdoo...',
+        '........olllLoooLLLLo...',
+        '........ollLo...oLLLo...',
+        '........ollLo...oLLLo...',
+        '......oollLo....ooLLLo..',
+        '.....okKKkko...okKKkko..',
+        '.....okkkkko...okkkkko..',
+        '.....okkkkko...okkkkko..',
+        '......ooooo.....ooooo...',
+      ],
+      attack: [
+        '...........ooooooo......',
+        '..........oHHHHHHho.....',
+        '.........oHHHHHHHhho....',
+        '.........oHHfffFHhhho...',
+        '..........ofhffFHhhho...',
+        '..........ofeffFHhhho...',
+        '....z....offfffFHhhho...',
+        '.........offfffFHhho....',
+        '...z......oMMMMmHhho....',
+        '........ooMMMMMmHhho....',
+        '.......owoMMMMMMmmMo....',
+        '..z...owoooCCccccdbMo...',
+        '....ooowoCCCCccccbddMo..',
+        '...ofwwCCCCCCcccbdddMoo.',
+        '.z.ofwFCCooCCccbcdddoMmo',
+        '...owoooo.oCCcbccddddmo.',
+        '...owo...oCCCbcccddddo..',
+        '.oowo....oCCbcccccdddo..',
+        'oIowo....oCbccYYnnnddo..',
+        'oIIo.....obbYbbnNNNNFo..',
+        'oIIIo....oCCccdcnnddFo..',
+        'oIIIo....oCCccdcccdNNo..',
+        'oXIo....olllLodcccdoo...',
+        'oXoXo...ollLo.oooLLLo...',
+        '.oXo...olllLo...oLLLo...',
+        '..o....ollLo.....oLLLo..',
+        '......ollLo......oLLLo..',
+        '....oollLo.......ooLLLo.',
+        '...okKKkko......okKKkko.',
+        '...okkkkko......okkkkko.',
+        '...okkkkko......okkkkko.',
+        '....ooooo........ooooo..',
+      ],
+    }
+  },
+  lt_ford: {
+    palette: { o: '#0d0a12', I: '#a4aab0', i: '#6a7078', X: '#e8ecf0', N: '#7c8088', n: '#565a62', f: '#d4a080', F: '#9c6a54', e: '#1c1218', B: '#6a4a36', T: '#4c5a78', t: '#343e58', P: '#8a96ac', b: '#3a2a1e', Y: '#c8a048', l: '#4e4a46', L: '#34312e', k: '#2e2420', K: '#4a3a30', w: '#6a4a2e', m: '#9aa2aa', M: '#e8ecf0', z: '#c8ccd0' },
+    frames: {
+      stand: [
+        '.............o..ooooooo.....',
+        '............oMooIIIIIiio....',
+        '...........ommmoIXIIIiio....',
+        '............omooIIIIIiioo...',
+        '............owIIIIIIIIIIIo..',
+        '............owiiiiiiiiiiio..',
+        '............owofffFFNnnoo...',
+        '............owofefFFNnno....',
+        '............owffffFFNnno....',
+        '....ooooooooffffBfFFNnno....',
+        '...oIIIIIIIIffFBBBBFNnno....',
+        '...oITTTTTttiwoNNNNNNnnoo...',
+        '...oITnTTTntiNNTTTTTttnnno..',
+        '...oITTPPTttinNTTTTTttnino..',
+        '...oITTPPTttiNNTTTTTttnnno..',
+        '...oITTPPTttiNnTTPPTttinio..',
+        '...oIPPPPPPtiNNTPPPPttnnnno.',
+        '...oIPPPPPPtinNTTPPTttninno.',
+        '...oITTPiTttiNNTTPPTttnnnno.',
+        '...oITTPPTttiNnTTTTTttinino.',
+        '...oITTPPTttibbbYbbbbbbbbFo.',
+        '...oITTPPTttinNTTTTTttninFo.',
+        '...oITTPPTttiNNTTTTTttnnno..',
+        '...oITTPPTttiwlTTTTTttLoo...',
+        '...oITTTTTttiwlllLoLttLo....',
+        '...oITnTTTntiwlllLoLLLLo....',
+        '...oITTTTTttiwlllLoLLLLo....',
+        '...oIiiiiiiiiwlllLoLLLLo....',
+        '....ooooooookwKkkkKKkkko....',
+        '...........okkkkkkkkkkko....',
+        '...........okkkkkkkkkkko....',
+        '............ooooooooooo.....',
+      ],
+      step: [
+        '............................',
+        '.............o..ooooooo.....',
+        '............oMooIIIIIiio....',
+        '...........ommmoIXIIIiio....',
+        '............omooIIIIIiioo...',
+        '............owIIIIIIIIIIIo..',
+        '............owiiiiiiiiiiio..',
+        '............owofffFFNnnoo...',
+        '............owofefFFNnno....',
+        '............owffffFFNnno....',
+        '....ooooooooffffBfFFNnno....',
+        '...oIIIIIIIIffFBBBBFNnno....',
+        '...oITTTTTttiwoNNNNNNnnoo...',
+        '...oITnTTTntiNNTTTTTttnnno..',
+        '...oITTPPTttinNTTTTTttnino..',
+        '...oITTPPTttiNNTTTTTttnnno..',
+        '...oITTPPTttiNnTTPPTttinio..',
+        '...oIPPPPPPtiNNTPPPPttnnnno.',
+        '...oIPPPPPPtinNTTPPTttninno.',
+        '...oITTPiTttiNNTTPPTttnnnno.',
+        '...oITTPPTttiNnTTTTTttinino.',
+        '...oITTPPTttibbbYbbbbbbbbFo.',
+        '...oITTPPTttinNTTTTTttninFo.',
+        '...oITTPPTttiNNTTTTTttnnno..',
+        '...oITTPPTttiwlTTTTTttLLo...',
+        '...oITTTTTttiwllLooottLLLo..',
+        '...oITnTTTntiwlLo...oLLLLo..',
+        '...oITTTTTttiwLo....ooLLLLo.',
+        '...oIiiiiiiiiwko...okKKkkko.',
+        '....oooookkkkkko...okkkkkko.',
+        '........okkkkkko...okkkkkko.',
+        '.........oooooo.....oooooo..',
+      ],
+      attack: [
+        '................ooooooo.....',
+        '...............oIIIIIiio....',
+        '...............oIXIIIiio....',
+        '..............ooIIIIIiioo...',
+        '.............oIIIIIIIIIIIo..',
+        '.............oiiiiiiiiiiio..',
+        '..............offfFFNnnoo...',
+        '.ooo..........ofefFFNnno....',
+        'ommmooooooooooffffFFNnno....',
+        'oMMMwwwwwwwwwfffBfFFNnno....',
+        'ommmIIIIIIiooffFBBBFNnno....',
+        '.oITTTTTttio.ooNNNNNNnnoo...',
+        '.oITnTTTntiooNNTTTTTttnnno..',
+        '..zTTPPTttioonNTTTTTttnino..',
+        '.oITTPPTttiooNNTTTTTttnnno..',
+        '.oITTPPTttiooNnTTPPTttinio..',
+        '.zIPPPPPPtiooNNTPPPPttnnnno.',
+        '.oIPPPPPPtioonNTTPPTttninno.',
+        '.oITTPiTttiooNNTTPPTttnnnno.',
+        '.oITTPPTttiooNnTTTTTttinino.',
+        '..zTTPPTttioobbbYbbbbbbbbFo.',
+        '.oITTPPTttioonNTTTTTttninFo.',
+        '.oITTPPTttiooNNTTTTTttnnno..',
+        '.zITTPPTttioollTTTTTttLLo...',
+        '.oITTTTTttiollllLooottLLLo..',
+        '.oITnTTTntilllLLo...oLLLLo..',
+        '.oITTTTTttillLoo.....oLLLLo.',
+        '.oIiiiiiiiilLo.......ooLLLLo',
+        '..oooookKKkkko......okKKkkko',
+        '......okkkkkko......okkkkkko',
+        '......okkkkkko......okkkkkko',
+        '.......oooooo........oooooo.',
+      ],
+    }
+  },
+  lt_keep: {
+    palette: { o: '#0d0a12', f: '#c89474', F: '#946450', e: '#1a1014', s: '#5e4a40', V: '#5a4432', v: '#3e2e24', Y: '#d0a848', S: '#7a4466', P: '#4a4440', p: '#32302c', k: '#2a201c', K: '#4a3a30', w: '#6a4a2e', W: '#8a6440', I: '#8a9098', i: '#565c66', X: '#d8dce0', z: '#c8ccd0' },
+    frames: {
+      stand: [
+        '.......o.......................',
+        '......oIo......................',
+        '.....oowo.....oooooo...........',
+        '....oXowo....offffFFo..........',
+        '...oioIIIo..offfffFFFo.........',
+        '...oIoIIIo..offfffFFFo.........',
+        '....oIIIIo..oFFFFfFFFo.........',
+        '.....oowWo.offefffFFFo.........',
+        '......owWoofffffffFFFo.........',
+        '......owWo.oofsssssYFo.........',
+        '......owWo..oFFssssFFo.........',
+        '......owWo.oossssssFFoo........',
+        '......owWooffffFFFFvvvvo.......',
+        '......owWofffFfffvvvvvvo.......',
+        '......owWfffFVFFfvvvvvvo.......',
+        '......owfIIfFVfffvvvvvvo.......',
+        '.....offffiFVVfFfvvvvvvFo......',
+        '.....offfFFVVVfffvvvvvvFo......',
+        '.....offffoVVVFffvvvvvvFo......',
+        '......owWooVVVfffvvvvvvFo......',
+        '......owWooSSSSSSSSssssFo......',
+        '......owWooSSSSSSSSssssFo......',
+        '......owWo.oPPPpopppSIooio.....',
+        '......owWo.oPPPpopppSoiooIo....',
+        '......owWo.oPPPpoppppSIooio....',
+        '......owWo.oPPPpoppppSsiIo.....',
+        '......owWo.oPPPpoppppoooo......',
+        '......owWoooPPPpoppppo.........',
+        '......owWokKKkkkKKkkko.........',
+        '......owookkkkkkkkkkko.........',
+        '.......o.okkkkkkkkkkko.........',
+        '..........ooooooooooo..........',
+      ],
+      step: [
+        '.......o.......................',
+        '......oXo......................',
+        '......oIo......................',
+        '.....oowo.....oooooo...........',
+        '....oXowo....offffFFo..........',
+        '...oioIIIo..offfffFFFo.........',
+        '...oIoIIIo..offfffFFFo.........',
+        '....oIIIIo..oFFFFfFFFo.........',
+        '.....oowWo.offefffFFFo.........',
+        '......owWoofffffffFFFo.........',
+        '......owWo.oofsssssYFo.........',
+        '......owWo..oFFssssFFo.........',
+        '......owWo.oossssssFFoo........',
+        '......owWooffffFFFFvvvvo.......',
+        '......owWofffFfffvvvvvvo.......',
+        '......owWfffFVFFfvvvvvvo.......',
+        '......owfIIfFVfffvvvvvvo.......',
+        '.....offffiFVVfFfvvvvvvFo......',
+        '.....offfFFVVVfffvvvvvvFo......',
+        '.....offffoVVVFffvvvvvvFo......',
+        '......owWooVVVfffvvvvvvFo......',
+        '......owWooSSSSSSSSssssFo......',
+        '......owWooSSSSSSSSssssFo......',
+        '......owWooPPPPpooppSIooio.....',
+        '......owWooPPPpo.oppSpiooIo....',
+        '......owWoPPPPpo..oppSIooio....',
+        '......owWoPPPpo...oppSsiIo.....',
+        '......owWPPPpo....ooppppo......',
+        '......owWKkkko...okKKkkko......',
+        '......owkkkkko...okkkkkko......',
+        '......okkkkkko...okkkkkko......',
+        '.......oooooo.....oooooo.......',
+      ],
+      attack: [
+        '...............................',
+        '...............................',
+        '..............oooooo...........',
+        '.............offffFFo..........',
+        '............offfffFFFo.........',
+        '............offfffFFFo.........',
+        '............oFFFFfFFFo.........',
+        '...........offefffFFFo.........',
+        '..........offfffffFFFo.........',
+        '......z....oofsssssYFo.........',
+        '...z........oFFssssFFo.........',
+        '..........ooossssssFFoo........',
+        '..ooo....offfffFFFFvvvvo.......',
+        '.oIIIooooIIffVfffvvvvvvo.......',
+        'oXIIIwwfffffVVFFfvvvvvvo.......',
+        '.oIIIWWffffwwwwwwwvvFFFo.......',
+        '..oIooXffFWWWWWWWWWwFFFwo......',
+        '...oIioooooVVVfffvvWFFFWo......',
+        '....oo....oVVVFffvvvvvvFo......',
+        '..z.......oVVVfffvvvvvvFo......',
+        '.....z....oSSSSSSSSssssFo...o..',
+        '..........oSSSSSSSSssssFo..oio.',
+        '..........oPPPPpooppSpoIo...oIo',
+        '.........oPPPPpo.oppSpooio.oio.',
+        '........oPPPPpo...oppSpooIoIo..',
+        '........oPPPpo.....opSspooio...',
+        '.......oPPPpo......oppppo.o....',
+        '.....ooPPPpo.......ooppppo.....',
+        '....okKKkkko......okKKkkko.....',
+        '....okkkkkko......okkkkkko.....',
+        '....okkkkkko......okkkkkko.....',
+        '.....oooooo........oooooo......',
+      ],
+    }
+  },
+  lt_barrows: {
+    palette: { o: '#0d0a12', R: '#8e8a86', r: '#6a6764', d: '#4a4746', q: '#24222a', k: '#3a3640', G: '#d4f0b4', g: '#9ac08a', z: '#7e9a7a', Z: '#a8aaa8', T: '#d8d0bc', b: '#5a4a3a', Y: '#a08a5a', y: '#6e5e3a', i: '#6a6e74', f: '#b8a090', F: '#8a7468' },
+    frames: {
+      stand: [
+        '.................oo.........',
+        '...............ooRRo........',
+        '..............oRRRrro.......',
+        '.............oRRRRrro.....Z.',
+        '............oRRRRRrrro.z....',
+        '...........oRRqqRRrrroZ.....',
+        '...........oqqqqRRrrro......',
+        '...........oqqqqRRrrro...Z..',
+        '..........oRqGqGqRrrro......',
+        '..........oRqqqqqRrrro......',
+        '..........oRqqkqqRrrroo.z...',
+        '.........oRRRRRRRRRrrrro....',
+        '........oRRRRRRRRRRrrrrro...',
+        '........oRRRRRRRRRRRrrrro...',
+        '........oRRRrRRTTrrrddddo...',
+        '........oRRrRRRTgrrrddddo...',
+        '.......oRRRrRRrTTrrrddddo...',
+        '......ofFFrRRRrTTrrrdddddo..',
+        '....z.oFFFRRRRrTTrrrdddddo..',
+        '......goioRbbbbbbbbbbbdddo..',
+        '......oioRRRRRrTTrrbrddddo..',
+        '.....zoioRRRRRrgTrrYrdFFFo..',
+        '...g.oiooRRRRRrTTrrrrdFFFo..',
+        '....oYYooRRRRRrTTrrrrdddo...',
+        '...oYYYYoRRRRRrTTrrrrdddo...',
+        '...oyGyGoRRRRrrTTrrrrdddo...',
+        '...oyyyyRRRRRrrTTrrrrddddo..',
+        '....oyyoRRRRRrrGGrrrrddddo..',
+        '.....oooRRRRRrrrrrrrrddddo..',
+        '........oooooooooooooooooo..',
+        '.........oRooRoodoodoodoodo.',
+        '..........o..o..o..o..o..o..',
+      ],
+      step: [
+        '............................',
+        '.................oo.........',
+        '...............ooRRo.......Z',
+        '..............oRRRrro...z...',
+        '.............oRRRRrro..Z....',
+        '............oRRRRRrrro......',
+        '...........oRRqqRRrrro....Z.',
+        '...........oqqqqRRrrro......',
+        '...........oqqqqRRrrro......',
+        '..........oRqGqGqRrrro...z..',
+        '..........oRqqqqqRrrro......',
+        '..........oRqqkqqRrrroo.....',
+        '.........oRRRRRRRRRrrrro....',
+        '........oRRRRRRRRRRrrrrro...',
+        '........oRRRRRRRRRRRrrrro...',
+        '........oRRRrRRTTrrrddddo...',
+        '..z.....oRRrRRrTgrrrddddo...',
+        '....g..oRRRrRRrTTrrrddddo...',
+        '......ofFFrRRRrTTrrrdddddo..',
+        '...z..oFFFRRRRrTTrrrdddddo..',
+        '.g.oooiioRRbbbbbbbbbbbdddo..',
+        '..oYYioooRRRRRrTTrrbrddddo..',
+        '.oYYYYo.oRRRRRrgTrrYrdFFFo..',
+        '.oyGyG..oRRRRRrTTrrrrdFFFo..',
+        '.oyyyyo.oRRRRRrTTrrrrdddo...',
+        '..oyyo..oRRRRrrTTrrrrdddo...',
+        '...oo..oRRRRRrrTTrrrrddddo..',
+        '.......oRRRRRrrGGrrrrddddo..',
+        '.......ZRRRRRrrrrrrrrddddo..',
+        '........ozooooooooooooooo...',
+        '........oRooRooRoodoodoodo..',
+        '.........o..o..o..o..o..o...',
+      ],
+      attack: [
+        '.................oo.........',
+        '...............ooRRo........',
+        '..............oRRRrro.....z.',
+        '.............oRRRRrro.......',
+        '............oRRRRRrrro..z...',
+        '...........oRRqqRRrrroZ.....',
+        '.G.........oqqqqRRrrro......',
+        '...g.......oqqqqRRrrro......',
+        'g.oo..g...oRqGqGqRrrro...Z..',
+        '.oYYo.....oRqqqqqRrrro......',
+        'oYYYYo....oRqqkqqRrrroo.....',
+        'GyGyGio..oRRRRRRRRRrrrro....',
+        'oyyyyioooRRRRRRRRRRrrrrro...',
+        '.oyyoofFFRRRRRRRRRRRrrrro...',
+        'G.oo.oFFFRRRRRRTTrrrddddo...',
+        '.....gooRRRRRRRTgrrrddddo...',
+        '..G.....ooRRRRrTTrrrddddo...',
+        '.........oRRRRrTTrrrdddddo..',
+        '.........oRRRRrTTrrrdddddo..',
+        '.........oRbbbbbbbbbbbdddo..',
+        '........oRRRRRrTTrrbrddddo..',
+        '........oRRRRRrgTrrYrdFFFo..',
+        '........oRRRRRrTTrrrrdFFFo..',
+        '........oRRRRRrTTrrrrdddo...',
+        '........oRRRRRrTTrrrrdddo...',
+        '........oRRRRrrTTrrrrdddo...',
+        '.......oRRRRRrrTTrrrrddddo..',
+        '.......oRRRRRrrGGrrrrddddo..',
+        '.......oRRRRRrrrrrrrrddddo..',
+        '........oZoooooooooooooooo..',
+        '.........oRooRoodoodoodoodo.',
+        '..........o..o..o..o..o..o..',
+      ],
+    }
+  },
+  lt_fog: {
+    palette: { o: '#0d0a12', L: '#d3d8de', g: '#9aa3b0', d: '#687181', D: '#474d5e', Y: '#ffe45c', E: '#c8f0ff', t: '#f4efe0', r: '#a83a48', v: '#8a94a4', V: '#b4bcc8' },
+    frames: {
+      stand: [
+        '.......o........................',
+        '......oLo.o.....................',
+        '.....oLLoogoo...o...o...........',
+        '....oooLdggodooodooodooo........',
+        '...oLLYLLggLggLLgggogoggo...ooV.',
+        '..oLLLLLLLgLLLLDLLggggooo..ogggo',
+        '.oLYLYLYLLLDLLLLLLLgDggggoogggv.',
+        '.oLLLLLLLLLLLLLLLLLggggDgggggo..',
+        '.oDLELLLLLLLLLdLLLLggdggggggo...',
+        '.oLLLLLLLLLLLLLLLLddddddgggo....',
+        '.odtdtLLLggLDLLLdddddddddDgo....',
+        '..ooooooogdddddddddddddddddo....',
+        '........oggdddddddddddddddo.....',
+        '........oggoodddddddddddDDo.....',
+        '........oggooDDooooooggoDDo.....',
+        '........oggooDDo....oggoDDo..V..',
+        '........oggooDDo....oggoDDV.....',
+        '......vogggoDDDo...ogggDDDov....',
+        '....V...oggooDDo....oggoDDo.....',
+        '.........oo..oo......oo.oo......',
+      ],
+      step: [
+        '................................',
+        '.......o........................',
+        '......oLo.o.....................',
+        '.....oLLoogoo...o...o...........',
+        '....oooLdggodooodooodooo........',
+        '...oLLYLLggLggLLgggogoggo...ooV.',
+        '..oLLLLLLLgLLLLDLLggggooo..ogggo',
+        '.oLYLYLYLLLDLLLLLLLgDggggoogggv.',
+        '.oLLLLLLLLLLLLLLLLLggggDgggggo..',
+        '.oDLELLLLLLLLLdLLLLggdggggggo...',
+        '.oLLLLLLLLLLLLLLLLddddddgggo....',
+        '.odtdtLLLggLDLLLdddddddddDgo....',
+        '..ooooooogdddddddddddddddddo....',
+        '.......ogggdddddddddddddddo.....',
+        '.......oggooodddddddddddDDo...V.',
+        '......ogggo.oDDDooogggooDDDV....',
+        '......oggo...oDDo.oggo..oDDov...',
+        '.....ogggo...oDDDogggo..oDDDo...',
+        '...V..oggo....oDDooggov..oDDo...',
+        '.......oo......oo..oo.....oo....',
+      ],
+      attack: [
+        '................................',
+        '......o.........................',
+        '...V.oLo.o..o...o...o...........',
+        '.V..oLLoogoVdooodooodooo........',
+        '...oooLdgggLggLLgggogoggo...ooV.',
+        '..oLLYLLggLLLLLDLLggggooo..ogggo',
+        '.oLLLLLLLgLDLLLLLLLgDggggoogggv.',
+        'oLYLYLYLLLLLLLLLLLLggggDgggggo..',
+        'oLLLLLLLLLLLLLdLLLLggdggggggo...',
+        'oDLELLLLLLLLLLLLLLddddddgggo....',
+        'oLLLLLLLLggLDLLLdddddddddDgo....',
+        'otrtrtrLogdddddddddddddddddo....',
+        'orrrrrrogggdddddddddddddddDo....',
+        'ortrtrrgggoDDdddddddddddoDDo..V.',
+        'odddddgggooDDoooooooooggoDDDo...',
+        '.oooooggooDDDo.......ogggoDDo...',
+        '....ogggooDDo.........oggoDDDo..',
+        '...ogggooDDDo.........ogggoDDDo.',
+        '....oggo.oDDo..........vggooDDo.',
+        '.....oo...oo............oo..oo..',
+      ],
+    }
+  },
+  lt_drill: {
+    palette: { o: '#0d0a12', K: '#7a5a3e', k: '#54402e', f: '#e0aa86', F: '#aa7660', e: '#1c1218', Q: '#d6c9a4', q: '#a89c7c', u: '#8a7e62', B: '#5a7898', b: '#5a4030', Y: '#c8a048', l: '#6a6058', L: '#4a443e', W: '#c8a070', g: '#8a6440', n: '#c0392b', X: '#d8dce0', x: '#8a9098', z: '#c8ccd0' },
+    frames: {
+      stand: [
+        '.......o.....ooooooooo....',
+        '......oWo...oKKKKKkkkko...',
+        '......oWWo..oKKKKKkkkko...',
+        '......oWgo..oKKKfKkkkko...',
+        '......oWgo..offffKkkkko...',
+        '......oWgo..okkkffkkkko...',
+        '......oWgo.offefffkkkko...',
+        '......oWgo.offffffFFFo....',
+        '......oWgo..oKKKKfFFFo....',
+        '......oWgo..oFffffFFFo....',
+        '......oWgo.oofffffFFFooo..',
+        '......oWgooQQQQnFFFnBBBqo.',
+        '......oWgoQQQqQnqQnBBBBuo.',
+        '.....ooWgQQQqqqqnqnBBuuuo.',
+        '....oggggggQqqQQnnBBqqquo.',
+        '.....ofWWfQqQqQxXXBqqqqquo',
+        '.....offfFqqqqqBBxquuuuquo',
+        '.....offffoQQqBBBQQqqqqquo',
+        '......oggooQQBBBqQQqqqqquo',
+        '......oggoobbbYYbbbbbbbFFo',
+        '.......oo.obbbbbbbbbbbbFFo',
+        '..........oQQqQQqQQqqqqoo.',
+        '..........oqqqqqqqquuuuo..',
+        '...........olllLoLLLLoo...',
+        '...........olllLoLLLLo....',
+        '...........olllLoLLLLo....',
+        '..........oolllLoLLLLo....',
+        '.........oKKKKKKKKKKKo....',
+        '.........oKKKKKKKKKKKo....',
+        '.........oKKKKKKKKKKKo....',
+        '..........ooooooooooo.....',
+      ],
+      step: [
+        '..........................',
+        '.......o.....ooooooooo....',
+        '......oWo...oKKKKKkkkko...',
+        '......oWWo..oKKKKKkkkko...',
+        '......oWgo..oKKKfKkkkko...',
+        '......oWgo..offffKkkkko...',
+        '......oWgo..okkkffkkkko...',
+        '......oWgo.offefffkkkko...',
+        '......oWgo.offffffFFFo....',
+        '......oWgo..oKKKKfFFFo....',
+        '......oWgo..oFffffFFFo....',
+        '......oWgo.oofffffFFFooo..',
+        '......oWgooQQQQnFFFnBBBqo.',
+        '......oWgoQQQqQnqQnBBBBuo.',
+        '.....ooWgQQQqqqqnqnBBuuuo.',
+        '....oggggggQqqQQnnBBqqquo.',
+        '.....ofWWfQqQqQxXXBqqqqquo',
+        '.....offfFqqqqqBBxquuuuquo',
+        '.....offffoQQqBBBQQqqqqquo',
+        '......oggooQQBBBqQQqqqqquo',
+        '......oggoobbbYYbbbbbbbFFo',
+        '.......oo.obbbbbbbbbbbbFFo',
+        '..........oQQqQQqQQqqqqoo.',
+        '..........oqqqqqqqquuuuo..',
+        '.........ollllLooooLLLLo..',
+        '.........olllLo...oLLLLo..',
+        '.......oolllLo....ooLLLLo.',
+        '......oKKKKKKo...oKKKKKKo.',
+        '......oKKKKKKo...oKKKKKKo.',
+        '......oKKKKKKo...oKKKKKKo.',
+        '.......oooooo.....oooooo..',
+      ],
+      attack: [
+        '.............ooooooooo....',
+        '............oKKKKKkkkko...',
+        '............oKKKKKkkkko...',
+        '............oKKKfKkkkko...',
+        '............offffKkkkko...',
+        '............okkkffkkkko...',
+        '...........offefffkkkko...',
+        '...........offffffFFFo....',
+        '............oKKKKfFFFo....',
+        '............oFffffFFFo....',
+        '.....z....ooofffffFFFooo..',
+        '...z.o...oQQQQQnFFFnBBBqo.',
+        '....ogoooQQQQqQnqQnBBBBuo.',
+        '.oooogffffQQqqqqnqnBBuuuo.',
+        'oWWWWgWffFggQqQQnnBBqqquo.',
+        'ogggggWfffoQQqQxXXBqqqqquo',
+        '.oooogoooooqqqqBBxquuuuquo',
+        '.....o....oQQqBBBQQqqqqquo',
+        '..z.......oQQBBBqQQqqqqquo',
+        '..........obbbYYbbbbbbbFFo',
+        '..........obbbbbbbbbbbbFFo',
+        '..........oQQqQQqQQqqqqoo.',
+        '.........olqqqqqqqquuuuo..',
+        '........ollllLoooooLLLLo..',
+        '........olllLo.....oLLLLo.',
+        '.......olllLo......oLLLLo.',
+        '.....oolllLo.......ooLLLLo',
+        '....oKKKKKKo......oKKKKKKo',
+        '....oKKKKKKo......oKKKKKKo',
+        '....oKKKKKKo......oKKKKKKo',
+        '.....oooooo........oooooo.',
+      ],
+    }
+  },
+};
+if (typeof module !== 'undefined') module.exports = ART4;
+
+Object.assign(ART, ART2, ART3, ART4);
 
 </script>
 <script>
@@ -2812,17 +3494,26 @@ const SIM = (() => {
       roster: { pack: ['dummy', 'sparring'] }, packText: 'Adam sends out more sparring partners.', training: true },
     { id: 'road', name: 'Sallow Jack', place: 'The Concord road', tests: 'Learning your picks', art: 'bandit_chief', hp: 3000, bite: 8, wolves: 2, every: 14, grow: 8, lurk: 0, howl: 0, brute: 0, roar: true,
       roster: { pack: ['bandit', 'bandit', 'raider_bow'] }, packText: 'Bandits climb out of the ditches.', roarText: 'bellows. His men press harder.' },
-    { id: 'ford', name: 'Captain Osric Vane', place: 'Tollford', tests: 'Reaching enemy supports', art: 'vane', hp: 5200, bite: 9, wolves: 2, every: 11, grow: 2, lurk: 0, howl: 2, brute: 0, roar: false,
+    { id: 'ford', foeK: 1.3, name: 'Captain Osric Vane', place: 'Tollford', tests: 'Reaching enemy supports', art: 'vane', hp: 5200, bite: 9, wolves: 2, every: 11, grow: 2, lurk: 0, howl: 2, brute: 0, roar: false,
       roster: { pack: ['deserter'], howl: 'raider_bow' }, packText: 'Deserters lock shields and cross the ford.' },
-    { id: 'keep', name: 'Gorran Redhook', place: 'Redhook Keep', tests: 'Protecting yourself', art: 'redhook', hp: 10100, bite: 9, wolves: 3, every: 11, grow: 2, lurk: 1, howl: 0, brute: 50, roar: false,
+    { id: 'keep', foeK: 1.75, name: 'Gorran Redhook', place: 'Redhook Keep', tests: 'Protecting yourself', art: 'redhook', hp: 10100, bite: 9, wolves: 3, every: 11, grow: 2, lurk: 1, howl: 0, brute: 50, roar: false,
       roster: { pack: ['bandit', 'raider_bow'], lurk: 'bandit', brute: 'brute_h' }, packText: 'Raiders drop from the keep walls.', bruteText: 'An enforcer shoulders out of the gate.' },
-    { id: 'barrows', name: 'Father Callow', place: 'The Kingsbarrows', tests: 'Everything together', art: 'witch_priest', hp: 13200, bite: 11, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 45, roar: true,
+    { id: 'barrows', foeK: 2.28, name: 'Father Callow', place: 'The Kingsbarrows', tests: 'Everything together', art: 'witch_priest', hp: 13200, bite: 11, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 45, roar: true,
       roster: { pack: ['bandit', 'bandit', 'raider_bow'], howl: 'cultist', brute: 'brute_h' }, packText: 'The Open Hand come out from the tombs.', bruteText: 'An enforcer of the Open Hand joins the fight.', roarText: 'chants. The air thickens and his followers speed up.' },
-    { id: 'alpha', name: 'Pack Alpha', place: 'Trenchworks', tests: 'Learning the Fog', art: 'alpha', hp: 10100, bite: 8, wolves: 3, every: 14, grow: 2, lurk: 0, howl: 0, brute: 0, roar: true },
-    { id: 'elder', name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 14200, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 0, roar: true },
-    { id: 'matriarch', name: 'Lurker Matriarch', place: 'Sunken Field', tests: 'Protecting yourself', art: 'matriarch', hp: 15500, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 1, howl: 0, brute: 0, roar: false },
-    { id: 'boss', name: 'Many-Eyed Wolf', place: 'Fort Cinder', tests: 'Everything together', art: 'boss', hp: 18900, bite: 12, wolves: 4, every: 11, grow: 2, lurk: 3, howl: 3, brute: 40, roar: true },
+    { id: 'alpha', foeK: 1.6, name: 'Pack Alpha', place: 'Trenchworks', tests: 'Learning the Fog', art: 'alpha', hp: 10100, bite: 8, wolves: 3, every: 14, grow: 2, lurk: 0, howl: 0, brute: 0, roar: true },
+    { id: 'elder', foeK: 1.75, name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 14200, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 0, roar: true },
+    { id: 'matriarch', foeK: 1.9, name: 'Lurker Matriarch', place: 'Sunken Field', tests: 'Protecting yourself', art: 'matriarch', hp: 15500, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 1, howl: 0, brute: 0, roar: false },
+    { id: 'boss', foeK: 2.1, name: 'Many-Eyed Wolf', place: 'Fort Cinder', tests: 'Everything together', art: 'boss', hp: 18900, bite: 12, wolves: 4, every: 11, grow: 2, lurk: 3, howl: 3, brute: 40, roar: true },
   ].map(B => Object.assign({}, WOLF_TEXT, B, { roster: Object.assign({}, WOLVES, B.roster && { lurk: null, howl: null, brute: null }, B.roster) }));
+  /* Each place is fought in stages: two lieutenants, then the boss. Lieutenants are smaller copies of their boss's battle. */
+  const LT = { road: ["Jack's lookout", 'lt_road'], ford: ["Vane's sergeant", 'lt_ford'], keep: ["Redhook's hookman", 'lt_keep'], barrows: ['An Open Hand acolyte', 'lt_barrows'],
+    alpha: ['A grey wolf', 'lt_fog'], elder: ['A howling grey wolf', 'lt_fog'], matriarch: ['A creeping grey wolf', 'lt_fog'], boss: ['A many-eyed whelp', 'lt_fog'] };
+  for (const B of BOSSES.slice()) {
+    const lt = LT[B.id]; if (!lt) continue;
+    [[0.32, 1, 0], [0.48, 0, 1]].forEach(([hpk, fewer, extras], i) => BOSSES.push(Object.assign({}, B, {
+      id: `${B.id}_${i + 1}`, name: lt[0], art: lt[1], hp: Math.round(B.hp * hpk / 100) * 100, bite: Math.round(B.bite * 0.6), lieutenant: true,
+      wolves: Math.max(1, B.wolves - fewer), every: B.every + 2, lurk: extras ? B.lurk : 0, brute: extras && B.brute ? B.brute + 15 : 0, roar: false })));
+  }
   const BOSS_INDEX = Object.fromEntries(BOSSES.map((B, i) => [B.id, i]));
   const W = 960, DEPTH = 170, MID = 85, SUMMONER_X = 34, SPAWN_X = 72, BOSS_X = 905, STEP = 0.05, PICK_EVERY = 15, SIM_LO = 42, SIM_HI = 132, DANGER = 230;
 
@@ -2880,6 +3571,7 @@ const SIM = (() => {
     spirit:     { name: 'Wild spirit', hp: 150, dmg: 20, cd: 1.1, range: 14, speed: 34, fades: 3.2 , kw: ['fades'] },
     wagon:      { name: 'Supply wagon', hp: 160, dmg: 0, cd: 9, range: 0, speed: 0, at: 58, aura: 2.5 , kw: ['structure', 'mend'] },
     barricade:  { name: 'Barricade', hp: 420, dmg: 0, cd: 9, range: 0, speed: 0, at: 250, big: 6 , kw: ['structure', 'taunt'] },
+    caravan:    { name: 'Caravan guard', hp: 85, dmg: 6, cd: 1.2, range: 18, speed: 26, kw: ['guard', 'taunt'] },
     turret:     { name: 'Clockwork turret', hp: 120, dmg: 8, cd: 0.7, range: 120, speed: 0, at: 70 , kw: ['structure', 'ranged'] },
   };
   const FOES = ['wolf', 'lurker', 'howler', 'brute', 'bandit', 'deserter', 'raider_bow', 'cultist', 'brute_h', 'dummy', 'sparring', 'rival'];
@@ -2895,9 +3587,9 @@ const SIM = (() => {
     rally:   { name: 'Rallying Cry', short: 'Rally', type: 'Spell', text: 'Waits until enemies reach midfield, then your army attacks faster for 8s.' },
     /* themed packs (story.js says which choices open them) */
     wayfolk_skirmishers: { bonus: 'flanker', name: 'Wayfolk Skirmishers', short: 'Skirmish', type: 'Unit', unit: 'skirmisher', count: 3, pack: 'wayfolk', text: 'Drovers with slings and javelins. Fast, they harass from a short distance.' },
-    wayfolk_wagon:   { name: 'Supply Wagon', short: 'Wagon', type: 'Structure', unit: 'wagon', count: 1, pack: 'wayfolk', text: 'A wagon behind your line. Allies near it slowly heal.' },
+    wayfolk_caravan: { bonus: 'swift', name: 'Caravan Guard', short: 'Caravan', type: 'Unit', unit: 'caravan', count: 2, pack: 'wayfolk', text: 'Wayfolk drivers with long poles. They form a wall in front of you and draw enemies onto it.' },
     wayfolk_road_kin:{ name: 'Kin of the Road', short: 'Road Kin', type: 'Spell', pack: 'wayfolk', text: 'The next regiment you call brings an extra wave of Wayfolk kin behind it.' },
-    tech_gun_crew:   { bonus: 'taunt', name: 'Gun Crew', short: 'Guns', type: 'Unit', unit: 'gunner', count: 2, pack: 'tech', text: 'Long iron barrels. Slow to load, very long range, heavy hits.' },
+    tech_gun_crew:   { bonus: 'guard', name: 'Gun Crew', short: 'Guns', type: 'Unit', unit: 'gunner', count: 2, pack: 'tech', text: 'Long iron barrels. Slow to load, very long range, heavy hits.' },
     tech_barricade:  { name: "Engineers' Barricade", short: 'Barricade', type: 'Structure', unit: 'barricade', count: 1, pack: 'tech', text: 'Timber and sandbags at midfield. Enemies must break it or go round.' },
     tech_turret:     { name: 'Clockwork Turret', short: 'Turret', type: 'Structure', unit: 'turret', count: 1, pack: 'tech', text: 'A brass gun near you. It fires at any enemy that comes close.' },
     magic_hedge_charm: { name: 'Hedge Charm', short: 'Charm', type: 'Spell', pack: 'magic', text: 'Waits until enemies bunch up, then thorns bind their feet for 3 seconds.' },
@@ -2911,11 +3603,11 @@ const SIM = (() => {
     guard:   { name: 'Wide Guard', text: 'Draws enemies from farther away' },
     furnace: { name: 'Furnace Heart', text: 'Slowly repairs himself' },
   };
-  /* the keywords a card shows: its unit's, plus Special, Reinforce and the rank-2 bonus */
+  /* the keywords a card shows: its unit's, plus keywords added by upgrades, Special and Reinforce */
   const MOVES = { militia: 1, archers: 1, heavies: 1 };
   function cardKeywords(id, cfg) {
     const c = CARDS[id], list = c.unit ? UNITS[c.unit].kw.slice() : [];
-    if (c.unit && c.bonus && (cfg.ranks[id] || 0) >= 2 && !list.includes(c.bonus)) list.push(c.bonus);
+    for (const k of ((cfg.kws || {})[id] || [])) if (!list.includes(k)) list.push(k);
     if (MOVES[id]) list.push('special');
     if (reinforced(cfg.level, id)) list.push('reinforce');
     return list;
@@ -2923,8 +3615,11 @@ const SIM = (() => {
   const STARTER = ['militia', 'militia', 'militia', 'archers', 'heavies'];
   const MOVE_WAIT = 20, WAVE_EVERY = 20;
   /* duplicates empower a card; every 6 plays also strengthens it */
-  const useLevel = uses => Math.min(10, Math.floor((uses || 0) / 6));
-  const power = (rank, uses) => (1 + 0.12 * (rank || 0)) * (1 + 0.04 * useLevel(uses));
+  /* cards grow only through upgrades picked in a run: each strength rank is +12% health and damage */
+  const useLevel = () => 0;
+  const power = rank => 1 + 0.12 * (rank || 0);
+  /* soldiers a card brings: its base count plus +1 soldier upgrades */
+  const countOf = (cfg, id) => CARDS[id].count + ((cfg.plus || {})[id] || 0);
 
   function rand(s) {
     s.seed = (s.seed + 0x6D2B79F5) | 0;
@@ -2935,12 +3630,13 @@ const SIM = (() => {
   function shuffle(s, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
-  /* setup: { boss, deck: [card ids], ranks, uses, level, skills: [hero skill ids], bonusHp } */
+  /* setup: { boss, deck: [card ids], ranks (strength), plus (extra soldiers), kws (added keywords), level,
+     skills: [hero skill ids], hp and maxHp (the Summoner's health carries over between battles), firstPick, keep (cards kept at the start) } */
   function create(seed, setup = {}) {
-    const cfg = Object.assign({ boss: 0, deck: STARTER, ranks: {}, uses: {}, level: 1, skills: [], bonusHp: 0 }, setup);
-    const B = BOSSES[cfg.boss], hp = 100 + cfg.bonusHp;
-    const s = { v: 3, seed: seed | 0, cfg, phase: 'prep', t: 0, draw: [], hand: [], discard: [], offer: [], nextPick: PICK_EVERY, played: {},
-      summoner: { hp, max: hp },
+    const cfg = Object.assign({ boss: 0, deck: STARTER, ranks: {}, plus: {}, kws: {}, level: 1, skills: [], bonusHp: 0, keep: 3 }, setup);
+    const B = BOSSES[cfg.boss], max = (cfg.maxHp || 100) + cfg.bonusHp, hp = Math.min(max, cfg.hp == null ? max : cfg.hp + cfg.bonusHp);
+    const s = { v: 3, seed: seed | 0, cfg, phase: 'prep', t: 0, draw: [], hand: [], discard: [], offer: [], nextPick: PICK_EVERY - (cfg.firstPick || 0), played: {},
+      summoner: { hp, max },
       boss: { hp: B.hp, max: B.hp, cd: 0, spawnT: 3, howlT: 22, bruteT: B.brute, packs: 0, howling: 0, atk: 0, stun: 0 },
       units: [], regiments: [], armed: [], rally: 0, heroT: 0, nextId: 1, events: [] };
     s.draw = shuffle(s, cfg.deck.map((id, uid) => ({ uid, id, tired: 0 })));
@@ -2952,14 +3648,16 @@ const SIM = (() => {
 
   function addUnit(s, kind, x, y, extra) {
     const d = UNITS[kind], foe = FOES.includes(kind);
-    const hp = UNITS[kind].role === 'brute' ? T.bruteHp : foe ? d.hp * T.wolfHp : d.hp;
-    let dmg = foe ? d.dmg * T.wolfDmg : d.dmg * T.ally;
+    /* foeK: each battle's enemy pressure, ramping through an act */
+    const fk = foe ? Math.sqrt(BOSSES[s.cfg.boss].foeK || 1) : 1; /* half of foeK is tougher foes, half is more of them */
+    const hp = (UNITS[kind].role === 'brute' ? T.bruteHp : foe ? d.hp * T.wolfHp : d.hp) * fk;
+    let dmg = foe ? d.dmg * T.wolfDmg * fk : d.dmg * T.ally;
     const u = Object.assign({ id: s.nextId++, kind, team: foe ? 'foe' : 'ally', x, y: clamp(y, 2, DEPTH - 2), hp, max: hp, dmg,
       cd: rand(s) * 0.5, reach: d.range + rand(s) * 4, atk: 0, moving: false, edge: 0, off: rand(s) * 80, role: foe ? roleOf(kind) : kind, kw: UNITS[kind].kw.slice() }, extra);
-    if (!foe && extra && extra.card) { const c = CARDS[extra.card]; if (c.bonus && (s.cfg.ranks[extra.card] || 0) >= 2 && !u.kw.includes(c.bonus)) u.kw.push(c.bonus); }
+    if (!foe && extra && extra.card) for (const k of ((s.cfg.kws || {})[extra.card] || [])) if (!u.kw.includes(k)) u.kw.push(k);
     if (!foe) {
       let m = 1;
-      if (extra && extra.card) m = power(s.cfg.ranks[extra.card], s.cfg.uses[extra.card]);
+      if (extra && extra.card) m = power(s.cfg.ranks[extra.card]);
       u.hp *= m; u.max *= m; u.dmg *= m;
     }
     if (kind === 'adam') {
@@ -2984,7 +3682,7 @@ const SIM = (() => {
     const c = CARDS[card.id];
     s.played[card.id] = (s.played[card.id] || 0) + 1;
     if (!c.unit) { s.armed.push(card.id); say(s, `${c.name} is ready and waiting.`); return; }
-    const n = c.count - card.tired;
+    const n = countOf(s.cfg, card.id) - card.tired;
     const r = { id: s.nextId++, card, name: c.name, size: n, band: 30 + rand(s) * (DEPTH - 60), moveT: 0,
       waves: reinforced(s.cfg.level, card.id) ? 2 : 0, waveT: WAVE_EVERY };
     const kin = s.armed.indexOf('wayfolk_road_kin');
@@ -2995,7 +3693,7 @@ const SIM = (() => {
   }
 
   function start(s, chosen) {
-    const need = Math.min(3, s.hand.length);
+    const need = Math.min(s.cfg.keep, s.hand.length);
     if (s.phase !== 'prep' || new Set(chosen).size !== need) return false;
     const picks = chosen.map(i => s.hand[i]);
     s.discard.push(...s.hand.filter((_, i) => !chosen.includes(i)));
@@ -3026,14 +3724,14 @@ const SIM = (() => {
         r.waveT -= dt;
         if (r.waveT <= 0) {
           r.waves--; r.waveT = WAVE_EVERY;
-          const n = Math.min(Math.ceil(r.size / 2), CARDS[r.card.id].count - r.card.tired);
+          const n = Math.min(Math.ceil(r.size / 2), countOf(s.cfg, r.card.id) - r.card.tired);
           if (n > 0) { summon(s, r, n); say(s, `Reinforcements for ${r.name}.`, { fx: 'summon', x: SPAWN_X, y: r.band }); }
         }
       }
       if (living(s, r.id).length || r.waves > 0) return true;
-      if (r.card.tired < CARDS[r.card.id].count) {
+      if (r.card.tired < countOf(s.cfg, r.card.id)) {
         s.discard.push(r.card);
-        say(s, `${r.name} leave the field. The card returns with ${CARDS[r.card.id].count - r.card.tired}.`);
+        say(s, `${r.name} leave the field. The card returns.`);
       } else say(s, `${r.name} are all exhausted. The card is out for this battle.`);
       return false;
     });
@@ -3088,9 +3786,15 @@ const SIM = (() => {
     const bossNear = bossT && dist(u, bossT) <= u.reach ? bossT : null;
     const has = k => u.kw.includes(k);
     if (has('structure')) { const e = nearest(u, c.foes, u.reach); return e && u.dmg > 0 ? { target: e } : {}; }
-    const brain = u.team === 'foe' ? 'foe' : has('healer') ? 'healer' : has('hero') ? 'hero' : has('inspire') ? 'inspire'
+    const brain = u.team === 'foe' ? 'foe' : has('guard') && has('taunt') && !has('hero') ? 'wall' : has('healer') ? 'healer' : has('hero') ? 'hero' : has('inspire') ? 'inspire'
       : has('ranged') ? 'ranged' : has('hunter') ? 'hunter' : has('breaker') ? 'breaker' : 'line';
     switch (brain) {
+      case 'wall': {
+        /* a living wall a little in front of the Summoner */
+        if (inReach) return { target: inReach };
+        const hold = SUMMONER_X + 70;
+        return Math.abs(u.x - hold) > 6 ? { go: { x: hold, y: clamp(u.y, MID - 45, MID + 45) } } : {};
+      }
       case 'healer': {
         let low = null;
         for (const a of c.allies) if (a !== u && a.hp < a.max * 0.85 && dist(u, a) < 160 && (!low || a.hp / a.max < low.hp / low.max)) low = a;
@@ -3201,7 +3905,7 @@ const SIM = (() => {
     b.howling = Math.max(0, b.howling - dt); b.atk = Math.max(0, b.atk - dt); b.stun = Math.max(0, b.stun - dt);
     b.spawnT -= dt;
     if (b.spawnT <= 0) {
-      const n = B.wolves + Math.floor(b.packs / B.grow), y = 30 + rand(s) * (DEPTH - 60), k = b.packs + 1;
+      const n = Math.round((B.wolves + Math.floor(b.packs / B.grow)) * Math.sqrt(B.foeK || 1)), y = 30 + rand(s) * (DEPTH - 60), k = b.packs + 1;
       const R = B.roster;
       for (let i = 0; i < n; i++) addUnit(s, R.pack[(b.packs + i) % R.pack.length], BOSS_X - 60 + rand(s) * 30, y - 24 + rand(s) * 48);
       if (B.lurk && R.lurk && k % B.lurk === 0) addUnit(s, R.lurk, BOSS_X - 50, rand(s) < 0.5 ? 6 : DEPTH - 6, { role: 'lurk', edge: rand(s) < 0.5 ? 6 : DEPTH - 6 });
@@ -3243,7 +3947,7 @@ const SIM = (() => {
         const L = living(s, r.id);
         if (!L.length || L.length * 2 < r.size) continue;
         if (L.reduce((a, u) => a + u.hp, 0) < 0.5 * L.reduce((a, u) => a + u.max, 0)) {
-          const extra = power(s.cfg.ranks.mercy, s.cfg.uses.mercy);
+          const extra = power(s.cfg.ranks.mercy);
           L.forEach(u => { u.hp = u.max * extra; });
           s.armed.splice(s.armed.indexOf('mercy'), 1);
           say(s, `Merrith's Mercy heals ${r.name}.`, { fx: 'heal', x: L[0].x, y: L[0].y });
@@ -3252,7 +3956,7 @@ const SIM = (() => {
       }
     }
     if (s.armed.includes('rally') && s.units.some(u => u.team === 'foe' && u.x < W / 2) && s.units.some(u => u.team === 'ally')) {
-      s.rally = 8 * power(s.cfg.ranks.rally, s.cfg.uses.rally);
+      s.rally = 8 * power(s.cfg.ranks.rally);
       s.armed.splice(s.armed.indexOf('rally'), 1);
       say(s, 'Rallying Cry! Your army attacks faster.', { fx: 'rally', x: W / 2, y: MID });
     }
@@ -3350,7 +4054,7 @@ const SIM = (() => {
     }
   }
 
-  return { KEYWORDS, cardKeywords, T, W, DEPTH, MID, SUMMONER_X, BOSS_X, STEP, PICK_EVERY, UNITS, CARDS, BOSSES, BOSS_INDEX, SKILLS, STARTER, FOES, create, start, pick, step, cardsLeft, reinforced, useLevel };
+  return { KEYWORDS, cardKeywords, T, W, DEPTH, MID, SUMMONER_X, BOSS_X, STEP, PICK_EVERY, UNITS, CARDS, BOSSES, BOSS_INDEX, SKILLS, STARTER, FOES, create, start, pick, step, cardsLeft, reinforced, useLevel, countOf };
 })();
 if (typeof module !== 'undefined') module.exports = SIM;
 
@@ -3479,8 +4183,8 @@ const STORY = {
           choices: [
             { label: 'Let her heal them, and keep watch for the claimed', gain: 'You lean towards magic. A Hedge Charm joins your deck. Outlaw magic spent beside you: \u221210 health for this act.',
               pack: 'magic', lean: 'magic', effect: 'lean:magic;card:magic_hedge_charm;hp:-10' },
-            { label: 'Stop her, and take the drover\'s road instead', gain: 'Opens the Wayfolk pack. A Supply Wagon joins your deck. The wounded die by the millrace, and one of your volunteers walks away: you lose a random card.',
-              pack: 'wayfolk', lean: null, effect: 'pack:wayfolk;card:wayfolk_wagon;lose:any' } ] },
+            { label: 'Stop her, and take the drover\'s road instead', gain: 'Opens the Wayfolk pack. Caravan Guards join your deck. The wounded die by the millrace, and one of your volunteers walks away: you lose a random card.',
+              pack: 'wayfolk', lean: null, effect: 'pack:wayfolk;card:wayfolk_caravan;lose:any' } ] },
 
         { title: 'Hangman\'s Rise', art: ['summoner', 'adam'],
           text: 'Within sight of the new city, the gods\' own claimed have built the Ban\'s first gallows. A hedge-witch waits for the rope; she healed a village for ten years. A claimed of Ostrak offers powder and engineers against the Open Hand, if you stand aside.',
@@ -3508,9 +4212,9 @@ const STORY = {
           role: 'Fast, light skirmishers; harass the flanks and fall back to the main line when hurt',
           text: 'Drovers with slings and long knives. They strike the enemy\'s edges and never stand still.',
           move: 'Scatter: when caught, they break apart and regroup behind your line.' },
-        { id: 'wayfolk_wagon', name: 'Supply Wagon', short: 'Wagon', type: 'Structure', need: 1,
-          role: 'Support structure near the Summoner; slow healing, no attack',
-          text: 'A wagon drawn up behind your line. Nearby allies slowly heal, and exhausted soldiers return sooner.' },
+        { id: 'wayfolk_caravan', name: 'Caravan Guard', short: 'Caravan', type: 'Unit', need: 1, count: 2, art: 'caravan',
+          role: 'Wall in front of the Summoner: Guard and Taunt',
+          text: 'Wayfolk drivers with long poles. They form a wall in front of you and draw enemies onto it.' },
         { id: 'wayfolk_road_kin', name: 'Kin of the Road', short: 'Road Kin', type: 'Spell', need: 2,
           role: 'Reinforcement spell: one extra wave for the next unit card played',
           text: 'Word goes down the road. The next regiment you call brings a wave of Wayfolk kin behind it.' },
@@ -3547,22 +4251,42 @@ const STORY = {
 };
 if (typeof module !== 'undefined') module.exports = STORY;
 
-/* The run around the battles: acts, story pages, levels, rewards, events and themed packs. No DOM.
-   Flow of a run: story pages -> act map -> battle -> reward -> story pages -> event -> ... -> act outro -> next act.
-   A loss puts the Summoner's spirit in a new claimed and restarts the current act from how it began. */
+/* The run around the battles: acts, stages, story pages, rewards, events, packs, and what carries over between runs. No DOM.
+   A run: story pages -> map -> stage battle -> pick 1 of 3 rewards -> ... each place is two lieutenant stages and a boss;
+   after a boss: choose Adam's new skill, story pages, an event. The Summoner's health carries over between stages.
+   When she falls the run ends: Merrith puts her spirit in a new claimed, Grace buys blessings, and a new run begins.
+   Between runs these carry over: level (with a reward at each), Grace and blessings. */
 const ACT = (() => {
   const S = typeof SIM !== 'undefined' ? SIM : require('./sim.js');
   const ST = typeof STORY !== 'undefined' ? STORY : require('./story.js');
-  const LEVEL_XP = [0, 80, 170];
+  const LEVEL_XP = [0, 60, 140, 240, 360, 500, 660, 840, 1040, 1260];
   const level = xp => LEVEL_XP.filter(n => xp >= n).length;
+  /* what each level gives, for good */
+  const LEVEL_REWARDS = { 2: "Spells unlock: Merrith's Mercy joins your starting deck, and spell cards can be found.", 3: 'Spears and Bows bring two waves of reinforcements.',
+    4: 'Structures unlock: structure cards can be found and gained from choices.', 5: '+10 starting health, and Volunteer Knives can be found.',
+    6: 'Spirits unlock: spirit cards can be found and gained from choices.', 7: '+10 starting health.', 8: 'Rewards offer four choices.',
+    9: 'Each run starts with a free upgrade.', 10: '+10 starting health.' };
+  /* card types unlock with level; story choices pick the theme (pack), but a card only comes once its type is unlocked */
+  const TYPE_LEVEL = { Unit: 1, Spell: 2, Structure: 4, Spirit: 6 };
+  const typeOpen = (meta, id) => level(meta.xp) >= (TYPE_LEVEL[S.CARDS[id].type] || 1);
+  /* Merrith's blessings, bought with Grace between runs */
+  const BLESSINGS = [
+    { id: 'thread', name: "Merrith's Thread", text: '+8 starting health.', cost: [2, 4, 6] },
+    { id: 'kind', name: 'Kind Hands', text: 'Resting heals 45% of your health instead of 30%.', cost: [3] },
+    { id: 'swift', name: 'Swift Answer', text: 'The first pick of every battle comes 5 seconds sooner.', cost: [3] },
+    { id: 'veterans', name: 'Veterans', text: 'Volunteer Spears start every run one strength stronger.', cost: [4] },
+    { id: 'steady', name: 'Steady Call', text: 'Keep 4 of your 5 starting cards instead of 3.', cost: [6] },
+    { id: 'foresight', name: 'Foresight', text: 'Rewards offer one more choice.', cost: [7] },
+  ];
+  const blessed = (meta, id) => (meta.blessings || {})[id] || 0;
 
   /* the old Act 1 events, now on the Old Front in Act 3 */
   const WOLF_EVENTS = [
     { title: 'A torn banner', art: ['banner'], text: 'A spirit still stands in the trench, holding what is left of his colours.', choices: [
       { label: 'Call him back', gain: 'The Fallen Bannerman joins your deck.', effect: 'card:banner' },
-      { label: 'Let him rest', gain: 'You gain 20 health for this act.', effect: 'hp:+20' } ] },
+      { label: 'Let him rest', gain: 'You heal 20 health.', effect: 'hp:+20' } ] },
     { title: 'The bridge at Gunhill', art: ['adam'], text: 'Adam stops at a narrow bridge and looks at it for a long while.', choices: [
-      { label: 'Ask what he remembers', gain: 'Adam gains a random skill.', effect: 'skill' },
+      { label: 'Ask what he remembers', gain: 'Choose a skill for Adam.', effect: 'skill' },
       { label: 'Cross and arm the Mauls', gain: 'Mauls grow stronger.', effect: 'card:heavies' } ] },
     { title: 'Voices in the mud', art: ['militia'], text: 'Survivors crawl out of the Sunken Field. Some can still hold a spear.', choices: [
       { label: 'Rally them', gain: 'Another Spears card joins your deck.', effect: 'deck:militia' },
@@ -3583,32 +4307,38 @@ const ACT = (() => {
       battles: ['alpha', 'elder', 'matriarch', 'boss'].map(id => ({ id, before: [], after: [] })), events: WOLF_EVENTS, outro: [] },
   ];
   const actOf = run => ACTS[run.act];
-  const bossIndex = run => S.BOSS_INDEX[actOf(run).battles[run.battle].id];
+  const placeOf = run => actOf(run).battles[run.battle];
+  /* the stages of a place: two lieutenants, then the boss (the drill is one stage) */
+  const stagesOf = place => S.BOSS_INDEX[place.id + '_1'] != null ? [place.id + '_1', place.id + '_2', place.id] : [place.id];
+  const stageId = run => stagesOf(placeOf(run))[run.step];
+  const bossIndex = run => S.BOSS_INDEX[stageId(run)];
+  const isBossStage = run => run.step === stagesOf(placeOf(run)).length - 1;
 
   /* themed packs: which pack cards a run can find, given its choices */
   const PACK_CARDS = Object.entries(ST.packs).flatMap(([pack, p]) => p.cards.map(c => ({ id: c.id, pack, need: c.need || 1 })));
   const packLevel = (run, pack) => pack === 'wayfolk' ? run.packs.wayfolk || 0 : pack === 'tech' ? run.lean.tech : run.lean.magic;
   const openCards = run => PACK_CARDS.filter(c => S.CARDS[c.id] && packLevel(run, c.pack) >= c.need).map(c => c.id);
-
-  function newMeta() { return { xp: 0, uses: {}, claimed: 1, notices: [] }; }
-  /* upgrades wait here until the player confirms each one */
-  const note = (list, art, title, text) => list.push({ art, title, text });
-  const total = (meta, run, id) => Math.round(((1 + 0.12 * (run.ranks[id] || 0)) * (1 + 0.04 * S.useLevel(meta.uses[id])) - 1) * 100);
-  const gainText = id => id === 'mercy' ? 'It now heals beyond full health.' : id === 'rally' ? 'It now lasts longer.' : 'More health and damage.';
-  function flush(meta, run) { (meta.notices = meta.notices || []).push(...(run.notices || []).splice(0)); }
-  const clone = o => JSON.parse(JSON.stringify(o));
-  function newRun(meta, seed) {
-    const run = { seed: seed | 0, act: 0, battle: 0, deck: S.STARTER.slice(), ranks: {}, skills: [], bonusHp: 0, packs: {}, lean: { tech: 0, magic: 0 }, flags: [],
-      stage: 'map', pages: [], then: 'map', reward: null, note: '' };
-    unlock(meta, run);
-    beginAct(run, true);
-    return run;
+  /* cards rewards can offer: the starting three, those unlocked by level, and the open pack cards */
+  function cardPool(meta, run) {
+    const pool = ['militia', 'archers', 'heavies', 'mercy', 'rally', 'banner'];
+    if (level(meta.xp) >= 5) pool.push('knives');
+    return pool.concat(openCards(run)).filter(id => typeOpen(meta, id));
   }
-  /* remember how the act began, so a loss can restart it */
-  function beginAct(run, story) {
-    run.battle = 0; run.bonusHp = 0;
-    run.start = clone({ deck: run.deck, ranks: run.ranks, skills: run.skills, packs: run.packs, lean: run.lean, flags: run.flags });
-    pages(run, story ? [...actOf(run).intro, ...(actOf(run).battles[0].before || [])] : [], 'map');
+
+  function newMeta() { return { xp: 0, claimed: 1, notices: [], grace: 0, blessings: {}, prologueDone: false, runs: 0, best: '' }; }
+  /* notices wait here until the player confirms each one */
+  const note = (list, art, title, text) => list.push({ art, title, text });
+  function flush(meta, run) { (meta.notices = meta.notices || []).push(...(run.notices || []).splice(0)); }
+  const maxHpOf = meta => 100 + 8 * blessed(meta, 'thread') + 10 * [5, 7, 10].filter(l => level(meta.xp) >= l).length;
+  function newRun(meta, seed) {
+    const run = { seed: seed | 0, act: meta.prologueDone ? 1 : 0, battle: 0, step: 0, deck: S.STARTER.slice(), ranks: {}, plus: {}, kws: {}, skills: [],
+      hp: maxHpOf(meta), maxHp: maxHpOf(meta), packs: {}, lean: { tech: 0, magic: 0 }, flags: [], stage: 'map', pages: [], then: 'map',
+      offers: null, skillOffers: null, note: '', grace: 0, won: 0 };
+    if (level(meta.xp) >= 2) run.deck.push('mercy');
+    if (blessed(meta, 'veterans')) run.ranks.militia = 1;
+    if (level(meta.xp) >= 9) { const o = upgradeOffers(meta, run, 1)[0]; if (o) run.note = 'A gift for the road: ' + take(meta, run, o); }
+    pages(run, [...actOf(run).intro, ...(placeOf(run).before || [])], 'map');
+    return run;
   }
   /* show these pages, then go on to `then` */
   function pages(run, list, then) {
@@ -3618,11 +4348,12 @@ const ACT = (() => {
   function turnPage(run) { run.pages.shift(); if (!run.pages.length) proceed(run, run.then); }
   function proceed(run, then) {
     const act = actOf(run);
-    if (then === 'next') { run.battle++; return pages(run, act.battles[run.battle].before, 'map'); }
+    if (then === 'next') { run.battle++; run.step = 0; return pages(run, placeOf(run).before, 'map'); }
     if (then === 'actEnd') return pages(run, act.outro, 'nextAct');
     if (then === 'nextAct') {
       if (run.act + 1 >= ACTS.length) { run.stage = 'done'; return; }
-      run.act++; return beginAct(run, true);
+      run.act++; run.battle = 0; run.step = 0;
+      return pages(run, [...actOf(run).intro, ...(placeOf(run).before || [])], 'map');
     }
     run.stage = then;
   }
@@ -3632,129 +4363,170 @@ const ACT = (() => {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
-  /* level 2 puts the first spell in your deck */
-  function unlock(meta, run) {
-    if (level(meta.xp) >= 2 && !run.deck.includes('mercy')) { run.deck.push('mercy'); return true; }
-    return false;
-  }
+  const pickOne = (run, list) => list[Math.floor(rand(run) * list.length)];
   /* choices that come back in battle: flag -> the battle it changes, the foes it adds and what the banner says */
   const CONSEQUENCES = [
     { flag: 'redhook_powder', battle: 'keep', foes: ['brute_h'], text: 'Redhook\'s raiders bring the powder you left on the road, and an extra enforcer.' },
     { flag: 'defied', battle: 'barrows', foes: ['rival', 'rival'], text: 'Two claimed of other gods stand with Father Callow. They have not forgotten Hangman\'s Rise.' },
   ];
   const setup = (meta, run) => {
-    const id = actOf(run).battles[run.battle].id, hit = CONSEQUENCES.filter(c => c.battle === id && run.flags.includes(c.flag));
-    return { boss: bossIndex(run), deck: run.deck.slice(), ranks: { ...run.ranks }, uses: { ...meta.uses },
-      level: level(meta.xp), skills: run.skills.slice(), bonusHp: run.bonusHp,
+    const id = stageId(run), hit = CONSEQUENCES.filter(c => c.battle === id && run.flags.includes(c.flag));
+    return { boss: bossIndex(run), deck: run.deck.slice(), ranks: { ...run.ranks }, plus: { ...run.plus }, kws: clone(run.kws),
+      level: level(meta.xp), skills: run.skills.slice(), hp: run.hp, maxHp: run.maxHp, bonusHp: 0,
+      firstPick: blessed(meta, 'swift') ? 5 : 0, keep: blessed(meta, 'steady') ? 4 : 3,
       extraFoes: hit.flatMap(c => c.foes), extraText: hit.map(c => c.text).join(' ') };
   };
+  const clone = o => JSON.parse(JSON.stringify(o));
 
-  /* a new copy of a unit you own empowers it; a card you lack joins the deck */
-  function give(run, id) {
-    if (run.deck.includes(id)) { run.ranks[id] = (run.ranks[id] || 0) + 1;
-      const kw = run.ranks[id] === 2 && S.CARDS[id].bonus ? ` They gain the keyword ${S.KEYWORDS[S.CARDS[id].bonus].name}: ${S.KEYWORDS[S.CARDS[id].bonus].text}` : '';
-      note(run.notices = run.notices || [], id, `${S.CARDS[id].name} upgraded`, `A duplicate card empowered them: +${run.ranks[id] * 12}% from duplicates. ${gainText(id)}${kw}`);
-      return `${S.CARDS[id].name} grow stronger (+${run.ranks[id] * 12}%).`.replace("Mercy grow ", "Mercy grows ").replace("Cry grow ", "Cry grows ").replace("Bannerman grow ", "Bannerman grows "); }
+  /* a card you already have grows stronger instead of joining again; a new one joins the deck */
+  function give(run, id, meta) {
+    if (meta && !typeOpen(meta, id)) {
+      const u = pickOne(run, units(run)); run.ranks[u] = (run.ranks[u] || 0) + 1;
+      return `${S.CARDS[id].name} needs ${S.CARDS[id].type}s (level ${TYPE_LEVEL[S.CARDS[id].type]}). For now, ${S.CARDS[u].name} grow stronger instead.`;
+    }
+    if (run.deck.includes(id) && S.CARDS[id].unit) { run.ranks[id] = (run.ranks[id] || 0) + 1; return `You already have ${S.CARDS[id].name}: they grow stronger instead (strength ${run.ranks[id]}).`; }
     run.deck.push(id);
     return `${S.CARDS[id].name} joins your deck.`;
   }
-  function learn(run) {
-    const open = Object.keys(S.SKILLS).filter(k => !run.skills.includes(k));
-    if (!open.length) return '';
-    const k = open[Math.floor(rand(run) * open.length)];
-    run.skills.push(k);
-    note(run.notices = run.notices || [], 'adam', `Adam learned ${S.SKILLS[k].name}`, `${S.SKILLS[k].text}. It lasts for this run.`);
-    return `Adam remembers ${S.SKILLS[k].name}: ${S.SKILLS[k].text.toLowerCase()}.`;
+  /* rewards: pick 1 of 3 (4 with Foresight or at level 10) */
+  const units = run => [...new Set(run.deck.filter(id => S.CARDS[id].unit))];
+  function upgradeOffers(meta, run, n) {
+    const all = [];
+    for (const id of units(run)) {
+      const c = S.CARDS[id];
+      if ((run.plus[id] || 0) < 2 && c.count <= 4) all.push({ kind: 'plus', id });
+      if ((run.ranks[id] || 0) < 4) all.push({ kind: 'str', id });
+      if (c.bonus && !(run.kws[id] || []).includes(c.bonus) && !S.UNITS[c.unit].kw.includes(c.bonus)) all.push({ kind: 'kw', id, kw: c.bonus });
+    }
+    const out = [];
+    while (out.length < n && all.length) out.push(all.splice(Math.floor(rand(run) * all.length), 1)[0]);
+    return out;
+  }
+  function makeOffers(meta, run) {
+    const n = 3 + (blessed(meta, 'foresight') ? 1 : 0) + (level(meta.xp) >= 8 ? 1 : 0), pool = cardPool(meta, run), out = [];
+    const fresh = pool.filter(id => !run.deck.includes(id));
+    out.push({ kind: 'card', id: pickOne(run, fresh.length && rand(run) < .7 ? fresh : pool) });
+    if (run.hp < run.maxHp * .7) out.push({ kind: 'rest' });
+    out.push(...upgradeOffers(meta, run, n - out.length));
+    while (out.length < n) { const id = pickOne(run, pool); if (!out.some(o => o.kind === 'card' && o.id === id)) out.push({ kind: 'card', id }); else break; }
+    return out;
+  }
+  const restHeal = (meta, run) => Math.round(run.maxHp * (blessed(meta, 'kind') ? .45 : .3));
+  /* how an offer reads on its button */
+  function offerText(meta, run, o) {
+    const c = o.id && S.CARDS[o.id];
+    if (o.kind === 'card') return run.deck.includes(o.id) && c.unit ? { title: c.name, lines: [`You have it: strength +1 (+12%)`] } : { title: c.name, lines: [`New ${c.type.toLowerCase()} for your deck`] };
+    if (o.kind === 'plus') return { title: `${c.short}: +1 soldier`, lines: [`${S.countOf(run, o.id)} → ${S.countOf(run, o.id) + 1} soldiers`] };
+    if (o.kind === 'str') return { title: `${c.short}: strength +1`, lines: ['+12% health and damage'] };
+    if (o.kind === 'kw') return { title: `${c.short}: + ${S.KEYWORDS[o.kw].name}`, lines: [S.KEYWORDS[o.kw].text] };
+    if (o.kind === 'rest') return { title: 'Rest', lines: [`Heal ${Math.min(restHeal(meta, run), run.maxHp - run.hp)} health`] };
+    return { title: '?', lines: [] };
+  }
+  function take(meta, run, o) {
+    if (o.kind === 'card') return give(run, o.id, meta);
+    if (o.kind === 'plus') { run.plus[o.id] = (run.plus[o.id] || 0) + 1; return `${S.CARDS[o.id].name} bring one more soldier.`; }
+    if (o.kind === 'str') { run.ranks[o.id] = (run.ranks[o.id] || 0) + 1; return `${S.CARDS[o.id].name} grow stronger.`; }
+    if (o.kind === 'kw') { (run.kws[o.id] = run.kws[o.id] || []).push(o.kw); return `${S.CARDS[o.id].name} gain ${S.KEYWORDS[o.kw].name}.`; }
+    if (o.kind === 'rest') { const h = restHeal(meta, run); run.hp = Math.min(run.maxHp, run.hp + h); return 'You rest and heal.'; }
+    return '';
+  }
+  /* Adam's skills: after each boss you choose one of three */
+  function skillChoices(run) {
+    const open = Object.keys(S.SKILLS).filter(k => !run.skills.includes(k)), out = [];
+    while (out.length < 3 && open.length) out.push(open.splice(Math.floor(rand(run) * open.length), 1)[0]);
+    return out;
   }
 
   /* call once when a battle ends */
   function finish(meta, run, battle) {
     run.notices = run.notices || [];
-    for (const id in battle.played) {
-      const was = S.useLevel(meta.uses[id]);
-      meta.uses[id] = (meta.uses[id] || 0) + battle.played[id];
-      const now = S.useLevel(meta.uses[id]);
-      if (now > was) note(run.notices, id, `${S.CARDS[id].name} gained experience`, `Card experience level ${now}. Total bonus now +${total(meta, run, id)}%. ${gainText(id)}`);
-    }
-    const before = level(meta.xp), won = battle.phase === 'won', training = S.BOSSES[battle.cfg.boss].training;
-    const gained = training ? (won ? 40 : 20) : won ? 80 + run.battle * 20 : 25 + Math.round(50 * (1 - battle.boss.hp / battle.boss.max));
+    const before = level(meta.xp), won = battle.phase === 'won', boss = isBossStage(run), training = S.BOSSES[battle.cfg.boss].training;
+    const gained = training ? 30 : won ? (boss ? 40 + 15 * run.battle + 30 * (run.act - 1) : 15 + 5 * run.battle) : 10;
     meta.xp += gained;
-    const after = level(meta.xp);
-    const lines = [`+${gained} experience.`];
-    if (after > before) lines.push(after >= 3 && before < 3 ? 'Level 3: Spears and Bows now bring two waves of reinforcements.' : "Level 2: spells unlocked. Merrith's Mercy joins your deck.");
-    if (after >= 3 && before < 2) lines.push("Spells unlocked. Merrith's Mercy joins your deck.");
-    unlock(meta, run);
-    if (after >= 3 && before < 3) for (const id of ['militia', 'archers']) note(run.notices, id, `${S.CARDS[id].name} reinforced`, 'Two extra waves now follow when you play this card.');
-    if (!won) { run.stage = 'lost'; run.report = lines; flush(meta, run); return; }
-    if (run.flags.includes('silent')) { run.flags.splice(run.flags.indexOf('silent'), 1); lines.push('Merrith is silent. Adam learns nothing this time.'); }
-    else lines.push(learn(run));
-    const pool = ['militia', 'archers', 'heavies', 'knives', ...openCards(run)];
-    if (after >= 2) pool.push('mercy', 'rally');
-    const id = pool[Math.floor(rand(run) * pool.length)];
-    run.reward = { id, text: give(run, id) };
-    run.report = lines.filter(Boolean);
+    const after = level(meta.xp), lines = [`+${gained} experience.`];
+    for (let lv = before + 1; lv <= after; lv++) { lines.push(`Level ${lv}: ${LEVEL_REWARDS[lv]}`); note(run.notices, 'summoner', `Level ${lv}`, LEVEL_REWARDS[lv]); }
+    run.hp = Math.max(0, Math.round(battle.summoner.hp));
+    if (!won) {
+      run.grace = run.won + 1; meta.grace = (meta.grace || 0) + run.grace; meta.runs = (meta.runs || 0) + 1;
+      run.stage = 'lost'; run.report = lines; flush(meta, run); return;
+    }
+    run.won += boss ? 2 : 1;
+    if (training) meta.prologueDone = true;
+    run.offers = makeOffers(meta, run);
+    run.skillOffers = boss && !training ? (run.flags.includes('silent') ? [] : skillChoices(run)) : null;
+    if (boss && run.flags.includes('silent')) { run.flags.splice(run.flags.indexOf('silent'), 1); lines.push('Merrith is silent. Adam learns nothing this time.'); }
+    run.report = lines;
     run.stage = 'reward';
     flush(meta, run);
   }
-
+  function takeReward(meta, run, i) {
+    run.note = take(meta, run, run.offers[i]); run.offers = null;
+    if (run.skillOffers && run.skillOffers.length) { run.stage = 'skill'; return; }
+    afterReward(run);
+  }
+  function takeSkill(run, i) {
+    const k = run.skillOffers[i]; run.skills.push(k); run.skillOffers = null;
+    run.note = `Adam remembers ${S.SKILLS[k].name}.`;
+    if (run.afterSkill) { run.afterSkill = null; return proceed(run, 'next'); }
+    afterReward(run);
+  }
   function afterReward(run) {
-    const act = actOf(run), last = run.battle >= act.battles.length - 1;
-    run.reward = null;
-    pages(run, act.battles[run.battle].after, last ? 'actEnd' : act.events[run.battle] ? 'event' : 'next');
+    const act = actOf(run), lastPlace = run.battle >= act.battles.length - 1;
+    if (!isBossStage(run)) { run.step++; run.stage = 'map'; return; }
+    pages(run, placeOf(run).after, lastPlace ? 'actEnd' : act.events[run.battle] ? 'event' : 'next');
   }
   const eventOf = run => actOf(run).events[run.battle];
-  /* apply a choice's effect tags (see story.js) */
-  function apply(run, effect) {
-    const said = [];
-    for (const tag of (effect || '').split(';').filter(Boolean)) {
-      const [k, v] = tag.split(':');
-      if (k === 'pack') { run.packs[v] = (run.packs[v] || 0) + 1; said.push(`The ${ST.packs[v].name} pack is open: its cards can now come as rewards.`); }
-      else if (k === 'lean') { run.lean[v]++; said.push(`You lean towards ${v} (${v} ${run.lean[v]}).`); }
-      else if (k === 'card' && S.CARDS[v]) said.push(give(run, v));
-      else if (k === 'deck' && S.CARDS[v]) { run.deck.push(v); said.push(`Another ${S.CARDS[v].short} card joins your deck.`); }
-      else if (k === 'hp') { const n = parseInt(v, 10); run.bonusHp += n; said.push(`${n > 0 ? '+' : '\u2212'}${Math.abs(n)} health for this act.`); }
-      else if (k === 'lose') {
-        const pool = v === 'any' ? run.deck.slice(0, -1) : run.deck.filter(id => id === v), id = pool[Math.floor(rand(run) * pool.length)];
-        if (id && run.deck.length > 5) { run.deck.splice(run.deck.indexOf(id), 1); said.push(`${S.CARDS[id].name} leave your deck.`); }
-      }
-      else if (k === 'skill') said.push(learn(run) || 'Adam has nothing more to remember.');
-      else if (k === 'flag') run.flags.push(v);
-    }
-    return said.filter(Boolean).join(' ');
-  }
   /* what a choice does, as short lines for the choice buttons: { good, text } */
-  const FLAG_COST = { redhook_powder: 'Redhook gets an extra enforcer', defied: 'Two rival claimed join Father Callow', silent: 'Adam learns nothing from your next win' };
-  function outcomes(effect) {
+  const FLAG_COST = { redhook_powder: 'Redhook gets an extra enforcer', defied: 'Two rival claimed join Father Callow', silent: 'Adam learns nothing from your next boss' };
+  function outcomes(effect, meta) {
     const out = [];
     for (const tag of (effect || '').split(';').filter(Boolean)) {
       const [k, v] = tag.split(':');
       if (k === 'pack') out.push({ good: true, text: `Opens the ${ST.packs[v].name} pack` });
       else if (k === 'lean') out.push({ good: true, text: `Lean ${v === 'tech' ? 'Tech' : 'Magic'} +1` });
-      else if (k === 'card' && S.CARDS[v]) out.push({ good: true, text: `Card: ${S.CARDS[v].name}` });
+      else if (k === 'card' && S.CARDS[v]) out.push({ good: true, text: meta && !typeOpen(meta, v) ? `Card: ${S.CARDS[v].name} (needs level ${TYPE_LEVEL[S.CARDS[v].type]}; until then a card grows stronger)` : `Card: ${S.CARDS[v].name}` });
       else if (k === 'deck' && S.CARDS[v]) out.push({ good: true, text: `Card: another ${S.CARDS[v].short}` });
       else if (k === 'skill') out.push({ good: true, text: 'Adam learns a skill' });
-      else if (k === 'hp') { const n = parseInt(v, 10); out.push({ good: n > 0, text: `${n > 0 ? '+' : '\u2212'}${Math.abs(n)} health this act` }); }
+      else if (k === 'hp') { const n = parseInt(v, 10); out.push({ good: n > 0, text: n > 0 ? `Heal ${n} health` : `Lose ${-n} health` }); }
       else if (k === 'lose') out.push({ good: false, text: v === 'any' ? 'Lose a random card' : `Lose a ${S.CARDS[v].short} card` });
       else if (k === 'flag' && FLAG_COST[v]) out.push({ good: false, text: FLAG_COST[v] });
     }
     return out;
   }
+  /* apply a choice's effect tags (see story.js) */
+  function apply(run, effect, meta) {
+    const said = [];
+    for (const tag of (effect || '').split(';').filter(Boolean)) {
+      const [k, v] = tag.split(':');
+      if (k === 'pack') { run.packs[v] = (run.packs[v] || 0) + 1; said.push(`The ${ST.packs[v].name} pack is open: its cards can now come as rewards.`); }
+      else if (k === 'lean') { run.lean[v]++; said.push(`You lean towards ${v} (${v} ${run.lean[v]}).`); }
+      else if (k === 'card' && S.CARDS[v]) said.push(give(run, v, meta));
+      else if (k === 'deck' && S.CARDS[v]) { run.deck.push(v); said.push(`Another ${S.CARDS[v].short} card joins your deck.`); }
+      else if (k === 'hp') { const n = parseInt(v, 10); run.hp = Math.max(1, Math.min(run.maxHp, run.hp + n)); said.push(n > 0 ? `You heal ${n}.` : `You lose ${-n} health.`); }
+      else if (k === 'lose') {
+        const pool = v === 'any' ? run.deck.slice(0, -1) : run.deck.filter(id => id === v), id = pool[Math.floor(rand(run) * pool.length)];
+        if (id && run.deck.length > 5) { run.deck.splice(run.deck.indexOf(id), 1); said.push(`${S.CARDS[id].name} leave your deck.`); }
+      }
+      else if (k === 'skill') { const ch = skillChoices(run); if (ch.length) { run.skillOffers = ch; said.push('Choose what Adam remembers.'); } }
+      else if (k === 'flag') run.flags.push(v);
+    }
+    return said.filter(Boolean).join(' ');
+  }
   function choose(meta, run, i) {
-    run.note = apply(run, eventOf(run).choices[i].effect);
+    run.note = apply(run, eventOf(run).choices[i].effect, meta);
     flush(meta, run);
+    if (run.skillOffers && run.skillOffers.length) { run.stage = 'skill'; run.afterSkill = 'next'; return; }
     proceed(run, 'next');
   }
-  /* after a loss Merrith picks another claimed: the act restarts as it began, experience stays */
-  function nextClaimed(meta, seed) { meta.claimed++; return seed; }
-  function restartAct(meta, run) {
-    meta.claimed++;
-    Object.assign(run, clone(run.start), { bonusHp: 0, reward: null, note: '' });
-    unlock(meta, run);
-    run.battle = 0; pages(run, [], 'map');
-    return run;
+  /* between runs: spend Grace on a blessing */
+  function bless(meta, id) {
+    const b = BLESSINGS.find(x => x.id === id), lv = blessed(meta, id), cost = b && b.cost[lv];
+    if (cost == null || (meta.grace || 0) < cost) return false;
+    meta.grace -= cost; (meta.blessings = meta.blessings || {})[id] = lv + 1; return true;
   }
 
-  return { outcomes, LEVEL_XP, ACTS, level, newMeta, newRun, setup, finish, afterReward, choose, nextClaimed, restartAct, turnPage, eventOf, actOf, openCards, apply };
+  return { TYPE_LEVEL, outcomes, LEVEL_XP, LEVEL_REWARDS, BLESSINGS, ACTS, level, blessed, newMeta, newRun, setup, finish, takeReward, takeSkill, afterReward, choose, bless,
+    turnPage, eventOf, actOf, placeOf, stagesOf, stageId, isBossStage, offerText, openCards, apply, maxHpOf };
 })();
 if (typeof module !== 'undefined') module.exports = ACT;
 
@@ -3788,7 +4560,7 @@ variant('strawman', 'dummy', 3, [230, 200, 120]);
 variant('rival', 'deserter', 1, [235, 200, 110]);
 /* a card's picture: its unit, its own art, or its pack's look */
 const ART_KEY = id => { const c = SIM.CARDS[id]; if (c.unit) return c.unit; if (ART[id]) return id; return { wayfolk: 'wagon', tech: 'turret', magic: 'witch' }[c.pack] || 'rally'; };
-const ART_KEY_OF = id => id === 'adam' ? 'adam' : ART_KEY(id);
+const ART_KEY_OF = id => SIM.CARDS[id] ? ART_KEY(id) : ART[id] ? id : 'summoner';
 function icon(key, size) {
   const s = sprite(key, 'stand'), c = document.createElement('canvas');
   c.width = c.height = Math.max(size, s.width, s.height);
@@ -3812,7 +4584,7 @@ function scene(keys, fog) {
   return c;
 }
 
-const SAVE = 'summoner-run-v2';
+const SAVE = 'summoner-run-v3';
 let meta, run, s, view = 'map', chosen = [], sel = -1, paused = false, speed = 1, fx = [], log = [], shownKey = '', clock = 0, toastT = 0;
 const cam = { mode: 'action', x: 130, y: SIM.MID, z: 1.4 };
 let focus = null, quiet = 0, aim = null, banner = { text: '', rank: 0 };
@@ -4074,10 +4846,10 @@ $('cam').onclick = () => { const k = Object.keys(CAMS); cam.mode = k[(k.indexOf(
 /* ---------- cards and the hand ---------- */
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 const stars = id => '★'.repeat(Math.min(5, run.ranks[id] || 0));
-const left = card => SIM.CARDS[card.id].count - card.tired;
+const left = card => SIM.countOf(s.cfg, card.id) - card.tired;
 function cardEl(card, onClick) {
   const c = SIM.CARDS[card.id], b = el('button', 'card ' + c.type.toLowerCase()); b.type = 'button';
-  const tags = [c.unit ? `${left(card)}/${c.count}` : '', stars(card.id), s && SIM.reinforced(s.cfg.level, card.id) ? '⚑' : ''].filter(Boolean).join(' ');
+  const tags = [c.unit ? `${left(card)}/${SIM.countOf(s.cfg, card.id)}` : '', stars(card.id), s && SIM.reinforced(s.cfg.level, card.id) ? '⚑' : ''].filter(Boolean).join(' ');
   const kws = kwOf(card.id);
   b.append(el('strong', '', c.short), icon(ART_KEY(card.id), 24), el('small', '', tags), kws.length ? el('span', 'kw', kws.map(kwName).join(' · ')) : el('em', '', c.type));
   b.setAttribute('aria-label', describe(card)); b.setAttribute('aria-pressed', 'false');
@@ -4088,7 +4860,7 @@ const kwOf = id => s ? SIM.cardKeywords(id, s.cfg) : [];
 const kwName = k => k === 'reinforce' ? 'Reinforce 2' : SIM.KEYWORDS[k].name;
 const kwText = list => list.map(k => `${kwName(k)}: ${SIM.KEYWORDS[k].text}`).join(' ');
 function describe(card) {
-  const c = SIM.CARDS[card.id], kws = kwOf(card.id).filter(k => k !== 'reinforce'), bonus = c.bonus && !kws.includes(c.bonus) ? `A second copy adds ${SIM.KEYWORDS[c.bonus].name}.` : '';
+  const c = SIM.CARDS[card.id], kws = kwOf(card.id).filter(k => k !== 'reinforce'), bonus = c.bonus && !kws.includes(c.bonus) ? `An upgrade can add ${SIM.KEYWORDS[c.bonus].name}.` : '';
   return [`${c.name} (${c.type}): ${c.text}`, c.move || '', kwText(kws), bonus, card.tired ? `${card.tired} exhausted this battle.` : '', s && SIM.reinforced(s.cfg.level, card.id) ? '⚑ Two waves of reinforcements follow.' : ''].filter(Boolean).join(' ');
 }
 const button = (cls, text, onClick) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = onClick; return b; };
@@ -4112,9 +4884,9 @@ function inspect(card, keep) {
   box.className = 'inspect'; box.replaceChildren();
   const head = el('div', 'ins-head'); head.append(el('b', '', c.name), el('span', 'pill ' + c.type.toLowerCase(), c.type));
   if (c.unit) {
-    const u = SIM.UNITS[c.unit], m = (1 + .12 * (run.ranks[card.id] || 0)) * (1 + .04 * SIM.useLevel(meta.uses[card.id])), st = el('span', 'stats');
+    const u = SIM.UNITS[c.unit], m = 1 + .12 * (s.cfg.ranks[card.id] || 0), st = el('span', 'stats');
     const stat = (k, v) => { const x = el('span'); x.append(el('i', '', k), String(v)); return x; };
-    st.append(stat('×', `${left(card)}/${c.count}`), stat('♥', Math.round(u.hp * m)));
+    st.append(stat('×', `${left(card)}/${SIM.countOf(s.cfg, card.id)}`), stat('♥', Math.round(u.hp * m)));
     if (u.dmg) st.append(stat('⚔', Math.round(u.dmg * SIM.T.ally * m)));
     head.append(st);
   }
@@ -4127,7 +4899,7 @@ function inspect(card, keep) {
     boxes.append(b);
   }
   if (card.tired) { const b = el('div', 'kwbox'); b.append(el('b', '', 'Exhausted'), `${card.tired} of these soldiers won't come back this battle.`); boxes.append(b); }
-  if (c.bonus && !kws.includes(c.bonus)) { const b = el('div', 'kwbox bonus'); b.append(el('b', '', `2nd copy: + ${SIM.KEYWORDS[c.bonus].name}`), SIM.KEYWORDS[c.bonus].text); boxes.append(b); }
+  if (c.bonus && !kws.includes(c.bonus)) { const b = el('div', 'kwbox bonus'); b.append(el('b', '', `Upgrade can add: ${SIM.KEYWORDS[c.bonus].name}`), SIM.KEYWORDS[c.bonus].text); boxes.append(b); }
   if (boxes.children.length) box.append(boxes);
 }
 const goBtn = (text, enabled, onClick) => { const b = $('go'); b.hidden = false; b.textContent = text; b.disabled = !enabled; b.onclick = onClick; };
@@ -4177,44 +4949,79 @@ function showStory() {
     actions: [button('go', last ? 'Continue' : 'Next', () => { ACT.turnPage(run); save(); render(); })] });
 }
 function showMap() {
-  const lv = ACT.level(meta.xp), next = ACT.LEVEL_XP[lv], base = ACT.LEVEL_XP[lv - 1], act = ACT.actOf(run);
+  const lv = ACT.level(meta.xp), next = ACT.LEVEL_XP[lv], base = ACT.LEVEL_XP[lv - 1], act = ACT.actOf(run), place = ACT.placeOf(run);
   const bar = el('div', 'xp'), fill = el('i'); fill.style.width = next ? ((meta.xp - base) / (next - base) * 100) + '%' : '100%'; bar.append(fill);
   const ol = el('ol', 'path');
   act.battles.forEach((bt, i) => {
     const B = bossOf(bt), li = el('li', i < run.battle ? 'done' : i === run.battle ? 'now' : ''), node = el('span', 'node'); node.append(icon(B.art, 24));
     li.append(node, el('span', '', `${i < run.battle ? '✓ ' : ''}${B.place}`)); ol.append(li);
   });
+  /* the stages of this place: lieutenant, lieutenant, boss */
+  const stages = ACT.stagesOf(place), pips = el('div', 'stages');
+  stages.forEach((id, i) => { const B = SIM.BOSSES[SIM.BOSS_INDEX[id]], d = el('span', i < run.step ? 'done' : i === run.step ? 'now' : ''); d.append(icon(B.art, 20), el('small', '', i === stages.length - 1 ? 'Boss' : `Stage ${i + 1}`)); pips.append(d); });
   const B = boss(), packs = [...Object.keys(run.packs).map(k => STORY.packs[k].name), ...['tech', 'magic'].filter(k => run.lean[k]).map(k => `${k === 'tech' ? 'Tech' : 'Magic'} ${run.lean[k]}`)];
   const R = B.roster, kinds = [...new Set([...R.pack, R.lurk && B.lurk ? R.lurk : null, R.howl && B.howl ? R.howl : null, R.brute && B.brute ? R.brute : null, ...(ACT.setup(meta, run).extraFoes || [])].filter(Boolean))];
   const foes = el('div', 'foes'); foes.append(...kinds.map(k => { const sp = el('span', '', SIM.UNITS[k].name + ' '), kw = SIM.UNITS[k].kw.map(x => SIM.KEYWORDS[x].name).join(', '); if (kw) sp.append(el('b', '', kw)); return sp; }));
-  page({ art: scene(['summoner', 'adam', B.art], act.id === 'greys'), kicker: `${act.name} · Level ${lv} · Claimed #${meta.claimed}`, title: B.place,
-    body: [run.note, `${B.name} waits here. ${B.tests}.`, packs.length ? el('p', 'dim', `Your path: ${packs.join(', ')}.`) : ''], extra: [foes, ol, bar],
+  const hpLine = el('p', 'dim', `Your health: ${run.hp} / ${run.maxHp}. It carries over from battle to battle.`);
+  page({ art: scene(['summoner', 'adam', B.art], act.id === 'greys'), kicker: `${act.name} · Run ${meta.claimed} · Level ${lv}`, title: bossOf(place).place,
+    body: [run.note, `${stages.length > 1 ? (ACT.isBossStage(run) ? 'The boss: ' : `Stage ${run.step + 1} of ${stages.length}: `) : ''}${B.name}. ${B.tests || ''}`, hpLine, packs.length ? el('p', 'dim', `Your path: ${packs.join(', ')}.`) : ''],
+    extra: [stages.length > 1 ? pips : null, foes, ol, bar].filter(Boolean),
     actions: [button('go', B.training ? 'Begin the drill' : `Prepare for battle`, () => { view = 'prep'; run.note = ''; hidePage(); render(); })] });
 }
+/* a row of big choice buttons: { title, lines, art } */
+function choiceRow(items, onPick) {
+  const row = el('div', 'choices');
+  row.append(...items.map((it, i) => {
+    const b = button('choice reward-choice', '', () => onPick(i)), ul = el('ul', 'out');
+    ul.append(...it.lines.map(t => el('li', 'gain', t)));
+    if (it.art) b.append(icon(it.art, 24));
+    b.append(el('strong', '', it.title), ul); return b;
+  }));
+  return row;
+}
 function showReward() {
-  page({ art: scene([ART_KEY(run.reward.id), 'summoner']), kicker: 'Victory', title: `${boss().name} falls`,
-    body: [run.reward.text, ...run.report.map(t => el('p', 'dim', t))],
-    actions: [button('go', 'Continue', () => { ACT.afterReward(run); save(); render(); })] });
+  const items = run.offers.map(o => Object.assign(ACT.offerText(meta, run, o), { art: o.kind === 'rest' ? 'mercy' : o.id ? ART_KEY(o.id) : null }));
+  page({ art: scene(['summoner', 'adam']), kicker: 'Victory · choose one', title: `${boss().name} falls`,
+    body: [el('p', 'dim', `Health ${run.hp} / ${run.maxHp}. ${run.report.join(' ')}`)],
+    actions: [choiceRow(items, i => { ACT.takeReward(meta, run, i); save(); render(); })] });
+}
+function showSkill() {
+  const items = run.skillOffers.map(k => ({ title: `${SKILL_ICON[k]} ${SIM.SKILLS[k].name}`, lines: [SIM.SKILLS[k].text + '.'], art: null }));
+  page({ art: scene(['adam']), kicker: 'Adam remembers', title: 'Choose what he remembers',
+    body: [run.note, 'One skill for the rest of this run. You decide what kind of soldier he becomes.'],
+    actions: [choiceRow(items, i => { ACT.takeSkill(run, i); save(); render(); })] });
+}
+function showLost() {
+  page({ art: scene(['summoner'], true), kicker: 'Defeat', title: 'The Summoner falls',
+    body: ['This run is over. Merrith takes your spirit back and will put it in a new claimed.', el('p', 'dim', `+${run.grace} Grace (you have ${meta.grace}). ${run.report.join(' ')}`)],
+    actions: [button('go', "Merrith's blessings", () => { run.stage = 'blessings'; save(); render(); })] });
+}
+function showBlessings() {
+  const list = el('div', 'blessings');
+  for (const b of ACT.BLESSINGS) {
+    const lv = ACT.blessed(meta, b.id), cost = b.cost[lv], row = el('div', 'blessing' + (lv ? ' owned' : ''));
+    const info = el('div'); info.append(el('strong', '', b.name + (b.cost.length > 1 ? ` ${lv}/${b.cost.length}` : lv ? ' ✓' : '')), el('small', '', b.text));
+    const buy = button('', cost == null ? 'Owned' : `${cost} Grace`, () => { if (ACT.bless(meta, b.id)) { save(); shownKey = ''; render(); } });
+    buy.disabled = cost == null || meta.grace < cost; row.append(info, buy); list.append(row);
+  }
+  const lv = ACT.level(meta.xp), nextLv = ACT.LEVEL_REWARDS[lv + 1];
+  page({ art: scene(['summoner', 'mercy']), kicker: `Run ${meta.claimed} is over · Level ${lv}`, title: "Merrith's blessings",
+    body: [`Grace: ${meta.grace}. Blessings last for every run from now on.`, nextLv ? el('p', 'dim', `At level ${lv + 1}: ${nextLv}`) : ''], extra: [list],
+    actions: [button('go', 'Answer her call: begin a new run', () => { meta.claimed++; run = ACT.newRun(meta, seed()); save(); stage(); render(); })] });
+}
+function showDone() {
+  page({ art: scene(['summoner', 'adam']), kicker: 'The story so far', title: 'The Old Front holds',
+    body: ['Fort Cinder is quiet, for now. The Fog is still growing. Act 4, the Mourning, is still to come.', el('p', 'dim', `Run ${meta.claimed} reached the end of the story so far at level ${ACT.level(meta.xp)}.`)],
+    actions: [button('go', 'Begin a new run', () => { meta.claimed++; run = ACT.newRun(meta, seed()); save(); stage(); render(); })] });
 }
 function showEvent() {
   const ev = ACT.eventOf(run);
   page({ art: scene(ev.art || ['summoner', 'adam']), kicker: 'A choice', title: ev.title, body: [ev.text],
     actions: [(() => { const row = el('div', 'choices'); row.append(...ev.choices.map((c, i) => {
       const b = button('choice', '', () => { ACT.choose(meta, run, i); save(); render(); }), ul = el('ul', 'out');
-      ul.append(...ACT.outcomes(c.effect).map(o => el('li', o.good ? 'gain' : 'cost', o.text)));
+      ul.append(...ACT.outcomes(c.effect, meta).map(o => el('li', o.good ? 'gain' : 'cost', o.text)));
       b.append(el('strong', '', c.label), ul); b.setAttribute('aria-label', `${c.label}. ${c.gain}`); return b; })); return row; })()] });
 }
-function showLost() {
-  page({ art: scene(['summoner'], true), kicker: 'Defeat', title: 'The Summoner falls',
-    body: [`Merrith picks another claimed and puts your spirit in them. ${ACT.actOf(run).name} begins again, as it began. Your level and card experience stay.`, ...run.report.map(t => el('p', 'dim', t))],
-    actions: [button('go', 'Answer her call', () => { ACT.restartAct(meta, run); save(); render(); })] });
-}
-function showDone() {
-  page({ art: scene(['summoner', 'adam']), kicker: 'The story so far', title: 'The Old Front holds',
-    body: ['Fort Cinder is quiet, for now. The Fog is still growing. Act 4, the Mourning, is still to come.', el('p', 'dim', `Claimed #${meta.claimed} reached the end of the story so far at level ${ACT.level(meta.xp)}.`)],
-    actions: [button('go', 'Begin a new run', () => { run = ACT.newRun(meta, seed()); save(); stage(); render(); })] });
-}
-
 /* ---------- piles, Adam, notices ---------- */
 function showPile(which) {
   const cards = which === 'draw' ? [...s.draw] : [...s.discard];
@@ -4294,7 +5101,7 @@ function render() {
     shownKey = screen;
     if (s.phase === 'pick') showPick(); else if (s.phase === 'battle') showBattle();
     else if (run.stage === 'map') { if (view === 'prep') { hidePage(); showPrep(); } else { showBattle(); showMap(); } }
-    else { showBattle(); ({ story: showStory, reward: showReward, event: showEvent, lost: showLost, done: showDone })[run.stage](); }
+    else { showBattle(); ({ story: showStory, reward: showReward, skill: showSkill, event: showEvent, lost: showLost, blessings: showBlessings, done: showDone })[run.stage](); }
   }
   hud();
   showNotice();
@@ -4362,7 +5169,7 @@ $('reset').onclick = () => {
 };
 function boot(data) {
   const saved = load();
-  meta = saved ? saved.meta : ACT.newMeta(); run = saved && saved.run.lean ? saved.run : ACT.newRun(meta, seed());
+  meta = saved ? saved.meta : ACT.newMeta(); run = saved && saved.run.offers !== undefined ? saved.run : ACT.newRun(meta, seed());
   stage();
   if (data && data.s && data.s.v === 3) { ({ meta, run, s } = data); view = data.view; chosen = data.chosen || []; log = data.log || []; speed = Math.min(2, data.speed || 1); paused = s.phase === 'battle'; }
   syncCam(); render(); resize(); cam.z = baseZoom(); requestAnimationFrame(frame);

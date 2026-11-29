@@ -11,17 +11,26 @@ const SIM = (() => {
       roster: { pack: ['dummy', 'sparring'] }, packText: 'Adam sends out more sparring partners.', training: true },
     { id: 'road', name: 'Sallow Jack', place: 'The Concord road', tests: 'Learning your picks', art: 'bandit_chief', hp: 3000, bite: 8, wolves: 2, every: 14, grow: 8, lurk: 0, howl: 0, brute: 0, roar: true,
       roster: { pack: ['bandit', 'bandit', 'raider_bow'] }, packText: 'Bandits climb out of the ditches.', roarText: 'bellows. His men press harder.' },
-    { id: 'ford', name: 'Captain Osric Vane', place: 'Tollford', tests: 'Reaching enemy supports', art: 'vane', hp: 5200, bite: 9, wolves: 2, every: 11, grow: 2, lurk: 0, howl: 2, brute: 0, roar: false,
+    { id: 'ford', foeK: 1.3, name: 'Captain Osric Vane', place: 'Tollford', tests: 'Reaching enemy supports', art: 'vane', hp: 5200, bite: 9, wolves: 2, every: 11, grow: 2, lurk: 0, howl: 2, brute: 0, roar: false,
       roster: { pack: ['deserter'], howl: 'raider_bow' }, packText: 'Deserters lock shields and cross the ford.' },
-    { id: 'keep', name: 'Gorran Redhook', place: 'Redhook Keep', tests: 'Protecting yourself', art: 'redhook', hp: 10100, bite: 9, wolves: 3, every: 11, grow: 2, lurk: 1, howl: 0, brute: 50, roar: false,
+    { id: 'keep', foeK: 1.75, name: 'Gorran Redhook', place: 'Redhook Keep', tests: 'Protecting yourself', art: 'redhook', hp: 10100, bite: 9, wolves: 3, every: 11, grow: 2, lurk: 1, howl: 0, brute: 50, roar: false,
       roster: { pack: ['bandit', 'raider_bow'], lurk: 'bandit', brute: 'brute_h' }, packText: 'Raiders drop from the keep walls.', bruteText: 'An enforcer shoulders out of the gate.' },
-    { id: 'barrows', name: 'Father Callow', place: 'The Kingsbarrows', tests: 'Everything together', art: 'witch_priest', hp: 13200, bite: 11, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 45, roar: true,
+    { id: 'barrows', foeK: 2.28, name: 'Father Callow', place: 'The Kingsbarrows', tests: 'Everything together', art: 'witch_priest', hp: 13200, bite: 11, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 45, roar: true,
       roster: { pack: ['bandit', 'bandit', 'raider_bow'], howl: 'cultist', brute: 'brute_h' }, packText: 'The Open Hand come out from the tombs.', bruteText: 'An enforcer of the Open Hand joins the fight.', roarText: 'chants. The air thickens and his followers speed up.' },
-    { id: 'alpha', name: 'Pack Alpha', place: 'Trenchworks', tests: 'Learning the Fog', art: 'alpha', hp: 10100, bite: 8, wolves: 3, every: 14, grow: 2, lurk: 0, howl: 0, brute: 0, roar: true },
-    { id: 'elder', name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 14200, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 0, roar: true },
-    { id: 'matriarch', name: 'Lurker Matriarch', place: 'Sunken Field', tests: 'Protecting yourself', art: 'matriarch', hp: 15500, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 1, howl: 0, brute: 0, roar: false },
-    { id: 'boss', name: 'Many-Eyed Wolf', place: 'Fort Cinder', tests: 'Everything together', art: 'boss', hp: 18900, bite: 12, wolves: 4, every: 11, grow: 2, lurk: 3, howl: 3, brute: 40, roar: true },
+    { id: 'alpha', foeK: 1.6, name: 'Pack Alpha', place: 'Trenchworks', tests: 'Learning the Fog', art: 'alpha', hp: 10100, bite: 8, wolves: 3, every: 14, grow: 2, lurk: 0, howl: 0, brute: 0, roar: true },
+    { id: 'elder', foeK: 1.75, name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 14200, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 0, roar: true },
+    { id: 'matriarch', foeK: 1.9, name: 'Lurker Matriarch', place: 'Sunken Field', tests: 'Protecting yourself', art: 'matriarch', hp: 15500, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 1, howl: 0, brute: 0, roar: false },
+    { id: 'boss', foeK: 2.1, name: 'Many-Eyed Wolf', place: 'Fort Cinder', tests: 'Everything together', art: 'boss', hp: 18900, bite: 12, wolves: 4, every: 11, grow: 2, lurk: 3, howl: 3, brute: 40, roar: true },
   ].map(B => Object.assign({}, WOLF_TEXT, B, { roster: Object.assign({}, WOLVES, B.roster && { lurk: null, howl: null, brute: null }, B.roster) }));
+  /* Each place is fought in stages: two lieutenants, then the boss. Lieutenants are smaller copies of their boss's battle. */
+  const LT = { road: ["Jack's lookout", 'lt_road'], ford: ["Vane's sergeant", 'lt_ford'], keep: ["Redhook's hookman", 'lt_keep'], barrows: ['An Open Hand acolyte', 'lt_barrows'],
+    alpha: ['A grey wolf', 'lt_fog'], elder: ['A howling grey wolf', 'lt_fog'], matriarch: ['A creeping grey wolf', 'lt_fog'], boss: ['A many-eyed whelp', 'lt_fog'] };
+  for (const B of BOSSES.slice()) {
+    const lt = LT[B.id]; if (!lt) continue;
+    [[0.32, 1, 0], [0.48, 0, 1]].forEach(([hpk, fewer, extras], i) => BOSSES.push(Object.assign({}, B, {
+      id: `${B.id}_${i + 1}`, name: lt[0], art: lt[1], hp: Math.round(B.hp * hpk / 100) * 100, bite: Math.round(B.bite * 0.6), lieutenant: true,
+      wolves: Math.max(1, B.wolves - fewer), every: B.every + 2, lurk: extras ? B.lurk : 0, brute: extras && B.brute ? B.brute + 15 : 0, roar: false })));
+  }
   const BOSS_INDEX = Object.fromEntries(BOSSES.map((B, i) => [B.id, i]));
   const W = 960, DEPTH = 170, MID = 85, SUMMONER_X = 34, SPAWN_X = 72, BOSS_X = 905, STEP = 0.05, PICK_EVERY = 15, SIM_LO = 42, SIM_HI = 132, DANGER = 230;
 
@@ -79,6 +88,7 @@ const SIM = (() => {
     spirit:     { name: 'Wild spirit', hp: 150, dmg: 20, cd: 1.1, range: 14, speed: 34, fades: 3.2 , kw: ['fades'] },
     wagon:      { name: 'Supply wagon', hp: 160, dmg: 0, cd: 9, range: 0, speed: 0, at: 58, aura: 2.5 , kw: ['structure', 'mend'] },
     barricade:  { name: 'Barricade', hp: 420, dmg: 0, cd: 9, range: 0, speed: 0, at: 250, big: 6 , kw: ['structure', 'taunt'] },
+    caravan:    { name: 'Caravan guard', hp: 85, dmg: 6, cd: 1.2, range: 18, speed: 26, kw: ['guard', 'taunt'] },
     turret:     { name: 'Clockwork turret', hp: 120, dmg: 8, cd: 0.7, range: 120, speed: 0, at: 70 , kw: ['structure', 'ranged'] },
   };
   const FOES = ['wolf', 'lurker', 'howler', 'brute', 'bandit', 'deserter', 'raider_bow', 'cultist', 'brute_h', 'dummy', 'sparring', 'rival'];
@@ -94,9 +104,9 @@ const SIM = (() => {
     rally:   { name: 'Rallying Cry', short: 'Rally', type: 'Spell', text: 'Waits until enemies reach midfield, then your army attacks faster for 8s.' },
     /* themed packs (story.js says which choices open them) */
     wayfolk_skirmishers: { bonus: 'flanker', name: 'Wayfolk Skirmishers', short: 'Skirmish', type: 'Unit', unit: 'skirmisher', count: 3, pack: 'wayfolk', text: 'Drovers with slings and javelins. Fast, they harass from a short distance.' },
-    wayfolk_wagon:   { name: 'Supply Wagon', short: 'Wagon', type: 'Structure', unit: 'wagon', count: 1, pack: 'wayfolk', text: 'A wagon behind your line. Allies near it slowly heal.' },
+    wayfolk_caravan: { bonus: 'swift', name: 'Caravan Guard', short: 'Caravan', type: 'Unit', unit: 'caravan', count: 2, pack: 'wayfolk', text: 'Wayfolk drivers with long poles. They form a wall in front of you and draw enemies onto it.' },
     wayfolk_road_kin:{ name: 'Kin of the Road', short: 'Road Kin', type: 'Spell', pack: 'wayfolk', text: 'The next regiment you call brings an extra wave of Wayfolk kin behind it.' },
-    tech_gun_crew:   { bonus: 'taunt', name: 'Gun Crew', short: 'Guns', type: 'Unit', unit: 'gunner', count: 2, pack: 'tech', text: 'Long iron barrels. Slow to load, very long range, heavy hits.' },
+    tech_gun_crew:   { bonus: 'guard', name: 'Gun Crew', short: 'Guns', type: 'Unit', unit: 'gunner', count: 2, pack: 'tech', text: 'Long iron barrels. Slow to load, very long range, heavy hits.' },
     tech_barricade:  { name: "Engineers' Barricade", short: 'Barricade', type: 'Structure', unit: 'barricade', count: 1, pack: 'tech', text: 'Timber and sandbags at midfield. Enemies must break it or go round.' },
     tech_turret:     { name: 'Clockwork Turret', short: 'Turret', type: 'Structure', unit: 'turret', count: 1, pack: 'tech', text: 'A brass gun near you. It fires at any enemy that comes close.' },
     magic_hedge_charm: { name: 'Hedge Charm', short: 'Charm', type: 'Spell', pack: 'magic', text: 'Waits until enemies bunch up, then thorns bind their feet for 3 seconds.' },
@@ -110,11 +120,11 @@ const SIM = (() => {
     guard:   { name: 'Wide Guard', text: 'Draws enemies from farther away' },
     furnace: { name: 'Furnace Heart', text: 'Slowly repairs himself' },
   };
-  /* the keywords a card shows: its unit's, plus Special, Reinforce and the rank-2 bonus */
+  /* the keywords a card shows: its unit's, plus keywords added by upgrades, Special and Reinforce */
   const MOVES = { militia: 1, archers: 1, heavies: 1 };
   function cardKeywords(id, cfg) {
     const c = CARDS[id], list = c.unit ? UNITS[c.unit].kw.slice() : [];
-    if (c.unit && c.bonus && (cfg.ranks[id] || 0) >= 2 && !list.includes(c.bonus)) list.push(c.bonus);
+    for (const k of ((cfg.kws || {})[id] || [])) if (!list.includes(k)) list.push(k);
     if (MOVES[id]) list.push('special');
     if (reinforced(cfg.level, id)) list.push('reinforce');
     return list;
@@ -122,8 +132,11 @@ const SIM = (() => {
   const STARTER = ['militia', 'militia', 'militia', 'archers', 'heavies'];
   const MOVE_WAIT = 20, WAVE_EVERY = 20;
   /* duplicates empower a card; every 6 plays also strengthens it */
-  const useLevel = uses => Math.min(10, Math.floor((uses || 0) / 6));
-  const power = (rank, uses) => (1 + 0.12 * (rank || 0)) * (1 + 0.04 * useLevel(uses));
+  /* cards grow only through upgrades picked in a run: each strength rank is +12% health and damage */
+  const useLevel = () => 0;
+  const power = rank => 1 + 0.12 * (rank || 0);
+  /* soldiers a card brings: its base count plus +1 soldier upgrades */
+  const countOf = (cfg, id) => CARDS[id].count + ((cfg.plus || {})[id] || 0);
 
   function rand(s) {
     s.seed = (s.seed + 0x6D2B79F5) | 0;
@@ -134,12 +147,13 @@ const SIM = (() => {
   function shuffle(s, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
-  /* setup: { boss, deck: [card ids], ranks, uses, level, skills: [hero skill ids], bonusHp } */
+  /* setup: { boss, deck: [card ids], ranks (strength), plus (extra soldiers), kws (added keywords), level,
+     skills: [hero skill ids], hp and maxHp (the Summoner's health carries over between battles), firstPick, keep (cards kept at the start) } */
   function create(seed, setup = {}) {
-    const cfg = Object.assign({ boss: 0, deck: STARTER, ranks: {}, uses: {}, level: 1, skills: [], bonusHp: 0 }, setup);
-    const B = BOSSES[cfg.boss], hp = 100 + cfg.bonusHp;
-    const s = { v: 3, seed: seed | 0, cfg, phase: 'prep', t: 0, draw: [], hand: [], discard: [], offer: [], nextPick: PICK_EVERY, played: {},
-      summoner: { hp, max: hp },
+    const cfg = Object.assign({ boss: 0, deck: STARTER, ranks: {}, plus: {}, kws: {}, level: 1, skills: [], bonusHp: 0, keep: 3 }, setup);
+    const B = BOSSES[cfg.boss], max = (cfg.maxHp || 100) + cfg.bonusHp, hp = Math.min(max, cfg.hp == null ? max : cfg.hp + cfg.bonusHp);
+    const s = { v: 3, seed: seed | 0, cfg, phase: 'prep', t: 0, draw: [], hand: [], discard: [], offer: [], nextPick: PICK_EVERY - (cfg.firstPick || 0), played: {},
+      summoner: { hp, max },
       boss: { hp: B.hp, max: B.hp, cd: 0, spawnT: 3, howlT: 22, bruteT: B.brute, packs: 0, howling: 0, atk: 0, stun: 0 },
       units: [], regiments: [], armed: [], rally: 0, heroT: 0, nextId: 1, events: [] };
     s.draw = shuffle(s, cfg.deck.map((id, uid) => ({ uid, id, tired: 0 })));
@@ -151,14 +165,16 @@ const SIM = (() => {
 
   function addUnit(s, kind, x, y, extra) {
     const d = UNITS[kind], foe = FOES.includes(kind);
-    const hp = UNITS[kind].role === 'brute' ? T.bruteHp : foe ? d.hp * T.wolfHp : d.hp;
-    let dmg = foe ? d.dmg * T.wolfDmg : d.dmg * T.ally;
+    /* foeK: each battle's enemy pressure, ramping through an act */
+    const fk = foe ? Math.sqrt(BOSSES[s.cfg.boss].foeK || 1) : 1; /* half of foeK is tougher foes, half is more of them */
+    const hp = (UNITS[kind].role === 'brute' ? T.bruteHp : foe ? d.hp * T.wolfHp : d.hp) * fk;
+    let dmg = foe ? d.dmg * T.wolfDmg * fk : d.dmg * T.ally;
     const u = Object.assign({ id: s.nextId++, kind, team: foe ? 'foe' : 'ally', x, y: clamp(y, 2, DEPTH - 2), hp, max: hp, dmg,
       cd: rand(s) * 0.5, reach: d.range + rand(s) * 4, atk: 0, moving: false, edge: 0, off: rand(s) * 80, role: foe ? roleOf(kind) : kind, kw: UNITS[kind].kw.slice() }, extra);
-    if (!foe && extra && extra.card) { const c = CARDS[extra.card]; if (c.bonus && (s.cfg.ranks[extra.card] || 0) >= 2 && !u.kw.includes(c.bonus)) u.kw.push(c.bonus); }
+    if (!foe && extra && extra.card) for (const k of ((s.cfg.kws || {})[extra.card] || [])) if (!u.kw.includes(k)) u.kw.push(k);
     if (!foe) {
       let m = 1;
-      if (extra && extra.card) m = power(s.cfg.ranks[extra.card], s.cfg.uses[extra.card]);
+      if (extra && extra.card) m = power(s.cfg.ranks[extra.card]);
       u.hp *= m; u.max *= m; u.dmg *= m;
     }
     if (kind === 'adam') {
@@ -183,7 +199,7 @@ const SIM = (() => {
     const c = CARDS[card.id];
     s.played[card.id] = (s.played[card.id] || 0) + 1;
     if (!c.unit) { s.armed.push(card.id); say(s, `${c.name} is ready and waiting.`); return; }
-    const n = c.count - card.tired;
+    const n = countOf(s.cfg, card.id) - card.tired;
     const r = { id: s.nextId++, card, name: c.name, size: n, band: 30 + rand(s) * (DEPTH - 60), moveT: 0,
       waves: reinforced(s.cfg.level, card.id) ? 2 : 0, waveT: WAVE_EVERY };
     const kin = s.armed.indexOf('wayfolk_road_kin');
@@ -194,7 +210,7 @@ const SIM = (() => {
   }
 
   function start(s, chosen) {
-    const need = Math.min(3, s.hand.length);
+    const need = Math.min(s.cfg.keep, s.hand.length);
     if (s.phase !== 'prep' || new Set(chosen).size !== need) return false;
     const picks = chosen.map(i => s.hand[i]);
     s.discard.push(...s.hand.filter((_, i) => !chosen.includes(i)));
@@ -225,14 +241,14 @@ const SIM = (() => {
         r.waveT -= dt;
         if (r.waveT <= 0) {
           r.waves--; r.waveT = WAVE_EVERY;
-          const n = Math.min(Math.ceil(r.size / 2), CARDS[r.card.id].count - r.card.tired);
+          const n = Math.min(Math.ceil(r.size / 2), countOf(s.cfg, r.card.id) - r.card.tired);
           if (n > 0) { summon(s, r, n); say(s, `Reinforcements for ${r.name}.`, { fx: 'summon', x: SPAWN_X, y: r.band }); }
         }
       }
       if (living(s, r.id).length || r.waves > 0) return true;
-      if (r.card.tired < CARDS[r.card.id].count) {
+      if (r.card.tired < countOf(s.cfg, r.card.id)) {
         s.discard.push(r.card);
-        say(s, `${r.name} leave the field. The card returns with ${CARDS[r.card.id].count - r.card.tired}.`);
+        say(s, `${r.name} leave the field. The card returns.`);
       } else say(s, `${r.name} are all exhausted. The card is out for this battle.`);
       return false;
     });
@@ -287,9 +303,15 @@ const SIM = (() => {
     const bossNear = bossT && dist(u, bossT) <= u.reach ? bossT : null;
     const has = k => u.kw.includes(k);
     if (has('structure')) { const e = nearest(u, c.foes, u.reach); return e && u.dmg > 0 ? { target: e } : {}; }
-    const brain = u.team === 'foe' ? 'foe' : has('healer') ? 'healer' : has('hero') ? 'hero' : has('inspire') ? 'inspire'
+    const brain = u.team === 'foe' ? 'foe' : has('guard') && has('taunt') && !has('hero') ? 'wall' : has('healer') ? 'healer' : has('hero') ? 'hero' : has('inspire') ? 'inspire'
       : has('ranged') ? 'ranged' : has('hunter') ? 'hunter' : has('breaker') ? 'breaker' : 'line';
     switch (brain) {
+      case 'wall': {
+        /* a living wall a little in front of the Summoner */
+        if (inReach) return { target: inReach };
+        const hold = SUMMONER_X + 70;
+        return Math.abs(u.x - hold) > 6 ? { go: { x: hold, y: clamp(u.y, MID - 45, MID + 45) } } : {};
+      }
       case 'healer': {
         let low = null;
         for (const a of c.allies) if (a !== u && a.hp < a.max * 0.85 && dist(u, a) < 160 && (!low || a.hp / a.max < low.hp / low.max)) low = a;
@@ -400,7 +422,7 @@ const SIM = (() => {
     b.howling = Math.max(0, b.howling - dt); b.atk = Math.max(0, b.atk - dt); b.stun = Math.max(0, b.stun - dt);
     b.spawnT -= dt;
     if (b.spawnT <= 0) {
-      const n = B.wolves + Math.floor(b.packs / B.grow), y = 30 + rand(s) * (DEPTH - 60), k = b.packs + 1;
+      const n = Math.round((B.wolves + Math.floor(b.packs / B.grow)) * Math.sqrt(B.foeK || 1)), y = 30 + rand(s) * (DEPTH - 60), k = b.packs + 1;
       const R = B.roster;
       for (let i = 0; i < n; i++) addUnit(s, R.pack[(b.packs + i) % R.pack.length], BOSS_X - 60 + rand(s) * 30, y - 24 + rand(s) * 48);
       if (B.lurk && R.lurk && k % B.lurk === 0) addUnit(s, R.lurk, BOSS_X - 50, rand(s) < 0.5 ? 6 : DEPTH - 6, { role: 'lurk', edge: rand(s) < 0.5 ? 6 : DEPTH - 6 });
@@ -442,7 +464,7 @@ const SIM = (() => {
         const L = living(s, r.id);
         if (!L.length || L.length * 2 < r.size) continue;
         if (L.reduce((a, u) => a + u.hp, 0) < 0.5 * L.reduce((a, u) => a + u.max, 0)) {
-          const extra = power(s.cfg.ranks.mercy, s.cfg.uses.mercy);
+          const extra = power(s.cfg.ranks.mercy);
           L.forEach(u => { u.hp = u.max * extra; });
           s.armed.splice(s.armed.indexOf('mercy'), 1);
           say(s, `Merrith's Mercy heals ${r.name}.`, { fx: 'heal', x: L[0].x, y: L[0].y });
@@ -451,7 +473,7 @@ const SIM = (() => {
       }
     }
     if (s.armed.includes('rally') && s.units.some(u => u.team === 'foe' && u.x < W / 2) && s.units.some(u => u.team === 'ally')) {
-      s.rally = 8 * power(s.cfg.ranks.rally, s.cfg.uses.rally);
+      s.rally = 8 * power(s.cfg.ranks.rally);
       s.armed.splice(s.armed.indexOf('rally'), 1);
       say(s, 'Rallying Cry! Your army attacks faster.', { fx: 'rally', x: W / 2, y: MID });
     }
@@ -549,6 +571,6 @@ const SIM = (() => {
     }
   }
 
-  return { KEYWORDS, cardKeywords, T, W, DEPTH, MID, SUMMONER_X, BOSS_X, STEP, PICK_EVERY, UNITS, CARDS, BOSSES, BOSS_INDEX, SKILLS, STARTER, FOES, create, start, pick, step, cardsLeft, reinforced, useLevel };
+  return { KEYWORDS, cardKeywords, T, W, DEPTH, MID, SUMMONER_X, BOSS_X, STEP, PICK_EVERY, UNITS, CARDS, BOSSES, BOSS_INDEX, SKILLS, STARTER, FOES, create, start, pick, step, cardsLeft, reinforced, useLevel, countOf };
 })();
 if (typeof module !== 'undefined') module.exports = SIM;

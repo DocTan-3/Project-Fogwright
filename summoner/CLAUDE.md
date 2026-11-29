@@ -17,10 +17,10 @@ Read `game-design.md` before changing anything. It separates the owner's decisio
 | `story.md` | Story outline across the second age (proposal until approved) |
 | `page.html` | Screens, camera, drawing, upgrade notices |
 | `sim.js` | Battle rules; balance numbers at the top |
-| `act.js` | Act 1 progress, levels, rewards, events, upgrades |
-| `sprites.js`, `sprites2.js` | Pixel art as code (`sprites2.js` overrides and adds) |
+| `act.js` | Runs, acts, stages, rewards, events, packs, levels, Grace and blessings |
+| `sprites.js` … `sprites4.js` | Pixel art as code (later files override and add) |
 | `build.py` | Builds `index.html` (open in a browser) and `the-summoner.html` (for publishing as a Claude artifact) |
-| `bot.js`, `first.js` | Computer player; win rates by battle and attempt |
+| `bot.js`, `first.js` | Computer player; `first.js` plays whole careers and reports how many runs it takes to clear Act 1 |
 | `search.js` | Tries boss settings: `node search.js 1 '[{"hp":4000}]'` |
 | `defend.js` | Checks that units come back for a lurker near the Summoner |
 | `e2e.js` | Plays the built page in a browser: `node e2e.js phone 110000` (also `small`, `desk`; `upright` checks the turn-sideways screen) |

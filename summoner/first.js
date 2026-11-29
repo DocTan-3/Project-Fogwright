@@ -1,19 +1,35 @@
-/* plays whole runs (prologue, Act 1, Act 3) with the computer player to measure difficulty by battle and attempt */
+/* Plays whole careers with the computer player: run after run, with levels, Grace and blessings carrying over,
+   until Act 1 is cleared. Reports how many runs players need, and where runs end.  node first.js [players] */
 const SIM = require('./sim.js'), ACT = require('./act.js'), { battle } = require('./bot.js');
-const t0 = Date.now(), r = {}, limit = +process.argv[2] || 25000;
-for (let a = 0; Date.now() - t0 < limit; a++) {
-  const meta = ACT.newMeta(), run = ACT.newRun(meta, a * 31 + 1); let n = 0, tries = 0, at = '';
-  while (run.stage !== 'done' && n++ < 200) {
-    if (run.stage === 'story') { ACT.turnPage(run); continue; }
-    if (run.stage === 'reward') { ACT.afterReward(run); continue; }
-    if (run.stage === 'event') { ACT.choose(meta, run, (a + run.battle) % 2); continue; }
-    if (run.stage === 'lost') { ACT.restartAct(meta, run); continue; }
-    const id = ACT.actOf(run).battles[run.battle].id, here = run.act + '.' + run.battle;
-    tries = here === at ? tries + 1 : 1; at = here;
-    const key = `${run.act}.${run.battle} ${id.padEnd(9)} try#${Math.min(tries, 3)}`;
-    const s = battle(ACT.setup(meta, run), a * 1009 + n * 17);
-    r[key] = r[key] || [0, 0, ACT.level(meta.xp)]; r[key][1]++; ACT.finish(meta, run, s);
-    if (run.stage !== 'lost') r[key][0]++;
+const players = +process.argv[2] || 40, needed = [], deaths = {}, stageWins = {};
+const pref = o => o.kind === 'rest' ? 3 : o.kind === 'plus' ? 2.5 : o.kind === 'kw' ? 2 : o.kind === 'str' ? 1.8 : 1.5;
+for (let p = 0; p < players; p++) {
+  const meta = ACT.newMeta(); let runs = 0, cleared = false;
+  while (!cleared && runs < 40) {
+    runs++;
+    const run = ACT.newRun(meta, p * 7919 + runs * 31); let n = 0;
+    while (n++ < 400) {
+      if (run.stage === 'story') { ACT.turnPage(run); continue; }
+      if (run.stage === 'event') { ACT.choose(meta, run, (p + run.battle) % 2); continue; }
+      if (run.stage === 'reward') {
+        const best = run.offers.map((o, i) => ({ i, v: (o.kind === 'rest' && run.hp > run.maxHp * .5 ? 0 : pref(o)) + Math.random() })).sort((a, b) => b.v - a.v)[0];
+        ACT.takeReward(meta, run, best.i); if (run.act === 2 && run.battle === 0 && run.step === 0) { cleared = true; break; } continue;
+      }
+      if (run.stage === 'skill') { ACT.takeSkill(run, 0); continue; }
+      if (run.stage === 'done') { cleared = true; break; }
+      if (run.stage === 'lost') { const k = ACT.stageId(run); deaths[k] = (deaths[k] || 0) + 1; break; }
+      if (run.stage !== 'map') { console.log('stuck', run.stage); break; }
+      const id = ACT.stageId(run), s = battle(ACT.setup(meta, run), p * 1009 + n * 17 + runs);
+      ACT.finish(meta, run, s);
+      if (s.phase === 'won') stageWins[id] = (stageWins[id] || 0) + 1;
+      if (run.act === 1 && ACT.isBossStage(run) && run.battle === 3 && s.phase === 'won') cleared = true;
+      if (cleared) break;
+    }
+    /* spend Grace: cheapest blessing first */
+    for (let again = true; again;) { again = false; for (const b of ACT.BLESSINGS.slice().sort((x, y) => x.cost[0] - y.cost[0])) if (ACT.bless(meta, b.id)) again = true; }
   }
+  needed.push(cleared ? runs : 99);
 }
-for (const k of Object.keys(r).sort()) console.log(k, 'win', (100 * r[k][0] / r[k][1] | 0) + '%', 'n', r[k][1], 'level', r[k][2]);
+needed.sort((a, b) => a - b);
+console.log('runs to clear Act 1: median', needed[needed.length >> 1], 'quartiles', needed[needed.length >> 2], needed[(needed.length * 3) >> 2], 'min', needed[0], 'max', needed[needed.length - 1]);
+console.log('where runs end:', Object.entries(deaths).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', '));

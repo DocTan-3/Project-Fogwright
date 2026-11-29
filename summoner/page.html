@@ -112,6 +112,11 @@ padding:max(14px,env(safe-area-inset-top,0px)) var(--pad-r) var(--pad-b) var(--p
 .out{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:13px}
 .out li{padding-left:18px;position:relative;line-height:1.3}
 .out li::before{position:absolute;left:0;font-weight:700}
+.stages{display:flex;gap:10px}.stages span{display:grid;justify-items:center;gap:2px;font-size:11px;color:var(--dim);border:1px solid var(--edge);padding:4px 8px;background:#1b2034}
+.stages span.done{opacity:.5}.stages span.now{border-color:var(--lamp);color:var(--ink)}.stages canvas{width:28px;height:28px;image-rendering:pixelated}
+.reward-choice{align-items:center;text-align:center}.reward-choice canvas{width:44px;height:44px;image-rendering:pixelated}.reward-choice .out li{padding-left:0}.reward-choice .out li::before{content:none}
+.blessings{display:grid;gap:5px;max-height:38vh;overflow:auto}.blessing{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--edge);padding:5px 8px;background:#1b2034}
+.blessing div{display:grid}.blessing small{color:var(--dim)}.blessing.owned{border-color:#5e7a5a}
 .out .gain{color:#a8dca2}.out .gain::before{content:'+'}
 .out .cost{color:#f09a9f}.out .cost::before{content:'\2212'}
 .xp{height:7px;background:#0c0f18;border:1px solid var(--edge)}.xp i{display:block;height:100%;background:var(--lamp)}
@@ -231,7 +236,7 @@ variant('strawman', 'dummy', 3, [230, 200, 120]);
 variant('rival', 'deserter', 1, [235, 200, 110]);
 /* a card's picture: its unit, its own art, or its pack's look */
 const ART_KEY = id => { const c = SIM.CARDS[id]; if (c.unit) return c.unit; if (ART[id]) return id; return { wayfolk: 'wagon', tech: 'turret', magic: 'witch' }[c.pack] || 'rally'; };
-const ART_KEY_OF = id => id === 'adam' ? 'adam' : ART_KEY(id);
+const ART_KEY_OF = id => SIM.CARDS[id] ? ART_KEY(id) : ART[id] ? id : 'summoner';
 function icon(key, size) {
   const s = sprite(key, 'stand'), c = document.createElement('canvas');
   c.width = c.height = Math.max(size, s.width, s.height);
@@ -255,7 +260,7 @@ function scene(keys, fog) {
   return c;
 }
 
-const SAVE = 'summoner-run-v2';
+const SAVE = 'summoner-run-v3';
 let meta, run, s, view = 'map', chosen = [], sel = -1, paused = false, speed = 1, fx = [], log = [], shownKey = '', clock = 0, toastT = 0;
 const cam = { mode: 'action', x: 130, y: SIM.MID, z: 1.4 };
 let focus = null, quiet = 0, aim = null, banner = { text: '', rank: 0 };
@@ -517,10 +522,10 @@ $('cam').onclick = () => { const k = Object.keys(CAMS); cam.mode = k[(k.indexOf(
 /* ---------- cards and the hand ---------- */
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 const stars = id => '★'.repeat(Math.min(5, run.ranks[id] || 0));
-const left = card => SIM.CARDS[card.id].count - card.tired;
+const left = card => SIM.countOf(s.cfg, card.id) - card.tired;
 function cardEl(card, onClick) {
   const c = SIM.CARDS[card.id], b = el('button', 'card ' + c.type.toLowerCase()); b.type = 'button';
-  const tags = [c.unit ? `${left(card)}/${c.count}` : '', stars(card.id), s && SIM.reinforced(s.cfg.level, card.id) ? '⚑' : ''].filter(Boolean).join(' ');
+  const tags = [c.unit ? `${left(card)}/${SIM.countOf(s.cfg, card.id)}` : '', stars(card.id), s && SIM.reinforced(s.cfg.level, card.id) ? '⚑' : ''].filter(Boolean).join(' ');
   const kws = kwOf(card.id);
   b.append(el('strong', '', c.short), icon(ART_KEY(card.id), 24), el('small', '', tags), kws.length ? el('span', 'kw', kws.map(kwName).join(' · ')) : el('em', '', c.type));
   b.setAttribute('aria-label', describe(card)); b.setAttribute('aria-pressed', 'false');
@@ -531,7 +536,7 @@ const kwOf = id => s ? SIM.cardKeywords(id, s.cfg) : [];
 const kwName = k => k === 'reinforce' ? 'Reinforce 2' : SIM.KEYWORDS[k].name;
 const kwText = list => list.map(k => `${kwName(k)}: ${SIM.KEYWORDS[k].text}`).join(' ');
 function describe(card) {
-  const c = SIM.CARDS[card.id], kws = kwOf(card.id).filter(k => k !== 'reinforce'), bonus = c.bonus && !kws.includes(c.bonus) ? `A second copy adds ${SIM.KEYWORDS[c.bonus].name}.` : '';
+  const c = SIM.CARDS[card.id], kws = kwOf(card.id).filter(k => k !== 'reinforce'), bonus = c.bonus && !kws.includes(c.bonus) ? `An upgrade can add ${SIM.KEYWORDS[c.bonus].name}.` : '';
   return [`${c.name} (${c.type}): ${c.text}`, c.move || '', kwText(kws), bonus, card.tired ? `${card.tired} exhausted this battle.` : '', s && SIM.reinforced(s.cfg.level, card.id) ? '⚑ Two waves of reinforcements follow.' : ''].filter(Boolean).join(' ');
 }
 const button = (cls, text, onClick) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = onClick; return b; };
@@ -555,9 +560,9 @@ function inspect(card, keep) {
   box.className = 'inspect'; box.replaceChildren();
   const head = el('div', 'ins-head'); head.append(el('b', '', c.name), el('span', 'pill ' + c.type.toLowerCase(), c.type));
   if (c.unit) {
-    const u = SIM.UNITS[c.unit], m = (1 + .12 * (run.ranks[card.id] || 0)) * (1 + .04 * SIM.useLevel(meta.uses[card.id])), st = el('span', 'stats');
+    const u = SIM.UNITS[c.unit], m = 1 + .12 * (s.cfg.ranks[card.id] || 0), st = el('span', 'stats');
     const stat = (k, v) => { const x = el('span'); x.append(el('i', '', k), String(v)); return x; };
-    st.append(stat('×', `${left(card)}/${c.count}`), stat('♥', Math.round(u.hp * m)));
+    st.append(stat('×', `${left(card)}/${SIM.countOf(s.cfg, card.id)}`), stat('♥', Math.round(u.hp * m)));
     if (u.dmg) st.append(stat('⚔', Math.round(u.dmg * SIM.T.ally * m)));
     head.append(st);
   }
@@ -570,7 +575,7 @@ function inspect(card, keep) {
     boxes.append(b);
   }
   if (card.tired) { const b = el('div', 'kwbox'); b.append(el('b', '', 'Exhausted'), `${card.tired} of these soldiers won't come back this battle.`); boxes.append(b); }
-  if (c.bonus && !kws.includes(c.bonus)) { const b = el('div', 'kwbox bonus'); b.append(el('b', '', `2nd copy: + ${SIM.KEYWORDS[c.bonus].name}`), SIM.KEYWORDS[c.bonus].text); boxes.append(b); }
+  if (c.bonus && !kws.includes(c.bonus)) { const b = el('div', 'kwbox bonus'); b.append(el('b', '', `Upgrade can add: ${SIM.KEYWORDS[c.bonus].name}`), SIM.KEYWORDS[c.bonus].text); boxes.append(b); }
   if (boxes.children.length) box.append(boxes);
 }
 const goBtn = (text, enabled, onClick) => { const b = $('go'); b.hidden = false; b.textContent = text; b.disabled = !enabled; b.onclick = onClick; };
@@ -620,44 +625,79 @@ function showStory() {
     actions: [button('go', last ? 'Continue' : 'Next', () => { ACT.turnPage(run); save(); render(); })] });
 }
 function showMap() {
-  const lv = ACT.level(meta.xp), next = ACT.LEVEL_XP[lv], base = ACT.LEVEL_XP[lv - 1], act = ACT.actOf(run);
+  const lv = ACT.level(meta.xp), next = ACT.LEVEL_XP[lv], base = ACT.LEVEL_XP[lv - 1], act = ACT.actOf(run), place = ACT.placeOf(run);
   const bar = el('div', 'xp'), fill = el('i'); fill.style.width = next ? ((meta.xp - base) / (next - base) * 100) + '%' : '100%'; bar.append(fill);
   const ol = el('ol', 'path');
   act.battles.forEach((bt, i) => {
     const B = bossOf(bt), li = el('li', i < run.battle ? 'done' : i === run.battle ? 'now' : ''), node = el('span', 'node'); node.append(icon(B.art, 24));
     li.append(node, el('span', '', `${i < run.battle ? '✓ ' : ''}${B.place}`)); ol.append(li);
   });
+  /* the stages of this place: lieutenant, lieutenant, boss */
+  const stages = ACT.stagesOf(place), pips = el('div', 'stages');
+  stages.forEach((id, i) => { const B = SIM.BOSSES[SIM.BOSS_INDEX[id]], d = el('span', i < run.step ? 'done' : i === run.step ? 'now' : ''); d.append(icon(B.art, 20), el('small', '', i === stages.length - 1 ? 'Boss' : `Stage ${i + 1}`)); pips.append(d); });
   const B = boss(), packs = [...Object.keys(run.packs).map(k => STORY.packs[k].name), ...['tech', 'magic'].filter(k => run.lean[k]).map(k => `${k === 'tech' ? 'Tech' : 'Magic'} ${run.lean[k]}`)];
   const R = B.roster, kinds = [...new Set([...R.pack, R.lurk && B.lurk ? R.lurk : null, R.howl && B.howl ? R.howl : null, R.brute && B.brute ? R.brute : null, ...(ACT.setup(meta, run).extraFoes || [])].filter(Boolean))];
   const foes = el('div', 'foes'); foes.append(...kinds.map(k => { const sp = el('span', '', SIM.UNITS[k].name + ' '), kw = SIM.UNITS[k].kw.map(x => SIM.KEYWORDS[x].name).join(', '); if (kw) sp.append(el('b', '', kw)); return sp; }));
-  page({ art: scene(['summoner', 'adam', B.art], act.id === 'greys'), kicker: `${act.name} · Level ${lv} · Claimed #${meta.claimed}`, title: B.place,
-    body: [run.note, `${B.name} waits here. ${B.tests}.`, packs.length ? el('p', 'dim', `Your path: ${packs.join(', ')}.`) : ''], extra: [foes, ol, bar],
+  const hpLine = el('p', 'dim', `Your health: ${run.hp} / ${run.maxHp}. It carries over from battle to battle.`);
+  page({ art: scene(['summoner', 'adam', B.art], act.id === 'greys'), kicker: `${act.name} · Run ${meta.claimed} · Level ${lv}`, title: bossOf(place).place,
+    body: [run.note, `${stages.length > 1 ? (ACT.isBossStage(run) ? 'The boss: ' : `Stage ${run.step + 1} of ${stages.length}: `) : ''}${B.name}. ${B.tests || ''}`, hpLine, packs.length ? el('p', 'dim', `Your path: ${packs.join(', ')}.`) : ''],
+    extra: [stages.length > 1 ? pips : null, foes, ol, bar].filter(Boolean),
     actions: [button('go', B.training ? 'Begin the drill' : `Prepare for battle`, () => { view = 'prep'; run.note = ''; hidePage(); render(); })] });
 }
+/* a row of big choice buttons: { title, lines, art } */
+function choiceRow(items, onPick) {
+  const row = el('div', 'choices');
+  row.append(...items.map((it, i) => {
+    const b = button('choice reward-choice', '', () => onPick(i)), ul = el('ul', 'out');
+    ul.append(...it.lines.map(t => el('li', 'gain', t)));
+    if (it.art) b.append(icon(it.art, 24));
+    b.append(el('strong', '', it.title), ul); return b;
+  }));
+  return row;
+}
 function showReward() {
-  page({ art: scene([ART_KEY(run.reward.id), 'summoner']), kicker: 'Victory', title: `${boss().name} falls`,
-    body: [run.reward.text, ...run.report.map(t => el('p', 'dim', t))],
-    actions: [button('go', 'Continue', () => { ACT.afterReward(run); save(); render(); })] });
+  const items = run.offers.map(o => Object.assign(ACT.offerText(meta, run, o), { art: o.kind === 'rest' ? 'mercy' : o.id ? ART_KEY(o.id) : null }));
+  page({ art: scene(['summoner', 'adam']), kicker: 'Victory · choose one', title: `${boss().name} falls`,
+    body: [el('p', 'dim', `Health ${run.hp} / ${run.maxHp}. ${run.report.join(' ')}`)],
+    actions: [choiceRow(items, i => { ACT.takeReward(meta, run, i); save(); render(); })] });
+}
+function showSkill() {
+  const items = run.skillOffers.map(k => ({ title: `${SKILL_ICON[k]} ${SIM.SKILLS[k].name}`, lines: [SIM.SKILLS[k].text + '.'], art: null }));
+  page({ art: scene(['adam']), kicker: 'Adam remembers', title: 'Choose what he remembers',
+    body: [run.note, 'One skill for the rest of this run. You decide what kind of soldier he becomes.'],
+    actions: [choiceRow(items, i => { ACT.takeSkill(run, i); save(); render(); })] });
+}
+function showLost() {
+  page({ art: scene(['summoner'], true), kicker: 'Defeat', title: 'The Summoner falls',
+    body: ['This run is over. Merrith takes your spirit back and will put it in a new claimed.', el('p', 'dim', `+${run.grace} Grace (you have ${meta.grace}). ${run.report.join(' ')}`)],
+    actions: [button('go', "Merrith's blessings", () => { run.stage = 'blessings'; save(); render(); })] });
+}
+function showBlessings() {
+  const list = el('div', 'blessings');
+  for (const b of ACT.BLESSINGS) {
+    const lv = ACT.blessed(meta, b.id), cost = b.cost[lv], row = el('div', 'blessing' + (lv ? ' owned' : ''));
+    const info = el('div'); info.append(el('strong', '', b.name + (b.cost.length > 1 ? ` ${lv}/${b.cost.length}` : lv ? ' ✓' : '')), el('small', '', b.text));
+    const buy = button('', cost == null ? 'Owned' : `${cost} Grace`, () => { if (ACT.bless(meta, b.id)) { save(); shownKey = ''; render(); } });
+    buy.disabled = cost == null || meta.grace < cost; row.append(info, buy); list.append(row);
+  }
+  const lv = ACT.level(meta.xp), nextLv = ACT.LEVEL_REWARDS[lv + 1];
+  page({ art: scene(['summoner', 'mercy']), kicker: `Run ${meta.claimed} is over · Level ${lv}`, title: "Merrith's blessings",
+    body: [`Grace: ${meta.grace}. Blessings last for every run from now on.`, nextLv ? el('p', 'dim', `At level ${lv + 1}: ${nextLv}`) : ''], extra: [list],
+    actions: [button('go', 'Answer her call: begin a new run', () => { meta.claimed++; run = ACT.newRun(meta, seed()); save(); stage(); render(); })] });
+}
+function showDone() {
+  page({ art: scene(['summoner', 'adam']), kicker: 'The story so far', title: 'The Old Front holds',
+    body: ['Fort Cinder is quiet, for now. The Fog is still growing. Act 4, the Mourning, is still to come.', el('p', 'dim', `Run ${meta.claimed} reached the end of the story so far at level ${ACT.level(meta.xp)}.`)],
+    actions: [button('go', 'Begin a new run', () => { meta.claimed++; run = ACT.newRun(meta, seed()); save(); stage(); render(); })] });
 }
 function showEvent() {
   const ev = ACT.eventOf(run);
   page({ art: scene(ev.art || ['summoner', 'adam']), kicker: 'A choice', title: ev.title, body: [ev.text],
     actions: [(() => { const row = el('div', 'choices'); row.append(...ev.choices.map((c, i) => {
       const b = button('choice', '', () => { ACT.choose(meta, run, i); save(); render(); }), ul = el('ul', 'out');
-      ul.append(...ACT.outcomes(c.effect).map(o => el('li', o.good ? 'gain' : 'cost', o.text)));
+      ul.append(...ACT.outcomes(c.effect, meta).map(o => el('li', o.good ? 'gain' : 'cost', o.text)));
       b.append(el('strong', '', c.label), ul); b.setAttribute('aria-label', `${c.label}. ${c.gain}`); return b; })); return row; })()] });
 }
-function showLost() {
-  page({ art: scene(['summoner'], true), kicker: 'Defeat', title: 'The Summoner falls',
-    body: [`Merrith picks another claimed and puts your spirit in them. ${ACT.actOf(run).name} begins again, as it began. Your level and card experience stay.`, ...run.report.map(t => el('p', 'dim', t))],
-    actions: [button('go', 'Answer her call', () => { ACT.restartAct(meta, run); save(); render(); })] });
-}
-function showDone() {
-  page({ art: scene(['summoner', 'adam']), kicker: 'The story so far', title: 'The Old Front holds',
-    body: ['Fort Cinder is quiet, for now. The Fog is still growing. Act 4, the Mourning, is still to come.', el('p', 'dim', `Claimed #${meta.claimed} reached the end of the story so far at level ${ACT.level(meta.xp)}.`)],
-    actions: [button('go', 'Begin a new run', () => { run = ACT.newRun(meta, seed()); save(); stage(); render(); })] });
-}
-
 /* ---------- piles, Adam, notices ---------- */
 function showPile(which) {
   const cards = which === 'draw' ? [...s.draw] : [...s.discard];
@@ -737,7 +777,7 @@ function render() {
     shownKey = screen;
     if (s.phase === 'pick') showPick(); else if (s.phase === 'battle') showBattle();
     else if (run.stage === 'map') { if (view === 'prep') { hidePage(); showPrep(); } else { showBattle(); showMap(); } }
-    else { showBattle(); ({ story: showStory, reward: showReward, event: showEvent, lost: showLost, done: showDone })[run.stage](); }
+    else { showBattle(); ({ story: showStory, reward: showReward, skill: showSkill, event: showEvent, lost: showLost, blessings: showBlessings, done: showDone })[run.stage](); }
   }
   hud();
   showNotice();
@@ -805,7 +845,7 @@ $('reset').onclick = () => {
 };
 function boot(data) {
   const saved = load();
-  meta = saved ? saved.meta : ACT.newMeta(); run = saved && saved.run.lean ? saved.run : ACT.newRun(meta, seed());
+  meta = saved ? saved.meta : ACT.newMeta(); run = saved && saved.run.offers !== undefined ? saved.run : ACT.newRun(meta, seed());
   stage();
   if (data && data.s && data.s.v === 3) { ({ meta, run, s } = data); view = data.view; chosen = data.chosen || []; log = data.log || []; speed = Math.min(2, data.speed || 1); paused = s.phase === 'battle'; }
   syncCam(); render(); resize(); cam.z = baseZoom(); requestAnimationFrame(frame);
