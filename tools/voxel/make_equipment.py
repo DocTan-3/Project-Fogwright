@@ -546,69 +546,6 @@ def spine(F, P):
     for x in (4, F['TW'] - 5):
         for y in range(-1, TD): P[part][(x, y, top + 1)] = 'leather_d'
         for z in range(top - 7, top + 1): P[part][(x, -1, z)] = 'leather_d'
-def seg(i, n): return 'brass' if i % 6 == 0 else ('iron_d' if i % 6 == 3 else 'iron')
-def back_arm(F, head):
-    P = {}; top, TW, TD = F['top'], F['TW'], F['TD']
-    (pack if head == 'claw' else spine)(F, P); A = 'backarm@torso'
-    ax = max(TW - 1, TW // 2 + 8)               # outside the head, behind the left shoulder
-    if head == 'cannons':                       # a mast with a lamp, two arms spread wide, triple barrels
-        m = TW // 2
-        beam(P, A, (m, TD + 2, top - 1), (m, TD + 2, top + 21), 3, seg)
-        for x in (m - 1, m, m + 1):
-            for z in (top + 22, top + 23, top + 24): P[A][(x, TD + 2, z)] = 'glow' if x == m and z < top + 24 else 'brass'
-        for o, ex in ((-1, -9), (1, TW + 8)):
-            sh = (m + 2 * o, TD + 2, top + 18); el = (ex, TD, top + 18); hd = (ex, -1, top + 12)
-            beam(P, A, sh, el, 3, seg); cog(P, A, el, 2, side=o); beam(P, A, el, hd, 3, seg)
-            box(P, A, ex - 3, ex + 3, -10, -2, top + 9, top + 15, lambda x, y, z: 'brass' if y in (-2, -3) else 'iron_d', bev=2)
-            for bx, bz in ((ex - 2, top + 13), (ex + 2, top + 13), (ex, top + 10)):    # three barrels
-                for y in range(-13, -9):
-                    for dx in (0, 1):
-                        for dz in (0, 1): P[A][(bx + dx - 1 if bx > ex else bx + dx, y, bz + dz)] = 'rubber' if (y == -13 and dx == dz) else 'brass_d'
-        return P
-    base = (ax - 2, TD + 2, top)
-    if head == 'shield':                        # over the shoulder and down before the chest
-        j1 = (ax, TD + 1, top + 14); j2 = (ax + 1, -3, top + 16); tool = (ax - 2, -8, top - 2)
-    else:                                       # high above the head, arcing forward, the tool out in front
-        j1 = (ax + 1, TD + 1, top + 24); j2 = (ax, -4, top + 28); tool = (ax, -9, top + 20)
-    cog(P, A, base, 3, side=1)
-    beam(P, A, base, j1, 3, seg)
-    for i in range(1, 9):                       # a piston alongside the first segment
-        p = tuple(round(base[k] + (j1[k] - base[k]) * i / 10) for k in range(3))
-        P[A][(p[0] + 2, p[1] + 1, p[2])] = 'copper' if i > 4 else 'iron_l'
-    cog(P, A, j1, 3, side=1)
-    beam(P, A, j1, j2, 3, seg)
-    cog(P, A, j2, 2, side=1)
-    beam(P, A, j2, tool, 2, seg)
-    tx, ty, tz = tool
-    if head == 'claw':                          # three fingers round a potion bottle
-        for k in range(4):
-            for fx, fz in ((tx - 2, tz + 2 - k // 2), (tx + 2, tz + 2 - k // 2), (tx, tz - 3 + k // 3)):
-                P[A][(fx, ty - 1 - k, fz)] = 'brass' if k < 3 else 'iron_l'
-        box(P, A, tx - 1, tx + 1, ty - 4, ty - 2, tz - 1, tz + 1, lambda x, y, z: 'glass_l' if (x, z) == (tx - 1, tz + 1) else 'potion')
-        P[A][(tx, ty - 3, tz + 2)] = 'leather'                 # the cork
-    if head == 'saw':                           # a toothed disc, half in its guard
-        import math
-        cy, cz, r = ty - 6, tz, 6
-        for y in range(cy - r - 1, cy + r + 2):
-            for z in range(cz - r - 1, cz + r + 2):
-                d = ((y - cy) ** 2 + (z - cz) ** 2) ** 0.5
-                if d <= r: P[A][(tx, y, z)] = 'brass_l' if d < 1.5 else ('iron_l' if d > r - 1 else 'iron')
-                elif d <= r + 1 and int(round(math.atan2(z - cz, y - cy) * 4)) % 2 == 0: P[A][(tx, y, z)] = 'iron_l'
-                if z >= cz + 2 and r - 0.5 <= d <= r + 2: P[A][(tx - 1, y, z)] = 'copper'; P[A][(tx + 1, y, z)] = 'copper'
-    if head == 'shield':                        # a broad plate guarding the chest and the left side
-        sx0, sx1 = tx - 9, tx + 4; sz0, sz1 = top - 12, top + 2
-        for x in range(sx0, sx1 + 1):
-            for z in range(sz0, sz1 + 1):
-                if (x in (sx0, sx1)) and (z in (sz0, sz1)): continue
-                rim = x in (sx0, sx1) or z in (sz0, sz1)
-                boss = abs(x - (sx0 + sx1) // 2) <= 1 and abs(z - (sz0 + sz1) // 2) <= 1
-                P[A][(x, ty - 1, z)] = 'brass' if rim else ('glow' if boss and (x, z) == ((sx0 + sx1) // 2, (sz0 + sz1) // 2) else ('brass_l' if boss else ('iron_d' if (x - sx0) % 4 == 0 else 'iron')))
-                if rim or boss: P[A][(x, ty - 2, z)] = 'brass_d'
-    return P
-def arm_claw(F, Pb, Pc): return back_arm(F, 'claw')
-def arm_saw(F, Pb, Pc): return back_arm(F, 'saw')
-def arm_bulwark(F, Pb, Pc): return back_arm(F, 'shield')
-def arm_cannons(F, Pb, Pc): return back_arm(F, 'cannons')
 
 def harpoon_cannon(F, Pb, Pc):
     """the whaler's swivel gun (cybernetic, right shoulder; skill: harpoon a foe and reel it in, or be reeled to a big
@@ -3712,10 +3649,6 @@ ITEMS = {
     'iron_legs':          (plate_legs, 'plate', ['legs'], 1, []),
     'iron_sabatons':      (sabatons, 'plate', ['feet'], 1, []),
     'arcane_rig':         (rig, 'rig', ['rig'], 10, []),
-    'arm_claw':           (arm_claw, 'medium', ['back'], 7, []),
-    'arm_saw':            (arm_saw, 'heavy', ['back'], 7, []),
-    'arm_bulwark':        (arm_bulwark, 'heavy', ['back'], 7, []),
-    'arm_cannons':        (arm_cannons, 'heavy', ['back'], 7, []),
     'harpoon_cannon':     (harpoon_cannon, 'cybernetic', ['shoulder_r'], 6, []),
     'grapple_bracer':     (grapple_bracer, 'cybernetic', ['wrist_l'], 4, []),
     'spyglass_eye':       (spyglass_eye, 'cybernetic', ['eye_r'], 9, []),
@@ -3812,10 +3745,9 @@ SETS = {
     'heavy':  ("Steamwright's brass", ['steam_respirator', 'steam_cuirass', 'steam_pauldrons', 'steam_boiler', 'steam_greaves', 'steam_gloves']),
     'plate':  ('Ironclad plate', ['iron_helm', 'iron_breastplate', 'iron_arms', 'iron_gauntlets', 'iron_legs', 'iron_sabatons']),
     'rig':    ('Arcane engine rig', ['tinker_goggles', 'arcane_rig']),
-    'arm_utility': ('Tinkerer with a third arm (utility)', ['tinker_goggles', 'tinker_brigandine', 'canister_gauntlet', 'tinker_belt', 'arm_claw']),
-    'arm_combat': ('Warden with a saw arm (combat)', ['warden_jerkin', 'warden_bracers', 'warden_boots', 'warden_belt', 'arm_saw']),
-    'arm_defence': ('Ironclad with a bulwark arm (defence)', ['iron_breastplate', 'iron_arms', 'iron_gauntlets', 'iron_legs', 'iron_sabatons', 'arm_bulwark']),
-    'arm_cannons': ('Steamwright with twin cannon arms (combat)', ['steam_respirator', 'steam_cuirass', 'steam_greaves', 'steam_gloves', 'arm_cannons']),
+    'arm_utility': ('Tinkerer with a welder\'s arm (repairs summons)', ['tinker_goggles', 'tinker_brigandine', 'canister_gauntlet', 'tinker_belt', 'welders_arm']),
+    'arm_combat': ('Warden with a scorpion tail (stings)', ['warden_jerkin', 'warden_bracers', 'warden_boots', 'warden_belt', 'scorpion_tail']),
+    'arm_defence': ('Ironclad with a mist sprayer (heals allies)', ['iron_breastplate', 'iron_arms', 'iron_gauntlets', 'iron_legs', 'iron_sabatons', 'mist_sprayer_arm']),
     'gauntlets': ('Colossus gauntlets over light leathers', ['warden_hood', 'warden_jerkin', 'warden_boots', 'warden_belt', 'colossus_gauntlets']),
     'basics': ('Basics: one common item in every slot', ['cloth_cap', 'spectacles', 'wool_scarf', 'shoulder_pads', 'armbands', 'gambeson', 'long_coat', 'wrist_wraps', 'leather_gloves', 'plain_belt', 'work_trousers', 'shoes', 'knapsack', 'hatchet']),
     'colossus': ('Colossus arms over light leathers', ['warden_jerkin', 'warden_boots', 'warden_belt', 'colossus_arms']),
