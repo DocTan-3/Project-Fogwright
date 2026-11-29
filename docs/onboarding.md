@@ -66,6 +66,8 @@ god's, if the thread chooses so). The **claiming trial**, then:
 
 The tutorial ends here.
 
+**First quest after the tutorial** *(decided 2026-11-29)*: the first real quest leads to the first dungeon, which rewards an installable **back socket**. It gives new players a reason to take the **Back Socket** node and fit their first back arm.
+
 ## 6. After the tutorial: systems met on first contact
 
 | System | Where it is first met |

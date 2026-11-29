@@ -135,6 +135,6 @@ you own (or have fitted) the relic. Points alone are not enough.
 
 ## The back socket *(decided 2026-11-29)*
 
-The tutorial's first dungeon rewards an installable **back socket**, a cybernetic port for back arms. It gives every new
+The first dungeon, reached by the first quest after claiming (just past the tutorial), rewards an installable **back socket**, a cybernetic port for back arms. It gives every new
 player a reason to take the **Back Socket** node (fit and power a back arm) as one of their first nodes, and to fit
 their first back arm.
