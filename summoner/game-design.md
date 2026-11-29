@@ -1,0 +1,109 @@
+# The Summoner: design and handoff notes
+
+Updated 2026-11-29. Playable build ("Act 1", with defending and upgrade notices): https://claude.ai/artifact/VjT8JuZG86hgQBp9bRg8Dv
+(private to its owner unless shared). The owner's feedback on the first Act 1 build: "It's good".
+
+How to read this: **Your decisions** came from the owner. **Approved suggestions** were proposed by Claude and
+accepted with a go-ahead. **Temporary choices** were made by Claude while building and are open to change.
+The owner asked early on for no guessing, so ask before settling anything that is not decided.
+
+## Your decisions
+
+- A deck-building autobattler, like Slay the Spire with an army. 2D battlefield in the spirit of Epic War and Warlords.
+- Landscape on both PC and phones (2026-11-29; this replaces the earlier portrait layout). Wide field, action camera
+  so larger armies can be seen.
+- The player is the Summoner on the left; enemies come from the right. Every battle is won by defeating a monster boss
+  and lost when the Summoner's health reaches zero. Bosses act like an automatic opponent that spawns enemies.
+- Battles are watched; preparation wins them. Before every battle: pick a starting hero and 3 cards from a hand of 5.
+  During battle: after a set time it pauses and you pick 1 from a new hand of 3. Unpicked cards go to a discard pile.
+- More control over battles unlocks over time.
+- Losing ends a run. A run is finished by beating a final boss, maybe after several acts.
+  Choices come from events, not a branching map. Some choices grant special heroes, units, equipment, spells and more.
+- A new card after a match. Getting the same card empowers it. Cards have rarities and unlock over time.
+- Card types: unit, spell, equipment, hero; later structure (dedicated battlefield slots), trap, technology and more.
+  Start with only the 5 unit cards (replaces the earlier fixed set of 10). 3 basic melee, 1 ranged, 1 heavy melee.
+- Player, heroes and cards gain experience. Card usage experience raises basic stats.
+- Heroes are special units that respawn. A level-up within a run gives a random permanent skill or passive for that
+  run, as if the hero is discovering themselves.
+- Level 3 unlocks reinforcements: some cards gain barracks summons that send waves of the same unit.
+- An upgrade must be shown as a notice the player sees and has to press to confirm.
+- Lurkers should appear later.
+- Special moves "exhaust" units, removing them for the round, so some cards return with fewer units.
+- Small armies at the start: a lowly summoner.
+- Units have roles (such as tanks and assassins), favorite targets and unique paths.
+- Heroes, elites, bosses and the Summoner get larger sprites.
+- Later: card themes as sources of power (like card packs?) that slowly change the Summoner.
+
+### Story
+
+- Follows Fogwright's lore (`docs/lore.md` in this repository), set in the second age.
+- The Summoner is a claimed of Merrith fighting that age's Fog. The story ends with her sacrifice.
+- Regular units are living volunteers; heroes are spirits called back by Merrith; some special units are spirits.
+- On a loss, Merrith picks another claimed and puts the Summoner's spirit in them.
+- Known in lore simply as the Summoner, one of Adam's companions, and could appear in the Fogwright MMO.
+- Adam can be a hero. His lore ("Adam, the undying soldier") is in docs/lore.md on the Fogwright branch
+  `claude/project-thread-lajxss`. There he is alive and blessed by Merrith, so he is not a spirit.
+
+## Open feedback
+
+- "The UI deserves some work." Which parts has not been said yet: ask.
+
+## Approved suggestions
+
+- A card returns when its regiment leaves the field (wiped out or exhausted).
+- Reinforcements bring soldiers (a limited two waves, shown by a banner mark). Structures shape the ground and never
+  spawn units.
+- Army: Spears 4, Bows 3, Mauls 2, plus Adam.
+- Special moves, one soldier at a time: Spears **Brace** (stops a big enemy), Bows **Volley** (hits a bunched group),
+  Mauls **Great Swing** (hits all around when surrounded).
+- Act 1, the Old Front: Trenchworks (Pack Alpha), Sunken Field (Lurker Matriarch), Gunhill (Elder Howler),
+  Fort Cinder (Many-Eyed Wolf). Card reward after wins, story events between battles, level 2 spells,
+  level 3 reinforcements. A loss restarts the act and keeps experience.
+- Action, Overview and Free cameras with a mini map. Tap a card to read it, tap again to play it.
+
+## Temporary choices (Claude)
+
+- "Round" in the exhaustion rule is read as **one battle**. The question was asked and not answered directly.
+- Experience: a win gives 80 + 20 per battle position; a loss 25 to 75 by damage dealt.
+  Level 2 at 80, level 3 at 170. Experience is given after each battle (the owner described it at the end of a run).
+- Rewards: one random card. A duplicate unit gives that type +12% health and damage.
+- Card experience: every 6 plays, +4% (up to 10 times).
+- Adam gains a random skill after each win: Bulwark, Heavy Arm, Quick Return, Wide Guard, Furnace Heart.
+- Three events: "A torn banner", "Voices in the mud", "The bridge at Gunhill".
+- Level 2 adds Merrith's Mercy to the deck. Rallying Cry can appear as a reward.
+- Reinforcements apply to Spears and Bows. Volunteer Knives (assassin) and the Fallen Bannerman are rewards or events.
+- "Lurkers should appear later" is read as **later within a battle**: none before 35 seconds. The owner may have meant
+  a later battle in the act: ask.
+- Foes within reach of the Summoner's side now call fighters back: Adam, anyone close, and at least three others.
+  Lurkers are noticed from farther away. Cause of the old bug: Adam ignored lurkers and Spears barely saw them.
+- The second battle was retuned after those changes.
+- Upgrade notices cover duplicate-card upgrades, card experience, reinforcements and Adam's skills.
+- Enemies: wolf, lurker, howler, elite brute. The first three bosses are enlarged, recolored wolf sprites.
+- Numbers live at the top of `sim.js`. A pick comes every 15 seconds. Adam returns after 10 seconds.
+- Progress is saved in the player's browser only.
+
+## Landscape layout (Claude, 2026-11-29)
+
+- The battlefield fills the left; status bars and the mini map sit above it. A side column on the right holds the
+  title, camera buttons, speed and pause, and the card tray.
+- The close camera shows the field's full depth and at least 400 units across, so landscape sees more of the battle.
+- Phones and tablets held upright get a "Turn your device sideways" screen (with a fullscreen button), and the battle
+  holds until they turn. Narrow desktop windows fall back to one column.
+
+## Simulated difficulty (computer player)
+
+| Battle | First claimed | Second | Third or later |
+|---|---|---|---|
+| Pack Alpha | 100% | 100% | 100% |
+| Lurker Matriarch | 85% | 100% | 100% |
+| Elder Howler | 88% | 91% | 100% |
+| Many-Eyed Wolf | 42% | 47% | 65% |
+
+## Not built or not decided
+
+- Equipment, structures, traps, technology, card rarities, card themes, more heroes and hero choice.
+- Heroes gaining experience across runs. Further acts and the ending.
+- Proposed but not confirmed: route choosing (left unlockable), and an unlock order of units, spells,
+  reinforcements, equipment, structures, traps, technology.
+- Known weak spots: units crowd around bosses; pinch zoom is untested; on tall desktop windows the field shows a lot
+  of sky and ground.

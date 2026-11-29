@@ -24,6 +24,7 @@ python3 -m http.server 8000
 | --- | --- |
 | `game/index.html` | The playable prototype (v0.14), a single file. |
 | `game/*.gltf.json` | The hero (Tinker) and the townsfolk (eight peoples). They're glTF with embedded buffers, saved as `.gltf.json` so any static host serves them. |
+| `summoner/index.html` | **The Summoner:** a landscape, deck-building autobattler set in Fogwright's second age. A single file; open it directly. Its sources, design notes and tests are in `summoner/` (see `summoner/game-design.md`). |
 | `studies/peoples-viewer.html` | Lineup of the eight peoples and the city watch (first pass, kitbashed). |
 | `studies/body-viewer.html` | The new direction: one seamless body with face and clothes painted by code, a head built from cross-sections (square jaw, real chin, heavy brow), and hair and beards as solid sculpted masses with painted strands, the way Valheim does them: short, swept, long, ponytail and topknot hair; short, full (spade), pointed, forked and braided beards; a moustache. A work in progress. |
 | `creator/index.html` | **The character creator:** one body per sex with each people as a built-in shape; the skeleton moves to match the chosen people, so the same animations, hair and (later) clothing fit everyone. Height and build sliders are limited to each people's range. |

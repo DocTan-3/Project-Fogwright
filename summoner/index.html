@@ -1,0 +1,2430 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:dark}body{margin:0}[hidden]{display:none!important}</style>
+<title>The Summoner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Act 1: four battles on the Old Front">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: landscape on PC and phones. The battlefield fills the left with the status bars and mini map above it;
+   a side column on the right holds the title, camera controls and the card tray. Phones held upright are asked to turn sideways. */
+:root{color-scheme:dark;--ground:#151926;--panel:#202638;--edge:#3a435c;--ink:#ece8dc;--dim:#a6adc2;--lamp:#f2b950;--mercy:#e58aa0;--foe:#c8505a;
+--display:'Jersey 10','Courier New',monospace;--body:'Atkinson Hyperlegible',system-ui,sans-serif}
+html,body{height:100%}
+body{background:var(--ground);color:var(--ink);font:14px/1.4 var(--body);overflow:hidden}
+main{height:100%;height:100dvh;max-width:1440px;margin:0 auto;box-sizing:border-box;
+padding:max(8px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));
+display:grid;grid-template-columns:minmax(0,1fr) clamp(270px,31vw,380px);grid-template-rows:auto auto minmax(0,1fr);
+grid-template-areas:"bars side" "mini side" "stage side";gap:6px 12px}
+.side{grid-area:side;display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
+h1,h2{font-family:var(--display);font-weight:400;margin:0;line-height:1.05;text-wrap:balance}
+h1{font-size:28px;color:var(--lamp)}h2{font-size:21px}
+.bars{grid-area:bars;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bar{min-width:0}.bar b{display:flex;justify-content:space-between;gap:6px;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar i{display:block;height:8px;background:#0c0f18;border:1px solid var(--edge)}
+.bar i span{display:block;height:100%;background:var(--mercy);width:100%}
+.bar.foe i span{background:var(--foe)}
+#mini{grid-area:mini;width:100%;height:30px;display:block;background:#2c2a2c;border:1px solid var(--edge);cursor:pointer;touch-action:none}
+#stage{grid-area:stage;min-height:0;position:relative;border:1px solid var(--edge);background:#232a44}
+#field{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:grab}
+#toast{position:absolute;left:8px;right:8px;top:8px;margin:0;text-align:center;pointer-events:none;text-shadow:0 1px 2px #000,0 0 6px #000;font-size:13px}
+.controls{display:flex;gap:6px;align-items:center}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--edge);padding:5px 10px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--lamp)}
+button:focus-visible{outline:2px solid var(--lamp);outline-offset:1px}
+button:disabled{opacity:.4;cursor:default}
+button[aria-pressed="true"]{border-color:var(--lamp);box-shadow:inset 0 0 0 1px var(--lamp)}
+.cams{display:flex;flex:1}.cams button{flex:1;padding-inline:4px}.cams button+button{border-left:0}
+button.go{background:var(--lamp);border-color:var(--lamp);color:#1a1408;font-family:var(--display);font-size:22px;padding:3px 20px;width:100%}
+#panel{flex:1 1 0;display:flex;flex-direction:column;gap:6px;min-height:0}
+#panel p{margin:0}
+.cards{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
+.card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:6px 2px;min-width:0;height:100px}
+.card canvas{width:48px;height:48px;image-rendering:pixelated}
+.card strong{font-family:var(--display);font-weight:400;font-size:17px;line-height:.95;text-align:center;max-width:100%;overflow:hidden;text-overflow:clip}
+.detail{color:var(--dim);font-size:13px;flex:1;min-height:0;overflow:auto}
+.status{color:var(--dim);font-variant-numeric:tabular-nums}
+#log{margin:0;padding:0;list-style:none;color:var(--dim);overflow:auto}
+#log li:first-child{color:var(--ink)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.top button{font-size:12px;padding:2px 8px}
+.card small{font-size:11px;color:var(--lamp);line-height:1.1;text-align:center}
+.scroll{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.path{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.path li{display:flex;justify-content:space-between;gap:8px;border:1px solid var(--edge);padding:3px 8px;color:var(--dim);font-size:13px}
+.path li.now{border-color:var(--lamp);color:var(--ink)}
+.xp{height:6px;background:#0c0f18;border:1px solid var(--edge);flex:none}.xp i{display:block;height:100%;background:var(--lamp)}
+.choice{display:grid;text-align:left}.choice small{color:var(--dim)}
+.reward{display:flex;gap:10px;align-items:center}.reward canvas{width:56px;height:56px;image-rendering:pixelated;flex:none}.reward p{min-width:0}
+#notice{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(8,10,18,.82);padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+#notice .box{background:var(--panel);border:2px solid var(--lamp);width:100%;max-width:320px;box-sizing:border-box;padding:18px;display:grid;gap:10px;justify-items:center;text-align:center}
+#notice canvas{width:112px;height:112px;image-rendering:pixelated}
+#notice p{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:4px}.chips span{border:1px solid var(--edge);padding:1px 6px;font-size:12px}
+#rotate{position:fixed;inset:0;z-index:30;background:var(--ground);display:grid;place-items:center;text-align:center;padding:24px}
+#rotate b{font-family:var(--display);font-weight:400;font-size:28px;color:var(--lamp);display:block}
+#rotate p{color:var(--dim);margin:6px 0 14px}
+/* short landscape screens (phones): tighter tray */
+@media (max-height:500px){
+  main{gap:4px 10px}h1{font-size:22px}h2{font-size:18px}
+  .bars{gap:10px}.bar b{font-size:11px}.bar i{height:6px}#mini{height:22px}
+  .card{height:76px;padding:4px 1px}.card canvas{width:36px;height:36px}.card strong{font-size:13px}.card small{font-size:10px}
+  button{padding:4px 8px}button.go{font-size:19px;padding:2px 12px}
+  #notice .box{padding:10px 14px;gap:6px;max-width:360px}#notice canvas{width:64px;height:64px}
+  .detail{font-size:12px}#log{font-size:12px}.path li{font-size:12px;padding:2px 6px}
+}
+/* narrow desktop windows: fall back to one column */
+@media (max-width:640px) and (pointer:fine){
+  body{overflow:auto}
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(230px,1fr) auto;grid-template-areas:"bars" "mini" "stage" "side";min-height:620px}
+  #panel{flex:none;height:236px}
+}
+</style>
+<main>
+  <div class="bars">
+    <div class="bar"><b><span>You</span><span id="hpYou"></span></b><i><span id="barYou"></span></i></div>
+    <div class="bar foe"><b><span id="hpBoss"></span><span id="bossName"></span></b><i><span id="barBoss"></span></i></div>
+  </div>
+  <canvas id="mini" width="480" height="30" aria-label="Mini map of the whole battlefield. Tap to look there."></canvas>
+  <div id="stage"><canvas id="field" aria-label="Battlefield: your army on the left, wolves on the right. Drag to look around."></canvas><p id="toast" aria-live="polite"></p></div>
+  <div class="side">
+    <div class="top"><h1>The Summoner</h1><button type="button" id="reset">Reset progress</button></div>
+    <div class="controls">
+      <div class="cams" role="group" aria-label="Camera">
+        <button type="button" data-cam="action">Action</button><button type="button" data-cam="overview">Overview</button><button type="button" data-cam="free">Free</button>
+      </div>
+      <button id="pause" type="button">Pause</button>
+      <button id="speed" type="button">1×</button>
+    </div>
+    <section id="panel" aria-live="polite"></section>
+  </div>
+</main>
+<div id="rotate" hidden><div><b>Turn your device sideways</b><p>The Summoner plays in landscape.</p><button type="button" id="fsBtn">Go fullscreen</button></div></div>
+<div id="notice" role="alertdialog" aria-modal="true" aria-labelledby="noticeTitle" aria-describedby="noticeText" hidden>
+  <div class="box"><div id="noticeArt"></div><h2 id="noticeTitle"></h2><p id="noticeText"></p><p class="status" id="noticeCount"></p><button type="button" class="go" id="noticeOk">Got it</button></div>
+</div>
+<script>
+// Original pixel art for The Summoner. One character per pixel, '.' is transparent.
+const ART = {
+  summoner: {
+    palette: { o: '#0d0a12', H: '#f0e6da', h: '#c4b2b8', j: '#8a7488', f: '#e6b590', F: '#a9786a', e: '#241820', R: '#d77a8c', r: '#9c4c68', c: '#cdbcc4', C: '#f0e6da', d: '#8a7488', w: '#a97c50', k: '#5a4048', G: '#fff6c8', g: '#ffd27a', q: '#c98a5a' },
+    frames: {
+      stand: [
+        '..........q...',
+        '....ooo..qgq..',
+        '...oHHHoqgGgq.',
+        '..oHHHHhoqgq..',
+        '.oHHHHHHhoq...',
+        '.oHHhjffhow...',
+        'ohHhjffeFow...',
+        'ohHhjFffFow...',
+        'ohhHhRRRhow...',
+        '.ohCCCRCCcw...',
+        '.ocCCCRCCCfw..',
+        '.ocCCCRCccow..',
+        '.odCCcRCco.w..',
+        '.odccrrrrdow..',
+        '.odCCcRCcdow..',
+        '.odCCcRCcdow..',
+        'odcCCcRCccdw..',
+        'odcCCcRCccdw..',
+        'odRRRRRRRRRdo.',
+        '.oookkookkoo..',
+      ],
+      step: [
+        '..............',
+        '..........q...',
+        '....ooo..qgq..',
+        '...oHHHoqgGgq.',
+        '..oHHHHhoqgq..',
+        '.oHHHHHHhoq...',
+        '.oHHhjffhow...',
+        'ohHhjffeFow...',
+        'ohHhjFffFow...',
+        'ohhHhRRRhow...',
+        '.ohCCCRCCcw...',
+        '.ocCCCRCCCfw..',
+        '.ocCCCRCccow..',
+        '.odCCcRCco.w..',
+        '.odccrrrrdow..',
+        '.odCCcRCcdow..',
+        'odcCCcRCccdw..',
+        'dcCCCcRCccdw..',
+        'dRRRRRRRRRdo..',
+        'ooooookkkoo...',
+      ],
+      attack: [
+        '.........q.q..',
+        '........q.g.q.',
+        '....ooo..gGg..',
+        '...oHHHoqGGGq.',
+        '..oHHHHhogGg..',
+        '.oHHHHHHhq.q..',
+        '.oHHhjffho.w..',
+        'ohHhjffeFow...',
+        'ohHhjFffFow...',
+        'ohhHhRRRhwo...',
+        '.ohCCCRCCfCo..',
+        '.ocCCCRCwCcco.',
+        '.ocCCCRwccoo..',
+        '.odCCcRCco....',
+        '.odccrrrrdo...',
+        '.odCCcRCcdo...',
+        'odcCCcRCccdo..',
+        'odcCCcRCcccdo.',
+        'dRRRRRRRRRRRdo',
+        'oookkooookkko.',
+      ],
+    }
+  },
+  militia: {
+    palette: { o: '#0d0a12', f: '#e8b58c', F: '#b67c62', e: '#241820', k: '#6a4a3a', l: '#7d7468', w: '#b98a52', m: '#eef3f6', n: '#9fb0bd', b: '#4a3428', r: '#d8604c', H: '#c3ced2', h: '#7f929c', c: '#a39a6a', C: '#cfc48c', d: '#6f6a4c' },
+    frames: {
+      stand: [
+        '.........m..',
+        '....ooo..m..',
+        '...oHHHo.n..',
+        '..oHHHHhow..',
+        '.ohhhhhhhw..',
+        '..ooffeoow..',
+        '...oFffo.w..',
+        '..orrrroow..',
+        '..ocCCcccfo.',
+        '.odcCCcoow..',
+        '.odccCco.w..',
+        '.odbbbbo.w..',
+        '.odcccco.w..',
+        '..oololo.w..',
+        '..olloolow..',
+        '..okkookko..',
+      ],
+      step: [
+        '............',
+        '.........m..',
+        '....ooo..m..',
+        '...oHHHo.n..',
+        '..oHHHHhow..',
+        '.ohhhhhhhw..',
+        '..ooffeoow..',
+        '...oFffo.w..',
+        '..orrrroow..',
+        '..ocCCcccfo.',
+        '.odcCCcoow..',
+        '.odccCco.w..',
+        '.odbbbbo.w..',
+        '.odcccco.w..',
+        '..oolllo.w..',
+        '...okkkko...',
+      ],
+      attack: [
+        '............',
+        '............',
+        '.....ooo....',
+        '....oHHHo...',
+        '...oHHHHho..',
+        '..ohhhhhhho.',
+        '...ooffeoo..',
+        '....oFffo...',
+        '...orrrro...',
+        'wwwfcCCwfnmm',
+        '.odccCcccn..',
+        '.odbbbbbo...',
+        '.odccccco...',
+        '..olloollo..',
+        '.ollo..ollo.',
+        '.okko..okkko',
+      ],
+    }
+  },
+  archer: {
+    palette: { o: '#0d0a12', f: '#e8b58c', F: '#b67c62', e: '#241820', k: '#6a4a3a', l: '#7d7468', w: '#b98a52', m: '#eef3f6', n: '#9fb0bd', b: '#4a3428', G: '#9cc79a', g: '#5e8a68', c: '#a8845c', C: '#d2ac7a', d: '#735840', s: '#d9d4c4', q: '#8a5a3c' },
+    frames: {
+      stand: [
+        '............',
+        '....ooo.....',
+        '...oGGGo....',
+        '..oGGGGgo...',
+        '.ogGgfffow..',
+        '.ogGgfefosw.',
+        '.oggFfffos.w',
+        '.moggggoos.w',
+        '.mqcCCcccfow',
+        'oqqcCCcoos.w',
+        '.oqccCco.s.w',
+        '.odbbbbo.sw.',
+        '.odcccco.w..',
+        '..oololo....',
+        '..olloolo...',
+        '..okkookko..',
+      ],
+      step: [
+        '............',
+        '............',
+        '....ooo.....',
+        '...oGGGo....',
+        '..oGGGGgo...',
+        '.ogGgfffow..',
+        '.ogGgfefosw.',
+        '.oggFfffos.w',
+        '.moggggoos.w',
+        '.mqcCCcccfow',
+        'oqqcCCcoos.w',
+        '.oqccCco.s.w',
+        '.odbbbbo.sw.',
+        '.odcccco.w..',
+        '..oolllo....',
+        '...okkkko...',
+      ],
+      attack: [
+        '............',
+        '....ooo.....',
+        '...oGGGow...',
+        '..oGGGGgsw..',
+        '.ogGgffs..w.',
+        '.ogGgfes..w.',
+        '.oggFfs.o..w',
+        '.mfwwwwwfnmm',
+        '.mqcCCccco.w',
+        'oqqcCCcso.w.',
+        '.oqccCcos.w.',
+        '.odbbbbo.sw.',
+        '.odccccow...',
+        '..olloollo..',
+        '.ollo..ollo.',
+        '.okko..okkko',
+      ],
+    }
+  },
+  heavy: {
+    palette: { o: '#0d0a12', f: '#e8b58c', F: '#b67c62', e: '#241820', k: '#6a4a3a', l: '#7d7468', w: '#b98a52', b: '#4a3428', r: '#d8604c', H: '#b9c4c8', h: '#74868f', c: '#8f6a58', C: '#c09070', d: '#614640', a: '#a8b4bc', A: '#e2e9ec', z: '#5d6a76', B: '#d9c3a0' },
+    frames: {
+      stand: [
+        '.oooo...........',
+        'oAAAAo..oooo....',
+        'oAaaaAooHHHHo...',
+        'oaaaazoHHHHHho..',
+        'ozzzzzhhhhhhhho.',
+        '.ooowooofffefo..',
+        '.....w.oFfffffo.',
+        '...ooworBBBBro..',
+        '..occrwrrBBrcco.',
+        '.ocCCCcwCCCcCCco',
+        '.ocCCccCwcccdCco',
+        '.odccccCCwfFdcco',
+        '.offdbbbbbwfdffo',
+        '.offodccccccdoo.',
+        '..ooodccccccdo..',
+        '....ollloolllo..',
+        '...olllo..olllo.',
+        '...okkko..okkkko',
+      ],
+      step: [
+        '................',
+        '.oooo...........',
+        'oAAAAo..oooo....',
+        'oAaaaAooHHHHo...',
+        'oaaaazoHHHHHho..',
+        'ozzzzzhhhhhhhho.',
+        '.ooowooofffefo..',
+        '.....w.oFfffffo.',
+        '...ooworBBBBro..',
+        '..occrwrrBBrcco.',
+        '.ocCCCcwCCCcCCco',
+        '.ocCCccCwcccdCco',
+        '.odccccCCwfFdcco',
+        '.offdbbbbbwfdffo',
+        '.offodccccccdoo.',
+        '..ooodcccccdo...',
+        '.....ollllllo...',
+        '.....okkkkkkko..',
+      ],
+      attack: [
+        '................',
+        '................',
+        '................',
+        '................',
+        '.....oooo.......',
+        '....oHHHHo......',
+        '...oHHHHHho.....',
+        '..ohhhhhhhho....',
+        '...oofffefoo....',
+        '..occFfffffco...',
+        '.ocCCrBBBBrco...',
+        'ocCCCcrBBrfFwwoo',
+        'ocCCccCCcffFAAAA',
+        'odccdbbbbbwAaaaa',
+        'offddccccdoaaaaa',
+        '.ooollcolllaaaaz',
+        '..olllo.ollzzzzz',
+        '.okkko...okkkkko',
+      ],
+    }
+  },
+  adam: {
+    palette: { o: '#0d0a12', f: '#d9a886', F: '#a87362', e: '#241820', W: '#e8e6dc', g: '#a8a8a6', c: '#7a8468', C: '#a4ad88', d: '#515a4a', l: '#77706a', k: '#5a4238', b: '#4a3428', Y: '#ffe49a', y: '#d9a441', z: '#8f6230', i: '#6c7480', I: '#b4bec6', R: '#ff7a2a', Q: '#fff2b0' },
+    frames: {
+      stand: [
+        '......oooo........',
+        '.....oWWWWo.......',
+        '....oWWWWWgo......',
+        '...ogWffffffo.....',
+        '...ogWfffefeo.....',
+        '...oggfWWWWFo.....',
+        '....ogWWWWWgooo...',
+        '...ooogWWWgoYYYo..',
+        '..occczyyyzYYyyyo.',
+        '.ocCCzYYyyyzYyyyzo',
+        '.ocCdzYzRRyzzyyzzo',
+        '.ocCdzyRQQRzoiIio.',
+        '.ocCdzyRQRRzoiIio.',
+        '.ocdcczRRyzoYYyyyo',
+        '.ofFozyyyyzoYyyyyz',
+        '.offobbbyybbYyyyyz',
+        '..ooodccccdoyzyzyz',
+        '....odcccccdiIoiIo',
+        '....olllollloo.oo.',
+        '....ollloolllo....',
+        '...olllo..ollloo..',
+        '...okkkko.okkkkko.',
+      ],
+      step: [
+        '..................',
+        '......oooo........',
+        '.....oWWWWo.......',
+        '....oWWWWWgo......',
+        '...ogWffffffo.....',
+        '...ogWfffefeo.....',
+        '...oggfWWWWFo.....',
+        '....ogWWWWWgooo...',
+        '...ooogWWWgoYYYo..',
+        '..occczyyyzYYyyyo.',
+        '.ocCCzYYyyyzYyyyzo',
+        '.ocCdzYzRRyzzyyzzo',
+        '.ocCdzyRQQRzoiIio.',
+        '.ocCdzyRQRRzoiIio.',
+        '.ocdcczRRyzoYYyyyo',
+        '.ofFozyyyyzoYyyyyz',
+        '.offobbbyybbYyyyyz',
+        '..ooodccccdoyzyzyz',
+        '....odcccccdiIoiIo',
+        '.....oollllooo.oo.',
+        '......olllloo.....',
+        '.....okkkkkkko....',
+      ],
+      attack: [
+        '..................',
+        '......oooo........',
+        '.....oWWWWo.......',
+        '....oWWWWWgo......',
+        '...ogWffffffo.....',
+        '...ogWfffefeo.....',
+        '...oggfWWWWFooooo.',
+        '...oogWWWWWgoYYYYo',
+        '..occczyyyzYYYyyyy',
+        '.ocCCzYYyyyzyyyyyz',
+        '.ocCCzYzRRyiIiyyyz',
+        'ocCdczyRQQRiIiyyyz',
+        'ocdoczyRQRRzzyzyzz',
+        'offooczRRyzooiIoiI',
+        'offoozyyyyzo.oo.oo',
+        '.oo.obbbyybbo.....',
+        '....odccccdo......',
+        '....odcccccdo.....',
+        '...ollllollllo....',
+        '..ollloo.oolllo...',
+        '.olllo.....ollloo.',
+        '.okkkko....okkkkko',
+      ],
+    }
+  },
+  banner: {
+    palette: { o: '#2c4a66', A: '#f2ffff', a: '#bfeaf0', b: '#82bccf', c: '#5a8cab', e: '#27506e', P: '#cdbb94', p: '#8f8068', R: '#e6a0a8', r: '#b8687c', Y: '#ffe9a8' },
+    frames: {
+      stand: [
+        '.oooooooooYo..',
+        'oRRRRRRRRRP...',
+        'oRRRYRRRrrP...',
+        'orRYYYRRrrP...',
+        'orRRYRRrrrP...',
+        'orrRRrrorrP...',
+        'ororrrooorP...',
+        '.oorooAAAoP...',
+        '...ooAAAAaP...',
+        '...oAAaaaaP...',
+        '...oAaeaeaP...',
+        '...oAaaaaaP...',
+        '....oaaaabP...',
+        '...oAAaaaAAb..',
+        '..oAAaAAaaaP..',
+        '..oAaoAAaboP..',
+        '..baooAaab.p..',
+        '..booAaaab.p..',
+        '....oaaabb.p..',
+        '...oaabobb....',
+        '...oab..b.c...',
+        '...bo..c......',
+      ],
+      step: [
+        '..........o...',
+        'ooooooooooYo..',
+        'RRRRRRRRRRP...',
+        'oRRRYRRRrrP...',
+        'oRRYYYRRrrP...',
+        'orRRYRRrrrP...',
+        'rrrRRrrorrP...',
+        'roorrrooorP...',
+        'o..oooAAAoP...',
+        '....oAAAAaP...',
+        '...oAAaaaaP...',
+        '...oAaeaeaP...',
+        '...oAaaaaaP...',
+        '....oaaaabP...',
+        '...oAAaaaAAb..',
+        '..oAAaAAaaaP..',
+        '..bAaoAAaboP..',
+        '..boooAaab.p..',
+        '....oAaaab.p..',
+        '...oaaabb..p..',
+        '..oaabobb.....',
+        '..booc..c.....',
+      ],
+      attack: [
+        '.oYoooooooooo.',
+        '..PoRRRRRRRRRo',
+        '..PRRRRYRRRRRR',
+        '..PrRRYYYRRRrr',
+        '..PrrRRYRRrrro',
+        '..PrrrRRrrorro',
+        '..PYorrooooro.',
+        '...P.oAAAooYo.',
+        '.o.PoAAAAaoo..',
+        'oYo.PAaaaaao..',
+        '.o..PaeaeaaYo.',
+        '...oAAaaaaao..',
+        '....oPbaaab...',
+        '...oAaAAaaAb..',
+        '..oAAaPAAaaab.',
+        '..bAaooPAabo..',
+        '..baooAaab....',
+        '..booAaaab....',
+        '....oaaabb....',
+        '...oaabobb....',
+        '..oabo.b..c...',
+        '..bo..c.......',
+      ],
+    }
+  },
+  wolf: {
+    palette: { o: '#0d0a12', L: '#d3d8de', g: '#9aa3b0', d: '#687181', D: '#474d5e', Y: '#ffe45c', t: '#f4efe0', r: '#a83a48' },
+    frames: {
+      stand: [
+        '....o.o...........',
+        '...oLoLo..........',
+        '..oLgogLooooo..o..',
+        '.oLLLLLLLLLLLooLo.',
+        'oLYLYLgggggggLLggo',
+        'oggLYggdgggggggdgo',
+        'DgggggddggggggdDo.',
+        'ottDgdDdgggggdDo..',
+        '.oooDdDdDDDdgddo..',
+        '...ogdodDooodgodo.',
+        '...ogoodo..ogoodo.',
+        '..oggoddo.oggoddo.',
+      ],
+      step: [
+        '..................',
+        '....o.o...........',
+        '...oLoLo.......o..',
+        '..oLgogLooooo.oLo.',
+        '.oLLLLLLLLLLLoLLgo',
+        'oLYLYLgggggggLgdgo',
+        'oggLYggdgggggggoo.',
+        'DgggggddgggggdDo..',
+        'ottDgdDdgggggdDo..',
+        '.oooDdgDDDDggdo...',
+        '....ogdooooogdo...',
+        '...oggddo.oggddo..',
+      ],
+      attack: [
+        '...oLoLo..........',
+        '..oLgogLoo........',
+        '.oLLLLLLLLooo...o.',
+        'oLYLYLggggLLLoooLo',
+        'oggLYggdgggggLLLgo',
+        'Dgggggddgggggggggo',
+        'otrtrtddggggggdDo.',
+        'orrrrrDdgggggdDo..',
+        'otDtDDDdDDDDgddo..',
+        '.oDDDogdooooodgdo.',
+        '..ooggoo.....odgdo',
+        '.oggdo........oddo',
+      ],
+    }
+  },
+  boss: {
+    palette: { o: '#0d0a12', D: '#3a3f52', d: '#555d72', g: '#78829a', l: '#a3adc0', L: '#dde3ec', Y: '#ffe45c', y: '#ff8a30', W: '#fffbe0', t: '#f4efe0', r: '#a8324a', R: '#5e1830', f: '#8fb4c4' },
+    frames: {
+      stand: [
+        '..........................o...f...................o.',
+        '..............o.....o...foLo.f...................oLo',
+        '.............olo...oLo.f.ogo...o....f...........oLdo',
+        '.............odo.foLgo..oLgo..oLo.ff...........oLdo.',
+        '.............odlo.oggoo.oggLooLgo.............oLddo.',
+        '.............oddooLggoLoLgggLLggo..o..........odddoo',
+        '............olddlogRgogoggggggggoooLo......f.oLdddLL',
+        '............oooooLRRgogLggggggggoLLgo....ff..odddddd',
+        '...........oLLLoLgRRgoggggglggggLgggo..o....oLdddddo',
+        '.........ooLgggoggRggolggggglgggggggoooLo...oddddddo',
+        '........oLLgoooLgggggoglgooggllgggggLLLgo..oLddddddo',
+        '.......oLgggoWYogggggoogoYyoggglooggggggo.oLdddddddL',
+        '....oooooooggoogoggggologooggggoYyolggggoooooddddddd',
+        '...oLLLLoWYogggooogooooggglgggggoogglgggLLLLLoddddoo',
+        '..oLgggggooggggYygogooogggglggggglgggggggggggodddo..',
+        '.oDggggooggoogggggggoYyoggglggggglgggglggggggLoddo..',
+        '.ooggggYyggYyggooggodoologgglggggggggggllggoggoddo..',
+        'oggggggggggggggYygodddddlogglooggggoooooooologLodo..',
+        'ogggggggggggggggggoddoooogggoYyoggollllllllgogdoo...',
+        '.ooogggggggggggggodddloooggggoogggogggggggggogdo....',
+        '..otototototooooodddddoYyoggggggggogggggggggogo.....',
+        '.odtRRttRtRtRddDDoddddlooggggggggggoggggggggodo.....',
+        '.oDDtdtdddddddDDodoooodogggggggggddoggggggggodo.....',
+        '.oDDDddddddddDDoddoggoogggggggdddddoggggggggoo......',
+        '..ooDDDDDDDDDDooddogogggggggdddddooogggggggooDoff...',
+        '....oDDDDDDDDoggodoogggggdddddooo..oggggggoDDDf.....',
+        '.....ooooooooggggogoddgdddddoo....olgggggoDDDDo.....',
+        '...........oggggggoodddddooo......ogggggooDDDDo.....',
+        '..........olgggggoDDoodoo.........ogggggooDDDDo.....',
+        '..........oggggggoDDDoo...........ogggggooDDDDo.....',
+        '.........olgggggoDDDo.............ogggggooDDDDo.....',
+        '.........ogggggooooDo..............ogggglooooo......',
+        '......ooooogggoddddo..............oooooggodddo......',
+        '.....ollllloggoDDDDo.............olllllogoDDDo......',
+        '....olgggggogoDtDtDdo...........olgggggogoDtDdo.....',
+        '....otgtgtglo.oooooo............otgtgtglo.oooo......',
+      ],
+      step: [
+        '....................................................',
+        '..........................o...f...................o.',
+        '..............o.....o...foLo.f...................oLo',
+        '.............olo...oLo.f.ogo...o....f...........oLdo',
+        '.............odo.foLgo..oLgo..oLo.ff...........oLdo.',
+        '.............odlo.oggoo.oggLooLgo.............oLddo.',
+        '.............oddooLggoLoLgggLLggo..o..........odddoo',
+        '............olddlogRgogoggggggggoooLo......f.oLdddLL',
+        '............oooooLRRgogLggggggggoLLgo....ff..odddddd',
+        '...........oLLLoLgRRgoggggglggggLgggo..o....oLdddddo',
+        '.........ooLgggoggRggolggggglgggggggoooLo...oddddddo',
+        '........oLLgoooLgggggoglgooggllgggggLLLgo..oLddddddo',
+        '.......oLgggoWYogggggoogoYyoggglooggggggo.oLdddddddL',
+        '....oooooooggoogoggggologooggggoYyolggggoooooddddddd',
+        '...oLLLLoWYogggooogooooggglgggggoogglgggLLLLLoddddoo',
+        '..oLgggggooggggYygogooogggglggggglgggggggggggodddo..',
+        '.oDggggooggoogggggggoYyoggglggggglgggglggggogLoddo..',
+        '.ooggggYyggYyggooggodoologgglgggggggooooooologoddo..',
+        'oggggggggggggggYygodddddlogglooggggolllllllgogLodo..',
+        'ogggggggggggggggggoddoooogggoYyogggoggggggggogdoo...',
+        '.ooogggggggggggggodddloooggggooggggoggggggggogdo....',
+        '..otototototooooodddddoYyogggggggggogggggggoggo.....',
+        '.odtRRttRtRtRddDDoddddlooggggggggggogggggggogdo.....',
+        '.oDDtdtdddddddDDodoooodogggggggggddogggggggoddo.....',
+        '.oDDDddddddddDDoddogogogggggggddddolgggggggodo......',
+        '..ooDDDDDDDDDDooddogogggggggdddddoogggggggo.o..ff...',
+        '....oDDDDDDDDoggodoogggggdddddoooolgggggooo...f.....',
+        '.....ooooooooggggogoddgdddddoo..olgggggoDoDo........',
+        '............oggggggodddddooo....ogggggoDDDDo........',
+        '...........olgggggo.oodoo.......ogggggoDDDDo........',
+        '...........oggggggo.oDoDDo......ogggggoDDDDo........',
+        '...........ogggggo.oooooo.......oggggoooooo.........',
+        '.........ooooogggoodddddo......ooooogoddddo.........',
+        '........olllllogoodDDDDDo.....olllllooDDDDo.........',
+        '.......olgggggogootDtDtDdo...olgggggootDtDdo........',
+        '.......otgtgtglo..ooooooo....otgtgtgloooooo.........',
+      ],
+      attack: [
+        '..........................o...f..................oLo',
+        '........................foLo.f..................oLdo',
+        '.....................o.f.ogo...o....f..........oLdo.',
+        '.................f..oLo.oLgo..oLo.ff..........oLddo.',
+        '.............o.....oogo.oggLooLgo.............odddoo',
+        '............olo...oLogLoLgggLLggo..o.........oLdddLL',
+        '............odo..oLgoggoggggggggoooLo......f.odddddd',
+        '............odlo.oggoggLggggggggoLLgo....ff.oLdddddo',
+        '............oddooLggogggggglggggLgggo..o....oddddddo',
+        '...........oooooogRgoglggggglgggggggoooLo..oLddddddo',
+        '..........oLLLLoLRRgogglgooggllgggggLLLgo.oLdddddddL',
+        '........ooLgggoLgRRgogggoYyoggglooggggggo.oddddddddd',
+        '.......oLLgooooggRggoggggooggggoYyolggggooooodddddoo',
+        '...ooooLgggoWYogggggoggggglgggggoogglgggLLLLLodddo..',
+        '..oLLLLoooggooogggggooogggglggggglgggggggggggodddo..',
+        '.oLggggoWYogggooggggoYyoggglggggglgggglggggggLoddo..',
+        'oDggggggooggggYyogoooooggggglggggggggggllggoggoddo..',
+        'ooggggooggoogggggogologggggglooggggoooooooologLoo...',
+        'ggggggYyggYygggggggodlogggggoYyoggollllllllgogdo....',
+        'ggggggggggggggooggodddlooggggoogggogggggggggogdo....',
+        'ooogggggggggggYygoddddoYyoggggggggogggggggggogo.....',
+        '.otottootottooogodddoooooggggggggggogggggggglo......',
+        '.otRRtRRtRRRRRRoodddlooggggggggggddogggggggggo......',
+        '.otRRRRRRRRRRRRdoddddoggggggggdddddogggggggggo......',
+        '..oRRRRRRRRRRRdddodddlogggggdddddoooggggggggoo.ff...',
+        '..oRRRRRRrrRtddddoooodoggdddddooo...oggggggoDdf.....',
+        '..otRRrrrRRtddddDDoddogdddddoo......oggggggoDDo.....',
+        '.oDtRrrrrtRdddddDooodddddooo........ogggggoDDDdo....',
+        '.oDtRotodtdddddDooDDoodoo...........ogggggoDDDDo....',
+        '..odtdtdddddddDDoDDo..o.............ogggggoDDDDdo...',
+        '..oDDDDdDDDDDDDoDDo..................oggggoDDDDDo...',
+        '..oDDDDDDDDDDDoDDo...................ogggglooooo....',
+        '.ooooooDoooooooDDo..................oooooggoddddo...',
+        'ollllloogoDDDDoDo..................olllllogoDDDDo...',
+        'lgggggogoDtDtDdo..................olgggggogotDtDdo..',
+        'tgtgtglo.oooooo...................otgtgtglo.ooooo...',
+      ],
+    }
+  },
+  mercy: {
+    palette: { o: '#0d0a12', G: '#fffbe0', g: '#ffd978', q: '#e89a4c', H: '#f2c29c', h: '#c68a70', R: '#d77a8c', r: '#9c4c68' },
+    frames: {
+      stand: [
+        '.......q........',
+        '..q....q....q...',
+        '...q.oo.oo.q....',
+        '....oRRoRRo.....',
+        '...oRGGRRRRo....',
+        '...oRGgggRRo....',
+        '.q.oRgGGGgRo.q..',
+        '...orRgGgRro....',
+        '.o..orRgRro...o.',
+        'oHo..orRro...oHo',
+        'oHHo..oro...oHHo',
+        'ohHHoooo.oooHHho',
+        '.ohHHHHooHHHHho.',
+        '..ohhHHHHHHhho..',
+        '...oRRRhhRRRo...',
+        '...orrroorrro...',
+      ],
+    }
+  },
+  rally: {
+    palette: { o: '#0d0a12', Y: '#ffe9a0', y: '#dca844', z: '#96662e', B: '#f0e2c4', b: '#b8a07c', R: '#d8604c', W: '#f4f8ff' },
+    frames: {
+      stand: [
+        '..........oo....',
+        '.........oYYo...',
+        '........oYyyYoW.',
+        '........oYzzyo..',
+        '..W.....oYzzyo.W',
+        '.......oBYzzyoW.',
+        '......oBBByyzo..',
+        '.....oBBBbbzo.W.',
+        '....oBBBbboo....',
+        '...oRRBbbo......',
+        '..oBRRbbo.......',
+        '.oBBbRRo........',
+        'oyBbbbo.........',
+        'oyyboo..........',
+        '.ozo............',
+        '..o.............',
+      ],
+    }
+  },
+  shields: {
+    palette: { o: '#0d0a12', A: '#e4eef4', a: '#9db4c6', z: '#5a7088', B: '#7fb0e0', b: '#4a76b0', Y: '#ffe49a', y: '#d9a441' },
+    frames: {
+      stand: [
+        '.oooooooooooooo.',
+        'oAAAAAAAAAAAAAzo',
+        'oABBBBBYYbbbbbzo',
+        'oABBBBBYybbbbbzo',
+        'oABBBBBYybbbbbzo',
+        'oAYYYYYYYyyyyyzo',
+        'oAyyyyyYyyyyyyzo',
+        'oABBBBBYybbbbbzo',
+        'oaBBBBBYybbbbbzo',
+        'oaBBBBBYybbbbbzo',
+        '.oaBBBBYybbbbzo.',
+        '.oaaBBBYybbbzzo.',
+        '..oaaBBYybbzzo..',
+        '...oaaaYyzzzo...',
+        '....ooaazzoo....',
+        '......oooo......',
+      ],
+    }
+  },
+  blades: {
+    palette: { o: '#0d0a12', A: '#f4fafc', a: '#a4b8c8', Y: '#ffe49a', y: '#c8903c', w: '#9a6a44', R: '#d8604c' },
+    frames: {
+      stand: [
+        '.oo..........oo.',
+        'oAAo........oAAo',
+        'oAAao......oAAao',
+        '.oAAao....oAAao.',
+        '..oAAao..oAAao..',
+        '...oAAaooAAao...',
+        '....oAAaAAao....',
+        '.....oAAAao.....',
+        '.....oAAAaoo....',
+        '..oooAAaoAAaoo..',
+        '.oYyAAao.oAAyYo.',
+        '..oYYao...oYYo..',
+        '..oyYYo..oYYYyo.',
+        '.owwyoYooyoowwo.',
+        'oRwwo.o..o.owwRo',
+        'oRRo........oRRo',
+      ],
+    }
+  },
+};
+if (typeof module !== 'undefined') module.exports = ART;
+
+// Original pixel art for The Summoner, second set. One character per pixel, '.' is transparent.
+const ART2 = {
+  summoner: {
+    palette: { o: '#0d0a12', H: '#f6ecdf', h: '#cdbbbd', j: '#8a7488', k: '#5a4048', f: '#e6b590', F: '#a9786a', e: '#241820', R: '#e08a9a', r: '#a85070', q: '#6c3454', c: '#b9a6b4', C: '#e4d6d4', d: '#7a667e', v: '#4a3c58', w: '#b98a52', x: '#7a5436', G: '#fffbe6', g: '#ffd978', a: '#e8994c', Y: '#ffe49a', y: '#c8903c' },
+    frames: {
+      stand: [
+        '.......................g.....g..',
+        '...............o................',
+        '...........ooooHoooo.....ooo....',
+        '..........oHHHHHHHHHog.oogggoo..',
+        '.........oHHHhHHYHHHHooYggGggYo.',
+        '........oHHhHhHYooooHHoygGGGayo.',
+        '.......oHHHhhHHRjjjjoHoygaGaayo.',
+        '......oHHHhHhHHRjjjjjooyygaayyo.',
+        '......oHHHhHhHRjjkkkjjooyyyyyo..',
+        '.....oHHHhHHHHRjjffffaooooyoo...',
+        '.....oHhHhHHHHRjjfefefoo..o.....',
+        '....oHoHHhHHHHHRjffffjo...oo..a.',
+        '.....o.oHhhHHHHRjFffjjo..owwo...',
+        '.......oHhhHHHHRjjFjjoorRowxo...',
+        '........ooHhhhhhRRojoo.R.owxo...',
+        '.......oRRoHhhhhhooooo.R.owxo...',
+        '.......oRRrooooooHHHHoR..owxo...',
+        '.......oRYYrrYRgoHCCCHo..owxo...',
+        '......oRYroooRgGoHCCCCHooowxo...',
+        '......oRooHCCoRoHCCCCCCHHowxo...',
+        '......oodoooooooHcCCCCCCooooo...',
+        '......ocdoYYYYYooHcCCCCCoffoo...',
+        '......ocdoYyyyyyyoHcCCCCoFfoo...',
+        '......ocdooorooooooHCCCrooooo...',
+        '......ocdoHCroRYRrooHrrRcowxo...',
+        '.....ocddoHrroRYRroorRccoowo....',
+        '.....ocdoHCqcoRYRroCRHcoowxo....',
+        '.....ocdoHCCcoRYRrocoHo.owxo....',
+        '.....ocdoHCCcoYYRYocco..owxo....',
+        '.....ocdoHCCcoyRYyRoCHo.owxo....',
+        '.....ocdoHCCcoRYYRroCco.owxo....',
+        '.....ocdoHCcCoRRYRrocco.owxo....',
+        '.....ocroHCcCoRRYRrocco.owxo....',
+        '....ocddoHCcCoRRYRrocco.owxo....',
+        '....ocyoHyCcyoRrRryocyHoowxo....',
+        '....oRroHRRRRRRRrrRRRRRoowxo....',
+        '....ocvoRccccccoRocccccoowxo....',
+        '.....oooHoooooooooooooo.owxo....',
+        '........okkkkkookkkkkko.owxo....',
+        '.........ooooo..oooooo...oo.....',
+      ],
+      step: [
+        '................................',
+        '.......................g.....g..',
+        '...............o................',
+        '...........ooooHoooo.....ooo....',
+        '..........oHHHHHHHHHo..oogggoo..',
+        '.........oHHHhHHYHHHHgoYggGggYo.',
+        '........oHHhHhHYooooHHoygGGGayo.',
+        '.......oHHHhhHHRjjjjoHoygaGaayo.',
+        '......oHHHhHhHHRjjjjjooyygaayyo.',
+        '......oHHHhHhHRjjkkkjjooyyyyyo..',
+        '.....oHHHhHHHHRjjffffaooooyoo...',
+        '.....oHhHhHHHHRjjfefefoo..o.....',
+        '....oHoHHhHHHHHRjffffjo...oo..a.',
+        '.....o.oHhhHHHHRjFffjjo..owwo...',
+        '.......oHhhHHHHRjjFjjoorRowxo...',
+        '........ooHhhhhhRRojoo.R.owxo...',
+        '.......oRRoHhhhhhooooo.R.owxo...',
+        '.......oRRrooooooHHHHoR..owxo...',
+        '.......oRYYrrYRgoHCCCHo..owxo...',
+        '......oRYroooRgGoHCCCCHooowxo...',
+        '......oRooHCCoRoHCCCCCCHHowxo...',
+        '......oodoooooooHcCCCCCCooooo...',
+        '......ocdoYYYYYooHcCCCCCoffoo...',
+        '.....ocddoYyyyyyyoHcCCCCoFfoo...',
+        '.....ocddooorooooooHCCCrooooo...',
+        '.....ocdoHCCroRYRrooHrrRcowxo...',
+        '.....ocdoHCrroRYRroorRccowxo....',
+        '....ocddoHCqcoRYRrocRHcoowxo....',
+        '....ocddoHCCcoYYRYocoHo.owxo....',
+        '....ocddoHCCcoyRYyRoCoo.owxo....',
+        '...ocddoHCCCcoRYYRroCco.owxo....',
+        '...ocdyoHCCcCoRRYRrocCHoowxo....',
+        '..ocddroHCCcCoRRYRrocCcoowxo....',
+        '..oydddoHCCcCoRRYRrocycoowxo....',
+        '.oRrrroHCyCcyoRrRrrocRRRowxo....',
+        '.ocvvvoRRRRRRRRRrryRRcccowxo....',
+        '..oooooHcccccccoRoRccoooowxo....',
+        '.......oooooooooooHookkoowxo....',
+        '......okkkkko....ookkkkkowxo....',
+        '.......ooooo......oooooo.oo.....',
+      ],
+      attack: [
+        '...........................g....',
+        '................o........a......',
+        '............ooooHoooo.g....G....',
+        '...........oHHHHHHHHHo.g...G....',
+        '..........oHHHhHHYHHHHo........g',
+        '.........oHHhHhHYooooHHo........',
+        '........oHHHhhHHRjjjgoHHo.ggg...',
+        '.......oHHHhHhHHRjjjjjohogggggo.',
+        '.......oHHHhHhHRjjkkkjjogggGgggo',
+        '......oHHHhHHHHRjjfffGjoggGGGgaG',
+        '......oHhHhHHHHRjjfefefogagGgaao',
+        '.....oHoHHhHHHHHRjfaffjoygaaaayo',
+        '......o.oHhhHHHHRjFffjjooygaayo.',
+        '........oHhhHHHHRjjFjgoo.ooyoo..',
+        '.........ooHhhhhhRRojoo.owxo...g',
+        '........oRRoHhhhhhhooro.owxo....',
+        '........oRRroooooooHoooowxo...a.',
+        '.......ooRYYrrYRgRoHHHHoooo.....',
+        '......ooRYroooRgGoHCCCCoffo.....',
+        '.....ocoRooHCCoRYoHCCCCoFfo.....',
+        '....ocddodoooooooHcCCCCoooo.....',
+        '....ocddddoYYYYYooHCCCCRco......',
+        '....ocddddoYyyyyyyoHCCRcco......',
+        '....ocddddoooroooooHCRcco.......',
+        '....ocdddoHCCroRYRroRcco........',
+        '....ocdddoHCrroRYRooHcoHo.......',
+        '....ocdddoHCqCoRYRooHoCco.......',
+        '....ocdddoHCcCoRRowxoCCco.......',
+        '...ocdddoHCCcCCoYowxoCCCHo......',
+        '...ocdddoHCCcCCoowxoocCCco......',
+        '..ocddddoHCCcCCoRoorocCCCHo.....',
+        '.ocyddddoHCcCCCoRRYrocCCCco.....',
+        '.RRrrryoHCCcCCCoRRYRRoCCCco.....',
+        'ocvvvvroHCCcCCCyRRYRrycCyCHo....',
+        '.ooooocoHyCcyRRRRrRrrRRRRRRy....',
+        '.....oooRRRRRcccoRrroccccccRo...',
+        '....okoRcccccoooooRooooooooHo...',
+        '....okoHooooo.....o..okkkkkoo...',
+        '....okkokkko.........okkkkkkko..',
+        '.....oooooo...........ooooooo...',
+      ],
+    }
+  },
+  adam: {
+    palette: { o: '#0d0a12', f: '#d9a886', F: '#a87362', e: '#241820', W: '#eceadf', g: '#a8a8a6', c: '#7a8468', C: '#a4ad88', d: '#515a4a', l: '#807870', L: '#5a5458', k: '#5a4238', b: '#4a3428', Y: '#ffe49a', y: '#d9a441', z: '#8f6230', i: '#6c7480', I: '#c2cad2', R: '#ff7a2a', Q: '#fff2b0', x: '#a8381c' },
+    frames: {
+      stand: [
+        '............................',
+        '.............o..............',
+        '..........oooWooo...........',
+        '.........oWWWWWWWo..........',
+        '.....g...oWWWWgggWo.........',
+        '......g.oWWWWgoooo..........',
+        '.......goWWWWgoggfo.........',
+        '........oWWWgFffeFo.........',
+        '......ooooWggooooooo........',
+        '......oIioWgoWWWgWWo........',
+        '.......oiooooWWWWWoooo......',
+        '.......oiooooWWgWoYYYYo.....',
+        '.......oiCCoooWgoYyyyyYo....',
+        '.......oCcoCCoWoYyYyyyyYo...',
+        '......ooCcoYyyooYyyyzyyzo...',
+        '.....ocoCcoYYyooYzyyyyzzo...',
+        '.....ocoCoYyyoRQoYzzzzzo....',
+        '....ocdoCoYyyoQQQoYzzzoIo...',
+        '....ocdoCoYyyoRQxoooooooYo..',
+        '...ocddoCcoYyyoooyoYYYYYzo..',
+        '...ocddoCcozzzzzzzoYyyyyyYo.',
+        '...ocddoCccoYzzzzzoYyyyzzzo.',
+        '....ocdoCccoYzzzzoYyzzzyyyYo',
+        '....ofoCbbbbbbbYboYyyyyyyyzo',
+        '.....FoCcccddddcccoYyyRQyyzo',
+        '......oCcccdoooCddoYyzzzzzzo',
+        '......oCdddooooCdddoYzzzzzzo',
+        '.....oCddddoo.oooooiooiooio.',
+        '.....oCooooLo.ollloIooIooIo.',
+        '......oooooLo.oooooo..o..o..',
+        '.....okkkkko..okkkkko.......',
+        '.....okbbbbo..okbbbbko......',
+        '....okbbbbbko.okbbbbbko.....',
+        '.....ooooooo...ooooooo......',
+      ],
+      step: [
+        '............................',
+        '............................',
+        '.............o..............',
+        '..........oooWooo...........',
+        '.........oWWWWWWWo..........',
+        '.....g...oWWWWgggWo.........',
+        '......g.oWWWWgoooo..........',
+        '.......goWWWWgoggfo.........',
+        '........oWWWgFffeFo.........',
+        '......ooooWggooooooo........',
+        '......oIioWgoWWWgWWo........',
+        '.......oiooooWWWWWoooo......',
+        '.......oiooooWWgWoYYYYo.....',
+        '.......oiCCoooWgoYyyyyYo....',
+        '.......oCcoCCoWoYyYyyyyYo...',
+        '......ooCcoYyyooYyyyzyyzo...',
+        '.....ocoCcoYYyooYzyyyyzzo...',
+        '.....ocoCoYyyoRQoYzzzzzo....',
+        '....ocdoCoYyyoQQQoYzzzoIo...',
+        '....ocdoCoYyyoRQxoooooooYo..',
+        '...ocddoCcoYyyoooyoYYYYYzo..',
+        '...ocddoCcozzzzzzzoYyyyyyYo.',
+        '...ocddoCccoYzzzzzoYyyyzzzo.',
+        '....ocoCcccoYzzzzoYyzzzyyyYo',
+        '....ofoCbbbbbbbYboYyyyyyyyzo',
+        '.....FoCcccdddddddoYyyRQyyzo',
+        '......oCdddooooCddoYyzzzzzzo',
+        '.....oCddddoLLooooooYzzzzzzo',
+        '.....oCooooLLLollloiooiooio.',
+        '......o..ooooooooooIooIooIo.',
+        '........okkkkokkkkoo..o..o..',
+        '........okbbbokbbbko........',
+        '........okbbbokbbbbko.......',
+        '.........ooooooooooo........',
+      ],
+      attack: [
+        '............................',
+        '..............o.............',
+        '...........oooWooo..........',
+        '..........oWWWWWWWo.........',
+        '......g...oWWWWgggWo........',
+        '.......g.oWWWWgoooo.........',
+        '........goWWWWgoggfo........',
+        '.........oWWWgFffeFo........',
+        '.......ooooWggooooooo.......',
+        '.......oIioWgoWWWgWWo.......',
+        '........oiooooWWWoooo.......',
+        '........oiooooWWoYYYYo..ooo.',
+        '........oiCCooooYyyooooooIIo',
+        '.......ooCcoCCoYyYoYYYYYoiio',
+        '......ocoCcoYyoYyyoYyzyyooo.',
+        '.....ocdoCcoYYoYyyoYyzyyoIIo',
+        '....ocddoCoYyyoYzyoYyzyRoiio',
+        '...ocddoCcoYyRooYzoYyzyRooo.',
+        '..ocdddoCcoYyyoRoYoYyzyQoIIo',
+        '..ocdddoCccoYyyooooYzzyyoiio',
+        '..ocddooCccozzzzRzzoYzzyooo.',
+        '.ocddo.oCcccoYzzzzzzooYzzzo.',
+        '.offdo.oCcccoYzzzzzzo.oYoo..',
+        '..Ffo.oCcbbbbbbbYbbbo..o....',
+        '......oCcccddddccccdo.......',
+        '......oCcccdoooCddddo.......',
+        '......oCdddooooCddddoo......',
+        '.....oCddddo..oooooColo.....',
+        '....ooCooooo...oollolLo.....',
+        '...oooooLLo......oooooo.....',
+        '..okkkkkoo......okkkkko.....',
+        '..okbbbboo......okbbbbko....',
+        '.okbbbbbko......okbbbbbko...',
+        '..ooooooo........ooooooo....',
+      ],
+    }
+  },
+  boss: {
+    palette: { o: '#0d0a12', N: '#262a3a', D: '#3a3f52', d: '#555d72', g: '#78829a', l: '#a3adc0', L: '#dde3ec', Y: '#ffe45c', y: '#ff8a30', W: '#fffbe0', t: '#f4efe0', T: '#b9ac94', r: '#a8324a', R: '#5e1830', f: '#8fb4c4' },
+    frames: {
+      stand: [
+        '.............................o..........................................................',
+        '.................o..........odo................f........................................',
+        '................olo.........oddo..........o.............................................',
+        '................olloo.......odNo.........olo...........ff...............................',
+        '................olgllo.....odDDdo........olo......o.................................o...',
+        '.................olgglo....odDDNo.o.....olDo.....olo........f......................olo..',
+        '.................olgggloo..odDDDdolo....olLlo...olDo..............................olDo..',
+        '.................olgrggllo.odDDDNolo...olgLDo..olgDo............................oolDo...',
+        '..................olgrggglodDDDDDdolo..olgLDo.olggLo...........................olldDo...',
+        '..................olgrgggdodDDDDDNoLo.olgLgDo.olgLDo......o...................oldddDo.o.',
+        '..............f....olgrgggloDDDDDNoLloolgLgglooooLglo...oolo.................oldddgooolo',
+        '.............f.....olggrggdoDDDDDNogDolggggggoyYyogDo..ollDo......ff.........oldddglllo.',
+        '...................oolgrgggloDDDDNogglggggggggoooggDooolggDo........f.......oldddgdddDo.',
+        '................ooololggrggdoDDDDNoggggggggggggggggDollggLDo................oldddgddDo..',
+        '...............olllggoldddddloooDNogdggggggggggggggglggggLDo...............oldddgdddDo..',
+        '..............olgggLLolddddddolloNodgddgggggddggggggggggLgDo.....o.........oldddgddDo...',
+        '..............olggLgggoooooooggglooggggddgggggdddggggdddggDo..ooolo.......oldddgdddDoo..',
+        '.............olggLggggoooogggggggloogggggggggggggddddgggggDooolllDo.......oldddgddddlloo',
+        '............olggLggggoYWoyogggggggllogggggggggggggggggggggglllggLDo......oldddgdddddddll',
+        '............olggLggggoyYoyogggggggggloggggggggggggggggggggggggggLDo.....olddddgdddddddDo',
+        '.........ooolggLggggggoooogggggggggggloLgggggggggggggggggggggggLgDo.....oldddgdddddddDo.',
+        '......ooolllgLLggggggggggggggggooogggdoggooooggggggggggggggggggooooooooooddddgddddddDDo.',
+        '.....olllggLLoooooggggggggggggoyYyogdoggoYWoyoggggggggggggdddgoyYyolllllloddgdddddgdDo..',
+        '...oolggLLLgoyYYYyoggggggggggggoooggdoggoyYoyoggggggggddddgggddoooggggggglodgddddgdDo...',
+        '..ollgLLggggoYWoYYoggggoooogggggggggdogggoooogggggggddgggggggggddggggggggDogddddgddDo...',
+        '.ooooLgggggggoyoyoggggoYWoyoggggggggglogggggggggggggooooogggggooooooggggggloddddgdddlo..',
+        '.oNNogggggggggooogggggoyYoyogggggggggglogggggggggggoyYYYyoLLoolllllloogggggloddgddddDo..',
+        '.oNNoggggooogggggggggggoooodggggggggdddloggggggggggoYWoYYogollgggggglloggggDodgdDDDDDlo.',
+        '.oooggggoyYyoggggggggggdddddddgoooggddddloggggggggggoyoyogolLLLLLLLgggloggggloddDDDDDDo.',
+        '.olggggggoooggggggddddddddddddoyYyodoooooggggggggggggooogolgLgggggggggglogggDodDoooooo..',
+        '..olddddgddddddddddddddddddddddooogdogggggggggddgggggggdolgLggggggggggggloggDodDo.......',
+        '..olddddttdttdttdttddddddddddddddddgloggggggggggdddggddolggLggggggggggggglogDodDo.......',
+        '..ooottotTotTotTotToooldddddddggggggdodggggggggggggddggolgLggggggggggggggdogDoddlo......',
+        '...oRtTRtRRtRRtRRtRRttottlddddggdddddogdggggggggggggggolggggggggggggggggggloDoDDDo......',
+        '...oRtRRRRRtRRRRRtRRtTRtToldddggdddddlogooogggggggggggolgggggggggggoooogggdoDoDDDo......',
+        '....otRRRRRRRRrrrtrrtrrtroldddgdooooolooyYyoggggggggggolggggggggggoYWoyoggdoDoooo.......',
+        '....otRRRRRRRRrrrrrrrrrrogolddgdoggggoggooogggggggooogolggggggggggoyYoyoggdoDo..........',
+        '....oRRRRRRRRRrrrrrrrrrtgddolddoggggggggdggggggddoyYyoolgggggggggggoooogggdoo...........',
+        '.....oRRRRRRRRrrtrrrtrotTdddoldoooooooogdgggddddddooodolgggoooooooooooggggdoo...........',
+        '.....ooRtRRRRRrRtoootTgdddddoldogggggggodddddddddddddDDolgogggggggggggoggdoo............',
+        '.....ogotoootoootTggggdddddddoloddddddDoddddddddddddDDDoldgogDddddddddgoddodo...........',
+        '......ogtTggtTgggdddddddddddDDoddddddDodddddddddddDDDooooldgogDdddddddDodoDNo...........',
+        '......ogddddddddddddddddddddDodddddddDoddddddddddDDDo....oldgogDdddddddgooDDdo..........',
+        '.......ogDDDdddddddddddddddDodddddoooodddddddddDDDoo......olddogDddddddDoDDDNo.ff.......',
+        '.......ogDDDDDDDdDDDDDDDDDDDoddddoyYyodddddddDDDDo.........olddogDddddddgoDDDdo.........',
+        '........oooogDDDDDDDDDDDDDDoddddddooodddddddDDDoo...........ooldogDddddddgoDDNo.........',
+        '..f.........oooogooooooooooddddddddDodddddDDDooo..............oooogDdddddDoDDDdo........',
+        '...f............o........ogdddddddDodddddDDDoDNo..................ogDdddddgoDDNo........',
+        '.........................ogdddddddDoDDdDDDooDDNo...................ogdddddDoDDDdo.......',
+        '.........................ogddddddDoDDDDDDoDDDDNo....................ogddddDgoDDNo.......',
+        '.........................ogddddddDoooolooDDDDDNo...................ogddddDDoDDNo........',
+        '.........................ogddddddDo...oodDDDDDNo..................ogddddDDoDDDNo........',
+        '.........................ogddddddDo...odDDDDDNo...................ogdddDDoDDDDNo........',
+        '.........................ogddddddDo...odDDDDDNo..................ogddddDoDDDDDNo........',
+        '.........................ogddddddDo...odDDDDNo..................ogddddDodDDDDNo.........',
+        '.........................ogddddddDo..odDDDDDNo.................ogddddDDodDDDDNo.........',
+        '.........................ogoooooooo..oooooooo................ooooooooDooooooooo.........',
+        '.........................ooggggggggooddddddddo.............ooggggggggooddddddddo........',
+        '.......................ooggddddddddgoDDDDDDDDdo..........ooggddddddddgoDDDDDDDDdo.......',
+        '......................oggddddddddddDoDDDDDDDDNo.........oggddddddddddDoDDDDDDDDNo.......',
+        '......................ooddooddooddddgoDDooDDDDdo........ooddooddooddddgoDDooDDDDdo......',
+        '.....................ottoDttoDttoDDDDooNttoNNNNo.......ottoDttoDttoDDDDooNttoNNNNo......',
+        '.....................tToDtToDtToDDDDDoNtToNNNNNo.......tToDtToDtToDDDDDoNtToNNNNNo......',
+        '......................ooooooooooooooooooooooooo.........ooooooooooooooooooooooooo.......',
+      ],
+      step: [
+        '........................................................................................',
+        '..............................o.........................................................',
+        '..................o..........odo................f.......................................',
+        '.................olo.........oddo.........o.............................................',
+        '.................olloo.......odNo........olo............f...............................',
+        '.................olgllo.....odDDdo.......olo......o......f..........................o...',
+        '..................olgglo....odDDNoo.....olDo.....olo...............................olo..',
+        '..................olgggloo..odDDDdoo....olLlo...olDo..........f...................olDo..',
+        '..................olgrggllo.odDDDNoo...olgLDo..olgDo............................oolDo...',
+        '............f......olgrggglodDDDDDdoo..olgLDo.olggLo...........................olldDo...',
+        '............f......olgrgggdodDDDDDNoo.olgLgDo.olgLDo......o...................oldddDo.o.',
+        '....................olgrgggloDDDDDNoloolgLgglooooLglo...oolo.................oldddgooolo',
+        '....................olggrggdoDDDDDNoDolggggggoyYyogDo..ollDo........f........oldddglllo.',
+        '....................oolgrgggloDDDDNoglggggggggoooggDooolggDo.........f......oldddgdddDo.',
+        '.................ooololggrggdoDDDDNogggggggggggggggDollggLDo................oldddgddDo..',
+        '................olllggoldddddloooDNodggggggggggggggglggggLDo...............oldddgdddDo..',
+        '...............olgggLLolddddddolloNogddgggggddggggggggggLgDo.....o.........oldddgddDo...',
+        '...............olggLgggooooooogggloogggddgggggdddggggdddggDo..ooolo.......oldddgdddDoo..',
+        '..............olggLggggooooggggggglooggggggggggggddddgggggDooolllDo.......oldddgddddlloo',
+        '.............olggLggggoYWoyoggggggglloggggggggggggggggggggglllggLDo......oldddgdddddddll',
+        '.............olggLggggoyYoyoggggggggglogggggggggggggggggggggggggLDo.....olddddgdddddddDo',
+        '..........ooolggLggggggooooggggggggggglogggggggggggggggggggggggLgDo.....oldddgdddddddDo.',
+        '.......ooolllgLLggggggggggggggggooogggdogooooggggggggggggggggggooooooooooddddgddddddDDo.',
+        '......olllggLLoooooggggggggggggoyYyogdogoYWoyoggggggggggggdddgoyYyolllllloddgdddddgdDo..',
+        '....oolggLLLgoyYYYyoggggggggggggoooggdogoyYoyoggggggggddddgggddoooggggggglodgddddgdDo...',
+        '...ollgLLggggoYWoYYoggggoooogggggggggdoggoooogggggggddgggggggggddggggggggDogddddgddDo...',
+        '..ooooLgggggggoyoyoggggoYWoyogggggggggloggggggggggggooooogggggooooooggggggloddddgdddlo..',
+        '..oNNogggggggggooogggggoyYoyoggggggggggloggggggggggoyYYYyoLLoolllllloogggggloddgddddDo..',
+        '..oNNoggggooogggggggggggoooodggggggggdddlogggggggggoYWoYYogollgggggglloggggDodgdDDDDDlo.',
+        '..oooggggoyYyoggggggggggdddddddgoooggddddlogggggggggoyoyogolLLLLLLLgggloggggloddDDDDDDo.',
+        '..olggggggoooggggggddddddddddddoyYyodooooogggggggggggooogolgLgggggggggglogggDodDoooooo..',
+        '...olddddgddddddddddddddddddddddooogdoggggggggddgggggggdolgLggggggggggggloggDodDo.......',
+        '...olddddttdttdttdttddddddddddddddddglogggggggggdddggddolggLggggggggggggglogDodDo.......',
+        '...ooottotTotTotTotToooldddddddggggggdoggggggggggggddggolgLggggggggggggggdogDoddlo......',
+        '....oRtTRtRRtRRtRRtRRttottlddddggdddddodggggggggggggggolggggggggggggggggggloDoDDDo......',
+        '....oRtRRRRRtRRRRRtRRtTRtToldddggdddddloooogggggggggggolgggggggggggoooogggdoDoDDDo......',
+        '.....otRRRRRRRRrrrtrrtrrtroldddgdoooooloyYyoggggggggggolggggggggggoYWoyoggdoDoooo.......',
+        '.....otRRRRRRRRrrrrrrrrrrogolddgdoggggogooogggggggooogolggggggggggoyYoyoggdoDo..........',
+        '.....oRRRRRRRRRrrrrrrrrrtgddolddogggggggdggggggddoyYyoolgggggggggggoooogggdooo..........',
+        '......oRRRRRRRRrrtrrrtrotTdddoldooooooogdgggddddddooodolgggoooooooooooggggdooo..........',
+        '......ooRtRRRRRrRtoootTgdddddoldoggggggodddddddddddddDDolgogggggggggggoggdooDdo.........',
+        '......ogotoootoootTggggdddddddoloddddDodddddddddddddDDDoldgogddddddddDogddoDDNo.........',
+        '.......ogtTggtTgggdddddddddddDDoddddDoddddddddddddDDDooooldgogddddddddgodoDDDDdo.ff.....',
+        '.......ogddddddddddddddddddddDoddddDDodddddddddddDDDo....oldogDdddddddDoooDDDDNo........',
+        '........ogDDDdddddddddddddddDoddddoooddddddddddDDDoo......oldogDdddddddgoDDDDDDdo.......',
+        '........ogDDDDDDDdDDDDDDDDDDDodddoyYyodddddddDDDDo.........oldogDddddddDoDDDDDDNo.......',
+        '.........oooogDDDDDDDDDDDDDDoddddDooodddddddDDDoo...........oologddddddDodDDDDDDdo......',
+        '.............oooogooooooooooddddDoddddddddDDDoo...............ooogddddddgoNDDDDDNo......',
+        '.................o.....ogddddddDDogddddddDDDo...................ogDdddddDodDDDDDDdo.....',
+        '......................ogdddddddDoDDDDDdDDDoo.....................ogddddddgodDDDDDNo.....',
+        '..ff..................ogddddddDooolDDDDDDo........................ogddddDDoDDDDDNo......',
+        '......................ogddddddDo.ooooolooo.......................ogdddDDDodDDDDNNo......',
+        '.....................ogddddddDo...odDDoDNo......................ogdddDDDodDDDDNNo.......',
+        '.....................ogddddddDo...odDDDDDdo....................ogdddDDooodDDDDNo........',
+        '.....................ogddddddDo...odDDDDDNo..................oogdddDDo.odDDDDNo.........',
+        '....................ogddddddDo.....odDDDDNo.................oggddDDDo.odDDDDNNo.........',
+        '....................oooooooooo.....odoooooooo............ooooooooDDo.ooooooooo..........',
+        '...................ooggggggggo.....ooddddddddo.........ooggggggggooooddddddddo..........',
+        '.................ooggddddddddgo..ooddDDDDDDDDdo......ooggddddddddgoddDDDDDDDDdo.........',
+        '................oggddddddddddDo.oddDDDDDDDDDDNo.....oggddddddddddDoDDDDDDDDDDNo.........',
+        '................ooddooddooddddgoooDDooDDooDDDDdo....ooddooddooddddgoooDDooDDDDdo........',
+        '...............ottoDttoDttoDDDDottoNttoNttoNNNNo...ottoDttoDttoDDDDottoNttoNNNNo........',
+        '...............tToDtToDtToDDDDDoToNtToNtToNNNNNo...tToDtToDtToDDDDDoToNtToNNNNNo........',
+        '................ooooooooooooooo.ooooooooooooooo.....ooooooooooooooooooooooooooo.........',
+      ],
+      attack: [
+        '........................................................................................',
+        '..............................................f.....................................o...',
+        '..........................................o...........ff...........................olo..',
+        '............................o............olo......................................olDo..',
+        '................o..........odo...........olo......o..........f..................oolDo...',
+        '...............olo.........oddo...o.....olDo.....olo...........................olldDo...',
+        '...............olloo.......odNo..olo....olLlo...olDo..........................oldddDo.o.',
+        '...............olgllo.....odDDdo.olo...olgLDo..olgDo.........................oldddgooolo',
+        '................olgglo....odDDNoolglo..olgLDo.olggLo.........................oldddglllo.',
+        '................olgggloo..odDDDdolgLo.olgLgDo.olgLDo......o.................oldddgdddDo.',
+        '................olgrggllo.odDDDNolgLloolgLgglooooLglo...oolo................oldddgddDo..',
+        '.................olgrggglodDDDDDdoLgDolggggggoyYyogDo..ollDo...............oldddgdddDo..',
+        '.................olgrgggdodDDDDDNoLgglggggggggoooggDooolggDo...............oldddgddDo...',
+        '..........f.......olgrgggloDDDDDNogggggggggggggggggDollggLDo..........ff..oldddgdddDoo..',
+        '.........f........olggrggdoDDDDDNoggdggggggggggggggglggggLDo..............oldddgddddlloo',
+        '..................oolgrgggloDDDDNoddgddgggggddggggggggggLgDo.....o.......oldddgdddddddll',
+        '...............ooololggrggdoDDDDNogggggddgggggdddggggdddggDo..ooolo.....olddddgdddddddDo',
+        '..............olllggoldddddloooDNogggggggggggggggddddgggggDooolllDo.....oldddgdddddddDo.',
+        '.............olgggLLolddddddolloNoggggggggggggggggggggggggglllggLDo....olddddgddddddDDo.',
+        '.............olggLgggoooooooggglooggggggggggggggggggggggggggggggLDo...olddddgdddddgdDo..',
+        '............olggLggggoooogggggggloogggLLgggggggggggggggggggggggLgDo..oldddddgddddgdDo...',
+        '...........olggLggggoYWoyoggggggglloLLgggooooggggggggggggggggggooooooooooddgddddgddDo...',
+        '...........olggLggggoyYoyoggggggggglogggoYWoyoggggggggggggdddgoyYyollllllodgddddgdddlo..',
+        '........ooolggLggggggoooogggggggggggloggoyYoyoggggggggddddgggddooogggggggloddddgddddDo..',
+        '.....ooolllgLLggggggggggggggggooogggdogggoooogggggggddgggggggggooooooggggDodddgdDDDDDlo.',
+        '....olllggLLoooooggggggggggggoyYyogdogggggggggggggggoooooggggoollllllooggglodgddDDDDDDo.',
+        '..oolggLLLgoyYYYyoggggggggggggoooggdoggggggggggggggoyYYYyoLLollggggggllogggloddDoooooo..',
+        '.ollgLLggggoYWoYYoggggoooogggggggggdoggggggggggggggoYWoYYogolggggggggggloggDoddDo.......',
+        'ooooLgggggggoyoyoggggoYWoyogggggggggloggggggggggggggoyoyogolLLLLLLLggggglogglodDo.......',
+        'oNNogggggggggooogggggoyYoyoggggggggggloggggggggggggggooogolgLgggggggggggglogDoddlo......',
+        'oNNoggggooogggggggggggoooodggggggggdddloggggggddgggggggdolgLggggggggggggggloDoDDDo......',
+        'oooggggoyYyoggggggggggdddddddgoooggddddlogggggggdddggddgolgLggggggggggggggdoDoDDDo......',
+        'olggggggoooggggggddddddddddddoyYyodooooogggggggggggddggolgLgggggggggggggggglooooo.......',
+        '.olddddgddddddddddddddddddddddooogdogggdgggggggggggggggolggggggggggggggggggdoo..........',
+        '.olddddttdttdttdttddddddddddddddddglogggoooggggggggggggolggggggggggooooggggdoo..........',
+        '..oottotTotTotTotToooldddddddggggggdoggoyYyogggggggggggolgggggggggoYWoyogggdoo..........',
+        '...otTRtRRtRRtRRtRRttottlddddggdddddogggooogggggggoooggolgggggggggoyYoyogggdoo..........',
+        '....tRRtRRtRRtRRtRRtTrtToldddggdddddloggdggggggddoyYyodolggggooooooooooogggdoo..........',
+        '....tRRRRRtRRRRRtrrtrrtroldddgdooooologgdgggddddddooodddolggogggggggggggogdooo..........',
+        '....toRRRRRRRrrrtrrtrrtrrolddgdooooooooooooddddddddddDDDoldggogDddddddddgodoDdo.........',
+        '.f..t.oRRRRRRRrrrrrrrrrrrrolddoggggggggggggoddddddddDDDDDoldggogDdddddddDooDDDdo........',
+        '.......oRRRRRRrrrrrrrrrrrrooldodddddddddddDoddddddDDDooooooldggogDdddddddgoDDDDdo.......',
+        'f.......oRfRRRRrrrrrrrrrrogoldogddddddddddDodddddDDDo.....oolddgogDddddddDoDDDDNo.......',
+        '.........oRRRRRrrrrrrrrrrogdologddoooddddDoddddDDDoo........oldddogdddddddgoDDDDdo......',
+        '..f......oRRRRRRrrrrrrrrogddDoogdoyYyodddDoddDDDDo...........oolddogddddddDoDDDDDdo.....',
+        '..........oRRRRRrrrrrrrogdddDoogddoooddddDodDDDoo..............oooogDddddddgoDDDDDdo....',
+        '.........f.oRRRRRrrrrRtogdddDogogddddddddDoDDooo...................ogDddddddgoDDDDNo....',
+        '............oRRRRrRRRRtgdddddgoogddddddddDoDoDNo....................ogDdddddDoDDDDDdo...',
+        '........f..oRRRtRRRtRotTdddddDoogddddddddDooDDDdo....................ogDdddddgoDDDDNo...',
+        '........f..oRRRtRRRtogddddddDooogdddddddDoDDDDDNo.....................ogdddddDoDDDDNo...',
+        '.......t..oRRRRtRRotTddddddDDo..ogddddddDoDDDDDNo......................ogddddDgoDDNo....',
+        '.......t.oRRRRRtRogddddddddDo...ogdddddDDoDDDDNo......................ogddddDDoDDDNo....',
+        '....o..toRRtRootTgddddddddDo...ogddddddDoDDDDDNo.....................ogddddDDoDDDDNo....',
+        '...ogootTootoggggdddddddddDo...ogdddddDodDDDDNo......................ogddddDodDDDDNo....',
+        '...ogggggggtTddddddddddddDo...ogdddddDDoDDDDDNo.....................ogddddDodDDDDDNo....',
+        '....ogdddddddddddddddddDDDo..ogdddddDDodDDDDNo.....................ogddddDDodDDDDDNo....',
+        '....ogddddddddddddddDDDDDo..ooooooooDooooooooo...................ooooooooDoooooooooo....',
+        '.....ogDDDDdddddddDDDDDoo.ooggggggggoddddddddo.................ooggggggggoooddddddddo...',
+        '.....ogDDDDDDDDdDDDDooo.ooggddddddddgoDDDDDDDdo..............ooggddddddddgodDDDDDDDDdo..',
+        '......ooooogDDDDDDoo...oggddddddddddDoDDDDDDDNo.............oggddddddddddDoDDDDDDDDDNo..',
+        '...........oooogoo.....ooddooddooddddgoDooDDDDdo............ooddooddooddddgooDDooDDDDdo.',
+        '...............o......ottoDttoDttoDDDDoNttoNNNNo...........ottoDttoDttoDDDDotoNttoNNNNo.',
+        '......................tToDtToDtToDDDDDotToNNNNNo...........tToDtToDtToDDDDDooNtToNNNNNo.',
+        '.......................oooooooooooooooooooooooo.............oooooooooooooooooooooooooo..',
+      ],
+    }
+  },
+  brute: {
+    palette: { o: '#0d0a12', N: '#2c2a38', D: '#453f52', d: '#625a6e', g: '#857c8e', l: '#ada4b0', B: '#f2e8cc', b: '#c4ae86', n: '#86705a', Y: '#ffe45c', y: '#ff8a30', t: '#f4efe0', r: '#a8324a', R: '#5e1830' },
+    frames: {
+      stand: [
+        '............o......o............',
+        '...........oBo....oBo...........',
+        '...........oBBo..oBno..........o',
+        '..........ogobBo.oBno...o.....og',
+        '..........oggobBoBbbBo.oBo....og',
+        '..........ogDoboBbbbnooBno...ogD',
+        '.........ogDdgooBbbbnoBbno...ogD',
+        '......oooogDDdgooBnnoBbbbBo.ogdD',
+        '.....oooBBoogDoooBnnoBbbbnoogddD',
+        '....oBBBnnnnogoooBooooBnnnogoddD',
+        '..ooBnnnnnnogooBoodddoBnnnoDodDo',
+        '.oBBnooooooggdonodddooBooogogoDo',
+        '.oooooYyoggggdonBodogdoddddgooDo',
+        'oNNgggooggggddonnodogddddddDogo.',
+        'oldddddddddddonooddogddddddDoo..',
+        'olddddddddddoBoddddogDddddDDoo..',
+        '.ooooooooooooooddddDogDDDDDooo..',
+        '.otRRRRRogDDoDoDdDDDoogDDDooodo.',
+        '..oototogDDDoDoDDDDo..ooooDoDDdo',
+        '..ogggggDDooDooogoo...ogddDgoDDd',
+        '...oooogooddDodDodo..ogddDDoNNDN',
+        '.......oooooooooooo.oooooDoooooo',
+        '.......ogggggoddddoogggggodddddo',
+        '.......ogNNNNoNNNNoogNNNNodNNNNo',
+        '......otNNNNNoNNNNotNNNNNoNNNNNo',
+        '.......ooooooooooo.oooooooooooo.',
+      ],
+      step: [
+        '................................',
+        '............o......o............',
+        '...........oBo....oBo...........',
+        '...........oBBo..oBno..........o',
+        '..........ogobBo.oBno...o.....og',
+        '..........oggobBoBbbBo.oBo....og',
+        '..........ogDoboBbbbnooBno...ogD',
+        '.........ogDdgooBbbbnoBbno...ogD',
+        '......oooogDDdgooBnnoBbbbBo.ogdD',
+        '.....oooBBoogDoooBnnoBbbbnoogddD',
+        '....oBBBnnnnogoooBooooBnnnogoddD',
+        '..ooBnnnnnnogooBoodddoBnnnoDodDo',
+        '.oBBnooooooggdonodddooBooogogoDo',
+        '.oooooYyoggggdonBodogdoddddgooDo',
+        'oNNgggooggggddonnodogddddddDogo.',
+        'oldddddddddddonooddogddddddDoo..',
+        'olddddddddddoBoddddogDddddDDoo..',
+        '.ooooooooooooooddddDogDDDDDoo...',
+        '.otRRRRRogDDodgodDDDoogDDDooo...',
+        '..oototogDDDodDoDDoogdooooDodo..',
+        '..ogggggDDooddDogoggdddDDDoNNo..',
+        '...oooogooooooooooooooDDoooNo...',
+        '.......oodogggggogggggoodddo....',
+        '........odogNNNNogNNNNoNNNNo....',
+        '.......ototNNNNotNNNNNoNNNNo....',
+        '........ooooooooooooooooooo.....',
+      ],
+      attack: [
+        '............o......o............',
+        '...........oBo....oBo...........',
+        '...........oBBo..oBno..........o',
+        '..........ooBbBo.oBno...o.....og',
+        '.........ogobbbBoBbbBo.oBo....og',
+        '.........oggobboBbbbnooBno...ogD',
+        '.........ogDobboBbbbnoBbno...ogD',
+        '........ogDdgonnoBnnoBbbbBo.ogdD',
+        '.....oooogDDdgoooBnnoBbbbnoogddD',
+        '....oooBBoogDooooBooooBnnnogoddD',
+        '...oBBBnnnnogooBoodddoBnnnoDodDo',
+        '.ooBnnnnnnogooBnodddooBooogogoDo',
+        'oBBnooooooggdobnBodogdoddddgooDo',
+        'oooooYyoggggdonnnodogddddddDogo.',
+        'NNgggooggggddonooddogddddddDoo..',
+        'ldddddddddddoBoddddogDddddDDoo..',
+        'lddddddddddogodddddDogDDDDDooo..',
+        'oooooooooooDoDDDdDDDoogDDDogodo.',
+        'otRRRRRRoogoDDDDDDDo..ooooddgodo',
+        'oRRRRrroggDooooogoo.....ogdDooDd',
+        'oRRRRRotdDoo..odoDdo....ogddggoN',
+        'oRtRtogDDDo...oooooo...oooooDooo',
+        'ooooogDDDDo...odddddo.ogggggoodd',
+        'oggggDDooo....odNNNNo.ogNNNNoNNN',
+        '.ooogooNNo...otNNNNNootNNNNNoNNN',
+        '...oooooo.....oooooo..oooooooooo',
+      ],
+    }
+  },
+  lurker: {
+    palette: { o: '#0d0a12', V: '#b49ad8', v: '#76609e', d: '#4c3c6e', D: '#30264a', Y: '#7dffd8', t: '#f4efe0', r: '#a83a58' },
+    frames: {
+      stand: [
+        '..................',
+        '..................',
+        '..................',
+        '..................',
+        '..................',
+        '.....oo..ooooo....',
+        '....oVooVVVVVVoo..',
+        '..ooVvvvvvvvvvVVo.',
+        '.oVYvvdddddddvvvVo',
+        'oVvvvdDDDDDDddoovo',
+        'otDtDoovdoovvdo.oo',
+        '.ooooovdoovvdoo...',
+      ],
+      step: [
+        '..................',
+        '..................',
+        '..................',
+        '..................',
+        '.....oo...........',
+        '....oVoooooooo....',
+        '...oVvVVVVVVVVoooo',
+        '..oVvvvvvvvvvvVVVo',
+        '.oVYvvdddddddvvooo',
+        'oVvvvdDDDDDDddo...',
+        'otDtDovdooovdvo...',
+        '.oooovdoo..ovdoo..',
+      ],
+      attack: [
+        '..................',
+        '..................',
+        '...oo.............',
+        '..oVVoooo.........',
+        '.oVYvvVVVooooo....',
+        'oVvvvvvvvVVVVVoo..',
+        'otrtrdddvvvvvvVVoo',
+        'orrrroDddddddvvvVo',
+        'otrtooDDDDDDddddvo',
+        '.ooovvoooooovddoo.',
+        '..ovdo.....ovdo...',
+        '.ovdo......ovvdo..',
+      ],
+    }
+  },
+  howler: {
+    palette: { o: '#0d0a12', W: '#f4eedc', w: '#c9bfa8', g: '#9a8a7c', d: '#6c5c58', D: '#463a40', Y: '#ffe45c', t: '#f4efe0', r: '#a83a48', f: '#8fb4c4' },
+    frames: {
+      stand: [
+        '..................',
+        '...oo.............',
+        '..oggo..oo........',
+        '..oggWooWo........',
+        '...oWWWWWWo.......',
+        '..oWWYgWWWWo......',
+        '.oggggWWwWWWo.....',
+        'oDggwWWWWwWWwo....',
+        '.ooowWWwWWwddgo...',
+        '...oWWWWwwdggddo..',
+        '...owWwWwdggggdo..',
+        '....odwwddgdddggo.',
+        '....odgoddggddDggo',
+        '....odgoddgggdDdgo',
+        '...ogdooooggggdoo.',
+        '...ooooo.ooooooo..',
+      ],
+      step: [
+        '..................',
+        '..................',
+        '...oo.............',
+        '..oggo..oo........',
+        '..oggWooWo........',
+        '...oWWWWWWo.......',
+        '..oWWYgWWWWo......',
+        '.oggggWWwWWWo.....',
+        'oDggwWWWWwWWwoo...',
+        '.ooowWWwWWwddggo..',
+        '...oWWWWwwdgggddo.',
+        '...owWwWwdgdddggo.',
+        '....odwwddggddDggo',
+        '....odgoddgggdDdgo',
+        '...ogdooooggggdooo',
+        '...ooooo.ooooooo..',
+      ],
+      attack: [
+        '.f..oo............',
+        'f.f.orto..........',
+        '.f.fotroo.oo......',
+        'f..f.ootgooWo.....',
+        '.f....ogYgWWWo....',
+        '......ogggWWwWo...',
+        '.......oggWWWWWo..',
+        '......oWWWwWWwWo..',
+        '.....oWWwWWWwwdgo.',
+        '....oWWWWwWwddgdo.',
+        '....owWwWwwdggggo.',
+        '....odwwwddgdddggo',
+        '....odgoddggddDggo',
+        '....odgoddgggdDdgo',
+        '...ogdooooggggdoo.',
+        '...ooooo.ooooooo..',
+      ],
+    }
+  },
+  knives: {
+    palette: { o: '#0d0a12', T: '#78c0b0', t: '#468278', q: '#2c5058', f: '#e8b58c', e: '#241820', r: '#d8604c', m: '#f4f8ff', n: '#9fb0bd', w: '#b98a52', b: '#6a4a3a', l: '#7d7468' },
+    frames: {
+      stand: [
+        '............',
+        '....ooo.....',
+        '...oTTTo....',
+        '..oTTTTTo...',
+        '..oTtfffo...',
+        '.oTtqfefo...',
+        '.oTtorrro...',
+        '.oTttrrTo...',
+        'oTttqtTTfo..',
+        'oTtqbbbwwo..',
+        'ftqtttqoomo.',
+        'wotttqto.omo',
+        'noqtqqqo..m.',
+        'm.oloolo....',
+        'm.olo.olo...',
+        '..obbo.obbo.',
+      ],
+      step: [
+        '............',
+        '............',
+        '....ooo.....',
+        '...oTTTo....',
+        '..oTTTTTo...',
+        '..oTtfffo...',
+        '.oTtqfefo...',
+        'oTttorrro...',
+        'TtttqrrTo...',
+        'oTtqqtTTfo..',
+        'oqtqbbbwwo..',
+        'ftqtttqoomo.',
+        'wotttqqo.omo',
+        'n.oqlllo..m.',
+        'm..olllo....',
+        '...obbbbo...',
+      ],
+      attack: [
+        '............',
+        '............',
+        '............',
+        '.....ooo....',
+        '....oTTTo...',
+        '...oTTTTTo..',
+        '..oTTtfffo..',
+        'ooTttqfefo..',
+        'TTtttorrrfwm',
+        'oTtqtTrrownm',
+        'otqbbbTTfwmm',
+        'o.otttqooo..',
+        '...oqtqqo...',
+        '..olloollo..',
+        '.olo....olo.',
+        'obbo....obbo',
+      ],
+    }
+  },
+};
+if (typeof module !== 'undefined') module.exports = ART2;
+
+Object.assign(ART, ART2);
+
+</script>
+<script>
+/* Battle rules. No DOM in here, so it can be tested on its own. */
+const SIM = (() => {
+  const T = { ally: 1.4, wolfHp: 30, wolfDmg: 4, bruteHp: 220 };
+  /* Act 1. wolves = pack size, grow = packs per extra wolf, lurk/howl = every nth pack (0 = never). */
+  const BOSSES = [
+    { name: 'Pack Alpha', place: 'Trenchworks', tests: 'Learning your picks', art: 'alpha', hp: 3000, bite: 8, wolves: 2, every: 14, grow: 8, lurk: 0, howl: 0, brute: 0, roar: true },
+    { name: 'Lurker Matriarch', place: 'Sunken Field', tests: 'Protecting yourself', art: 'matriarch', hp: 4200, bite: 9, wolves: 2, every: 11, grow: 8, lurk: 1, howl: 0, brute: 0, roar: false },
+    { name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 7000, bite: 9, wolves: 3, every: 11, grow: 7, lurk: 0, howl: 2, brute: 0, roar: true },
+    { name: 'Many-Eyed Wolf', place: 'Fort Cinder', tests: 'Everything together', art: 'boss', hp: 8400, bite: 12, wolves: 3, every: 11, grow: 6, lurk: 3, howl: 3, brute: 40, roar: true },
+  ];
+  const W = 960, DEPTH = 170, MID = 85, SUMMONER_X = 34, SPAWN_X = 72, BOSS_X = 905, STEP = 0.05, PICK_EVERY = 15, SIM_LO = 42, SIM_HI = 132, DANGER = 230, LURK_FROM = 35;
+
+  /* foe stats for wolf-sized enemies are scaled by T in addUnit */
+  const UNITS = {
+    militia: { name: 'Spear', hp: 40, dmg: 6, cd: 1.0, range: 12, speed: 30 },
+    archer:  { name: 'Bow', hp: 24, dmg: 6, cd: 1.4, range: 120, speed: 28 },
+    heavy:   { name: 'Maul', hp: 110, dmg: 17, cd: 1.7, range: 15, speed: 24 },
+    knives:  { name: 'Knife', hp: 38, dmg: 13, cd: 0.8, range: 11, speed: 52 },
+    banner:  { name: 'Bannerman', hp: 110, dmg: 5, cd: 1.3, range: 14, speed: 30 },
+    adam:    { name: 'Adam', hp: 320, dmg: 18, cd: 1.2, range: 20, speed: 27, big: 8 },
+    wolf:    { name: 'Wolf', hp: 1, dmg: 1, cd: 1.0, range: 12, speed: 36 },
+    lurker:  { name: 'Lurker', hp: 1.1, dmg: 1.2, cd: 0.9, range: 12, speed: 44 },
+    howler:  { name: 'Howler', hp: 1.5, dmg: 0.6, cd: 1.6, range: 12, speed: 30 },
+    brute:   { name: 'Elite brute', hp: 1, dmg: 3.5, cd: 1.8, range: 20, speed: 21, big: 9 },
+  };
+  const FOES = ['wolf', 'lurker', 'howler', 'brute'];
+
+  const CARDS = {
+    militia: { name: 'Volunteer Spears', short: 'Spears', type: 'Unit', unit: 'militia', count: 4, text: 'Line fighters who march straight ahead.', move: 'Brace: stops a big enemy.' },
+    archers: { name: 'Volunteer Bows', short: 'Bows', type: 'Unit', unit: 'archer', count: 3, text: 'Archers who shoot the weakest enemy in range.', move: 'Volley: hits a bunched group.' },
+    heavies: { name: 'Volunteer Mauls', short: 'Mauls', type: 'Unit', unit: 'heavy', count: 2, text: 'Breakers who head for elites and bosses.', move: 'Great Swing: hits all around when surrounded.' },
+    knives:  { name: 'Volunteer Knives', short: 'Knives', type: 'Unit', unit: 'knives', count: 2, text: 'Assassins who slip around the edge to kill howlers.' },
+    banner:  { name: 'Fallen Bannerman', short: 'Bannerman', type: 'Spirit', unit: 'banner', count: 1, text: 'A spirit who follows your largest group. Nearby allies deal +30% damage.' },
+    mercy:   { name: "Merrith's Mercy", short: 'Mercy', type: 'Spell', text: 'Waits, then fully heals a regiment that drops below half health.' },
+    rally:   { name: 'Rallying Cry', short: 'Rally', type: 'Spell', text: 'Waits until enemies reach midfield, then your army attacks faster for 8s.' },
+  };
+  const SKILLS = {
+    bulwark: { name: 'Bulwark', text: '+35% health' },
+    arm:     { name: 'Heavy Arm', text: '+35% damage' },
+    return_: { name: 'Quick Return', text: 'Returns in 6s' },
+    guard:   { name: 'Wide Guard', text: 'Draws wolves from farther away' },
+    furnace: { name: 'Furnace Heart', text: 'Slowly repairs himself' },
+  };
+  const STARTER = ['militia', 'militia', 'militia', 'archers', 'heavies'];
+  const MOVE_WAIT = 10, WAVE_EVERY = 20;
+  /* duplicates empower a card; every 6 plays also strengthens it */
+  const useLevel = uses => Math.min(10, Math.floor((uses || 0) / 6));
+  const power = (rank, uses) => (1 + 0.12 * (rank || 0)) * (1 + 0.04 * useLevel(uses));
+
+  function rand(s) {
+    s.seed = (s.seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(s.seed ^ (s.seed >>> 15), 1 | s.seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function shuffle(s, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+  /* setup: { boss, deck: [card ids], ranks, uses, level, skills: [hero skill ids], bonusHp } */
+  function create(seed, setup = {}) {
+    const cfg = Object.assign({ boss: 0, deck: STARTER, ranks: {}, uses: {}, level: 1, skills: [], bonusHp: 0 }, setup);
+    const B = BOSSES[cfg.boss], hp = 100 + cfg.bonusHp;
+    const s = { v: 3, seed: seed | 0, cfg, phase: 'prep', t: 0, draw: [], hand: [], discard: [], offer: [], nextPick: PICK_EVERY, played: {},
+      summoner: { hp, max: hp },
+      boss: { hp: B.hp, max: B.hp, cd: 0, spawnT: 3, howlT: 22, bruteT: B.brute, packs: 0, howling: 0, atk: 0, stun: 0 },
+      units: [], regiments: [], armed: [], rally: 0, heroT: 0, nextId: 1, events: [] };
+    s.draw = shuffle(s, cfg.deck.map((id, uid) => ({ uid, id, tired: 0 })));
+    s.hand = s.draw.splice(0, 5);
+    return s;
+  }
+  /* reinforcements unlock at level 3 for Spears and Bows */
+  const reinforced = (level, id) => level >= 3 && (id === 'militia' || id === 'archers');
+
+  function addUnit(s, kind, x, y, extra) {
+    const d = UNITS[kind], foe = FOES.includes(kind);
+    const hp = kind === 'brute' ? T.bruteHp : foe ? d.hp * T.wolfHp : d.hp;
+    let dmg = foe ? d.dmg * T.wolfDmg : d.dmg * T.ally;
+    const u = Object.assign({ id: s.nextId++, kind, team: foe ? 'foe' : 'ally', x, y: clamp(y, 2, DEPTH - 2), hp, max: hp, dmg,
+      cd: rand(s) * 0.5, reach: d.range + rand(s) * 4, atk: 0, moving: false, edge: 0, off: rand(s) * 80 }, extra);
+    if (!foe) {
+      let m = 1;
+      if (extra && extra.card) m = power(s.cfg.ranks[extra.card], s.cfg.uses[extra.card]);
+      u.hp *= m; u.max *= m; u.dmg *= m;
+    }
+    if (kind === 'adam') {
+      const k = s.cfg.skills;
+      if (k.includes('bulwark')) { u.hp *= 1.35; u.max *= 1.35; }
+      if (k.includes('arm')) u.dmg *= 1.35;
+    }
+    if (kind === 'knives' || kind === 'lurker') u.edge = rand(s) < 0.5 ? 6 : DEPTH - 6;
+    s.units.push(u);
+    return u;
+  }
+  const say = (s, text, fx) => s.events.push(Object.assign({ type: 'msg', text }, fx));
+  const living = (s, rid) => s.units.filter(u => u.regiment === rid && u.hp > 0);
+
+  function summon(s, r, n) {
+    const band = r.band;
+    for (let i = 0; i < n; i++) addUnit(s, CARDS[r.card.id].unit, SPAWN_X - 14 + (i % 2) * 11 + rand(s) * 6, band - 18 + (i * 36 / Math.max(1, n)) + rand(s) * 8, { regiment: r.id, card: r.card.id });
+  }
+  function play(s, card) {
+    const c = CARDS[card.id];
+    s.played[card.id] = (s.played[card.id] || 0) + 1;
+    if (!c.unit) { s.armed.push(card.id); say(s, `${c.name} is ready and waiting.`); return; }
+    const n = c.count - card.tired;
+    const r = { id: s.nextId++, card, name: c.name, size: n, band: 30 + rand(s) * (DEPTH - 60), moveT: 0,
+      waves: reinforced(s.cfg.level, card.id) ? 2 : 0, waveT: WAVE_EVERY };
+    s.regiments.push(r);
+    summon(s, r, n);
+    say(s, `${c.name} answer your call.`, { fx: 'summon', x: SPAWN_X, y: r.band });
+  }
+
+  function start(s, chosen) {
+    const need = Math.min(3, s.hand.length);
+    if (s.phase !== 'prep' || new Set(chosen).size !== need) return false;
+    const picks = chosen.map(i => s.hand[i]);
+    s.discard.push(...s.hand.filter((_, i) => !chosen.includes(i)));
+    s.hand = []; s.phase = 'battle';
+    addUnit(s, 'adam', SPAWN_X + 24, MID);
+    picks.forEach(card => play(s, card));
+    return true;
+  }
+  function offerCards(s) {
+    if (s.draw.length < 3 && s.discard.length) s.draw.push(...shuffle(s, s.discard.splice(0)));
+    s.offer = s.draw.splice(0, 3);
+    if (s.offer.length) s.phase = 'pick';
+  }
+  function pick(s, i) {
+    if (s.phase !== 'pick' || !s.offer[i]) return false;
+    const card = s.offer[i];
+    s.discard.push(...s.offer.filter((_, j) => j !== i));
+    s.offer = []; s.phase = 'battle'; s.nextPick = s.t + PICK_EVERY;
+    play(s, card);
+    return true;
+  }
+  const cardsLeft = s => s.draw.length + s.discard.length + s.offer.length;
+  function regimentTick(s, dt) {
+    s.regiments = s.regiments.filter(r => {
+      if (r.waves > 0) {
+        r.waveT -= dt;
+        if (r.waveT <= 0) {
+          r.waves--; r.waveT = WAVE_EVERY;
+          const n = Math.min(Math.ceil(r.size / 2), CARDS[r.card.id].count - r.card.tired);
+          if (n > 0) { summon(s, r, n); say(s, `Reinforcements for ${r.name}.`, { fx: 'summon', x: SPAWN_X, y: r.band }); }
+        }
+      }
+      if (living(s, r.id).length || r.waves > 0) return true;
+      if (r.card.tired < CARDS[r.card.id].count) {
+        s.discard.push(r.card);
+        say(s, `${r.name} leave the field. The card returns with ${CARDS[r.card.id].count - r.card.tired}.`);
+      } else say(s, `${r.name} are all exhausted. The card is out for this battle.`);
+      return false;
+    });
+  }
+
+  /* Special moves: one soldier does it, then is exhausted and leaves for the rest of the battle. */
+  function specials(s, c, dt) {
+    for (const r of s.regiments) {
+      r.moveT = Math.max(0, r.moveT - dt);
+      if (r.moveT > 0) continue;
+      const id = r.card.id;
+      if (id !== 'militia' && id !== 'archers' && id !== 'heavies') continue;
+      for (const u of s.units) {
+        if (u.regiment !== r.id || u.hp <= 0 || u.gone) continue;
+        const around = (p, rad) => c.foes.filter(f => f.hp > 0 && dist(p, f) < rad);
+        let done = null;
+        if (id === 'militia') {
+          const brute = c.brutes.find(f => f.hp > 0 && dist(u, f) < 34);
+          if (brute) { brute.stun = 3; brute.hp -= 30 * u.dmg / 8; done = { name: 'Brace', x: brute.x, y: brute.y, rad: 20 }; }
+          else if (c.boss && c.boss.x - u.off - u.x < 30 && s.boss.stun <= 0) { s.boss.stun = 3; hurt(s, c.boss, 30 * u.dmg / 8); done = { name: 'Brace', x: c.boss.x, y: u.y, rad: 24 }; }
+        } else if (id === 'archers') {
+          const mid = c.foes.find(f => f.hp > 0 && dist(u, f) <= u.reach && around(f, 40).length >= 3);
+          if (mid) { around(mid, 40).forEach(f => { f.hp -= u.dmg * 2.6; }); done = { name: 'Volley', x: mid.x, y: mid.y, rad: 40 }; }
+        } else if (around(u, 36).length >= 3) {
+          around(u, 36).forEach(f => { f.hp -= u.dmg * 2.2; }); done = { name: 'Great Swing', x: u.x, y: u.y, rad: 36 };
+        }
+        if (done) {
+          u.gone = true; r.card.tired++; r.moveT = MOVE_WAIT;
+          say(s, `${done.name}! One of your ${CARDS[id].short} is exhausted.`, { fx: 'move', x: done.x, y: done.y, rad: done.rad, ux: u.x, uy: u.y });
+          break;
+        }
+      }
+    }
+    s.units = s.units.filter(u => !u.gone);
+  }
+
+  const dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.2);
+  function nearest(u, list, max = Infinity) {
+    let t = null, best = max;
+    for (const e of list) { if (e.hp <= 0) continue; const d = dist(u, e); if (d < best) { best = d; t = e; } }
+    return t;
+  }
+
+  /* Each role returns { target } to attack, and/or { go: {x, y} } to walk toward when nothing is in reach. */
+  function think(s, u, c) {
+    const bossT = c.boss, front = c.front;
+    const inReach = nearest(u, c.foes, u.reach);
+    if (c.defenders.has(u.id)) {
+      const e = nearest(u, c.intruders);
+      if (e) return { target: e };
+    }
+    const bossNear = bossT && dist(u, bossT) <= u.reach ? bossT : null;
+    switch (u.kind) {
+      case 'militia': {
+        const e = nearest(u, c.foes.filter(f => f.kind !== 'lurker' || dist(u, f) < 60), 95); // lurkers are hard to spot
+        if (e) return { target: e };
+        if (bossT && bossT.x - u.x < 110) return { target: bossT };
+        return { go: { x: W, y: u.y } };
+      }
+      case 'archer': {
+        let weak = null;
+        for (const e of c.foes) if (e.hp > 0 && dist(u, e) <= u.reach && (!weak || e.hp < weak.hp)) weak = e;
+        if (weak) return { target: weak };
+        if (bossNear) return { target: bossNear };
+        const limit = c.melee ? front - 46 : W;
+        if (u.x < limit) return { go: { x: Math.min(limit, bossT ? bossT.x : W), y: u.y } };
+        const e = nearest(u, c.foes, 170);
+        return e ? { go: { x: Math.min(e.x, limit), y: e.y } } : {};
+      }
+      case 'heavy': {
+        const big = nearest(u, c.brutes, 330) || bossT;
+        if (big && dist(u, big) <= u.reach) return { target: big };
+        if (inReach && (inReach.kind === 'brute' || u.hp < u.max * 0.6)) return { target: inReach };
+        return big ? { go: big } : (inReach ? { target: inReach } : { go: { x: W, y: u.y } });
+      }
+      case 'knives': {
+        const prey = nearest(u, c.howlers);
+        const goal = prey || bossT;
+        if (prey && dist(u, prey) <= u.reach) return { target: prey };
+        if (goal && Math.abs(goal.x - u.x) > 80) return { go: { x: goal.x, y: u.edge }, edge: true };
+        if (prey) return { go: prey };
+        const e = nearest(u, c.foes, 60);
+        return e ? { target: e } : (bossT ? { target: bossT } : {});
+      }
+      case 'banner': {
+        if (inReach) return { target: inReach };
+        if (c.crowd) return { go: { x: c.crowd.x - 16, y: c.crowd.y } };
+        return { go: { x: Math.min(front, 300), y: MID } };
+      }
+      case 'adam': {
+        if (inReach) return { target: inReach };
+        let threat = null;
+        for (const e of c.foes) if (e.hp > 0 && e.kind !== 'lurker' && e.x < front + 90 && (!threat || e.x < threat.x)) threat = e;
+        if (threat) return { target: threat };
+        if (bossT && bossT.x - u.x < 120) return { target: bossT };
+        return { go: { x: c.melee > 1 ? front : W, y: MID } };
+      }
+      default: { /* wolves */
+        const summ = c.summ;
+        const adam = c.adam;
+        if (adam && dist(u, adam) < c.guard) return { target: adam };
+        if (u.kind === 'lurker') {
+          if (u.x > 150) { const e = nearest(u, c.allies, u.reach); return e ? { target: e } : { go: { x: 130, y: u.edge }, edge: true }; }
+          const e = nearest(u, c.allies, 40);
+          return { target: e || summ };
+        }
+        if (u.kind === 'howler') {
+          if (inReachOf(u, c.allies)) return { target: inReachOf(u, c.allies) };
+          const hold = c.allyFront + 130;
+          if (u.x > hold + 8) return { go: { x: hold, y: u.y } };
+          if (!c.allies.length) return { target: summ };
+          return {};
+        }
+        const e = nearest(u, c.allies, u.kind === 'brute' ? 130 : 95);
+        if (e) return { target: e };
+        if (u.x - summ.x < 130) return { target: summ };
+        return { go: { x: summ.x, y: u.y } };
+      }
+    }
+  }
+  const inReachOf = (u, list) => nearest(u, list, u.reach);
+
+  function walk(u, goal, speed, dt, edge) {
+    let dx = goal.x - u.x, dy = goal.y - u.y;
+    if (edge && Math.abs(dy) > 6) dx = Math.sign(dx) * Math.min(Math.abs(dx), Math.abs(dy) * 0.8); // reach the edge first
+    const d = Math.hypot(dx, dy);
+    if (d < 1) return false;
+    const m = Math.min(d, speed * dt);
+    u.x = clamp(u.x + dx / d * m, SUMMONER_X, BOSS_X - 22);
+    u.y = clamp(u.y + dy / d * m, 2, DEPTH - 2);
+    return true;
+  }
+
+  function hurt(s, target, amount) {
+    if (target.boss) s.boss.hp = Math.max(0, s.boss.hp - amount);
+    else if (target.summoner) { s.summoner.hp = Math.max(0, s.summoner.hp - amount); s.events.push({ type: 'summonerHit' }); }
+    else target.hp -= amount;
+  }
+
+  function bossActs(s, dt) {
+    const b = s.boss, B = BOSSES[s.cfg.boss];
+    b.howling = Math.max(0, b.howling - dt); b.atk = Math.max(0, b.atk - dt); b.stun = Math.max(0, b.stun - dt);
+    b.spawnT -= dt;
+    if (b.spawnT <= 0) {
+      const n = B.wolves + Math.floor(b.packs / B.grow), y = 30 + rand(s) * (DEPTH - 60), k = b.packs + 1;
+      for (let i = 0; i < n; i++) addUnit(s, 'wolf', BOSS_X - 60 + rand(s) * 30, y - 24 + rand(s) * 48);
+      if (B.lurk && s.t >= LURK_FROM && k % B.lurk === 0) addUnit(s, 'lurker', BOSS_X - 50, rand(s) < 0.5 ? 6 : DEPTH - 6);
+      if (B.howl && k % B.howl === 0) addUnit(s, 'howler', BOSS_X - 40, y);
+      b.packs++; b.spawnT = B.every;
+      say(s, 'A wolf pack comes out of the Fog.', { fx: 'pack', x: BOSS_X - 45, y });
+    }
+    if (B.brute) {
+      b.bruteT -= dt;
+      if (b.bruteT <= 0) { b.bruteT = B.brute; addUnit(s, 'brute', BOSS_X - 55, MID); say(s, 'An elite brute steps out of the Fog.', { fx: 'elite', x: BOSS_X - 55, y: MID }); }
+    }
+    if (B.roar) {
+      b.howlT -= dt;
+      if (b.howlT <= 0) { b.howlT = 24; b.howling = 6; say(s, `The ${B.name} howls. Its pack speeds up.`, { fx: 'howl', x: BOSS_X, y: MID }); }
+    }
+    b.cd -= dt;
+    if (b.cd <= 0 && b.hp > 0 && b.stun <= 0) {
+      const near = s.units.filter(u => u.team === 'ally' && u.hp > 0 && u.x > BOSS_X - 115 && Math.abs(u.y - MID) < 70).slice(0, 3);
+      if (near.length) { near.forEach(u => { u.hp -= B.bite; }); b.cd = 1.6; b.atk = 0.3; }
+    }
+  }
+
+  function spells(s) {
+    if (s.armed.includes('mercy')) {
+      for (const r of s.regiments) {
+        const L = living(s, r.id);
+        if (!L.length || L.length * 2 < r.size) continue;
+        if (L.reduce((a, u) => a + u.hp, 0) < 0.5 * L.reduce((a, u) => a + u.max, 0)) {
+          const extra = power(s.cfg.ranks.mercy, s.cfg.uses.mercy);
+          L.forEach(u => { u.hp = u.max * extra; });
+          s.armed.splice(s.armed.indexOf('mercy'), 1);
+          say(s, `Merrith's Mercy heals ${r.name}.`, { fx: 'heal', x: L[0].x, y: L[0].y });
+          break;
+        }
+      }
+    }
+    if (s.armed.includes('rally') && s.units.some(u => u.team === 'foe' && u.x < W / 2) && s.units.some(u => u.team === 'ally')) {
+      s.rally = 8 * power(s.cfg.ranks.rally, s.cfg.uses.rally);
+      s.armed.splice(s.armed.indexOf('rally'), 1);
+      say(s, 'Rallying Cry! Your army attacks faster.', { fx: 'rally', x: W / 2, y: MID });
+    }
+  }
+
+  function context(s) {
+    const allies = s.units.filter(u => u.team === 'ally'), foes = s.units.filter(u => u.team === 'foe');
+    const melee = allies.filter(u => u.kind === 'militia' || u.kind === 'heavy' || u.kind === 'adam');
+    const xs = melee.map(u => u.x).sort((a, b) => b - a);
+    const front = xs.length ? xs[Math.floor(xs.length * 0.2)] : 200;
+    let crowd = null, most = 0;
+    for (const r of s.regiments) {
+      if (r.card.id === 'banner') continue;
+      const L = allies.filter(u => u.regiment === r.id);
+      if (L.length > most) { most = L.length; crowd = { x: L.reduce((a, u) => a + u.x, 0) / L.length, y: L.reduce((a, u) => a + u.y, 0) / L.length }; }
+    }
+    /* foes near the Summoner: Adam and nearby fighters turn back; if too few are near, the closest others do too */
+    const intruders = foes.filter(f => f.x < DANGER), defenders = new Set();
+    if (intruders.length) {
+      const gapTo = a => Math.min(...intruders.map(f => dist(a, f)));
+      const able = allies.map(a => ({ a, d: gapTo(a) })).sort((p, q) => p.d - q.d);
+      const wanted = Math.max(3, intruders.length * 2);
+      for (const { a, d } of able) if (a.kind === 'adam' || d < 220 || (defenders.size < wanted && a.kind !== 'archer')) defenders.add(a.id);
+    }
+    return { intruders, defenders, allies, foes, front, crowd, melee: xs.length, allyFront: xs.length ? front : SPAWN_X, guard: s.cfg.skills.includes('guard') ? 95 : 58,
+      brutes: foes.filter(u => u.kind === 'brute'), howlers: foes.filter(u => u.kind === 'howler'),
+      adam: allies.find(u => u.kind === 'adam'), banners: allies.filter(u => u.kind === 'banner'),
+      boss: s.boss.hp > 0 ? { boss: true, x: BOSS_X - 34, y: MID, hp: s.boss.hp } : null,
+      summ: { summoner: true, x: SUMMONER_X + 8, y: MID, hp: s.summoner.hp } };
+  }
+
+  function step(s) {
+    if (s.phase !== 'battle') return;
+    const dt = STEP;
+    s.t += dt;
+    s.rally = Math.max(0, s.rally - dt);
+    bossActs(s, dt);
+    const c = context(s);
+    specials(s, c, dt);
+    for (const u of s.units) {
+      if (u.hp <= 0) continue;
+      const d = UNITS[u.kind], ally = u.team === 'ally';
+      const howled = !ally && (s.boss.howling > 0 || (u.kind !== 'howler' && c.howlers.some(h => h.hp > 0 && dist(h, u) < 120)));
+      if (u.stun > 0) { u.stun -= dt; u.atk = 0; u.moving = false; continue; }
+      const haste = howled ? 1.35 : ally && s.rally > 0 ? 1.5 : 1;
+      u.cd -= dt * haste; u.atk = Math.max(0, u.atk - dt); u.moving = false;
+      const plan = think(s, u, c);
+      let t = plan.target;
+      /* each fighter takes its own spot along the boss's wide front */
+      if (t && t.boss) t = { boss: true, x: t.x - u.off, y: clamp(u.y, SIM_LO, SIM_HI) };
+      if (t) {
+        /* the boss is wide, so anyone level with its body can reach it */
+        const gap = t.boss ? Math.max(0, t.x - u.x) + Math.abs(u.y - t.y) : t.summoner ? Math.max(0, u.x - t.x) + Math.max(0, Math.abs(u.y - MID) - 30) : dist(u, t) - (UNITS[t.kind].big || 0);
+        if (gap <= u.reach) {
+          if (u.cd <= 0) {
+            let dmg = u.dmg;
+            if (ally && u.kind !== 'banner' && c.banners.some(f => f.hp > 0 && dist(f, u) < 75)) dmg *= 1.3;
+            hurt(s, t, dmg); u.cd = d.cd; u.atk = 0.22;
+            if (u.kind === 'archer') s.events.push({ type: 'arrow', x: u.x, y: u.y, tx: t.x, ty: t.y });
+          }
+        } else u.moving = walk(u, t, d.speed * haste, dt);
+      } else if (plan.go) u.moving = walk(u, plan.go, d.speed * haste, dt, plan.edge);
+    }
+    /* keep bodies from stacking on one spot */
+    const by = s.units.slice().sort((a, b) => a.x - b.x);
+    for (let i = 0; i < by.length; i++) for (let j = i + 1; j < by.length && by[j].x - by[i].x < 7; j++) {
+      const a = by[i], b = by[j];
+      if (a.team === b.team && Math.abs(a.y - b.y) < 8) { const p = (a.y <= b.y ? 1 : -1) * 16 * dt; a.y = clamp(a.y - p, 2, DEPTH - 2); b.y = clamp(b.y + p, 2, DEPTH - 2); }
+    }
+    for (const u of s.units) {
+      if (u.hp > 0) continue;
+      s.events.push({ type: 'death', x: u.x, y: u.y, team: u.team });
+      if (u.kind === 'adam') { s.heroT = s.cfg.skills.includes('return_') ? 6 : 10; say(s, `Adam falls. He will stand again in ${s.heroT}s.`, { fx: 'herofall', x: u.x, y: u.y }); }
+      if (u.kind === 'brute') say(s, 'The elite brute falls.', { fx: 'elitefall', x: u.x, y: u.y });
+    }
+    s.units = s.units.filter(u => u.hp > 0);
+    if (s.heroT > 0) { s.heroT -= dt; if (s.heroT <= 0) { addUnit(s, 'adam', SPAWN_X, MID); say(s, 'Adam stands again.', { fx: 'summon', x: SPAWN_X, y: MID }); } }
+    const hero = s.units.find(u => u.kind === 'adam');
+    if (hero && s.cfg.skills.includes('furnace')) hero.hp = Math.min(hero.max, hero.hp + hero.max * 0.015 * dt);
+    regimentTick(s, dt);
+    spells(s);
+    if (s.boss.hp <= 0) s.phase = 'won';
+    else if (s.summoner.hp <= 0) s.phase = 'lost';
+    else if (s.t >= s.nextPick - 1e-9) {
+      if (cardsLeft(s) > 0) offerCards(s); else s.nextPick = s.t + PICK_EVERY;
+    }
+  }
+
+  return { T, W, DEPTH, MID, SUMMONER_X, BOSS_X, STEP, PICK_EVERY, UNITS, CARDS, BOSSES, SKILLS, STARTER, create, start, pick, step, cardsLeft, reinforced, useLevel };
+})();
+if (typeof module !== 'undefined') module.exports = SIM;
+
+</script>
+<script>
+/* The run around the battles: Act 1 progress, levels, rewards and events. No DOM. */
+const ACT = (() => {
+  const S = typeof SIM !== 'undefined' ? SIM : require('./sim.js');
+  const LEVEL_XP = [0, 80, 170];
+  const level = xp => LEVEL_XP.filter(n => xp >= n).length;
+
+  function newMeta() { return { xp: 0, uses: {}, claimed: 1, notices: [] }; }
+  /* upgrades wait here until the player confirms each one */
+  const note = (list, art, title, text) => list.push({ art, title, text });
+  const total = (meta, run, id) => Math.round(((1 + 0.12 * (run.ranks[id] || 0)) * (1 + 0.04 * S.useLevel(meta.uses[id])) - 1) * 100);
+  const gainText = id => id === 'mercy' ? 'It now heals beyond full health.' : id === 'rally' ? 'It now lasts longer.' : 'More health and damage.';
+  function flush(meta, run) { (meta.notices = meta.notices || []).push(...(run.notices || []).splice(0)); }
+  function newRun(meta, seed) {
+    const run = { seed: seed | 0, battle: 0, deck: S.STARTER.slice(), ranks: {}, skills: [], bonusHp: 0, stage: 'map', reward: null, note: '' };
+    unlock(meta, run);
+    return run;
+  }
+  function rand(run) {
+    run.seed = (run.seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(run.seed ^ (run.seed >>> 15), 1 | run.seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  /* level 2 puts the first spell in your deck */
+  function unlock(meta, run) {
+    if (level(meta.xp) >= 2 && !run.deck.includes('mercy')) { run.deck.push('mercy'); return true; }
+    return false;
+  }
+  const setup = (meta, run) => ({ boss: run.battle, deck: run.deck.slice(), ranks: { ...run.ranks }, uses: { ...meta.uses },
+    level: level(meta.xp), skills: run.skills.slice(), bonusHp: run.bonusHp });
+
+  /* a new copy of a unit you own empowers it; a card you lack joins the deck */
+  function give(run, id) {
+    if (run.deck.includes(id)) { run.ranks[id] = (run.ranks[id] || 0) + 1;
+      note(run.notices = run.notices || [], id, `${S.CARDS[id].name} upgraded`, `A duplicate card empowered them: +${run.ranks[id] * 12}% from duplicates. ${gainText(id)}`);
+      return `${S.CARDS[id].name} grow stronger (+${run.ranks[id] * 12}%).`.replace("Mercy grow ", "Mercy grows ").replace("Cry grow ", "Cry grows ").replace("Bannerman grow ", "Bannerman grows "); }
+    run.deck.push(id);
+    return `${S.CARDS[id].name} joins your deck.`;
+  }
+  function learn(run) {
+    const open = Object.keys(S.SKILLS).filter(k => !run.skills.includes(k));
+    if (!open.length) return '';
+    const k = open[Math.floor(rand(run) * open.length)];
+    run.skills.push(k);
+    note(run.notices = run.notices || [], 'adam', `Adam learned ${S.SKILLS[k].name}`, `${S.SKILLS[k].text}. It lasts for this run.`);
+    return `Adam remembers ${S.SKILLS[k].name}: ${S.SKILLS[k].text.toLowerCase()}.`;
+  }
+
+  /* call once when a battle ends */
+  function finish(meta, run, battle) {
+    run.notices = run.notices || [];
+    for (const id in battle.played) {
+      const was = S.useLevel(meta.uses[id]);
+      meta.uses[id] = (meta.uses[id] || 0) + battle.played[id];
+      const now = S.useLevel(meta.uses[id]);
+      if (now > was) note(run.notices, id, `${S.CARDS[id].name} gained experience`, `Card experience level ${now}. Total bonus now +${total(meta, run, id)}%. ${gainText(id)}`);
+    }
+    const before = level(meta.xp), won = battle.phase === 'won';
+    const gained = won ? 80 + run.battle * 20 : 25 + Math.round(50 * (1 - battle.boss.hp / battle.boss.max));
+    meta.xp += gained;
+    const after = level(meta.xp);
+    const lines = [`+${gained} experience.`];
+    if (after > before) lines.push(after >= 3 && before < 3 ? 'Level 3: Spears and Bows now bring two waves of reinforcements.' : "Level 2: spells unlocked. Merrith's Mercy joins your deck.");
+    if (after >= 3 && before < 2) lines.push("Spells unlocked. Merrith's Mercy joins your deck.");
+    unlock(meta, run);
+    if (after >= 3 && before < 3) for (const id of ['militia', 'archers']) note(run.notices, id, `${S.CARDS[id].name} reinforced`, 'Two extra waves now follow when you play this card.');
+    if (!won) { run.stage = 'lost'; run.report = lines; flush(meta, run); return; }
+    lines.push(learn(run));
+    const pool = ['militia', 'archers', 'heavies', 'knives'];
+    if (after >= 2) pool.push('mercy', 'rally');
+    const id = pool[Math.floor(rand(run) * pool.length)];
+    run.reward = { id, text: give(run, id) };
+    run.report = lines.filter(Boolean);
+    run.stage = 'reward';
+    flush(meta, run);
+  }
+
+  const EVENTS = [
+    { title: 'A torn banner', text: 'A spirit still stands in the trench, holding what is left of his colours.', choices: [
+      { label: 'Call him back', gain: 'The Fallen Bannerman joins your deck.', apply: run => give(run, 'banner') },
+      { label: 'Let him rest', gain: 'You gain 20 health for this act.', apply: run => { run.bonusHp += 20; return "Merrith's thread holds you closer. +20 health."; } } ] },
+    { title: 'Voices in the mud', text: 'Survivors crawl out of the Sunken Field. Some can still hold a spear.', choices: [
+      { label: 'Rally them', gain: 'Another Spears card joins your deck.', apply: run => { run.deck.push('militia'); return 'Another Spears card joins your deck.'; } },
+      { label: 'Have them fletch arrows', gain: 'Bows grow stronger.', apply: run => give(run, 'archers') } ] },
+    { title: 'The bridge at Gunhill', text: 'Adam stops at a narrow bridge and looks at it for a long while.', choices: [
+      { label: 'Ask what he remembers', gain: 'Adam gains a random skill.', apply: run => learn(run) || 'Adam has nothing more to remember.' },
+      { label: 'Cross and arm the Mauls', gain: 'Mauls grow stronger.', apply: run => give(run, 'heavies') } ] },
+  ];
+  function afterReward(run) {
+    if (run.battle >= S.BOSSES.length - 1) run.stage = 'done';
+    else run.stage = 'event';
+    run.reward = null;
+  }
+  function choose(meta, run, i) {
+    run.note = EVENTS[run.battle].choices[i].apply(run);
+    flush(meta, run);
+    run.battle++; run.stage = 'map';
+  }
+  /* after a loss Merrith picks another claimed: the act restarts, experience stays */
+  function nextClaimed(meta, seed) { meta.claimed++; return newRun(meta, seed); }
+
+  return { LEVEL_XP, level, newMeta, newRun, setup, finish, afterReward, choose, nextClaimed, EVENTS };
+})();
+if (typeof module !== 'undefined') module.exports = ACT;
+
+</script>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const field = $('field'), g = field.getContext('2d'), mini = $('mini'), m = mini.getContext('2d'), panel = $('panel');
+const cache = {};
+function sprite(key, frame) {
+  const id = key + frame;
+  if (cache[id]) return cache[id];
+  const a = ART[key], rows = a.frames[frame] || a.frames.stand, c = document.createElement('canvas');
+  c.width = rows[0].length; c.height = rows.length;
+  const x = c.getContext('2d');
+  rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') { x.fillStyle = a.palette[ch]; x.fillRect(i, j, 1, 1); } }));
+  return cache[id] = c;
+}
+function variant(name, from, scale, tint) {
+  const a = ART[from], mix = hex => '#' + [0, 1, 2].map(i => Math.round(parseInt(hex.substr(1 + i * 2, 2), 16) * .62 + tint[i] * .38).toString(16).padStart(2, '0')).join('');
+  const frames = {};
+  for (const f in a.frames) frames[f] = a.frames[f].flatMap(r => { const wide = [...r].map(c => c.repeat(scale)).join(''); return Array(scale).fill(wide); });
+  ART[name] = { palette: Object.fromEntries(Object.entries(a.palette).map(([k, v]) => [k, mix(v)])), frames };
+}
+variant('alpha', 'brute', 2, [150, 60, 50]);
+variant('matriarch', 'lurker', 3, [130, 70, 160]);
+variant('elder', 'howler', 3, [225, 225, 200]);
+const ART_KEY = id => SIM.CARDS[id].unit || id;
+const ART_KEY_OF = id => id === 'adam' ? 'adam' : ART_KEY(id);
+function icon(key, size) {
+  const s = sprite(key, 'stand'), c = document.createElement('canvas');
+  c.width = c.height = Math.max(size, s.width, s.height);
+  c.getContext('2d').drawImage(s, Math.floor((c.width - s.width) / 2), c.height - s.height);
+  return c;
+}
+
+const SAVE = 'summoner-act1-v1';
+let meta, run, s, view = 'map', chosen = [], sel = -1, paused = false, speed = 1, fx = [], log = [], shownKey = '', clock = 0, toastT = 0;
+const cam = { mode: 'action', x: 130, y: SIM.MID, z: 1.4 };
+let focus = null, quiet = 0;
+const seed = () => (Math.random() * 2 ** 31) | 0;
+function save() { try { localStorage.setItem(SAVE, JSON.stringify({ meta, run })); } catch (e) { /* progress then lasts until the page closes */ } }
+function load() { try { const d = JSON.parse(localStorage.getItem(SAVE)); return d && d.meta && d.run ? d : null; } catch (e) { return null; } }
+/* a new battlefield, shown behind the act list until you prepare */
+function stage() {
+  const next = Math.min(run.battle, SIM.BOSSES.length - 1);
+  s = SIM.create(seed(), ACT.setup(meta, Object.assign({}, run, { battle: next })));
+  chosen = []; sel = -1; paused = false; fx = []; log = []; shownKey = ''; focus = null; quiet = 0; view = 'map';
+  Object.assign(cam, { mode: 'action', x: SIM.BOSS_X - 60, y: SIM.MID });
+}
+const boss = () => SIM.BOSSES[s.cfg.boss];
+
+/* ---------- camera ---------- */
+let W = 360, H = 360, dpr = 1;
+function resize() {
+  const r = field.getBoundingClientRect(); dpr = Math.min(3, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+  if (field.width !== w || field.height !== h) { field.width = w; field.height = h; }
+  W = r.width || 360; H = r.height || 360;
+}
+/* the close view shows the full depth of the field, and at least 400 world units across on wide screens */
+const baseZoom = () => Math.max(1, Math.min(H / 225, W / 400));
+const overviewZoom = () => W / (SIM.W + 10);
+/* world height that sits 62% of the way down the view */
+const eyeY = z => SIM.MID - (0.12 * H) / z;
+const clampX = (x, z) => { const half = W / z / 2; return half * 2 >= SIM.W ? SIM.W / 2 : Math.max(half - 8, Math.min(SIM.W + 56 - half, x)); };
+
+function frontLine() {
+  const allies = s.units.filter(u => u.team === 'ally'), foes = s.units.filter(u => u.team === 'foe');
+  const hot = s.units.filter(u => u.atk > 0 && u.kind !== 'lurker').map(u => u.x).sort((a, b) => a - b);
+  if (hot.length > 1) return hot[hot.length >> 1];
+  const a = allies.length ? Math.max(...allies.map(u => u.x)) : SIM.SUMMONER_X;
+  const near = foes.filter(u => u.x > a - 40).map(u => u.x);
+  const f = near.length ? Math.min(...near) : a + 150;
+  return f - a > 220 ? a + 50 : (a + f) / 2;
+}
+function noteMoment(e) {
+  const rank = { summonerhit: 3, herofall: 3, elite: 2, howl: 2, elitefall: 2, move: 1 }[e.fx];
+  if (!rank) return;
+  if (focus ? rank <= focus.rank : quiet > 0 && rank < 3) return;
+  focus = { x: e.x, rank, left: 2.4 };
+}
+function moveCamera(dt) {
+  quiet = Math.max(0, quiet - dt);
+  if (focus) { focus.left -= dt; if (focus.left <= 0) { focus = null; quiet = 5; } }
+  const picking = s.phase === 'pick', wide = cam.mode === 'overview' || (picking && cam.mode === 'action');
+  let tx, tz, ty;
+  if (wide) { tz = overviewZoom(); tx = SIM.W / 2; }
+  else if (cam.mode === 'free') { cam.x = clampX(cam.x, cam.z); cam.y = eyeY(cam.z); return; }
+  else if (s.phase === 'prep') { tz = baseZoom(); tx = view === 'map' ? SIM.BOSS_X - 60 : 100; }
+  else if (s.phase === 'won') { tz = baseZoom(); tx = SIM.BOSS_X - 60; }
+  else if (s.phase === 'lost') { tz = baseZoom(); tx = 90; }
+  else if (focus) { tz = baseZoom() * 1.3; tx = focus.x; }
+  else { tz = baseZoom(); tx = frontLine(); }
+  const k = 1 - Math.exp(-dt * 3);
+  cam.z += (tz - cam.z) * k;
+  const step = (clampX(tx, cam.z) - cam.x) * k, max = 420 * dt;
+  cam.x += wide ? step : Math.max(-max, Math.min(max, step));
+  cam.y = eyeY(cam.z);
+}
+
+/* ---------- battlefield ---------- */
+const noise = i => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v); };
+function backdrop() {
+  const z = cam.z * dpr, left = cam.x - field.width / z / 2, top = cam.y - field.height / z / 2;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const horizon = (-16 - top) * z;
+  const sky = g.createLinearGradient(0, Math.min(0, horizon - 220 * dpr), 0, horizon);
+  sky.addColorStop(0, '#1a1e3a'); sky.addColorStop(.65, '#464266'); sky.addColorStop(1, '#8a6670');
+  g.fillStyle = sky; g.fillRect(0, 0, field.width, field.height);
+  const moon = (fx_, up, w, h, c) => { g.fillStyle = c; g.fillRect(field.width * fx_ | 0, horizon - up * dpr, w * dpr, h * dpr); };
+  moon(.2, 120, 14, 14, '#e8e4d8'); moon(.52, 96, 8, 8, '#a78bd0'); moon(.78, 128, 5, 11, '#c9c2c0'); moon(.78 + .018, 125, 5, 10, '#c9c2c0');
+  /* distant hills and forts drift slower than the ground */
+  const far = (par, step, color, hf) => {
+    g.fillStyle = color;
+    const off = left * par;
+    for (let x = Math.floor(off / step) * step; x < off + field.width / z + step; x += step) {
+      const h = hf(x); g.fillRect((x - off) * z, horizon - h * z, step * z + 1, h * z);
+    }
+  };
+  far(.35, 5, '#35334f', x => 20 + 9 * Math.sin(x / 37) + 5 * Math.sin(x / 13));
+  far(.6, 8, '#292a42', x => { const c = Math.floor(x / 128), p = x - c * 128; return p < 24 && noise(c) > .35 ? 24 + noise(c + 9) * 18 + (p < 8 || p >= 16 ? 5 : 0) : 3; });
+  g.setTransform(z, 0, 0, z, -left * z, -top * z);
+  g.imageSmoothingEnabled = false;
+  const bottom = top + field.height / z, right = left + field.width / z;
+  g.fillStyle = '#4b4238'; g.fillRect(left - 2, -16, right - left + 4, bottom + 20);
+  g.fillStyle = '#5a4f40'; g.fillRect(left - 2, -16, right - left + 4, 4);
+  for (let i = 0; i < 520; i++) {
+    const x = noise(i) * 1400 - 220, y = -10 + noise(i + 600) * 400;
+    if (x < left - 12 || x > right || y > bottom) continue;
+    g.fillStyle = i % 9 === 0 ? '#2f2926' : i % 3 === 0 ? '#5c5143' : '#3d352e'; g.fillRect(x | 0, y | 0, 2 + i % 7, i % 9 === 0 ? 3 : 1);
+  }
+  g.strokeStyle = '#241f1d'; g.lineWidth = 1;
+  for (let x = 130; x < 880; x += 96) for (const y of [-4, SIM.DEPTH + 22]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6, y - 11); g.moveTo(x + 7, y); g.lineTo(x, y - 9); g.stroke(); }
+}
+function fog() {
+  for (let i = 0; i < 40; i++) {
+    const w = 50 + (i * 23) % 80, x = 640 + ((i * 71 + clock * (4 + i % 4)) % 380) - w / 2, y = -40 + (i * 47) % 250;
+    g.fillStyle = `rgba(178,184,204,${Math.max(0, Math.min(.09, (x - 620) / 2200))})`;
+    g.fillRect(x | 0, y, w, 5 + i % 5);
+  }
+}
+function drawSprite(key, x, y, frame, alpha) {
+  const img = sprite(key, frame);
+  g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(Math.round(x - img.width * .35), Math.round(y) - 1, Math.round(img.width * .7), 2);
+  g.globalAlpha = alpha || 1;
+  g.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height));
+  g.globalAlpha = 1;
+}
+function draw() {
+  backdrop();
+  const list = s.units.map(u => ({ y: u.y, u }));
+  list.push({ y: SIM.MID, fn: () => drawSprite('summoner', SIM.SUMMONER_X, SIM.MID, clock % 2 < 1.6 ? 'stand' : 'attack') });
+  if (s.boss.hp > 0) list.push({ y: SIM.MID + 22, fn: () => drawSprite(boss().art, SIM.BOSS_X, SIM.MID + 22, s.boss.atk > 0 || s.boss.howling > 4.8 ? 'attack' : (clock % 1.6 < .8 ? 'stand' : 'step')) });
+  for (const o of list.sort((a, b) => a.y - b.y)) {
+    if (o.fn) { o.fn(); continue; }
+    const u = o.u, frame = u.atk > 0 ? 'attack' : (u.moving && ((clock * 6 + u.id) % 2 < 1) ? 'step' : 'stand');
+    drawSprite(u.kind, u.x + (u.atk > 0 ? (u.team === 'ally' ? 2 : -2) : 0), u.y, frame, u.kind === 'banner' ? .82 : 1);
+    if (u.hp < u.max - .5 || u.kind === 'adam' || u.kind === 'brute') {
+      const w = u.kind === 'adam' || u.kind === 'brute' ? 22 : 9, top = Math.round(u.y - sprite(u.kind, 'stand').height - 4);
+      g.fillStyle = '#11131c'; g.fillRect(Math.round(u.x - w / 2), top, w, 2);
+      g.fillStyle = u.team === 'ally' ? '#8fd18a' : '#e06a6a'; g.fillRect(Math.round(u.x - w / 2), top, Math.max(1, Math.round(w * u.hp / u.max)), 2);
+    }
+  }
+  for (const f of fx) {
+    const p = f.age / f.life;
+    if (f.kind === 'arrow') { const x = f.x + (f.tx - f.x) * p, y = f.y + (f.ty - f.y) * p - 10 - Math.sin(p * Math.PI) * 16; g.fillStyle = '#f3e6c4'; g.fillRect(x - 3, y, 5, 1); }
+    if (f.kind === 'death') { g.fillStyle = f.team === 'ally' ? `rgba(255,214,150,${1 - p})` : `rgba(200,205,225,${1 - p})`; for (let i = 0; i < 6; i++) g.fillRect(f.x + (i - 3) * 3 * (1 + p), f.y - 4 - p * 14 - (i % 3) * 3, 2, 2); }
+    if (f.kind === 'summon') { g.fillStyle = `rgba(255,196,214,${1 - p})`; for (let i = 0; i < 9; i++) g.fillRect(f.x - 26 + i * 6, f.y - 6 - p * 34 - (i % 3) * 7, 2, 8); }
+    if (f.kind === 'move') { g.strokeStyle = `rgba(255,214,110,${1 - p})`; g.lineWidth = 2; g.beginPath(); g.ellipse(f.x, f.y - 6, f.rad * (.3 + p * .8), f.rad * (.2 + p * .5), 0, 0, Math.PI * 2); g.stroke(); }
+    if (f.kind === 'rally') { g.fillStyle = `rgba(242,185,80,${.2 * (1 - p)})`; g.fillRect(0, -16, SIM.W / 2, SIM.DEPTH + 40); }
+    if (f.kind === 'heal') { g.fillStyle = `rgba(255,170,190,${1 - p})`; for (let i = -1; i < 2; i++) { const x = f.x + i * 12, y = f.y - 22 - p * 14; g.fillRect(x - 1, y - 3, 2, 8); g.fillRect(x - 4, y, 8, 2); } }
+    if (f.kind === 'howl') { g.strokeStyle = `rgba(230,120,130,${1 - p})`; g.lineWidth = 2; for (let i = 1; i <= 3; i++) { g.beginPath(); g.arc(SIM.BOSS_X - 34, SIM.MID - 24, p * 110 + i * 12, Math.PI * .7, Math.PI * 1.35); g.stroke(); } }
+  }
+  fog();
+  /* markers for the figures that matter, sized in screen pixels */
+  const z = cam.z * dpr, left = cam.x - field.width / z / 2, top = cam.y - field.height / z / 2;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const mark = (x, y, color) => {
+    const sx = (x - left) * z, sy = (y - top) * z - 3 * dpr, r = 5 * dpr;
+    g.beginPath(); g.moveTo(sx - r, sy - r * 1.4); g.lineTo(sx + r, sy - r * 1.4); g.lineTo(sx, sy); g.closePath();
+    g.fillStyle = color; g.fill(); g.strokeStyle = '#10121a'; g.lineWidth = dpr; g.stroke();
+  };
+  if (cam.z < baseZoom() * .75) {
+    mark(SIM.SUMMONER_X, SIM.MID - 40, '#f29ab4');
+    if (s.boss.hp > 0) mark(SIM.BOSS_X, SIM.MID - 44, '#ff4d5e');
+    for (const u of s.units) if (u.kind === 'adam') mark(u.x, u.y - 36, '#f2b950'); else if (u.kind === 'brute') mark(u.x, u.y - 30, '#ff8a3d');
+  }
+}
+function drawMini() {
+  const r = mini.getBoundingClientRect(), d = Math.min(3, window.devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d);
+  if (!w) return;
+  if (mini.width !== w || mini.height !== h) { mini.width = w; mini.height = h; }
+  m.clearRect(0, 0, w, h);
+  const kx = w / SIM.W, ky = (h - 6 * d) / SIM.DEPTH;
+  const dot = (x, y, size, c) => { m.fillStyle = c; m.fillRect(x * kx - size * d / 2, 3 * d + y * ky - size * d / 2, size * d, size * d); };
+  for (const u of s.units) if (u.kind !== 'adam' && u.kind !== 'brute') dot(u.x, u.y, 2.5, u.team === 'ally' ? '#8fd18a' : '#d9dbe8');
+  for (const u of s.units) if (u.kind === 'adam') dot(u.x, u.y, 7, '#f2b950'); else if (u.kind === 'brute') dot(u.x, u.y, 7, '#ff8a3d');
+  dot(SIM.SUMMONER_X, SIM.MID, 7, '#f29ab4');
+  if (s.boss.hp > 0) dot(SIM.BOSS_X, SIM.MID, 11, '#ff4d5e');
+  const vw = W / cam.z;
+  m.strokeStyle = '#ece8dc'; m.lineWidth = d; m.strokeRect(Math.max(d / 2, (cam.x - vw / 2) * kx), d / 2, Math.min(w - d, vw * kx), h - d);
+}
+
+/* ---------- look around ---------- */
+const pointers = new Map(); let pinch = 0;
+function goFree() { if (cam.mode !== 'free') { cam.mode = 'free'; focus = null; syncCam(); } }
+const setZoom = z => { cam.z = Math.max(overviewZoom(), Math.min(baseZoom() * 2.2, z)); };
+field.addEventListener('pointerdown', e => { field.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinch = 0; });
+field.addEventListener('pointermove', e => {
+  const p = pointers.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x;
+  if (pointers.size === 1) { if (cam.mode !== 'free' && Math.abs(dx) < 6) return; goFree(); cam.x -= dx / cam.z; p.x = e.clientX; p.y = e.clientY; }
+  else {
+    p.x = e.clientX; p.y = e.clientY;
+    const [a, b] = [...pointers.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+    goFree(); if (pinch) setZoom(cam.z * d / pinch); pinch = d;
+  }
+});
+for (const t of ['pointerup', 'pointercancel']) field.addEventListener(t, e => { pointers.delete(e.pointerId); pinch = 0; });
+field.addEventListener('wheel', e => { e.preventDefault(); goFree(); setZoom(cam.z * Math.exp(-e.deltaY * .0015)); }, { passive: false });
+let miniDown = false;
+const miniLook = e => { const r = mini.getBoundingClientRect(); goFree(); if (cam.z < baseZoom() * .75) cam.z = baseZoom(); cam.x = (e.clientX - r.left) / r.width * SIM.W; };
+mini.addEventListener('pointerdown', e => { miniDown = true; mini.setPointerCapture(e.pointerId); miniLook(e); });
+mini.addEventListener('pointermove', e => { if (miniDown) miniLook(e); });
+for (const t of ['pointerup', 'pointercancel']) mini.addEventListener(t, () => { miniDown = false; });
+function syncCam() { document.querySelectorAll('[data-cam]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cam === cam.mode)); }
+document.querySelectorAll('[data-cam]').forEach(b => { b.onclick = () => { cam.mode = b.dataset.cam; focus = null; syncCam(); }; });
+
+/* ---------- card tray ---------- */
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+const stars = id => '★'.repeat(Math.min(5, run.ranks[id] || 0));
+const left = card => SIM.CARDS[card.id].count - card.tired;
+function cardButton(card, onClick) {
+  const c = SIM.CARDS[card.id], b = el('button', 'card'); b.type = 'button';
+  const tags = [c.unit ? `${left(card)}/${c.count}` : c.type, stars(card.id), SIM.reinforced(s.cfg.level, card.id) ? '⚑' : ''].filter(Boolean).join(' ');
+  b.append(icon(ART_KEY(card.id), 24), el('strong', '', c.short), el('small', '', tags));
+  b.setAttribute('aria-label', describe(card)); b.setAttribute('aria-pressed', 'false');
+  b.onclick = onClick; return b;
+}
+function describe(card) {
+  const c = SIM.CARDS[card.id];
+  return [`${c.name}: ${c.text}`, c.move || '', card.tired ? `${card.tired} exhausted this battle.` : '', SIM.reinforced(s.cfg.level, card.id) ? '⚑ Two waves of reinforcements follow.' : ''].filter(Boolean).join(' ');
+}
+const button = (cls, text, onClick) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = onClick; return b; };
+const scroll = (...kids) => { const d = el('div', 'scroll'); d.append(...kids.filter(Boolean)); return d; };
+function showMap() {
+  const lv = ACT.level(meta.xp), next = ACT.LEVEL_XP[lv], base = ACT.LEVEL_XP[lv - 1];
+  const bar = el('div', 'xp'), fill = el('i'); fill.style.width = next ? ((meta.xp - base) / (next - base) * 100) + '%' : '100%'; bar.append(fill);
+  const ol = el('ol', 'path');
+  SIM.BOSSES.forEach((B, i) => { const li = el('li', i === run.battle ? 'now' : ''); li.append(el('span', '', `${i < run.battle ? '✓' : i + 1 + '.'} ${B.place}: ${B.name}`)); ol.append(li); });
+  const B = SIM.BOSSES[run.battle];
+  panel.replaceChildren(
+    el('h2', '', `Act 1: Old Front · Level ${lv}`), bar,
+    scroll(el('p', 'detail', `${run.note ? run.note + ' ' : ''}Next test: ${B.tests.toLowerCase()}.`), ol, el('p', 'detail', `You are claimed #${meta.claimed}.`)),
+    button('go', `Prepare: ${B.place}`, () => { view = 'prep'; render(); }));
+}
+function showPrep() {
+  const need = Math.min(3, s.hand.length), head = el('h2'), grid = el('div', 'cards'), detail = el('p', 'detail'), go = button('go', 'Start battle', () => { if (SIM.start(s, chosen)) { view = 'battle'; drain(); render(); } });
+  const skills = s.cfg.skills.map(k => SIM.SKILLS[k].name).join(', ');
+  detail.textContent = `Adam is your hero${skills ? ` (${skills})` : ''}. Tap a card to read it.`;
+  const sync = () => { head.textContent = `Choose ${need} cards (${chosen.length} of ${need})`; go.disabled = chosen.length !== need; [...grid.children].forEach((b, i) => b.setAttribute('aria-pressed', chosen.includes(i))); };
+  s.hand.forEach((card, i) => grid.append(cardButton(card, () => {
+    if (chosen.includes(i)) chosen = chosen.filter(x => x !== i); else if (chosen.length < need) chosen.push(i);
+    detail.textContent = describe(card); sync();
+  })));
+  panel.replaceChildren(head, grid, scroll(detail), go);
+  sync();
+}
+function confirmPick() { if (s.phase === 'pick' && s.offer[sel] && SIM.pick(s, sel)) { sel = -1; drain(); render(); } }
+function choose(i) {
+  if (waiting() || s.phase !== 'pick' || !s.offer[i]) return;
+  if (sel === i) return confirmPick();
+  sel = i;
+  panel.querySelectorAll('.card').forEach((b, j) => b.setAttribute('aria-pressed', j === i));
+  panel.querySelector('.detail').textContent = describe(s.offer[i]);
+  const go = panel.querySelector('.go'); go.disabled = false; go.textContent = `Play ${SIM.CARDS[s.offer[i].id].name}`;
+}
+function showPick() {
+  sel = -1;
+  const grid = el('div', 'cards'), go = button('go', 'Choose a card', confirmPick); go.disabled = true;
+  s.offer.forEach((card, i) => grid.append(cardButton(card, () => choose(i))));
+  for (let i = s.offer.length; i < 3; i++) grid.append(el('span'));
+  panel.replaceChildren(el('h2', '', 'The battle waits. Pick 1 card.'), grid, scroll(el('p', 'detail', 'Tap a card to read it. Tap it again to play it.')), go);
+}
+function showBattle() {
+  const st = el('p', 'status'); st.id = 'status';
+  const chips = el('div', 'chips'); chips.id = 'chips';
+  const ul = el('ul'); ul.id = 'log';
+  panel.replaceChildren(st, chips, ul);
+}
+function fillBattle() {
+  const st = $('status'); if (!st) return;
+  const ready = SIM.cardsLeft(s), secs = Math.max(0, Math.ceil(s.nextPick - s.t));
+  st.textContent = ready ? `Next pick in ${secs}s. Cards ready: ${ready}` : 'No cards ready. A card returns when its regiment leaves the field.';
+  const items = s.regiments.map(r => `${SIM.CARDS[r.card.id].short} ${s.units.filter(u => u.regiment === r.id).length}${r.card.tired ? ` (${r.card.tired} exhausted)` : ''}${r.waves ? ' ⚑' + r.waves : ''}`);
+  s.armed.forEach(id => items.push(`${SIM.CARDS[id].short} waiting`));
+  if (s.heroT > 0) items.push(`Adam returns in ${Math.ceil(s.heroT)}s`);
+  const key = items.join('|'), chips = $('chips'), ul = $('log');
+  if (chips.dataset.k !== key) { chips.dataset.k = key; chips.replaceChildren(...items.map(t => el('span', '', t))); }
+  const lk = log.length + log[log.length - 1];
+  if (ul.dataset.k !== lk) { ul.dataset.k = lk; ul.replaceChildren(...log.slice(-6).reverse().map(t => el('li', '', t))); }
+}
+function showReward() {
+  const row = el('div', 'reward'); row.append(icon(ART_KEY(run.reward.id), 28), el('p', '', run.reward.text));
+  panel.replaceChildren(el('h2', '', `The ${boss().name} falls`), scroll(row, ...run.report.map(t => el('p', 'detail', t))),
+    button('go', 'Continue', () => { ACT.afterReward(run); save(); render(); }));
+}
+function showEvent() {
+  const ev = ACT.EVENTS[run.battle];
+  panel.replaceChildren(el('h2', '', ev.title), scroll(el('p', '', ev.text), ...ev.choices.map((c, i) => {
+    const b = button('choice', '', () => { ACT.choose(meta, run, i); save(); stage(); render(); }); b.append(el('strong', '', c.label), el('small', '', c.gain)); return b;
+  })));
+}
+function showLost() {
+  panel.replaceChildren(el('h2', '', 'The Summoner falls'),
+    scroll(el('p', '', 'Merrith picks another claimed and puts your spirit in them. The act begins again. Your level and card experience stay.'), ...run.report.map(t => el('p', 'detail', t))),
+    button('go', 'Answer her call', () => { run = ACT.nextClaimed(meta, seed()); save(); stage(); render(); }));
+}
+function showDone() {
+  panel.replaceChildren(el('h2', '', 'Act 1 complete'),
+    scroll(el('p', '', 'Fort Cinder is quiet, for now. The Fog is still growing.'), el('p', 'detail', `Claimed #${meta.claimed} cleared the Old Front at level ${ACT.level(meta.xp)}.`)),
+    button('go', 'Play Act 1 again', () => { run = ACT.newRun(meta, seed()); save(); stage(); render(); }));
+}
+const waiting = () => (meta.notices || []).length;
+let shownNotice = null;
+function showNotice() {
+  const n = waiting() ? meta.notices[0] : null;
+  if (n === shownNotice) return;
+  shownNotice = n;
+  $('notice').hidden = !n; document.querySelector('main').inert = !!n;
+  if (!n) return;
+  $('noticeArt').replaceChildren(icon(ART_KEY_OF(n.art), 28));
+  $('noticeTitle').textContent = n.title; $('noticeText').textContent = n.text;
+  $('noticeCount').textContent = waiting() > 1 ? `${waiting() - 1} more after this` : '';
+  $('noticeOk').focus({ preventScroll: true });
+}
+$('noticeOk').onclick = () => { meta.notices.shift(); save(); showNotice(); };
+function hud() {
+  const y = Math.ceil(s.summoner.hp), b = s.boss.hp > 0 ? Math.max(1, Math.ceil(s.boss.hp / s.boss.max * 100)) : 0;
+  $('hpYou').textContent = y; $('hpBoss').textContent = b + '%'; $('bossName').textContent = boss().name;
+  $('barYou').style.width = (s.summoner.hp / s.summoner.max * 100) + '%'; $('barBoss').style.width = (s.boss.hp / s.boss.max * 100) + '%';
+  $('pause').textContent = paused ? 'Resume' : 'Pause'; $('pause').disabled = s.phase !== 'battle';
+  $('speed').textContent = `${speed}×`; $('speed').setAttribute('aria-label', `Speed ${speed} times`);
+  $('toast').textContent = toastT > 0 && s.phase === 'battle' ? log[log.length - 1] || '' : '';
+}
+function render() {
+  const over = s.phase === 'won' || s.phase === 'lost';
+  if (over && !s.scored) { s.scored = true; ACT.finish(meta, run, s); save(); }
+  const screen = s.phase === 'pick' ? 'pick' + s.nextPick : s.phase === 'battle' ? 'battle' : s.phase === 'prep' && run.stage === 'map' ? view : run.stage + run.battle;
+  if (screen !== shownKey) {
+    shownKey = screen;
+    if (s.phase === 'pick') showPick(); else if (s.phase === 'battle') showBattle();
+    else if (run.stage === 'map') (view === 'prep' ? showPrep : showMap)();
+    else ({ reward: showReward, event: showEvent, lost: showLost, done: showDone })[run.stage]();
+  }
+  if (s.phase === 'battle') fillBattle();
+  hud();
+  showNotice();
+}
+function drain() {
+  for (const e of s.events) {
+    if (e.type === 'msg') {
+      log.push(e.text); if (log.length > 40) log.splice(0, 20); toastT = 2.6;
+      if (e.fx) { noteMoment(e); fx.push({ kind: e.fx, x: e.x, y: e.y, rad: e.rad, age: 0, life: e.fx === 'move' ? .8 : 1.2 }); }
+    } else if (e.type === 'arrow') fx.push({ ...e, kind: 'arrow', age: 0, life: .3 });
+    else if (e.type === 'death') fx.push({ ...e, kind: 'death', age: 0, life: .6 });
+    else if (e.type === 'summonerHit') noteMoment({ fx: 'summonerhit', x: SIM.SUMMONER_X + 40 });
+  }
+  s.events.length = 0;
+}
+
+$('pause').onclick = () => { paused = !paused; hud(); };
+$('speed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; hud(); };
+addEventListener('keydown', e => { if (['1', '2', '3'].includes(e.key)) choose(+e.key - 1); });
+
+/* phones and tablets play sideways; the battle holds while the device is upright */
+const upright = () => matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth;
+function checkOrient() { $('rotate').hidden = !upright(); }
+addEventListener('resize', checkOrient); screen.orientation?.addEventListener?.('change', checkOrient); checkOrient();
+$('fsBtn').onclick = () => {
+  const go = document.documentElement.requestFullscreen?.();
+  Promise.resolve(go).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}).finally(checkOrient);
+};
+let last = 0, acc = 0;
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
+  if (!paused && !upright() && s.phase !== 'pick') {
+    clock += dt; toastT = Math.max(0, toastT - dt);
+    if (s.phase === 'battle') {
+      acc += dt * speed;
+      while (acc >= SIM.STEP && s.phase === 'battle') { SIM.step(s); acc -= SIM.STEP; drain(); }
+      if (s.phase !== 'battle') acc = 0;
+    }
+    const k = dt * (s.phase === 'battle' ? speed : 1);
+    fx.forEach(f => { f.age += k; }); fx = fx.filter(f => f.age < f.life);
+  }
+  render(); resize(); if (!paused) moveCamera(dt); else if (cam.mode !== 'action') moveCamera(dt); else cam.y = eyeY(cam.z);
+  draw(); drawMini();
+  requestAnimationFrame(frame);
+}
+let armedReset = 0;
+$('reset').onclick = () => {
+  if (Date.now() - armedReset > 3000) { armedReset = Date.now(); $('reset').textContent = 'Tap again to erase'; setTimeout(() => { $('reset').textContent = 'Reset progress'; }, 3000); return; }
+  armedReset = 0; $('reset').textContent = 'Reset progress';
+  meta = ACT.newMeta(); run = ACT.newRun(meta, seed()); save(); stage(); syncCam(); render();
+};
+function boot(data) {
+  const saved = load();
+  meta = saved ? saved.meta : ACT.newMeta(); run = saved ? saved.run : ACT.newRun(meta, seed());
+  stage();
+  if (data && data.s && data.s.v === 3) { ({ meta, run, s } = data); view = data.view; chosen = data.chosen || []; log = data.log || []; speed = data.speed || 1; paused = s.phase === 'battle'; }
+  syncCam(); render(); resize(); cam.z = baseZoom(); requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot?.(() => ({ meta, run, s, view, chosen, log, speed }));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+})();
+</script>

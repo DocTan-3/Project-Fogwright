@@ -8,3 +8,6 @@ node_modules/
 
 # third-party source models (check their licenses before committing)
 tools/blender/source/
+
+# The Summoner: artifact build and test screenshots
+summoner/the-summoner.html

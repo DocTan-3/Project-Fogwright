@@ -1,0 +1,524 @@
+<title>The Summoner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Act 1: four battles on the Old Front">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: landscape on PC and phones. The battlefield fills the left with the status bars and mini map above it;
+   a side column on the right holds the title, camera controls and the card tray. Phones held upright are asked to turn sideways. */
+:root{color-scheme:dark;--ground:#151926;--panel:#202638;--edge:#3a435c;--ink:#ece8dc;--dim:#a6adc2;--lamp:#f2b950;--mercy:#e58aa0;--foe:#c8505a;
+--display:'Jersey 10','Courier New',monospace;--body:'Atkinson Hyperlegible',system-ui,sans-serif}
+html,body{height:100%}
+body{background:var(--ground);color:var(--ink);font:14px/1.4 var(--body);overflow:hidden}
+main{height:100%;height:100dvh;max-width:1440px;margin:0 auto;box-sizing:border-box;
+padding:max(8px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));
+display:grid;grid-template-columns:minmax(0,1fr) clamp(270px,31vw,380px);grid-template-rows:auto auto minmax(0,1fr);
+grid-template-areas:"bars side" "mini side" "stage side";gap:6px 12px}
+.side{grid-area:side;display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
+h1,h2{font-family:var(--display);font-weight:400;margin:0;line-height:1.05;text-wrap:balance}
+h1{font-size:28px;color:var(--lamp)}h2{font-size:21px}
+.bars{grid-area:bars;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bar{min-width:0}.bar b{display:flex;justify-content:space-between;gap:6px;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar i{display:block;height:8px;background:#0c0f18;border:1px solid var(--edge)}
+.bar i span{display:block;height:100%;background:var(--mercy);width:100%}
+.bar.foe i span{background:var(--foe)}
+#mini{grid-area:mini;width:100%;height:30px;display:block;background:#2c2a2c;border:1px solid var(--edge);cursor:pointer;touch-action:none}
+#stage{grid-area:stage;min-height:0;position:relative;border:1px solid var(--edge);background:#232a44}
+#field{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:grab}
+#toast{position:absolute;left:8px;right:8px;top:8px;margin:0;text-align:center;pointer-events:none;text-shadow:0 1px 2px #000,0 0 6px #000;font-size:13px}
+.controls{display:flex;gap:6px;align-items:center}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--edge);padding:5px 10px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--lamp)}
+button:focus-visible{outline:2px solid var(--lamp);outline-offset:1px}
+button:disabled{opacity:.4;cursor:default}
+button[aria-pressed="true"]{border-color:var(--lamp);box-shadow:inset 0 0 0 1px var(--lamp)}
+.cams{display:flex;flex:1}.cams button{flex:1;padding-inline:4px}.cams button+button{border-left:0}
+button.go{background:var(--lamp);border-color:var(--lamp);color:#1a1408;font-family:var(--display);font-size:22px;padding:3px 20px;width:100%}
+#panel{flex:1 1 0;display:flex;flex-direction:column;gap:6px;min-height:0}
+#panel p{margin:0}
+.cards{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
+.card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:6px 2px;min-width:0;height:100px}
+.card canvas{width:48px;height:48px;image-rendering:pixelated}
+.card strong{font-family:var(--display);font-weight:400;font-size:17px;line-height:.95;text-align:center;max-width:100%;overflow:hidden;text-overflow:clip}
+.detail{color:var(--dim);font-size:13px;flex:1;min-height:0;overflow:auto}
+.status{color:var(--dim);font-variant-numeric:tabular-nums}
+#log{margin:0;padding:0;list-style:none;color:var(--dim);overflow:auto}
+#log li:first-child{color:var(--ink)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.top button{font-size:12px;padding:2px 8px}
+.card small{font-size:11px;color:var(--lamp);line-height:1.1;text-align:center}
+.scroll{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.path{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.path li{display:flex;justify-content:space-between;gap:8px;border:1px solid var(--edge);padding:3px 8px;color:var(--dim);font-size:13px}
+.path li.now{border-color:var(--lamp);color:var(--ink)}
+.xp{height:6px;background:#0c0f18;border:1px solid var(--edge);flex:none}.xp i{display:block;height:100%;background:var(--lamp)}
+.choice{display:grid;text-align:left}.choice small{color:var(--dim)}
+.reward{display:flex;gap:10px;align-items:center}.reward canvas{width:56px;height:56px;image-rendering:pixelated;flex:none}.reward p{min-width:0}
+#notice{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(8,10,18,.82);padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+#notice .box{background:var(--panel);border:2px solid var(--lamp);width:100%;max-width:320px;box-sizing:border-box;padding:18px;display:grid;gap:10px;justify-items:center;text-align:center}
+#notice canvas{width:112px;height:112px;image-rendering:pixelated}
+#notice p{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:4px}.chips span{border:1px solid var(--edge);padding:1px 6px;font-size:12px}
+#rotate{position:fixed;inset:0;z-index:30;background:var(--ground);display:grid;place-items:center;text-align:center;padding:24px}
+#rotate b{font-family:var(--display);font-weight:400;font-size:28px;color:var(--lamp);display:block}
+#rotate p{color:var(--dim);margin:6px 0 14px}
+/* short landscape screens (phones): tighter tray */
+@media (max-height:500px){
+  main{gap:4px 10px}h1{font-size:22px}h2{font-size:18px}
+  .bars{gap:10px}.bar b{font-size:11px}.bar i{height:6px}#mini{height:22px}
+  .card{height:76px;padding:4px 1px}.card canvas{width:36px;height:36px}.card strong{font-size:13px}.card small{font-size:10px}
+  button{padding:4px 8px}button.go{font-size:19px;padding:2px 12px}
+  #notice .box{padding:10px 14px;gap:6px;max-width:360px}#notice canvas{width:64px;height:64px}
+  .detail{font-size:12px}#log{font-size:12px}.path li{font-size:12px;padding:2px 6px}
+}
+/* narrow desktop windows: fall back to one column */
+@media (max-width:640px) and (pointer:fine){
+  body{overflow:auto}
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(230px,1fr) auto;grid-template-areas:"bars" "mini" "stage" "side";min-height:620px}
+  #panel{flex:none;height:236px}
+}
+</style>
+<main>
+  <div class="bars">
+    <div class="bar"><b><span>You</span><span id="hpYou"></span></b><i><span id="barYou"></span></i></div>
+    <div class="bar foe"><b><span id="hpBoss"></span><span id="bossName"></span></b><i><span id="barBoss"></span></i></div>
+  </div>
+  <canvas id="mini" width="480" height="30" aria-label="Mini map of the whole battlefield. Tap to look there."></canvas>
+  <div id="stage"><canvas id="field" aria-label="Battlefield: your army on the left, wolves on the right. Drag to look around."></canvas><p id="toast" aria-live="polite"></p></div>
+  <div class="side">
+    <div class="top"><h1>The Summoner</h1><button type="button" id="reset">Reset progress</button></div>
+    <div class="controls">
+      <div class="cams" role="group" aria-label="Camera">
+        <button type="button" data-cam="action">Action</button><button type="button" data-cam="overview">Overview</button><button type="button" data-cam="free">Free</button>
+      </div>
+      <button id="pause" type="button">Pause</button>
+      <button id="speed" type="button">1×</button>
+    </div>
+    <section id="panel" aria-live="polite"></section>
+  </div>
+</main>
+<div id="rotate" hidden><div><b>Turn your device sideways</b><p>The Summoner plays in landscape.</p><button type="button" id="fsBtn">Go fullscreen</button></div></div>
+<div id="notice" role="alertdialog" aria-modal="true" aria-labelledby="noticeTitle" aria-describedby="noticeText" hidden>
+  <div class="box"><div id="noticeArt"></div><h2 id="noticeTitle"></h2><p id="noticeText"></p><p class="status" id="noticeCount"></p><button type="button" class="go" id="noticeOk">Got it</button></div>
+</div>
+<script>
+/*SPRITES*/
+</script>
+<script>
+/*SIM*/
+</script>
+<script>
+/*ACT*/
+</script>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const field = $('field'), g = field.getContext('2d'), mini = $('mini'), m = mini.getContext('2d'), panel = $('panel');
+const cache = {};
+function sprite(key, frame) {
+  const id = key + frame;
+  if (cache[id]) return cache[id];
+  const a = ART[key], rows = a.frames[frame] || a.frames.stand, c = document.createElement('canvas');
+  c.width = rows[0].length; c.height = rows.length;
+  const x = c.getContext('2d');
+  rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') { x.fillStyle = a.palette[ch]; x.fillRect(i, j, 1, 1); } }));
+  return cache[id] = c;
+}
+function variant(name, from, scale, tint) {
+  const a = ART[from], mix = hex => '#' + [0, 1, 2].map(i => Math.round(parseInt(hex.substr(1 + i * 2, 2), 16) * .62 + tint[i] * .38).toString(16).padStart(2, '0')).join('');
+  const frames = {};
+  for (const f in a.frames) frames[f] = a.frames[f].flatMap(r => { const wide = [...r].map(c => c.repeat(scale)).join(''); return Array(scale).fill(wide); });
+  ART[name] = { palette: Object.fromEntries(Object.entries(a.palette).map(([k, v]) => [k, mix(v)])), frames };
+}
+variant('alpha', 'brute', 2, [150, 60, 50]);
+variant('matriarch', 'lurker', 3, [130, 70, 160]);
+variant('elder', 'howler', 3, [225, 225, 200]);
+const ART_KEY = id => SIM.CARDS[id].unit || id;
+const ART_KEY_OF = id => id === 'adam' ? 'adam' : ART_KEY(id);
+function icon(key, size) {
+  const s = sprite(key, 'stand'), c = document.createElement('canvas');
+  c.width = c.height = Math.max(size, s.width, s.height);
+  c.getContext('2d').drawImage(s, Math.floor((c.width - s.width) / 2), c.height - s.height);
+  return c;
+}
+
+const SAVE = 'summoner-act1-v1';
+let meta, run, s, view = 'map', chosen = [], sel = -1, paused = false, speed = 1, fx = [], log = [], shownKey = '', clock = 0, toastT = 0;
+const cam = { mode: 'action', x: 130, y: SIM.MID, z: 1.4 };
+let focus = null, quiet = 0;
+const seed = () => (Math.random() * 2 ** 31) | 0;
+function save() { try { localStorage.setItem(SAVE, JSON.stringify({ meta, run })); } catch (e) { /* progress then lasts until the page closes */ } }
+function load() { try { const d = JSON.parse(localStorage.getItem(SAVE)); return d && d.meta && d.run ? d : null; } catch (e) { return null; } }
+/* a new battlefield, shown behind the act list until you prepare */
+function stage() {
+  const next = Math.min(run.battle, SIM.BOSSES.length - 1);
+  s = SIM.create(seed(), ACT.setup(meta, Object.assign({}, run, { battle: next })));
+  chosen = []; sel = -1; paused = false; fx = []; log = []; shownKey = ''; focus = null; quiet = 0; view = 'map';
+  Object.assign(cam, { mode: 'action', x: SIM.BOSS_X - 60, y: SIM.MID });
+}
+const boss = () => SIM.BOSSES[s.cfg.boss];
+
+/* ---------- camera ---------- */
+let W = 360, H = 360, dpr = 1;
+function resize() {
+  const r = field.getBoundingClientRect(); dpr = Math.min(3, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+  if (field.width !== w || field.height !== h) { field.width = w; field.height = h; }
+  W = r.width || 360; H = r.height || 360;
+}
+/* the close view shows the full depth of the field, and at least 400 world units across on wide screens */
+const baseZoom = () => Math.max(1, Math.min(H / 225, W / 400));
+const overviewZoom = () => W / (SIM.W + 10);
+/* world height that sits 62% of the way down the view */
+const eyeY = z => SIM.MID - (0.12 * H) / z;
+const clampX = (x, z) => { const half = W / z / 2; return half * 2 >= SIM.W ? SIM.W / 2 : Math.max(half - 8, Math.min(SIM.W + 56 - half, x)); };
+
+function frontLine() {
+  const allies = s.units.filter(u => u.team === 'ally'), foes = s.units.filter(u => u.team === 'foe');
+  const hot = s.units.filter(u => u.atk > 0 && u.kind !== 'lurker').map(u => u.x).sort((a, b) => a - b);
+  if (hot.length > 1) return hot[hot.length >> 1];
+  const a = allies.length ? Math.max(...allies.map(u => u.x)) : SIM.SUMMONER_X;
+  const near = foes.filter(u => u.x > a - 40).map(u => u.x);
+  const f = near.length ? Math.min(...near) : a + 150;
+  return f - a > 220 ? a + 50 : (a + f) / 2;
+}
+function noteMoment(e) {
+  const rank = { summonerhit: 3, herofall: 3, elite: 2, howl: 2, elitefall: 2, move: 1 }[e.fx];
+  if (!rank) return;
+  if (focus ? rank <= focus.rank : quiet > 0 && rank < 3) return;
+  focus = { x: e.x, rank, left: 2.4 };
+}
+function moveCamera(dt) {
+  quiet = Math.max(0, quiet - dt);
+  if (focus) { focus.left -= dt; if (focus.left <= 0) { focus = null; quiet = 5; } }
+  const picking = s.phase === 'pick', wide = cam.mode === 'overview' || (picking && cam.mode === 'action');
+  let tx, tz, ty;
+  if (wide) { tz = overviewZoom(); tx = SIM.W / 2; }
+  else if (cam.mode === 'free') { cam.x = clampX(cam.x, cam.z); cam.y = eyeY(cam.z); return; }
+  else if (s.phase === 'prep') { tz = baseZoom(); tx = view === 'map' ? SIM.BOSS_X - 60 : 100; }
+  else if (s.phase === 'won') { tz = baseZoom(); tx = SIM.BOSS_X - 60; }
+  else if (s.phase === 'lost') { tz = baseZoom(); tx = 90; }
+  else if (focus) { tz = baseZoom() * 1.3; tx = focus.x; }
+  else { tz = baseZoom(); tx = frontLine(); }
+  const k = 1 - Math.exp(-dt * 3);
+  cam.z += (tz - cam.z) * k;
+  const step = (clampX(tx, cam.z) - cam.x) * k, max = 420 * dt;
+  cam.x += wide ? step : Math.max(-max, Math.min(max, step));
+  cam.y = eyeY(cam.z);
+}
+
+/* ---------- battlefield ---------- */
+const noise = i => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v); };
+function backdrop() {
+  const z = cam.z * dpr, left = cam.x - field.width / z / 2, top = cam.y - field.height / z / 2;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const horizon = (-16 - top) * z;
+  const sky = g.createLinearGradient(0, Math.min(0, horizon - 220 * dpr), 0, horizon);
+  sky.addColorStop(0, '#1a1e3a'); sky.addColorStop(.65, '#464266'); sky.addColorStop(1, '#8a6670');
+  g.fillStyle = sky; g.fillRect(0, 0, field.width, field.height);
+  const moon = (fx_, up, w, h, c) => { g.fillStyle = c; g.fillRect(field.width * fx_ | 0, horizon - up * dpr, w * dpr, h * dpr); };
+  moon(.2, 120, 14, 14, '#e8e4d8'); moon(.52, 96, 8, 8, '#a78bd0'); moon(.78, 128, 5, 11, '#c9c2c0'); moon(.78 + .018, 125, 5, 10, '#c9c2c0');
+  /* distant hills and forts drift slower than the ground */
+  const far = (par, step, color, hf) => {
+    g.fillStyle = color;
+    const off = left * par;
+    for (let x = Math.floor(off / step) * step; x < off + field.width / z + step; x += step) {
+      const h = hf(x); g.fillRect((x - off) * z, horizon - h * z, step * z + 1, h * z);
+    }
+  };
+  far(.35, 5, '#35334f', x => 20 + 9 * Math.sin(x / 37) + 5 * Math.sin(x / 13));
+  far(.6, 8, '#292a42', x => { const c = Math.floor(x / 128), p = x - c * 128; return p < 24 && noise(c) > .35 ? 24 + noise(c + 9) * 18 + (p < 8 || p >= 16 ? 5 : 0) : 3; });
+  g.setTransform(z, 0, 0, z, -left * z, -top * z);
+  g.imageSmoothingEnabled = false;
+  const bottom = top + field.height / z, right = left + field.width / z;
+  g.fillStyle = '#4b4238'; g.fillRect(left - 2, -16, right - left + 4, bottom + 20);
+  g.fillStyle = '#5a4f40'; g.fillRect(left - 2, -16, right - left + 4, 4);
+  for (let i = 0; i < 520; i++) {
+    const x = noise(i) * 1400 - 220, y = -10 + noise(i + 600) * 400;
+    if (x < left - 12 || x > right || y > bottom) continue;
+    g.fillStyle = i % 9 === 0 ? '#2f2926' : i % 3 === 0 ? '#5c5143' : '#3d352e'; g.fillRect(x | 0, y | 0, 2 + i % 7, i % 9 === 0 ? 3 : 1);
+  }
+  g.strokeStyle = '#241f1d'; g.lineWidth = 1;
+  for (let x = 130; x < 880; x += 96) for (const y of [-4, SIM.DEPTH + 22]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6, y - 11); g.moveTo(x + 7, y); g.lineTo(x, y - 9); g.stroke(); }
+}
+function fog() {
+  for (let i = 0; i < 40; i++) {
+    const w = 50 + (i * 23) % 80, x = 640 + ((i * 71 + clock * (4 + i % 4)) % 380) - w / 2, y = -40 + (i * 47) % 250;
+    g.fillStyle = `rgba(178,184,204,${Math.max(0, Math.min(.09, (x - 620) / 2200))})`;
+    g.fillRect(x | 0, y, w, 5 + i % 5);
+  }
+}
+function drawSprite(key, x, y, frame, alpha) {
+  const img = sprite(key, frame);
+  g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(Math.round(x - img.width * .35), Math.round(y) - 1, Math.round(img.width * .7), 2);
+  g.globalAlpha = alpha || 1;
+  g.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height));
+  g.globalAlpha = 1;
+}
+function draw() {
+  backdrop();
+  const list = s.units.map(u => ({ y: u.y, u }));
+  list.push({ y: SIM.MID, fn: () => drawSprite('summoner', SIM.SUMMONER_X, SIM.MID, clock % 2 < 1.6 ? 'stand' : 'attack') });
+  if (s.boss.hp > 0) list.push({ y: SIM.MID + 22, fn: () => drawSprite(boss().art, SIM.BOSS_X, SIM.MID + 22, s.boss.atk > 0 || s.boss.howling > 4.8 ? 'attack' : (clock % 1.6 < .8 ? 'stand' : 'step')) });
+  for (const o of list.sort((a, b) => a.y - b.y)) {
+    if (o.fn) { o.fn(); continue; }
+    const u = o.u, frame = u.atk > 0 ? 'attack' : (u.moving && ((clock * 6 + u.id) % 2 < 1) ? 'step' : 'stand');
+    drawSprite(u.kind, u.x + (u.atk > 0 ? (u.team === 'ally' ? 2 : -2) : 0), u.y, frame, u.kind === 'banner' ? .82 : 1);
+    if (u.hp < u.max - .5 || u.kind === 'adam' || u.kind === 'brute') {
+      const w = u.kind === 'adam' || u.kind === 'brute' ? 22 : 9, top = Math.round(u.y - sprite(u.kind, 'stand').height - 4);
+      g.fillStyle = '#11131c'; g.fillRect(Math.round(u.x - w / 2), top, w, 2);
+      g.fillStyle = u.team === 'ally' ? '#8fd18a' : '#e06a6a'; g.fillRect(Math.round(u.x - w / 2), top, Math.max(1, Math.round(w * u.hp / u.max)), 2);
+    }
+  }
+  for (const f of fx) {
+    const p = f.age / f.life;
+    if (f.kind === 'arrow') { const x = f.x + (f.tx - f.x) * p, y = f.y + (f.ty - f.y) * p - 10 - Math.sin(p * Math.PI) * 16; g.fillStyle = '#f3e6c4'; g.fillRect(x - 3, y, 5, 1); }
+    if (f.kind === 'death') { g.fillStyle = f.team === 'ally' ? `rgba(255,214,150,${1 - p})` : `rgba(200,205,225,${1 - p})`; for (let i = 0; i < 6; i++) g.fillRect(f.x + (i - 3) * 3 * (1 + p), f.y - 4 - p * 14 - (i % 3) * 3, 2, 2); }
+    if (f.kind === 'summon') { g.fillStyle = `rgba(255,196,214,${1 - p})`; for (let i = 0; i < 9; i++) g.fillRect(f.x - 26 + i * 6, f.y - 6 - p * 34 - (i % 3) * 7, 2, 8); }
+    if (f.kind === 'move') { g.strokeStyle = `rgba(255,214,110,${1 - p})`; g.lineWidth = 2; g.beginPath(); g.ellipse(f.x, f.y - 6, f.rad * (.3 + p * .8), f.rad * (.2 + p * .5), 0, 0, Math.PI * 2); g.stroke(); }
+    if (f.kind === 'rally') { g.fillStyle = `rgba(242,185,80,${.2 * (1 - p)})`; g.fillRect(0, -16, SIM.W / 2, SIM.DEPTH + 40); }
+    if (f.kind === 'heal') { g.fillStyle = `rgba(255,170,190,${1 - p})`; for (let i = -1; i < 2; i++) { const x = f.x + i * 12, y = f.y - 22 - p * 14; g.fillRect(x - 1, y - 3, 2, 8); g.fillRect(x - 4, y, 8, 2); } }
+    if (f.kind === 'howl') { g.strokeStyle = `rgba(230,120,130,${1 - p})`; g.lineWidth = 2; for (let i = 1; i <= 3; i++) { g.beginPath(); g.arc(SIM.BOSS_X - 34, SIM.MID - 24, p * 110 + i * 12, Math.PI * .7, Math.PI * 1.35); g.stroke(); } }
+  }
+  fog();
+  /* markers for the figures that matter, sized in screen pixels */
+  const z = cam.z * dpr, left = cam.x - field.width / z / 2, top = cam.y - field.height / z / 2;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const mark = (x, y, color) => {
+    const sx = (x - left) * z, sy = (y - top) * z - 3 * dpr, r = 5 * dpr;
+    g.beginPath(); g.moveTo(sx - r, sy - r * 1.4); g.lineTo(sx + r, sy - r * 1.4); g.lineTo(sx, sy); g.closePath();
+    g.fillStyle = color; g.fill(); g.strokeStyle = '#10121a'; g.lineWidth = dpr; g.stroke();
+  };
+  if (cam.z < baseZoom() * .75) {
+    mark(SIM.SUMMONER_X, SIM.MID - 40, '#f29ab4');
+    if (s.boss.hp > 0) mark(SIM.BOSS_X, SIM.MID - 44, '#ff4d5e');
+    for (const u of s.units) if (u.kind === 'adam') mark(u.x, u.y - 36, '#f2b950'); else if (u.kind === 'brute') mark(u.x, u.y - 30, '#ff8a3d');
+  }
+}
+function drawMini() {
+  const r = mini.getBoundingClientRect(), d = Math.min(3, window.devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d);
+  if (!w) return;
+  if (mini.width !== w || mini.height !== h) { mini.width = w; mini.height = h; }
+  m.clearRect(0, 0, w, h);
+  const kx = w / SIM.W, ky = (h - 6 * d) / SIM.DEPTH;
+  const dot = (x, y, size, c) => { m.fillStyle = c; m.fillRect(x * kx - size * d / 2, 3 * d + y * ky - size * d / 2, size * d, size * d); };
+  for (const u of s.units) if (u.kind !== 'adam' && u.kind !== 'brute') dot(u.x, u.y, 2.5, u.team === 'ally' ? '#8fd18a' : '#d9dbe8');
+  for (const u of s.units) if (u.kind === 'adam') dot(u.x, u.y, 7, '#f2b950'); else if (u.kind === 'brute') dot(u.x, u.y, 7, '#ff8a3d');
+  dot(SIM.SUMMONER_X, SIM.MID, 7, '#f29ab4');
+  if (s.boss.hp > 0) dot(SIM.BOSS_X, SIM.MID, 11, '#ff4d5e');
+  const vw = W / cam.z;
+  m.strokeStyle = '#ece8dc'; m.lineWidth = d; m.strokeRect(Math.max(d / 2, (cam.x - vw / 2) * kx), d / 2, Math.min(w - d, vw * kx), h - d);
+}
+
+/* ---------- look around ---------- */
+const pointers = new Map(); let pinch = 0;
+function goFree() { if (cam.mode !== 'free') { cam.mode = 'free'; focus = null; syncCam(); } }
+const setZoom = z => { cam.z = Math.max(overviewZoom(), Math.min(baseZoom() * 2.2, z)); };
+field.addEventListener('pointerdown', e => { field.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinch = 0; });
+field.addEventListener('pointermove', e => {
+  const p = pointers.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x;
+  if (pointers.size === 1) { if (cam.mode !== 'free' && Math.abs(dx) < 6) return; goFree(); cam.x -= dx / cam.z; p.x = e.clientX; p.y = e.clientY; }
+  else {
+    p.x = e.clientX; p.y = e.clientY;
+    const [a, b] = [...pointers.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+    goFree(); if (pinch) setZoom(cam.z * d / pinch); pinch = d;
+  }
+});
+for (const t of ['pointerup', 'pointercancel']) field.addEventListener(t, e => { pointers.delete(e.pointerId); pinch = 0; });
+field.addEventListener('wheel', e => { e.preventDefault(); goFree(); setZoom(cam.z * Math.exp(-e.deltaY * .0015)); }, { passive: false });
+let miniDown = false;
+const miniLook = e => { const r = mini.getBoundingClientRect(); goFree(); if (cam.z < baseZoom() * .75) cam.z = baseZoom(); cam.x = (e.clientX - r.left) / r.width * SIM.W; };
+mini.addEventListener('pointerdown', e => { miniDown = true; mini.setPointerCapture(e.pointerId); miniLook(e); });
+mini.addEventListener('pointermove', e => { if (miniDown) miniLook(e); });
+for (const t of ['pointerup', 'pointercancel']) mini.addEventListener(t, () => { miniDown = false; });
+function syncCam() { document.querySelectorAll('[data-cam]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cam === cam.mode)); }
+document.querySelectorAll('[data-cam]').forEach(b => { b.onclick = () => { cam.mode = b.dataset.cam; focus = null; syncCam(); }; });
+
+/* ---------- card tray ---------- */
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+const stars = id => '★'.repeat(Math.min(5, run.ranks[id] || 0));
+const left = card => SIM.CARDS[card.id].count - card.tired;
+function cardButton(card, onClick) {
+  const c = SIM.CARDS[card.id], b = el('button', 'card'); b.type = 'button';
+  const tags = [c.unit ? `${left(card)}/${c.count}` : c.type, stars(card.id), SIM.reinforced(s.cfg.level, card.id) ? '⚑' : ''].filter(Boolean).join(' ');
+  b.append(icon(ART_KEY(card.id), 24), el('strong', '', c.short), el('small', '', tags));
+  b.setAttribute('aria-label', describe(card)); b.setAttribute('aria-pressed', 'false');
+  b.onclick = onClick; return b;
+}
+function describe(card) {
+  const c = SIM.CARDS[card.id];
+  return [`${c.name}: ${c.text}`, c.move || '', card.tired ? `${card.tired} exhausted this battle.` : '', SIM.reinforced(s.cfg.level, card.id) ? '⚑ Two waves of reinforcements follow.' : ''].filter(Boolean).join(' ');
+}
+const button = (cls, text, onClick) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = onClick; return b; };
+const scroll = (...kids) => { const d = el('div', 'scroll'); d.append(...kids.filter(Boolean)); return d; };
+function showMap() {
+  const lv = ACT.level(meta.xp), next = ACT.LEVEL_XP[lv], base = ACT.LEVEL_XP[lv - 1];
+  const bar = el('div', 'xp'), fill = el('i'); fill.style.width = next ? ((meta.xp - base) / (next - base) * 100) + '%' : '100%'; bar.append(fill);
+  const ol = el('ol', 'path');
+  SIM.BOSSES.forEach((B, i) => { const li = el('li', i === run.battle ? 'now' : ''); li.append(el('span', '', `${i < run.battle ? '✓' : i + 1 + '.'} ${B.place}: ${B.name}`)); ol.append(li); });
+  const B = SIM.BOSSES[run.battle];
+  panel.replaceChildren(
+    el('h2', '', `Act 1: Old Front · Level ${lv}`), bar,
+    scroll(el('p', 'detail', `${run.note ? run.note + ' ' : ''}Next test: ${B.tests.toLowerCase()}.`), ol, el('p', 'detail', `You are claimed #${meta.claimed}.`)),
+    button('go', `Prepare: ${B.place}`, () => { view = 'prep'; render(); }));
+}
+function showPrep() {
+  const need = Math.min(3, s.hand.length), head = el('h2'), grid = el('div', 'cards'), detail = el('p', 'detail'), go = button('go', 'Start battle', () => { if (SIM.start(s, chosen)) { view = 'battle'; drain(); render(); } });
+  const skills = s.cfg.skills.map(k => SIM.SKILLS[k].name).join(', ');
+  detail.textContent = `Adam is your hero${skills ? ` (${skills})` : ''}. Tap a card to read it.`;
+  const sync = () => { head.textContent = `Choose ${need} cards (${chosen.length} of ${need})`; go.disabled = chosen.length !== need; [...grid.children].forEach((b, i) => b.setAttribute('aria-pressed', chosen.includes(i))); };
+  s.hand.forEach((card, i) => grid.append(cardButton(card, () => {
+    if (chosen.includes(i)) chosen = chosen.filter(x => x !== i); else if (chosen.length < need) chosen.push(i);
+    detail.textContent = describe(card); sync();
+  })));
+  panel.replaceChildren(head, grid, scroll(detail), go);
+  sync();
+}
+function confirmPick() { if (s.phase === 'pick' && s.offer[sel] && SIM.pick(s, sel)) { sel = -1; drain(); render(); } }
+function choose(i) {
+  if (waiting() || s.phase !== 'pick' || !s.offer[i]) return;
+  if (sel === i) return confirmPick();
+  sel = i;
+  panel.querySelectorAll('.card').forEach((b, j) => b.setAttribute('aria-pressed', j === i));
+  panel.querySelector('.detail').textContent = describe(s.offer[i]);
+  const go = panel.querySelector('.go'); go.disabled = false; go.textContent = `Play ${SIM.CARDS[s.offer[i].id].name}`;
+}
+function showPick() {
+  sel = -1;
+  const grid = el('div', 'cards'), go = button('go', 'Choose a card', confirmPick); go.disabled = true;
+  s.offer.forEach((card, i) => grid.append(cardButton(card, () => choose(i))));
+  for (let i = s.offer.length; i < 3; i++) grid.append(el('span'));
+  panel.replaceChildren(el('h2', '', 'The battle waits. Pick 1 card.'), grid, scroll(el('p', 'detail', 'Tap a card to read it. Tap it again to play it.')), go);
+}
+function showBattle() {
+  const st = el('p', 'status'); st.id = 'status';
+  const chips = el('div', 'chips'); chips.id = 'chips';
+  const ul = el('ul'); ul.id = 'log';
+  panel.replaceChildren(st, chips, ul);
+}
+function fillBattle() {
+  const st = $('status'); if (!st) return;
+  const ready = SIM.cardsLeft(s), secs = Math.max(0, Math.ceil(s.nextPick - s.t));
+  st.textContent = ready ? `Next pick in ${secs}s. Cards ready: ${ready}` : 'No cards ready. A card returns when its regiment leaves the field.';
+  const items = s.regiments.map(r => `${SIM.CARDS[r.card.id].short} ${s.units.filter(u => u.regiment === r.id).length}${r.card.tired ? ` (${r.card.tired} exhausted)` : ''}${r.waves ? ' ⚑' + r.waves : ''}`);
+  s.armed.forEach(id => items.push(`${SIM.CARDS[id].short} waiting`));
+  if (s.heroT > 0) items.push(`Adam returns in ${Math.ceil(s.heroT)}s`);
+  const key = items.join('|'), chips = $('chips'), ul = $('log');
+  if (chips.dataset.k !== key) { chips.dataset.k = key; chips.replaceChildren(...items.map(t => el('span', '', t))); }
+  const lk = log.length + log[log.length - 1];
+  if (ul.dataset.k !== lk) { ul.dataset.k = lk; ul.replaceChildren(...log.slice(-6).reverse().map(t => el('li', '', t))); }
+}
+function showReward() {
+  const row = el('div', 'reward'); row.append(icon(ART_KEY(run.reward.id), 28), el('p', '', run.reward.text));
+  panel.replaceChildren(el('h2', '', `The ${boss().name} falls`), scroll(row, ...run.report.map(t => el('p', 'detail', t))),
+    button('go', 'Continue', () => { ACT.afterReward(run); save(); render(); }));
+}
+function showEvent() {
+  const ev = ACT.EVENTS[run.battle];
+  panel.replaceChildren(el('h2', '', ev.title), scroll(el('p', '', ev.text), ...ev.choices.map((c, i) => {
+    const b = button('choice', '', () => { ACT.choose(meta, run, i); save(); stage(); render(); }); b.append(el('strong', '', c.label), el('small', '', c.gain)); return b;
+  })));
+}
+function showLost() {
+  panel.replaceChildren(el('h2', '', 'The Summoner falls'),
+    scroll(el('p', '', 'Merrith picks another claimed and puts your spirit in them. The act begins again. Your level and card experience stay.'), ...run.report.map(t => el('p', 'detail', t))),
+    button('go', 'Answer her call', () => { run = ACT.nextClaimed(meta, seed()); save(); stage(); render(); }));
+}
+function showDone() {
+  panel.replaceChildren(el('h2', '', 'Act 1 complete'),
+    scroll(el('p', '', 'Fort Cinder is quiet, for now. The Fog is still growing.'), el('p', 'detail', `Claimed #${meta.claimed} cleared the Old Front at level ${ACT.level(meta.xp)}.`)),
+    button('go', 'Play Act 1 again', () => { run = ACT.newRun(meta, seed()); save(); stage(); render(); }));
+}
+const waiting = () => (meta.notices || []).length;
+let shownNotice = null;
+function showNotice() {
+  const n = waiting() ? meta.notices[0] : null;
+  if (n === shownNotice) return;
+  shownNotice = n;
+  $('notice').hidden = !n; document.querySelector('main').inert = !!n;
+  if (!n) return;
+  $('noticeArt').replaceChildren(icon(ART_KEY_OF(n.art), 28));
+  $('noticeTitle').textContent = n.title; $('noticeText').textContent = n.text;
+  $('noticeCount').textContent = waiting() > 1 ? `${waiting() - 1} more after this` : '';
+  $('noticeOk').focus({ preventScroll: true });
+}
+$('noticeOk').onclick = () => { meta.notices.shift(); save(); showNotice(); };
+function hud() {
+  const y = Math.ceil(s.summoner.hp), b = s.boss.hp > 0 ? Math.max(1, Math.ceil(s.boss.hp / s.boss.max * 100)) : 0;
+  $('hpYou').textContent = y; $('hpBoss').textContent = b + '%'; $('bossName').textContent = boss().name;
+  $('barYou').style.width = (s.summoner.hp / s.summoner.max * 100) + '%'; $('barBoss').style.width = (s.boss.hp / s.boss.max * 100) + '%';
+  $('pause').textContent = paused ? 'Resume' : 'Pause'; $('pause').disabled = s.phase !== 'battle';
+  $('speed').textContent = `${speed}×`; $('speed').setAttribute('aria-label', `Speed ${speed} times`);
+  $('toast').textContent = toastT > 0 && s.phase === 'battle' ? log[log.length - 1] || '' : '';
+}
+function render() {
+  const over = s.phase === 'won' || s.phase === 'lost';
+  if (over && !s.scored) { s.scored = true; ACT.finish(meta, run, s); save(); }
+  const screen = s.phase === 'pick' ? 'pick' + s.nextPick : s.phase === 'battle' ? 'battle' : s.phase === 'prep' && run.stage === 'map' ? view : run.stage + run.battle;
+  if (screen !== shownKey) {
+    shownKey = screen;
+    if (s.phase === 'pick') showPick(); else if (s.phase === 'battle') showBattle();
+    else if (run.stage === 'map') (view === 'prep' ? showPrep : showMap)();
+    else ({ reward: showReward, event: showEvent, lost: showLost, done: showDone })[run.stage]();
+  }
+  if (s.phase === 'battle') fillBattle();
+  hud();
+  showNotice();
+}
+function drain() {
+  for (const e of s.events) {
+    if (e.type === 'msg') {
+      log.push(e.text); if (log.length > 40) log.splice(0, 20); toastT = 2.6;
+      if (e.fx) { noteMoment(e); fx.push({ kind: e.fx, x: e.x, y: e.y, rad: e.rad, age: 0, life: e.fx === 'move' ? .8 : 1.2 }); }
+    } else if (e.type === 'arrow') fx.push({ ...e, kind: 'arrow', age: 0, life: .3 });
+    else if (e.type === 'death') fx.push({ ...e, kind: 'death', age: 0, life: .6 });
+    else if (e.type === 'summonerHit') noteMoment({ fx: 'summonerhit', x: SIM.SUMMONER_X + 40 });
+  }
+  s.events.length = 0;
+}
+
+$('pause').onclick = () => { paused = !paused; hud(); };
+$('speed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; hud(); };
+addEventListener('keydown', e => { if (['1', '2', '3'].includes(e.key)) choose(+e.key - 1); });
+
+/* phones and tablets play sideways; the battle holds while the device is upright */
+const upright = () => matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth;
+function checkOrient() { $('rotate').hidden = !upright(); }
+addEventListener('resize', checkOrient); screen.orientation?.addEventListener?.('change', checkOrient); checkOrient();
+$('fsBtn').onclick = () => {
+  const go = document.documentElement.requestFullscreen?.();
+  Promise.resolve(go).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}).finally(checkOrient);
+};
+let last = 0, acc = 0;
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
+  if (!paused && !upright() && s.phase !== 'pick') {
+    clock += dt; toastT = Math.max(0, toastT - dt);
+    if (s.phase === 'battle') {
+      acc += dt * speed;
+      while (acc >= SIM.STEP && s.phase === 'battle') { SIM.step(s); acc -= SIM.STEP; drain(); }
+      if (s.phase !== 'battle') acc = 0;
+    }
+    const k = dt * (s.phase === 'battle' ? speed : 1);
+    fx.forEach(f => { f.age += k; }); fx = fx.filter(f => f.age < f.life);
+  }
+  render(); resize(); if (!paused) moveCamera(dt); else if (cam.mode !== 'action') moveCamera(dt); else cam.y = eyeY(cam.z);
+  draw(); drawMini();
+  requestAnimationFrame(frame);
+}
+let armedReset = 0;
+$('reset').onclick = () => {
+  if (Date.now() - armedReset > 3000) { armedReset = Date.now(); $('reset').textContent = 'Tap again to erase'; setTimeout(() => { $('reset').textContent = 'Reset progress'; }, 3000); return; }
+  armedReset = 0; $('reset').textContent = 'Reset progress';
+  meta = ACT.newMeta(); run = ACT.newRun(meta, seed()); save(); stage(); syncCam(); render();
+};
+function boot(data) {
+  const saved = load();
+  meta = saved ? saved.meta : ACT.newMeta(); run = saved ? saved.run : ACT.newRun(meta, seed());
+  stage();
+  if (data && data.s && data.s.v === 3) { ({ meta, run, s } = data); view = data.view; chosen = data.chosen || []; log = data.log || []; speed = data.speed || 1; paused = s.phase === 'battle'; }
+  syncCam(); render(); resize(); cam.z = baseZoom(); requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot?.(() => ({ meta, run, s, view, chosen, log, speed }));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+})();
+</script>
