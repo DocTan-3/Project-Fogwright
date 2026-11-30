@@ -49,6 +49,33 @@ The second age is the age of conquest: peoples advanced their cultures and techn
 - **Endless war.** Wars kept being fought and the world grew bleak.
 - **The birth of the Fog.** The seed already existed in the south (see the first age). Magic used outside the law, by hedge-witches, desperate soldiers, cults and the dying, had no god to return to. It mixed with the smoke and fire of all that unrest, pooled and soured, and became the thick Fog that covered the world. **The Fog remembers:** it does not think, but it takes the shapes of what it touched and copies them badly. That is why a Fog wolf has the wrong number of eyes, and why a Fog-touched neighbour still hums the song she was singing.
 
+### The Summoner and the second age *(decided 2026-11-30; from the side game The Summoner, lore/summoner-lorebook.md; names are working names)*
+
+The second age is the story of how a kindness became a sacrifice. Four stand at its heart.
+
+- **The Summoner:** a field healer in the refugee camps after the Split. A boy died under her hands and she would not stop calling his name. **Merrith** answered, a woman with a candle: "You call, and you do not stop calling. Then I claim you." Her gift is a call: the frightened answer and pick up spears, and sometimes the dead she loved answer too, lent back by Merrith (her heroes are spirits, her soldiers living volunteers). She dies many times, and Merrith keeps putting her spirit into a new body. Lore knows her simply as the Summoner, one of Adam's companions. She is never Greyed.
+- **Merrith**, the 13th god, the Merciful, goddess of compassion. Each kindness to her chosen costs her a thread of herself.
+- **Adam**, blessed by Merrith, meets the Summoner at **Hollin's waystone** on the old Concord road and drills her first volunteers. He loses a piece of himself in every war.
+- **Aldrath**, secretly the 14th, proclaims the Ban and offers fading gods "rest in the Rule" behind his sealed walls. Merrith is the only god who refuses, and the only one who knows why the others never came back.
+
+**How it unfolds:**
+1. Merrith lends back a dead boy to a healer. Lending the dead bends a rule no god ever wrote down, so she tells no one.
+2. When the Summoner dies, Merrith pours her spirit into a dying woman on the far side of the Rede. No god had ever moved a soul. Each time a thread of Merrith stays in the new body, and Merrith grows thinner. (This is the first use of her thread; the thread of the third age is the same thread.)
+3. Adam finds her in every life. Reborn as a Ruadhan beast-tamer she fights the lords he is sworn to; he does not know her face, he knows her call. A man who cannot die and a woman who keeps dying: the love story of the age.
+4. The Fog learns her. On the Old Front it sends back grey copies of her past lives, still calling, and her call reaches the half-changed: Greyed volunteers fight for her, an early echo of the Penitent.
+5. Aldrath notices a god spending herself on one mortal and offers her rest in the Rule. She refuses.
+6. Every life costs more: by the late age there is more of Merrith in the Summoner than in Merrith, and Adam is more brass than man. The Hrimfolk (north) and Zarhim (south) flee the Fog by sea, and she calls them all.
+7. **The Mourning:** Merrith understands the Fog is magic with nowhere to go, and that only she could give it a home. The Summoner goes in first to hold the way open. Adam cannot follow: his blessing will not let him die while there are people to protect. He holds the edge of the Fog, as he once held a bridge, and watches her go.
+8. Merrith follows her in. The Fog thins for three hundred years, and **Stillmere** goes mirror-still, the one place the Fog never settles. Adam lives on into the third age until he forgets his own name, but never her call. Merrith's thread is thickest where the Summoner went in.
+
+**The first Fog anyone noticed** *(reconciled 2026-11-30)*: early in the second age, when Father Callow, witch-priest of the Open Hand (a hedge-witch cult that says the gods are "rationing the rain"), falls among the **Kingsbarrows**, a grey haze rises and does not blow away. This is the first Fog seen in the settled lands; the seed in the south (see the first age) had been unseen.
+
+**The Ban's early years:** the gods' own claimed enforce the Ban; the Censure is founded later. Hedge-witches and the Ilvari, who loved the magic they lost, keep it in secret. **The Ford Wars** follow, a century of war: Aurelan settler-knights from the eastern isles lead Wayfolk levies against the Ruadhan of the Redwold, while the Ferrin miners of Copperhythe sell guns to both. The Trenchworks the armies dig become the Old Front; a war dam later drowns an army at the **Sunken Field**, where the young Fog is born from the drowned and the spent.
+
+**Places** *(working names)*: Hollin's waystone, Tollford (the old toll on the Aldwater ford), Redhook Keep (a broken Concord keep over the Rede; the Unlit take it again about 250 TA), the Kingsbarrows (tombs of Concord governors), Hangman's Rise (the Ban's first gallows), Brannoch's Leap, Copperhythe (a Ferrin mining town in the Kingsteeth foothills), the Old Front, the Sunken Field and Stillmere. The rivers are the Aldwater, the Stillwater and the Rede.
+
+The Acts, the enemies and the proposed details (names such as Aine and Cathal, Adam's iron hand, her first death) stay in the side game's lorebook until decided there.
+
 ## The third age
 
 The third age, when the game is set, is the war against the Fog.
@@ -356,6 +383,8 @@ The moons are lore and sky only: they do not change play *(decided 2026-11-28)*.
 ## Open questions
 
 - [ ] The endgame at Aumenor.
+
+- [ ] The Hrimfolk and Zarhim fleeing the Fog by sea in the late second age: the Rimeholds are barely touched by the Fog in the third age, so where they flee from and to is open *(raised 2026-11-30 from the Summoner lorebook)*.
 
 - [ ] The Penitent's town: its name and where it stands.
 
