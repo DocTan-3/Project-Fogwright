@@ -20,7 +20,7 @@ Summoner's spirit into a new claimed. The story uses the same thing on purpose: 
 body**, and the Summoner carries her memories from life to life. Adam, who cannot die while there are people to
 protect, is the one face that stays, a little more machine each act. The player watches the age go from hope to Fog.
 
-## The second age, in short: how a kindness becomes a sacrifice (proposal, 2026-11-30)
+## The second age, in short: how a kindness becomes a sacrifice (approved 2026-11-30, baked into docs/lore.md)
 
 **Merrith's first meddling is small.** A healer will not stop calling a dead boy's name, and Merrith answers. Lending
 the dead back for a while bends a rule no god has written down, so she tells no one. The Summoner's call is "within
@@ -55,15 +55,15 @@ there always are. He holds the edge of the Fog, as he once held a bridge, and wa
 the third age, more machine every year, until he forgets his own name. He never forgets the call. Merrith is not
 wholly gone: she is a thread through the Fog, and the thread is thickest where the Summoner went in.
 
-## Acts (proposal, 2026-11-30): more acts for the story
+## Acts (approved 2026-11-30)
 
 | Act | Era | Cultures met | The turn |
 | --- | --- | --- | --- |
 | Prologue | After the Split | Wayfolk | Merrith claims a healer |
 | 1 The Ban | Early second age | Wayfolk, Ferrin, Ilvari | The first haze rises over Father Callow |
-| 2 The Ford Wars | A century of war | Ruadhan, heartland lords, Ferrin of Copperhythe | Her first death; reborn on the other side; Adam finds her |
+| 2 The Ford Wars | A century of war | Ruadhan; Aurelan knights leading Wayfolk levies; Ferrin of Copperhythe | Her first death; reborn on the other side; Adam finds her |
 | 3 The Drowning | The war dam | Ruadhan, Ferrin | An army drowned at the Sunken Field; the young Fog is born |
-| 4 The Old Front greys | Late second age | Greyed volunteers | The Fog learns her: grey echoes of her past lives |
+| 4 The Old Front greys | Late second age | Greyed volunteers (cards only; the Summoner herself is not touched) | The Fog learns her: grey echoes of her past lives |
 | 5 The Crossing | The Fog covers the world | Hrimfolk, Zarhim | Peoples flee by sea; Aldrath offers Merrith his rest |
 | 6 The Mourning | 0 TA | Everyone she ever called | Her sacrifice, then Merrith's |
 

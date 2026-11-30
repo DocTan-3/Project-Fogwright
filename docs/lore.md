@@ -68,7 +68,20 @@ The story of **The Summoner**, the side game in `summoner/`. It tells how the se
 - Merrith, in the Summoner, suspected the truth early: magic must go somewhere when it is spent, and this magic had no god to go back to. An early hint of the Return.
 - Then came the Ford Wars.
 
-**The game's acts** (for reference): Prologue; Act 1, The Ban; Act 2, The Ford Wars (not yet written); Act 3, The Old Front greys (the first Fog beasts); Act 4, The Mourning (her sacrifice, then Merrith's).
+**How a kindness becomes a sacrifice** *(decided 2026-11-30)*. The spine of the second age, as the Summoner lived it:
+
+1. **A small meddling.** Merrith answers a healer who will not stop calling a dead boy's name. Lending the dead back bends a rule no god ever wrote down, so she tells no one.
+2. **She moves a soul.** When the Summoner dies, Merrith cannot let her go: she pours her spirit into a dying woman on the far side of the Rede. No god had ever moved a soul. Each time she does it, a thread of Merrith stays in the new body, and Merrith grows thinner.
+3. **Adam finds her anyway.** Reborn as a Ruadhan beast-tamer in the Ford Wars, she fights the lords Adam is sworn to. He does not know her face; he knows her call. A man who cannot die and a woman who keeps dying find each other in every life, each time a little more broken. It is the love story of the age.
+4. **The Fog learns her.** Spent magic with no god to go home to pools in the low places, and the Fog remembers what it touches. It has touched her many times: on the Old Front it sends back grey copies of her past lives, still calling. Her call also reaches the half-changed, and Greyed volunteers fight for her, an early echo of the Penitent.
+5. **Aldrath notices.** He sees a god spending herself on one mortal and offers Merrith what he offers every fading god: rest in the Rule, behind his sealed walls. She is the only god who refuses, and the only one who knows why the others never came back.
+6. **Every life costs more.** By the late age there is more of Merrith in the Summoner than in Merrith, and Adam is more brass than man. The peoples flee the Fog across the sea, Hrimfolk from the north and Zarhim from the south, and she calls them all.
+7. **The Mourning.** Merrith understands that the Fog is magic with nowhere to go, and that she alone could give it a home. The Summoner goes in first, to hold the way open. Adam cannot follow: his blessing will not let him die while there are people left to protect. He holds the edge of the Fog, as he once held a bridge, and watches her go.
+8. **After.** Merrith follows her in, and the Fog thins for three hundred years; Stillmere goes still. Adam lives on into the third age, more machine every year, until he forgets his own name. He never forgets her call. Merrith's thread is thickest where the Summoner went in.
+
+**The heartland lords of the Ford Wars** *(decided 2026-11-30)*: Aurelan settler-knights from the eastern isles, leading Wayfolk levies, against the Ruadhan of the Redwold; Ferrin miners of Copperhythe sold guns to both sides.
+
+**The game's acts** *(decided 2026-11-30)*: Prologue; 1 The Ban; 2 The Ford Wars; 3 The Drowning (the war dam and the Sunken Field, where the young Fog is born); 4 The Old Front greys; 5 The Crossing (peoples flee by sea; Aldrath's offer); 6 The Mourning.
 
 ## The third age
 

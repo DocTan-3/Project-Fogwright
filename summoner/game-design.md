@@ -84,6 +84,19 @@ The owner asked early on for no guessing, so ask before settling anything that i
 - Difficulty can come from more enemy spawns (the owner's suggestion): late battles get more foes per wave.
 - Carry over between runs: Merrith's blessings (bought with Grace), card unlocks, a higher level cap, hero unlocks.
 
+### The story and its acts (owner, 2026-11-30)
+
+- Approved and baked into `docs/lore.md`: Merrith's small meddling (lending the dead back, then moving the Summoner's
+  soul into new bodies) thins her life by life until her sacrifice; a love story between the Summoner and Adam across
+  her lives; the Fog learns her and sends back grey copies of her past lives; Aldrath offers Merrith his rest and she
+  refuses. The full outline is in `story.md`.
+- Seven parts: Prologue, 1 The Ban, 2 The Ford Wars, 3 The Drowning, 4 The Old Front greys (today's wolf act),
+  5 The Crossing, 6 The Mourning. Each act brings new cultures with their own cards, choices and enemies.
+- Fog-touched: **Greyed cards only.** Her call reaches the half-changed; the Summoner herself is never greyed.
+- Ford Wars: Aurelan knights leading Wayfolk levies, against the Ruadhan; Ferrin of Copperhythe sell guns to both.
+- Story beats after fights must not look like reward picking: story pages are now parchment book pages.
+- Units must look their culture (done for the current cards).
+
 ### Cultures replace the tech/magic lean (owner, 2026-11-29)
 
 - The tech/magic lean is gone; choices open a **culture's** cards instead. Cards show their culture in the top-right corner.
