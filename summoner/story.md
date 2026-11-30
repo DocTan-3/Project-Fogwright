@@ -20,6 +20,53 @@ Summoner's spirit into a new claimed. The story uses the same thing on purpose: 
 body**, and the Summoner carries her memories from life to life. Adam, who cannot die while there are people to
 protect, is the one face that stays, a little more machine each act. The player watches the age go from hope to Fog.
 
+## The second age, in short: how a kindness becomes a sacrifice (proposal, 2026-11-30)
+
+**Merrith's first meddling is small.** A healer will not stop calling a dead boy's name, and Merrith answers. Lending
+the dead back for a while bends a rule no god has written down, so she tells no one. The Summoner's call is "within
+the law"; what Merrith is doing is not.
+
+**Then she does it again.** When the Summoner dies on the Concord road, Merrith cannot let her go. She pulls her spirit
+out of the dark and pours it into a dying woman on the far side of the Rede. No god has ever moved a soul. Each time she
+does, a thread of Merrith stays behind in the new body, and Merrith is a little thinner.
+
+**Adam finds her anyway.** Across the Ford Wars she wakes as a Ruadhan beast-tamer, fighting the lords Adam is sworn to.
+He does not know her face. He knows her call. What grows between them is the age's love story: a man who cannot die and a
+woman who keeps dying, and finding each other every time, a little more broken.
+
+**The Fog learns her.** Spent magic with no god to go home to pools in the low places: the war dam's drowned army, the
+hedge-witches' last spells. The Fog remembers what it touches, and it has touched her many times. In the Old Front it
+sends back grey copies of her own past lives, still calling. Her soldiers start to grey at the edges. So can she.
+
+**The gods begin to fade, and Aldrath notices.** He sees a god spending herself on one mortal, and he offers Merrith
+what he offers every weakening god: rest in the Rule, behind his sealed walls. She refuses. She is the only god who
+ever does, and she is the only one who knows why the others never came back.
+
+**Every life costs more.** By the late age there is more Merrith in the Summoner than in Merrith. Adam is more brass
+than man. The peoples flee the Fog across the sea: Hrimfolk from the north, Zarhim from the south. The Summoner calls
+them all, and they answer.
+
+**The Mourning.** Merrith understands at last that the Fog is spent magic with nowhere to go, and that she is the only
+god who could give it a home: by pouring herself into it. The Summoner goes first, to hold the way open through the
+heart of the Fog. Adam cannot follow. His blessing will not let him die while there are people left to protect, and
+there always are. He holds the edge of the Fog, as he once held a bridge, and watches her go.
+
+**After.** Merrith follows her in, and the Fog thins for three hundred years. Stillmere goes still. Adam lives on into
+the third age, more machine every year, until he forgets his own name. He never forgets the call. Merrith is not
+wholly gone: she is a thread through the Fog, and the thread is thickest where the Summoner went in.
+
+## Acts (proposal, 2026-11-30): more acts for the story
+
+| Act | Era | Cultures met | The turn |
+| --- | --- | --- | --- |
+| Prologue | After the Split | Wayfolk | Merrith claims a healer |
+| 1 The Ban | Early second age | Wayfolk, Ferrin, Ilvari | The first haze rises over Father Callow |
+| 2 The Ford Wars | A century of war | Ruadhan, heartland lords, Ferrin of Copperhythe | Her first death; reborn on the other side; Adam finds her |
+| 3 The Drowning | The war dam | Ruadhan, Ferrin | An army drowned at the Sunken Field; the young Fog is born |
+| 4 The Old Front greys | Late second age | Greyed volunteers | The Fog learns her: grey echoes of her past lives |
+| 5 The Crossing | The Fog covers the world | Hrimfolk, Zarhim | Peoples flee by sea; Aldrath offers Merrith his rest |
+| 6 The Mourning | 0 TA | Everyone she ever called | Her sacrifice, then Merrith's |
+
 ## Prologue: The Split's long shadow (story pages, one training battle)
 
 - The first age is over. Erde is broken and the gods have taken their peoples.
