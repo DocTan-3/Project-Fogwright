@@ -133,6 +133,8 @@ The owner asked early on for no guessing, so ask before settling anything that i
 - Career simulation (2026-11-30, 8 players, before the last easing): median 10 runs to clear Act 1, 20 to clear
   Act 2; Act 4 not cleared within 80 runs. Then eased: Redhook 1.5, Kingsbarrows 1.85; Act 4 bosses 2.9 to 3.6.
   Act 2 ramps 1.6 (fords) to 2.3 (Trenchworks). The whole story is meant to take far longer as Acts 3, 5, 6 arrive.
+  After easing (same test): median 9 runs for Act 1 (quartiles 7 and 12), 20 for Act 2 (16 and 30); Act 4 still
+  not cleared within 80 runs by the computer player.
 - **Hero unlocks are not built yet:** which heroes, and how they unlock, is for the owner to decide.
 
 ## Open feedback
