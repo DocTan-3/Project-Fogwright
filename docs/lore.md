@@ -10,7 +10,7 @@ The world's history in three ages, built from your ideas. Nothing here is final.
 
 *[Diagram: timeline · the three ages and their turning points. It lives in the online doc and does not export to Markdown.]*
 
-The split of Erde ends the first age; the 13th God's sacrifice ends the second and begins the third, when the game is set. Years are counted from her sacrifice: the game begins in **312 TA** (the 312th year of the Third Age).
+The split of Erde ends the first age; the 13th God's sacrifice ends the second and begins the third, when the game is set. Years are counted from her sacrifice: the game begins in **312 TA** (the 312th year of the Third Age). The second age lasted about **600 years** *(decided 2026-11-30)*: the Ban falls at about 600 years before the sacrifice, and the Fog, the Ford Wars and the Summoner's many lives all fit within it.
 
 **The Return** *(decided 2026-11-28)*: magic is like water. When someone uses magic, it flows back to the god who granted it, the way rain returns to the sea, and that return is what keeps a god alive. Magic with no god to return to does not vanish: it pools, sours and becomes the Fog. Almost every mystery of the world follows from this rule.
 
@@ -40,6 +40,8 @@ The Gods were not perfect: some sought to be greater, and corrupted men into wag
 - A new peace was born.
 
 **The hidden truth:** the Gods never knew that the head of the Gods was the first to be corrupted. His plan was long: wait until the others grew weak.
+
+**How he first turned** *(decided 2026-11-30)*: as god of the Rule, Aldrath audited every god's grace and discovered that the Return could be held back and dammed. He told the gods the audit was a gift, and they thanked him for it. Nobody saw that he had found the lever of the world.
 
 ## The second age
 
@@ -320,7 +322,7 @@ The Fog remembers what it touches and copies it badly. It does not think, and ke
 | **Echoes** | The Fog's memory of the dead or of the past, replaying where it happened | A battle that fights itself every night on an old field; Sennari walking through warps that no longer open |
 | **Remnants** | In the Sundering: the Fog's memory of the first-age beings who split the world | Endgame foes, still to design |
 
-**The One Below** *(decided 2026-11-30)*: older than the 14th. It is the Fog's own will, a presence in the first soured magic of the south that was already waiting in the late first age. The 14th later wore it, or joined it, which is why the Penitent hear it speak in the Ordinal's liturgy. Its voice calls for straight lines; the Penitent say "he is a gardener, and we are the weeds" (the players learn the full meaning late).
+**The One Below** *(decided 2026-11-30)*: older than the 14th. It is the Fog's own will, a presence in the first soured magic of the south that was already waiting in the late first age. The 14th later wore it, or joined it, which is why the Penitent hear it speak in the Ordinal's liturgy. **What it wants** *(decided 2026-11-30)*: to undo order, to make everything curved. It is the opposite of Aldrath's straight lines, so Aldrath's order and the Fog are two halves of one fight. The Penitent say "he is a gardener, and we are the weeds" (the players learn the full meaning late).
 
 **Breaches are Fog memories** *(decided 2026-11-29)*: when the Fog swells, it rebuilds a place it remembers, such as a Concord archive, a Ford Wars trench, an Animari machine hall, a drowned chapel or a fallen freehold. The rooms are dreamlike and reshape each time, but what is carried out is real: relics, cores and rare materials the Fog has held onto. Inside walk **echoes**, Fog shapes of the people and machines who were there, among ordinary Fog creatures; the strongest echo holds the memory together. When the memory fades, the Breach collapses and spits out anyone still inside. Some **story Breaches** are authored, fixed memories tied to the main story, where players live through a moment of history (such as an earlier, more human Adam holding the bridge); they do not vanish or collapse. Other retellings of the old world use other forms of lore-telling.
 
@@ -364,7 +366,7 @@ The moons are lore and sky only: they do not change play *(decided 2026-11-28)*.
 
 **Places without a living people**
 
-- **Aumenor, the shattered capital of the first age**: sunk in the tear of the Sundering. The endgame there is still open *(decided 2026-11-28)*.
+- **Aumenor, the shattered capital of the first age**: sunk in the tear of the Sundering. **The endgame is here** *(decided 2026-11-30)*, and there is only one canon ending, with no branching: the chosen **give the Fog a home**. As Merrith meant, they build a place where unreturned magic can rest. The Fog stays, but no longer hungry, and Aldrath's Rule ends. Player choices change how someone reaches it, never what happens.
 - **Animari ruins**: machine cities of the lost technomancers, in the mountain spine *(proposal)*.
 - **Vael's ruins**: the ancient civilization that built the warps, with broken warps that no longer open *(proposal)*.
 - **Verdane's groves**: shrines of nature magic scattered across every region, since she taught all peoples *(proposal)*.
@@ -382,7 +384,7 @@ The moons are lore and sky only: they do not change play *(decided 2026-11-28)*.
 
 ## Open questions
 
-- [ ] The endgame at Aumenor.
+- [x] The endgame at Aumenor: the chosen give the Fog a home, one canon ending *(decided 2026-11-30)*. The scenes that lead to it are still to be written.
 
 - [ ] The Hrimfolk and Zarhim fleeing the Fog by sea in the late second age: the Rimeholds are barely touched by the Fog in the third age, so where they flee from and to is open *(raised 2026-11-30 from the Summoner lorebook)*.
 

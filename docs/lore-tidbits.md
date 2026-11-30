@@ -359,3 +359,8 @@ Conflicts / open:
 - 2026-11-30, "Echo" in T12: renamed to "Residue" (an Animari mind's leftover trace in a core). Echoes stay Fog-only.
 - 2026-11-30, Great Rift: the deep chasm inside the Sundering, where Aumenor's tear lies. No separate place.
 - 2026-11-30, Fog colour: normal Fog is grey; near the Sundering it deepens darker and redder ("bruised meat", T11). A visible danger cue for art and the non-voxel Fog shader.
+- 2026-11-30, Aldrath's first turn: as god of the Rule he audited every god's grace and found the Return could be held back. The gods thanked him for the audit. Not yet merged into lore.md.
+- 2026-11-30, One Below's goal: it wants to undo order, to make everything curved. The opposite of Aldrath's straight lines; Aldrath's order and the Fog are two halves of one fight. Not yet merged into lore.md.
+- 2026-11-30, Second age length: about 600 years (the Ban at about 600 BTA, before 0 TA). Not yet merged into lore.md; the Summoner's lives, the Ford Wars (a century) and the Fog's spread fit inside it.
+- 2026-11-30, ONE CANON STORY (Doc Tan): there is only one canon story. No branching endings. Player choices may change how a player gets there, never what happened. The endgame card (who the Return belongs to, etc.) was withdrawn; the endgame at Aumenor stays open as a single fixed outcome to be written.
+- 2026-11-30, Endgame at Aumenor (single canon): the chosen give the Fog a home. As Merrith meant, they build a place where unreturned magic can rest. The Fog stays but is no longer hungry, and Aldrath's Rule ends. Merged into lore.md.
