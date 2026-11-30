@@ -92,10 +92,10 @@ const SIM = (() => {
   const cultureTier = (cfg, c) => cultureCount(cfg, c) >= 3 ? 1 : 0;
   /* foe stats for wolf-sized enemies are scaled by T in addUnit */
   const UNITS = {
-    militia: { culture: 'wayfolk', name: 'Spear', hp: 40, dmg: 6, cd: 1.0, range: 12, speed: 30 , kw: [] },
+    militia: { name: 'Spear', hp: 40, dmg: 6, cd: 1.0, range: 12, speed: 30 , kw: [] },
     archer:  { name: 'Bow', hp: 24, dmg: 6, cd: 1.4, range: 120, speed: 28 , kw: ['ranged'] },
     heavy:   { name: 'Maul', hp: 110, dmg: 17, cd: 1.7, range: 15, speed: 24 , kw: ['breaker'] },
-    knives:  { culture: 'wayfolk', name: 'Knife', hp: 38, dmg: 13, cd: 0.8, range: 11, speed: 39 , kw: ['hunter', 'flanker', 'swift'] },
+    knives:  { name: 'Knife', hp: 38, dmg: 13, cd: 0.8, range: 11, speed: 39 , kw: ['hunter', 'flanker', 'swift'] },
     banner:  { culture: 'merrith', name: 'Bannerman', hp: 110, dmg: 5, cd: 1.3, range: 14, speed: 30 , kw: ['inspire'] },
     adam:    { name: 'Adam', hp: 320, dmg: 18, cd: 1.2, range: 20, speed: 27, big: 8 , kw: ['hero', 'guard'] },
     wolf:    { name: 'Wolf', hp: 1, dmg: 1, cd: 1.0, range: 12, speed: 36 , kw: [] },
@@ -145,10 +145,10 @@ const SIM = (() => {
   const roleOf = kind => { const k = UNITS[kind].kw; return UNITS[kind].role || (k.includes('assassin') ? 'lurk' : k.includes('chanter') ? 'howl' : k.includes('shooter') ? 'shoot' : k.includes('elite') ? 'brute' : 'pack'); };
 
   const CARDS = {
-    militia: { bonus: 'guard', name: 'Volunteer Spears', short: 'Spears', type: 'Unit', unit: 'militia', count: 4, text: 'Line fighters who march straight ahead.', move: 'Brace: stops a big enemy.' },
+    militia: { culture: 'wayfolk', bonus: 'guard', name: 'Volunteer Spears', short: 'Spears', type: 'Unit', unit: 'militia', count: 4, text: 'Line fighters who march straight ahead.', move: 'Brace: stops a big enemy.' },
     archers: { culture: 'wayfolk', bonus: 'hunter', name: 'Volunteer Bows', short: 'Bows', type: 'Unit', unit: 'archer', count: 3, text: 'Archers who shoot the weakest enemy in range.', move: 'Volley: hits a bunched group.' },
     heavies: { culture: 'wayfolk', bonus: 'swift', name: 'Volunteer Mauls', short: 'Mauls', type: 'Unit', unit: 'heavy', count: 2, text: 'Breakers who head for elites and bosses.', move: 'Great Swing: hits all around when surrounded.' },
-    knives:  { bonus: 'breaker', name: 'Volunteer Knives', short: 'Knives', type: 'Unit', unit: 'knives', count: 2, text: 'Assassins who slip around the edge to kill enemy supports.' },
+    knives:  { culture: 'wayfolk', bonus: 'breaker', name: 'Volunteer Knives', short: 'Knives', type: 'Unit', unit: 'knives', count: 2, text: 'Assassins who slip around the edge to kill enemy supports.' },
     banner:  { bonus: 'guard', name: 'Fallen Bannerman', short: 'Bannerman', type: 'Spirit', unit: 'banner', count: 1, text: 'A spirit who follows your largest group. Nearby allies deal +30% damage.' },
     mercy:   { culture: 'merrith', name: "Merrith's Mercy", short: 'Mercy', type: 'Spell', text: 'Waits, then fully heals a regiment that drops below half health.' },
     rally:   { culture: 'merrith', name: 'Rallying Cry', short: 'Rally', type: 'Spell', text: 'Waits until enemies reach midfield, then your army attacks faster for 8s.' },

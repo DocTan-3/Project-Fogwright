@@ -166,7 +166,9 @@ button.turn:hover{color:#2a2018}
 .mini-cards .card{pointer-events:none}
 .choice-cards{justify-content:flex-start;--cw:58px;--ch:80px;margin-top:4px}.choice-cards .card{pointer-events:auto}.choice-cards .card strong{font-size:12px}.choice-cards .card em,.choice-cards .card .kw{display:none}
 .gaincard{border-color:#7fc77a!important}.losecard{border-color:#e0707a!important;opacity:.85}
-#peek.inspect{margin-top:8px;background:rgba(20,24,38,.95);border:1px solid #5a6584;padding:8px 10px;display:grid;gap:6px}.mini-cards .card strong{font-size:15px}
+/* the card description on a choice screen floats at the bottom and never moves the page (moving it made hover flicker) */
+#peek{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(560px,90vw);z-index:12;pointer-events:none}
+#peek.inspect{background:rgba(20,24,38,.97);border:1px solid #5a6584;padding:8px 10px;display:grid;gap:6px;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.6)}.mini-cards .card strong{font-size:15px}
 .status{color:var(--dim);font-variant-numeric:tabular-nums}
 #rotate{position:fixed;inset:0;z-index:30;background:var(--ground);display:grid;place-items:center;text-align:center;padding:24px}
 #rotate b{font-family:var(--display);font-weight:400;font-size:28px;color:var(--lamp);display:block}
