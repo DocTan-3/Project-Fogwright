@@ -130,6 +130,9 @@ The owner asked early on for no guessing, so ask before settling anything that i
 - Enemy pressure ramps through Act 1 (`foeK`: Tollford 1.3, Redhook 1.75, Kingsbarrows 2.28): half as tougher foes,
   half as more foes per wave. Computer player: median 7 runs to clear Act 1 (quartiles 4 and 17); most runs end at
   the Kingsbarrows, some at Redhook Keep.
+- Career simulation (2026-11-30, 8 players, before the last easing): median 10 runs to clear Act 1, 20 to clear
+  Act 2; Act 4 not cleared within 80 runs. Then eased: Redhook 1.5, Kingsbarrows 1.85; Act 4 bosses 2.9 to 3.6.
+  Act 2 ramps 1.6 (fords) to 2.3 (Trenchworks). The whole story is meant to take far longer as Acts 3, 5, 6 arrive.
 - **Hero unlocks are not built yet:** which heroes, and how they unlock, is for the owner to decide.
 
 ## Open feedback
