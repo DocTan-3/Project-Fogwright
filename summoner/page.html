@@ -271,6 +271,28 @@ variant('vane', 'deserter', 2, [120, 110, 150]);
 variant('redhook', 'brute_h', 2, [170, 70, 50]);
 variant('strawman', 'dummy', 3, [230, 200, 120]);
 variant('rival', 'deserter', 1, [235, 200, 110]);
+/* a mirrored copy of a sprite: enemies reuse ally art, facing left */
+function flip(name, from) {
+  const a = ART[from]; if (!a || ART[name]) return;
+  ART[name] = { palette: a.palette, frames: Object.fromEntries(Object.entries(a.frames).map(([k, rows]) => [k, rows.map(r => [...r].reverse().join(''))])) };
+}
+/* Act 2 stand-ins until sprites7.js draws them */
+if (!ART.hound) variant('hound', 'wolf', 1, [150, 100, 60]);
+if (!ART.rider) variant('rider', 'knives', 1, [190, 90, 50]);
+if (!ART.tamer) variant('tamer', 'skirmisher', 1, [190, 90, 50]);
+if (!ART.warrior) variant('warrior', 'militia', 1, [60, 120, 60]);
+if (!ART.knight) variant('knight', 'heavy', 1, [70, 100, 190]);
+if (!ART.pike) variant('pike', 'militia', 1, [70, 100, 190]);
+if (!ART.levy) variant('levy', 'militia', 1, [190, 170, 90]);
+if (!ART.banner_a) variant('banner_a', 'banner', 1, [70, 100, 190]);
+if (!ART.summoner_ruadhan) variant('summoner_ruadhan', 'summoner', 1, [200, 80, 40]);
+if (!ART.b_lordknight) variant('b_lordknight', 'bandit_chief', 1, [70, 100, 190]);
+if (!ART.b_warchief) variant('b_warchief', 'bandit_chief', 1, [200, 80, 40]);
+if (!ART.b_gunmaster) variant('b_gunmaster', 'bandit_chief', 1, [150, 110, 60]);
+if (!ART.b_marshal) variant('b_marshal', 'witch_priest', 1, [70, 100, 190]);
+[['f_levy', 'levy'], ['f_pike', 'pike'], ['f_knight', 'knight'], ['f_warrior', 'warrior'], ['f_hound', 'hound'], ['f_gunner', 'gunner']].forEach(([n, f]) => flip(n, f));
+variant('lt_fords', 'f_knight', 2, [200, 200, 220]); variant('lt_leap', 'f_warrior', 2, [200, 120, 80]);
+variant('lt_copper', 'f_gunner', 2, [200, 160, 110]); variant('lt_trench', 'f_pike', 2, [160, 160, 190]);
 /* stand-ins until sprites5.js draws the enemy structures */
 if (!ART.f_palisade) variant('f_palisade', 'barricade', 1, [110, 70, 50]);
 if (!ART.f_shieldwall) variant('f_shieldwall', 'barricade', 1, [70, 90, 150]);
@@ -297,7 +319,7 @@ function scene(keys, fog, W2) {
   x.fillStyle = '#4b4238'; x.fillRect(0, 70, SW, 30); x.fillStyle = '#5a4f40'; x.fillRect(0, 70, SW, 2);
   for (let i = 0; i < 40; i++) { x.fillStyle = i % 3 ? '#3d352e' : '#5c5143'; x.fillRect((i * 37) % SW, 74 + (i * 13) % 24, 2 + i % 4, 1); }
   if (fog) for (let i = 0; i < 14; i++) { x.fillStyle = `rgba(178,184,204,${.06 + (i % 4) * .03})`; x.fillRect(SW * .4 + (i * 29) % (SW * .6), 50 + (i * 11) % 44, 30 + i % 20, 3 + i % 3); }
-  const imgs = keys.map(k => sprite(k, 'stand')), total = imgs.reduce((a, s) => a + s.width, 0) + (imgs.length - 1) * 6;
+  const imgs = keys.map(k => sprite(k === 'summoner' ? me() : k, 'stand')), total = imgs.reduce((a, s) => a + s.width, 0) + (imgs.length - 1) * 6;
   let px = Math.max(2, Math.round((SW - total) / 2));
   imgs.forEach(s => { x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(px + 2, 86, s.width - 4, 2); x.drawImage(s, px, 87 - s.height); px += s.width + 6; });
   return c;
@@ -317,6 +339,8 @@ function stage() {
   Object.assign(cam, { mode: cam.mode === 'free' ? 'action' : cam.mode, x: SIM.BOSS_X - 60, y: SIM.MID });
 }
 const boss = () => SIM.BOSSES[s.cfg.boss];
+/* the Summoner's body in this act (a new body after each rebirth) */
+const me = () => (run && ACT.actOf(run).summoner) || 'summoner';
 
 /* ---------- camera ---------- */
 let W = 360, H = 360, dpr = 1, TOP = 50, BOT = 70;
@@ -471,7 +495,7 @@ function pendingHud() {
 function draw() {
   backdrop();
   const list = s.units.map(u => ({ y: u.y, u }));
-  list.push({ y: SIM.MID, fn: () => drawSprite('summoner', SIM.SUMMONER_X, SIM.MID, clock % 2 < 1.6 ? 'stand' : 'attack') });
+  list.push({ y: SIM.MID, fn: () => drawSprite(me(), SIM.SUMMONER_X, SIM.MID, clock % 2 < 1.6 ? 'stand' : 'attack') });
   if (s.boss.hp > 0) list.push({ y: SIM.MID + 22, fn: () => drawSprite(boss().art, SIM.BOSS_X, SIM.MID + 22, s.boss.atk > 0 || s.boss.howling > 4.8 ? 'attack' : (clock % 1.6 < .8 ? 'stand' : 'step')) });
   for (const o of list.sort((a, b) => a.y - b.y)) {
     if (o.fn) { o.fn(); continue; }

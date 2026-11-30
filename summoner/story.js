@@ -1,11 +1,12 @@
-/* Story text and choices: prologue and Act 1. No DOM.
+/* Story text and choices: prologue, Act 1 and Act 2. No DOM.
    Pages: { art: [art keys], kicker, title, body: [short paragraphs] }.
    Choice effects are ';'-separated tags:
      pack:<id>      opens that themed pack for the rest of the run
      card:<id>      puts that card in the deck (a pack card, or a sim.js card)
      hp:+N          more Summoner health for this act
      lose:<id|any>  takes one such card (or a random one) out of the deck
-     flag:<name>    remembered for later story and battles (flag:redhook_powder, flag:defied, flag:silent, flag:spared_witch)
+     flag:<name>    remembered for later story and battles (flag:redhook_powder, flag:defied, flag:silent, flag:spared_witch;
+                    Act 2: flag:turncoat, flag:clan_silver, flag:marshal_guns)
    Pack cards carry `need`: how many times that culture's pack must be chosen before the card can appear.
    Wayfolk cards use `need` as the number of times she has chosen the Wayfolk. Names are working names. */
 const STORY = {

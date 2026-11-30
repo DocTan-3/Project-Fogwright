@@ -44,14 +44,15 @@ const ACT = (() => {
       { label: 'Rally them', gain: 'Another Spears card joins your deck.', effect: 'deck:militia' },
       { label: 'Have them fletch arrows', gain: 'Bows grow stronger.', effect: 'card:archers' } ] },
   ];
-  const ban = ST.acts[0];
-  /* Act 2 (the Ford Wars) is not written yet; the run skips ahead to Act 3 for now */
+  const ban = ST.acts[0], fords = ST.acts.find(x => x.id === 'fords');
+  /* Act 3 (the Drowning) is not written yet; after Act 2 the run skips ahead to Act 4 */
   const ACTS = [
     { id: 'prologue', name: 'Prologue', title: 'The waystone camp', intro: ST.prologue, battles: [Object.assign({ id: 'drill' }, ST.training)], events: [], outro: [] },
     { id: 'ban', name: ban.name, title: 'The Ban', intro: ban.intro, battles: ban.battles, events: ban.events, outro: ban.outro },
+    ...(fords ? [{ id: 'fords', name: fords.name, title: 'The Ford Wars', summoner: 'summoner_ruadhan', intro: fords.intro, battles: fords.battles, events: fords.events, outro: fords.outro }] : []),
     { id: 'greys', name: 'Act 4: The Old Front greys', title: 'The Old Front', intro: [
-        { art: ['summoner', 'adam'], kicker: 'Acts 2 and 3 are still being written', title: 'Centuries later', body: [
-          'The Ford Wars and the Drowning are not told yet. For now the story skips ahead to the Old Front, after the young Fog is born.',
+        { art: ['summoner', 'adam'], kicker: 'Act 3 is still being written', title: 'Years later', body: [
+          'The Drowning is not told yet: the war dam, and the young Fog born at the Sunken Field. For now the story skips ahead to the Old Front.',
           'Merrith has called your spirit into a new claimed. Adam is still here, with more brass in him than before.' ] },
         { art: ['adam', 'wolf'], kicker: 'Act 4', title: 'The Old Front greys', body: [
           'The trenches of the Old Front are empty of soldiers now. Something else fills them: a grey haze, and shapes in it that remember wolves.',

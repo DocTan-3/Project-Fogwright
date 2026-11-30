@@ -17,16 +17,25 @@ const SIM = (() => {
       roster: { pack: ['bandit', 'raider_bow'], lurk: 'bandit', brute: 'brute_h' }, packText: 'Raiders drop from the keep walls.', bruteText: 'An enforcer shoulders out of the gate.' },
     { id: 'barrows', start: ['f_totem', 'f_palisade'], cards: ['f_totem', 'f_tower', 'f_palisade'], cardEvery: 24, foeK: 1.95, name: 'Father Callow', place: 'The Kingsbarrows', tests: 'Everything together', art: 'witch_priest', hp: 13200, bite: 11, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 45, roar: true,
       roster: { pack: ['bandit', 'bandit', 'raider_bow'], howl: 'cultist', brute: 'brute_h' }, packText: 'The Open Hand come out from the tombs.', bruteText: 'An enforcer of the Open Hand joins the fight.', roarText: 'chants. The air thickens and his followers speed up.' },
-    { id: 'alpha', start: ['f_fogbank'], cards: ['f_fogbank'], cardEvery: 34, foeK: 2.6, name: 'Pack Alpha', place: 'Trenchworks', tests: 'Learning the Fog', art: 'alpha', hp: 10100, bite: 8, wolves: 3, every: 14, grow: 2, lurk: 0, howl: 0, brute: 0, roar: true },
-    { id: 'elder', start: ['f_fogbank'], cards: ['f_fogbank'], cardEvery: 30, foeK: 3.0, name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 14200, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 0, roar: true },
-    { id: 'matriarch', start: ['f_fogbank', 'f_fogbank'], cards: ['f_fogbank'], cardEvery: 28, foeK: 3.4, name: 'Lurker Matriarch', place: 'Sunken Field', tests: 'Protecting yourself', art: 'matriarch', hp: 15500, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 1, howl: 0, brute: 0, roar: false },
-    { id: 'boss', start: ['f_fogbank', 'f_fogbank'], cards: ['f_fogbank'], cardEvery: 24, foeK: 3.8, name: 'Many-Eyed Wolf', place: 'Fort Cinder', tests: 'Everything together', art: 'boss', hp: 18900, bite: 12, wolves: 4, every: 11, grow: 2, lurk: 3, howl: 3, brute: 40, roar: true },
+    { id: 'fords', start: ['f_palisade'], cards: ['f_tower', 'f_palisade'], cardEvery: 30, foeK: 1.6, name: 'Sir Aldric', place: 'The fords of the Rede', tests: 'Breaking a line', art: 'b_lordknight', hp: 9000, bite: 11, wolves: 2, every: 11, grow: 4, lurk: 0, howl: 0, brute: 40, roar: true,
+      roster: { pack: ['f_levy', 'f_pike', 'f_levy'], brute: 'f_knight' }, packText: 'The lords send another line of levies across the ford.', bruteText: 'A knight rides down to the water.', roarText: 'raises his lance. His levies press forward.' },
+    { id: 'leap', start: ['f_palisade'], cards: ['f_palisade'], cardEvery: 30, foeK: 1.8, name: 'Torcan', place: "Brannoch's Leap", tests: 'Fighting your own people', art: 'b_warchief', hp: 10000, bite: 12, wolves: 3, every: 11, grow: 4, lurk: 2, howl: 0, brute: 45, roar: true,
+      roster: { pack: ['f_warrior', 'f_hound', 'f_warrior'], lurk: 'f_hound', brute: 'f_warrior' }, packText: 'Ruadhan warriors come down the hill, hounds at their heels.', bruteText: 'A champion of the clans steps forward.', roarText: 'roars. His hounds run faster.' },
+    { id: 'copper', start: ['f_tower', 'f_tower'], cards: ['f_tower'], cardEvery: 26, foeK: 2.0, name: 'Gun-master Brokk', place: 'Copperhythe', tests: 'Guns behind walls', art: 'b_gunmaster', hp: 11000, bite: 12, wolves: 2, every: 10, grow: 4, lurk: 0, howl: 2, brute: 0, roar: false,
+      roster: { pack: ['f_warrior', 'f_gunner'], howl: 'f_gunner' }, packText: 'Hired blades come out of the mine.', },
+    { id: 'trench', start: ['f_shieldwall', 'f_palisade', 'f_tower'], cards: ['f_shieldwall', 'f_tower'], cardEvery: 24, foeK: 2.3, name: 'The Lord-Marshal', place: 'The Trenchworks', tests: 'Everything together', art: 'b_marshal', hp: 13000, bite: 13, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 3, brute: 40, roar: true,
+      roster: { pack: ['f_pike', 'f_levy', 'f_gunner'], howl: 'f_gunner', brute: 'f_knight' }, packText: 'Another company climbs out of the trenches.', bruteText: 'Knights form up behind the shields.', roarText: 'lifts his banner. The whole line advances.' },
+    { id: 'alpha', start: ['f_fogbank'], cards: ['f_fogbank'], cardEvery: 34, foeK: 3.3, name: 'Pack Alpha', place: 'Trenchworks', tests: 'Learning the Fog', art: 'alpha', hp: 10100, bite: 8, wolves: 3, every: 14, grow: 2, lurk: 0, howl: 0, brute: 0, roar: true },
+    { id: 'elder', start: ['f_fogbank'], cards: ['f_fogbank'], cardEvery: 30, foeK: 3.6, name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 14200, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 0, roar: true },
+    { id: 'matriarch', start: ['f_fogbank', 'f_fogbank'], cards: ['f_fogbank'], cardEvery: 28, foeK: 3.9, name: 'Lurker Matriarch', place: 'Sunken Field', tests: 'Protecting yourself', art: 'matriarch', hp: 15500, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 1, howl: 0, brute: 0, roar: false },
+    { id: 'boss', start: ['f_fogbank', 'f_fogbank'], cards: ['f_fogbank'], cardEvery: 24, foeK: 4.3, name: 'Many-Eyed Wolf', place: 'Fort Cinder', tests: 'Everything together', art: 'boss', hp: 18900, bite: 12, wolves: 4, every: 11, grow: 2, lurk: 3, howl: 3, brute: 40, roar: true },
   ].map(B => Object.assign({}, WOLF_TEXT, B, { roster: Object.assign({}, WOLVES, B.roster && { lurk: null, howl: null, brute: null }, B.roster) }));
   /* Each place is fought in stages: lieutenants, then the boss. Lieutenants are smaller copies of their boss's battle. */
   const LT = { road: ["Jack's lookout", 'lt_road'], ford: ["Vane's sergeant", 'lt_ford'], keep: ["Redhook's hookman", 'lt_keep'], barrows: ['An Open Hand acolyte', 'lt_barrows'],
+    fords: ['A knight-sergeant', 'lt_fords'], leap: ['A clan champion', 'lt_leap'], copper: ['A Ferrin foreman', 'lt_copper'], trench: ['A trench captain', 'lt_trench'],
     alpha: ['A grey wolf', 'lt_fog'], elder: ['A howling grey wolf', 'lt_fog'], matriarch: ['A creeping grey wolf', 'lt_fog'], boss: ['A many-eyed whelp', 'lt_fog'] };
   /* lieutenant stages per place: more of them as the run goes on */
-  const STAGES = { road: 1, ford: 2, keep: 2, barrows: 3, alpha: 2, elder: 3, matriarch: 3, boss: 4 };
+  const STAGES = { road: 1, ford: 2, keep: 2, barrows: 3, fords: 2, leap: 2, copper: 3, trench: 3, alpha: 2, elder: 3, matriarch: 3, boss: 4 };
   for (const B of BOSSES.slice()) {
     const lt = LT[B.id], n = STAGES[B.id] || 0; if (!lt) continue;
     for (let i = 0; i < n; i++) {
@@ -58,6 +67,8 @@ const SIM = (() => {
     fades:     { name: 'Fades', text: 'Loses health over time.' },
     hero:      { name: 'Hero', text: 'Stands again some seconds after falling.' },
     special:   { name: 'Special', text: 'Uses a special move on its own when the moment is right, at most once every 20 seconds per regiment.' },
+    beast:     { name: 'Beast', text: 'An animal. A Pack Leader nearby makes it fight harder.' },
+    packleader:{ name: 'Pack Leader', text: 'Follows your beasts. Beasts close by deal +30% damage.' },
     reinforce: { name: 'Reinforce', text: 'Extra waves of the same soldiers follow (the number says how many).' },
     /* enemy keywords */
     shooter:   { name: 'Shooter', text: 'An enemy that attacks from a distance.', foe: true },
@@ -71,6 +82,8 @@ const SIM = (() => {
     wayfolk: { name: 'Wayfolk', text: 'People of the road. No bonus.' },
     ferrin:  { name: 'Ferrin', text: 'Armor: take 10% less damage. With 3 or more Ferrin cards: 20%.', armor: [0.1, 0.2] },
     ilvari:  { name: 'Ilvari', text: 'Their healing is 15% stronger. With 3 or more Ilvari cards: 30%.', heal: [0.15, 0.3] },
+    ruadhan: { name: 'Ruadhan', text: 'Swift hill folk: move 10% faster. With 3 or more Ruadhan cards: 20%.', pace: [0.1, 0.2] },
+    aurelan: { name: 'Aurelan', text: 'Well armoured and well fed: +10% health. With 3 or more Aurelan cards: +20%.', health: [0.1, 0.2] },
     spirit:  { name: 'Spirit', text: 'Called by outlaw magic, not by Merrith. No bonus.' },
     merrith: { name: 'Merrith', text: "The Summoner's own gifts from Merrith. No bonus." },
   };
@@ -103,6 +116,13 @@ const SIM = (() => {
     f_tower:      { name: 'Watchtower', hp: 3, dmg: 0.9, cd: 1.5, range: 115, speed: 0, at: 1, kw: ['structure', 'shooter'] },
     f_totem:      { name: 'Cult totem', hp: 2.5, dmg: 0, cd: 9, range: 0, speed: 0, at: 1, kw: ['structure', 'chanter'] },
     f_fogbank:    { name: 'Fog bank', hp: 4, dmg: 0.5, cd: 1.6, range: 22, speed: 0, at: 1, kw: ['structure', 'chanter'] },
+    /* Act 2 foes (mirrored ally sprites) */
+    f_levy:     { name: 'Levy', hp: 1, dmg: 1, cd: 1.0, range: 13, speed: 28, kw: [] },
+    f_pike:     { name: 'Pikeman', hp: 1.2, dmg: 0.9, cd: 1.2, range: 20, speed: 26, kw: [] },
+    f_knight:   { name: 'Knight', hp: 1, dmg: 2.8, cd: 1.5, range: 16, speed: 22, big: 6, kw: ['elite'] },
+    f_warrior:  { name: 'Ruadhan warrior', hp: 1.2, dmg: 1.2, cd: 1.0, range: 13, speed: 30, kw: [] },
+    f_hound:    { name: 'War hound', hp: 0.7, dmg: 0.9, cd: 0.8, range: 11, speed: 40, kw: ['swift'] },
+    f_gunner:   { name: 'Ferrin mercenary', hp: 0.9, dmg: 1.4, cd: 2.4, range: 120, speed: 22, kw: ['shooter'] },
     rival:      { name: 'Rival claimed', hp: 0.8, dmg: 2.2, cd: 1.2, range: 16, speed: 30, big: 6 , kw: ['elite'] },
     /* allies from the themed packs */
     skirmisher: { name: 'Skirmisher', hp: 30, dmg: 7, cd: 1.0, range: 55, speed: 30 , kw: ['ranged', 'swift'] },
@@ -112,9 +132,16 @@ const SIM = (() => {
     wagon:      { name: 'Supply wagon', hp: 160, dmg: 0, cd: 9, range: 0, speed: 0, at: 58, aura: 2.5 , kw: ['structure', 'mend'] },
     barricade:  { name: 'Barricade', hp: 420, dmg: 0, cd: 9, range: 0, speed: 0, at: 250, big: 6 , kw: ['structure', 'taunt'] },
     caravan:    { name: 'Caravan guard', hp: 85, dmg: 6, cd: 1.2, range: 18, speed: 26, kw: ['guard', 'taunt'] },
+    /* Act 2: Ruadhan and Aurelan allies */
+    hound:      { name: 'War hound', hp: 26, dmg: 7, cd: 0.8, range: 11, speed: 30, kw: ['beast', 'swift', 'flanker'] },
+    rider:      { name: 'Ruadhan rider', hp: 70, dmg: 14, cd: 1.3, range: 14, speed: 30, big: 4, kw: ['beast', 'swift', 'breaker'] },
+    tamer:      { name: 'Beast-tamer', hp: 40, dmg: 6, cd: 1.1, range: 12, speed: 28, kw: ['packleader'] },
+    knight:     { name: 'Aurelan knight', hp: 120, dmg: 14, cd: 1.4, range: 15, speed: 22, kw: ['guard'] },
+    pike:       { name: 'Aurelan pike', hp: 45, dmg: 8, cd: 1.2, range: 22, speed: 26, kw: ['taunt'] },
+    banner_a:   { name: 'Field banner', hp: 140, dmg: 0, cd: 9, range: 0, speed: 0, at: 64, aura: 2.5, kw: ['structure', 'mend'] },
     turret:     { name: 'Clockwork turret', hp: 120, dmg: 8, cd: 0.7, range: 120, speed: 0, at: 70 , kw: ['structure', 'ranged'] },
   };
-  const FOES = ['wolf', 'lurker', 'howler', 'brute', 'bandit', 'deserter', 'raider_bow', 'cultist', 'brute_h', 'dummy', 'sparring', 'rival', 'f_palisade', 'f_shieldwall', 'f_tower', 'f_totem', 'f_fogbank'];
+  const FOES = ['wolf', 'lurker', 'howler', 'brute', 'bandit', 'deserter', 'raider_bow', 'cultist', 'brute_h', 'dummy', 'sparring', 'rival', 'f_palisade', 'f_shieldwall', 'f_tower', 'f_totem', 'f_fogbank', 'f_levy', 'f_pike', 'f_knight', 'f_warrior', 'f_hound', 'f_gunner'];
   const roleOf = kind => { const k = UNITS[kind].kw; return UNITS[kind].role || (k.includes('assassin') ? 'lurk' : k.includes('chanter') ? 'howl' : k.includes('shooter') ? 'shoot' : k.includes('elite') ? 'brute' : 'pack'); };
 
   const CARDS = {
@@ -126,6 +153,14 @@ const SIM = (() => {
     mercy:   { culture: 'merrith', name: "Merrith's Mercy", short: 'Mercy', type: 'Spell', text: 'Waits, then fully heals a regiment that drops below half health.' },
     rally:   { culture: 'merrith', name: 'Rallying Cry', short: 'Rally', type: 'Spell', text: 'Waits until enemies reach midfield, then your army attacks faster for 8s.' },
     /* themed packs (story.js says which choices open them) */
+    ruadhan_hounds: { culture: 'ruadhan', bonus: 'hunter', name: 'War Hounds', short: 'Hounds', type: 'Unit', unit: 'hound', count: 4, pack: 'ruadhan', text: 'Ruadhan war hounds. Fast, they run round the edges and tear at stragglers.' },
+    ruadhan_riders: { culture: 'ruadhan', bonus: 'guard', name: 'Ruadhan Riders', short: 'Riders', type: 'Unit', unit: 'rider', count: 2, pack: 'ruadhan', text: 'Riders on shaggy hill ponies. They charge the biggest enemy.' },
+    ruadhan_tamer:  { culture: 'ruadhan', bonus: 'swift', name: 'Beast-Tamer', short: 'Tamer', type: 'Unit', unit: 'tamer', count: 1, pack: 'ruadhan', text: 'She walks with your beasts, and they fight harder near her.' },
+    ruadhan_call:   { culture: 'ruadhan', name: "Brannoch's Call", short: 'Call', type: 'Spell', pack: 'ruadhan', text: 'Your next unit card brings one more soldier.' },
+    aurelan_knights:{ culture: 'aurelan', bonus: 'taunt', name: 'Aurelan Knights', short: 'Knights', type: 'Unit', unit: 'knight', count: 2, pack: 'aurelan', text: 'Armoured knights. Slow and hard to kill; they turn back to guard you.' },
+    aurelan_pikes:  { culture: 'aurelan', bonus: 'guard', name: 'Aurelan Pikes', short: 'Pikes', type: 'Unit', unit: 'pike', count: 4, pack: 'aurelan', text: 'Levies with long pikes. They hold the line and draw enemies onto it.' },
+    aurelan_banner: { culture: 'aurelan', name: 'Field Banner', short: 'Banner', type: 'Structure', unit: 'banner_a', count: 1, pack: 'aurelan', text: 'A banner behind your line. Allies near it slowly heal.' },
+    aurelan_charter:{ culture: 'aurelan', name: "Steward's Charter", short: 'Charter', type: 'Spell', pack: 'aurelan', text: 'Your next structure is built half again as strong.' },
     wayfolk_skirmishers: { culture: 'wayfolk', bonus: 'flanker', name: 'Wayfolk Skirmishers', short: 'Skirmish', type: 'Unit', unit: 'skirmisher', count: 3, pack: 'wayfolk', text: 'Drovers with slings and javelins. Fast, they harass from a short distance.' },
     wayfolk_caravan: { culture: 'wayfolk', bonus: 'swift', name: 'Caravan Guard', short: 'Caravan', type: 'Unit', unit: 'caravan', count: 2, pack: 'wayfolk', text: 'Wayfolk drivers with long poles. They form a wall in front of you and draw enemies onto it.' },
     wayfolk_road_kin:{ culture: 'wayfolk', name: 'Kin of the Road', short: 'Road Kin', type: 'Spell', pack: 'wayfolk', text: 'The next regiment you call brings an extra wave of Wayfolk kin behind it.' },
@@ -194,7 +229,7 @@ const SIM = (() => {
     let dmg = foe ? d.dmg * T.wolfDmg * fk : d.dmg * T.ally;
     const u = Object.assign({ id: s.nextId++, kind, team: foe ? 'foe' : 'ally', x, y: clamp(y, 2, DEPTH - 2), hp, max: hp, dmg,
       cd: rand(s) * 0.5, reach: d.range + rand(s) * 4, atk: 0, moving: false, edge: 0, off: rand(s) * 80, role: foe ? roleOf(kind) : kind, kw: UNITS[kind].kw.slice() }, extra);
-    if (!foe && extra && extra.card) { const cu = CULTURES[CARDS[extra.card].culture]; if (cu) { if (cu.armor) u.armor = cu.armor[cultureTier(s.cfg, CARDS[extra.card].culture)]; if (cu.heal) u.healBonus = cu.heal[cultureTier(s.cfg, CARDS[extra.card].culture)]; } }
+    if (!foe && extra && extra.card) { const cu = CULTURES[CARDS[extra.card].culture]; if (cu) { const tier = cultureTier(s.cfg, CARDS[extra.card].culture); if (cu.pace) u.pace = cu.pace[tier]; if (cu.health) { u.hp *= 1 + cu.health[tier]; u.max *= 1 + cu.health[tier]; } if (cu.armor) u.armor = cu.armor[cultureTier(s.cfg, CARDS[extra.card].culture)]; if (cu.heal) u.healBonus = cu.heal[cultureTier(s.cfg, CARDS[extra.card].culture)]; } }
     if (!foe && extra && extra.card) for (const k of ((s.cfg.kws || {})[extra.card] || [])) if (!u.kw.includes(k)) u.kw.push(k);
     if (!foe) {
       let m = 1;
@@ -226,10 +261,15 @@ const SIM = (() => {
     const n = countOf(s.cfg, card.id) - card.tired;
     const r = { id: s.nextId++, card, name: c.name, size: n, band: 30 + rand(s) * (DEPTH - 60), moveT: 0,
       waves: reinforced(s.cfg.level, card.id) ? 2 : 0, waveT: WAVE_EVERY };
+    const call = s.armed.indexOf('ruadhan_call'), charter = s.armed.indexOf('aurelan_charter');
+    let extra = 0, sturdy = false;
+    if (call >= 0 && !UNITS[c.unit].at) { s.armed.splice(call, 1); extra = 1; say(s, `Brannoch's Call: one more answers for ${c.name}.`); }
+    if (charter >= 0 && UNITS[c.unit].at) { s.armed.splice(s.armed.indexOf('aurelan_charter'), 1); sturdy = true; }
     const kin = s.armed.indexOf('wayfolk_road_kin');
     if (kin >= 0 && !UNITS[c.unit].at) { s.armed.splice(kin, 1); r.waves++; r.waveT = Math.min(r.waveT, 8); say(s, `Kin of the Road: Wayfolk follow ${c.name}.`); }
     s.regiments.push(r);
-    summon(s, r, n);
+    summon(s, r, n + extra);
+    if (sturdy) for (const u of s.units) if (u.regiment === r.id) { u.hp *= 1.5; u.max *= 1.5; }
     say(s, `${c.name} answer your call.`, { fx: 'summon', x: SPAWN_X, y: r.band });
   }
 
@@ -330,7 +370,7 @@ const SIM = (() => {
     const bossNear = bossT && dist(u, bossT) <= u.reach ? bossT : null;
     const has = k => u.kw.includes(k);
     if (has('structure')) { const e = nearest(u, u.team === 'foe' ? c.allies : c.foes, u.reach); return e && u.dmg > 0 ? { target: e } : {}; }
-    const brain = u.team === 'foe' ? 'foe' : has('guard') && has('taunt') && !has('hero') ? 'wall' : has('healer') ? 'healer' : has('hero') ? 'hero' : has('inspire') ? 'inspire'
+    const brain = u.team === 'foe' ? 'foe' : has('guard') && has('taunt') && !has('hero') ? 'wall' : has('healer') ? 'healer' : has('hero') ? 'hero' : has('inspire') || has('packleader') ? 'inspire'
       : has('ranged') ? 'ranged' : has('hunter') ? 'hunter' : has('breaker') ? 'breaker' : 'line';
     switch (brain) {
       case 'wall': {
@@ -517,7 +557,7 @@ const SIM = (() => {
 
   function context(s) {
     const allies = s.units.filter(u => u.team === 'ally'), foes = s.units.filter(u => u.team === 'foe');
-    const melee = allies.filter(u => !u.kw.some(k => k === 'ranged' || k === 'healer' || k === 'structure' || k === 'inspire' || k === 'hunter'));
+    const melee = allies.filter(u => !u.kw.some(k => k === 'ranged' || k === 'healer' || k === 'structure' || k === 'inspire' || k === 'packleader' || k === 'hunter'));
     const xs = melee.map(u => u.x).sort((a, b) => b - a);
     const front = xs.length ? xs[Math.floor(xs.length * 0.2)] : 200;
     let crowd = null, most = 0;
@@ -536,7 +576,7 @@ const SIM = (() => {
     }
     return { intruders, defenders, allies, foes, front, crowd, melee: xs.length, allyFront: xs.length ? front : SPAWN_X, guard: s.cfg.skills.includes('guard') ? 95 : 58,
       brutes: foes.filter(u => u.role === 'brute'), howlers: foes.filter(u => u.role === 'howl' || u.role === 'shoot'), chanters: foes.filter(u => u.role === 'howl'),
-      adam: allies.find(u => u.kind === 'adam'), banners: allies.filter(u => u.kw.includes('inspire')), taunts: allies.filter(u => u.kw.includes('taunt')),
+      adam: allies.find(u => u.kind === 'adam'), banners: allies.filter(u => u.kw.includes('inspire')), leaders: allies.filter(u => u.kw.includes('packleader')), taunts: allies.filter(u => u.kw.includes('taunt')),
       boss: s.boss.hp > 0 ? { boss: true, x: BOSS_X - 34, y: MID, hp: s.boss.hp } : null,
       summ: { summoner: true, x: SUMMONER_X + 8, y: MID, hp: s.summoner.hp } };
   }
@@ -554,7 +594,7 @@ const SIM = (() => {
       const d = UNITS[u.kind], ally = u.team === 'ally';
       const howled = !ally && (s.boss.howling > 0 || (u.role !== 'howl' && c.chanters.some(h => h.hp > 0 && dist(h, u) < 120)));
       if (u.stun > 0) { u.stun -= dt; u.atk = 0; u.moving = false; continue; }
-      const haste = howled ? 1.35 : ally && s.rally > 0 ? 1.5 : 1, pace = haste * (u.kw.includes('swift') ? 1.35 : u.kw.includes('slow') ? 0.75 : 1);
+      const haste = howled ? 1.35 : ally && s.rally > 0 ? 1.5 : 1, pace = haste * (u.kw.includes('swift') ? 1.35 : u.kw.includes('slow') ? 0.75 : 1) * (1 + (u.pace || 0));
       u.cd -= dt * haste; u.atk = Math.max(0, u.atk - dt); u.moving = false;
       if (u.kw.includes('fades')) u.hp -= (d.fades || 3) * dt;
       if (u.kw.includes('mend')) for (const a of c.allies) if (a !== u && a.hp > 0 && a.hp < a.max && dist(a, u) < 70) a.hp = Math.min(a.max, a.hp + (d.aura || 2) * dt);
@@ -575,6 +615,7 @@ const SIM = (() => {
           if (u.cd <= 0) {
             let dmg = u.dmg;
             if (t.boss || t.role === 'brute') { if (u.kw.includes('breaker')) dmg *= 1.5; }
+            if (ally && u.kw.includes('beast') && c.leaders.some(f => f.hp > 0 && dist(f, u) < 75)) dmg *= 1.3;
             if (ally && !u.kw.includes('inspire') && c.banners.some(f => f.hp > 0 && dist(f, u) < 75)) dmg *= 1.3;
             hurt(s, t, dmg); u.cd = d.cd; u.atk = 0.22;
             if (u.kw.includes('ranged') || u.role === 'shoot') s.events.push({ type: 'arrow', x: u.x, y: u.y, tx: t.x, ty: t.y });
