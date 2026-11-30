@@ -4331,13 +4331,13 @@ const SIM = (() => {
       roster: { pack: ['bandit', 'raider_bow'], lurk: 'bandit', brute: 'brute_h' }, packText: 'Raiders drop from the keep walls.', bruteText: 'An enforcer shoulders out of the gate.' },
     { id: 'barrows', start: ['f_totem', 'f_palisade'], cards: ['f_totem', 'f_tower', 'f_palisade'], cardEvery: 24, foeK: 1.95, name: 'Father Callow', place: 'The Kingsbarrows', tests: 'Everything together', art: 'witch_priest', hp: 13200, bite: 11, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 45, roar: true,
       roster: { pack: ['bandit', 'bandit', 'raider_bow'], howl: 'cultist', brute: 'brute_h' }, packText: 'The Open Hand come out from the tombs.', bruteText: 'An enforcer of the Open Hand joins the fight.', roarText: 'chants. The air thickens and his followers speed up.' },
-    { id: 'fords', start: ['f_palisade'], cards: ['f_tower', 'f_palisade'], cardEvery: 30, foeK: 1.6, name: 'Sir Aldric', place: 'The fords of the Rede', tests: 'Breaking a line', art: 'b_lordknight', hp: 9000, bite: 11, wolves: 2, every: 11, grow: 4, lurk: 0, howl: 0, brute: 40, roar: true,
+    { id: 'fords', start: ['f_palisade'], cards: ['f_tower', 'f_palisade'], cardEvery: 30, foeK: 1.6, name: 'Ser Edric Vantal', place: 'The fords of the Rede', tests: 'Breaking a line', art: 'b_lordknight', hp: 9000, bite: 11, wolves: 2, every: 11, grow: 4, lurk: 0, howl: 0, brute: 40, roar: true,
       roster: { pack: ['f_levy', 'f_pike', 'f_levy'], brute: 'f_knight' }, packText: 'The lords send another line of levies across the ford.', bruteText: 'A knight rides down to the water.', roarText: 'raises his lance. His levies press forward.' },
-    { id: 'leap', start: ['f_palisade'], cards: ['f_palisade'], cardEvery: 30, foeK: 1.8, name: 'Torcan', place: "Brannoch's Leap", tests: 'Fighting your own people', art: 'b_warchief', hp: 10000, bite: 12, wolves: 3, every: 11, grow: 4, lurk: 2, howl: 0, brute: 45, roar: true,
+    { id: 'leap', start: ['f_palisade'], cards: ['f_palisade'], cardEvery: 30, foeK: 1.8, name: 'Cathal of Dun Brannoch', place: "Brannoch's Leap", tests: 'Fighting your own people', art: 'b_warchief', hp: 10000, bite: 12, wolves: 3, every: 11, grow: 4, lurk: 2, howl: 0, brute: 45, roar: true,
       roster: { pack: ['f_warrior', 'f_hound', 'f_warrior'], lurk: 'f_hound', brute: 'f_warrior' }, packText: 'Ruadhan warriors come down the hill, hounds at their heels.', bruteText: 'A champion of the clans steps forward.', roarText: 'roars. His hounds run faster.' },
-    { id: 'copper', start: ['f_tower', 'f_tower'], cards: ['f_tower'], cardEvery: 26, foeK: 2.0, name: 'Gun-master Brokk', place: 'Copperhythe', tests: 'Guns behind walls', art: 'b_gunmaster', hp: 11000, bite: 12, wolves: 2, every: 10, grow: 4, lurk: 0, howl: 2, brute: 0, roar: false,
+    { id: 'copper', start: ['f_tower', 'f_tower'], cards: ['f_tower'], cardEvery: 26, foeK: 2.0, name: 'Varga Coalbrand', place: 'Copperhythe', tests: 'Guns behind walls', art: 'b_gunmaster', hp: 11000, bite: 12, wolves: 2, every: 10, grow: 4, lurk: 0, howl: 2, brute: 0, roar: false,
       roster: { pack: ['f_warrior', 'f_gunner'], howl: 'f_gunner' }, packText: 'Hired blades come out of the mine.', },
-    { id: 'trench', start: ['f_shieldwall', 'f_palisade', 'f_tower'], cards: ['f_shieldwall', 'f_tower'], cardEvery: 24, foeK: 2.3, name: 'The Lord-Marshal', place: 'The Trenchworks', tests: 'Everything together', art: 'b_marshal', hp: 13000, bite: 13, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 3, brute: 40, roar: true,
+    { id: 'trench', start: ['f_shieldwall', 'f_palisade', 'f_tower'], cards: ['f_shieldwall', 'f_tower'], cardEvery: 24, foeK: 2.3, name: 'Lord-Marshal Severin Hale', place: 'The Trenchworks', tests: 'Everything together', art: 'b_marshal', hp: 13000, bite: 13, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 3, brute: 40, roar: true,
       roster: { pack: ['f_pike', 'f_levy', 'f_gunner'], howl: 'f_gunner', brute: 'f_knight' }, packText: 'Another company climbs out of the trenches.', bruteText: 'Knights form up behind the shields.', roarText: 'lifts his banner. The whole line advances.' },
     { id: 'alpha', start: ['f_fogbank'], cards: ['f_fogbank'], cardEvery: 34, foeK: 3.3, name: 'Pack Alpha', place: 'Trenchworks', tests: 'Learning the Fog', art: 'alpha', hp: 10100, bite: 8, wolves: 3, every: 14, grow: 2, lurk: 0, howl: 0, brute: 0, roar: true },
     { id: 'elder', start: ['f_fogbank'], cards: ['f_fogbank'], cardEvery: 30, foeK: 3.6, name: 'Elder Howler', place: 'Gunhill', tests: 'Reaching enemy supports', art: 'elder', hp: 14200, bite: 9, wolves: 3, every: 10, grow: 2, lurk: 0, howl: 2, brute: 0, roar: true },
@@ -5110,6 +5110,117 @@ const STORY = {
         { art: ['adam', 'militia'], kicker: 'Act 1', title: 'The years roll on', body: [
           'The roads grow safe. Aldrath grows tall. The Ban holds, and Hangman\'s Rise is busy.',
           'In the west, the Ruadhan and the heartland lords begin to quarrel over the fords of the Rede. Adam sharpens his sword. "Here we go again."' ] } ] },
+
+    { id: 'fords', name: 'Act 2: The Ford Wars', era: 'A century of war',
+      intro: [
+        { art: ['summoner'], kicker: 'Act 2', title: 'The first death', body: [
+          'Years later, a quarrel at a ford on the Concord road. A crossbow bolt meant for someone else. You fall in the mud with your hand still raised to call.',
+          'The dark is quiet. It is the first quiet you have known since the boy.' ] },
+        { art: ['mercy'], kicker: 'Act 2', title: 'Merrith will not let go', body: [
+          'A candle comes into the dark. "No," Merrith says, to no one in particular. No god has ever moved a soul. She does not stop to ask whom she should ask.',
+          'Across the Rede, in the Redwold, a Ruadhan beast-tamer called Aine lies dying of a fever. Merrith pours you into her like water into a cup.' ] },
+        { art: ['summoner', 'hound'], kicker: 'Act 2', title: 'A stranger\'s hands', body: [
+          'You wake tall, red-haired, with a stranger\'s scars and a war hound licking your fingers. Aine\'s clan weeps for joy. You do not know their names.',
+          'Merrith\'s voice is there, but softer, as if from the next room. "Something of me stayed with you," she says. "It is nothing. Sleep."' ] },
+        { art: ['adam', 'knight'], kicker: 'Act 2', title: 'A shield for the lords', body: [
+          'Adam buried you by Hollin\'s waystone. Then the heartland lords asked for a shield at the fords of the Rede, and he went. Some god or king always asks. He always goes.',
+          'Now he stands in their line in a borrowed surcoat, across the water from the Redwold.' ] },
+        { art: ['adam', 'summoner'], kicker: 'Act 2', title: 'Across the ford', body: [
+          'The lords\' army comes for the villages on the Ruadhan bank. You call the frightened herders to you, and they come.',
+          'In the lords\' front rank, a grey-bearded man stops. He does not know this face. He knows the call. He drops the lords\' colours in the river and wades across, alone, under their crossbows.',
+          '"You took your time," he says. His voice breaks on it. "So did you," you tell him.' ] } ],
+
+      battles: [
+        { id: 'fords', place: 'The fords of the Rede', boss: 'Ser Edric Vantal, knight-captain', bossArt: 'b_lordknight', foes: ['f_knight', 'f_pike', 'f_levy'],
+          tests: 'Breaking a shield line',
+          before: [
+            { art: ['b_lordknight'], kicker: 'Battle 1', title: 'The knight-captain', body: [
+              'Ser Edric Vantal came from the eastern isles with a charter and a sword. The Rede\'s fords are his by Maelis\'s law, he says, and so is the deserter.',
+              'Aurelan knights in lacquered steel lead the way. Behind them come pikes, and behind the pikes, Wayfolk levies who were farmers a month ago.' ] },
+            { art: ['adam'], kicker: 'Battle 1', title: 'The men he stood with', body: [
+              '"I know their drill," Adam says. "The knights hold, the pikes push, the levies run if no one stops them."',
+              'He does not say he ate with them last night. He does not need to.' ] } ],
+          after: [
+            { art: ['adam', 'summoner'], kicker: 'Victory', title: 'The ford runs red', body: [
+              'Vantal\'s knights fall back across the water, carrying their captain. The levies throw down their pikes and simply walk home.',
+              'That night Adam sits a little apart, cleaning a sword that is clean already. He keeps looking at your face, as if it were a word he cannot quite read.' ] } ] },
+
+        { id: 'leap', place: 'Brannoch\'s Leap', boss: 'Cathal of Dun Brannoch, war-chief', bossArt: 'b_warchief', foes: ['f_warrior', 'f_hound'],
+          tests: 'Facing fast flankers',
+          before: [
+            { art: ['b_warchief'], kicker: 'Battle 2', title: 'Aine\'s brother', body: [
+              'Cathal, Aine\'s brother, leads the clan\'s war-band. He has watched his sister forget his name, his songs, the way she held a hound.',
+              'He has seen her shelter Aurelan wounded, and walk beside a lords\' man. "That is not my sister," he tells the clan. "That is a witch wearing her."' ] },
+            { art: ['summoner', 'b_warchief'], kicker: 'Battle 2', title: 'The cliff of the first horse', body: [
+              'He meets you at Brannoch\'s Leap, where the Ruadhan say their god tamed the first horse. His hounds come round the rocks first. They are Aine\'s hounds. They do not know you either.',
+              'Merrith says nothing at all.' ] } ],
+          after: [
+            { art: ['summoner', 'b_warchief'], kicker: 'Victory', title: 'His sister\'s hands', body: [
+              'Cathal falls at the cliff\'s edge. He holds your hand as he dies, Aine\'s hand, and cannot tell which of you he is holding.',
+              'Afterwards Adam stands beside you a long time, not touching you, close enough that you could lean. You do not lean. Not yet.' ] } ] },
+
+        { id: 'copper', place: 'Copperhythe', boss: 'Gun-master Varga Coalbrand', bossArt: 'b_gunmaster', foes: ['f_gunner', 'f_warrior'],
+          tests: 'Surviving long-range guns',
+          before: [
+            { art: ['b_gunmaster'], kicker: 'Battle 3', title: 'Guns for everyone', body: [
+              'In the Kingsteeth foothills the Ferrin have dug Copperhythe: ore, coal, smoke, and smithies that never cool. They came to arm the Ford Wars, and they arm both sides.',
+              'Gun-master Varga Coalbrand has a new barrel to prove. Your villages are as good a target as any.' ] },
+            { art: ['adam'], kicker: 'Battle 3', title: 'Under the guns', body: [
+              'Ruadhan sell-swords guard the gun pits for Ferrin silver. The barrels outrange anything you can call.',
+              '"Get close," Adam says. "Guns are slow. People are not."' ] } ],
+          after: [
+            { art: ['adam', 'b_gunmaster'], kicker: 'Victory', title: 'The iron hand', body: [
+              'A barrel bursts as Adam reaches it. He walks out of the smoke without his left hand, and he does not die, because he cannot.',
+              'Varga, beaten, has her smiths fit him an iron one, gears and leather. He flexes it. "First piece of me that is not me," he says, quietly.' ] } ] },
+
+        { id: 'trench', place: 'The Trenchworks', boss: 'Lord-Marshal Severin Hale', bossArt: 'b_marshal', foes: ['f_knight', 'f_gunner', 'f_pike'],
+          tests: 'Everything together',
+          before: [
+            { art: ['b_marshal'], kicker: 'Battle 4', title: 'The Old Front', body: [
+              'The decades pass. Neither side can win in the open, so both sides dig. Trenches cross the fields between the heartland and the Redwold; tunnels run under them.',
+              'Gunhill rises, packed with Ferrin guns. Fort Cinder is going up, stone by stone.' ] },
+            { art: ['adam', 'summoner'], kicker: 'Battle 4', title: 'The Lord-Marshal', body: [
+              'Aine\'s red hair is grey now. Lord-Marshal Severin Hale commands the lords\' whole front. He means to break the Ruadhan line through the villages you have kept alive for forty years.',
+              '"Every war ends in a ditch," Adam says. "This one started in one."' ] } ],
+          after: [
+            { art: ['summoner', 'b_marshal'], kicker: 'Victory', title: 'Holding the line', body: [
+              'Hale\'s push dies in the mud of the Trenchworks. He pulls back behind Gunhill\'s guns, and the line does not move. It will not move for years.',
+              'Your villages are still standing. There is nowhere left to plant.' ] } ] },
+      ],
+
+      events: [
+        { title: 'Prisoners on the ford', art: ['summoner', 'militia'],
+          text: 'On the Ruadhan bank, herders whose barns Vantal burned want somewhere to go. On the other bank, wounded Aurelan knights and their Wayfolk levies wait to see what you will do with them. Some of your own volunteers are cousins of those levies.',
+          choices: [
+            { label: 'Take the Ruadhan herders in', gain: 'Opens the Ruadhan pack. War Hounds join your deck. Your Wayfolk volunteers will not turn on their cousins: they go home with the levies, and one Spears card leaves your deck.',
+              pack: 'ruadhan', lean: null, effect: 'pack:ruadhan;card:ruadhan_hounds;lose:militia' },
+            { label: 'Spare the knights and keep their banner', gain: 'Opens the Aurelan pack. A Field Banner joins your deck. But the clans see Aurelan colours over your camp: two more packs of hounds run with Cathal at the Leap.',
+              pack: 'aurelan', lean: null, effect: 'pack:aurelan;card:aurelan_banner;flag:turncoat' } ] },
+
+        { title: 'The vigil at the Leap', art: ['summoner', 'b_warchief'],
+          text: 'Cathal\'s clan has come to take him home. They will keep Brannoch\'s vigil if you keep it with them, and bind yourself to them in blood. Cathal\'s war-chest of Redwold silver sits unclaimed, and the Ferrin of Copperhythe will sell guns to anyone who pays.',
+          choices: [
+            { label: 'Keep the vigil and take the bond', gain: 'Opens the Ruadhan pack. Ruadhan Riders join your deck. The bond is cut into your palm and paid in blood: −15 health for this act.',
+              pack: 'ruadhan', lean: null, effect: 'pack:ruadhan;card:ruadhan_riders;hp:-15' },
+            { label: 'Take the silver to Copperhythe', gain: 'Opens the Ferrin cards. A Gun Crew joins your deck. But the gun-master takes your silver and sells the clans\' enemies more guns: two extra gunners fight for her at Copperhythe.',
+              pack: 'ferrin', lean: null, effect: 'pack:ferrin;card:tech_gun_crew;flag:clan_silver' } ] },
+
+        { title: 'Two offers in the smoke', art: ['adam', 'b_gunmaster'],
+          text: 'Varga\'s smiths will build you clockwork guns, as they build them for everyone. A herald of the Lord-Marshal brings a Steward\'s charter: peace on your villages, sealed in Maelis\'s name, if your Ruadhan volunteers lay down their arms.',
+          choices: [
+            { label: 'Buy the Ferrin guns', gain: 'Opens the Ferrin cards. A Clockwork Turret joins your deck. The smiths sell the Lord-Marshal the same guns: an extra gunner and an extra knight hold the Trenchworks.',
+              pack: 'ferrin', lean: null, effect: 'pack:ferrin;card:tech_turret;flag:marshal_guns' },
+            { label: 'Seal the Steward\'s charter', gain: 'Opens the Aurelan pack. The Steward\'s Charter joins your deck. A Ruadhan volunteer who trusted you walks back to the Redwold: you lose a random card.',
+              pack: 'aurelan', lean: null, effect: 'pack:aurelan;card:aurelan_charter;lose:any' } ] },
+      ],
+
+      outro: [
+        { art: ['adam', 'summoner'], kicker: 'Act 2', title: 'The candle burns low', body: [
+          'Adam sits with you in the trench at night, his iron hand on his knee, his other hand near yours. Neither of you says the thing. You are old now. He never will be.',
+          'Merrith is thinner in you than she was. In Aldrath, behind walls of pale stone, the head of the gods counts his candles, and sees that one burns low.' ] },
+        { art: ['b_marshal', 'adam'], kicker: 'Act 2', title: 'The war dam', body: [
+          'Up the valley, the lords\' engineers are measuring the river. A dam across the Rede, and below it a low field where the Ruadhan army camps every winter.',
+          '"They mean to drown them," Adam says. "All of them, in one night." Merrith whispers something you cannot hear. It sounds like no.' ] } ] },
   ],
 
   packs: {
@@ -5140,6 +5251,39 @@ const STORY = {
         { id: 'tech_turret', name: 'Clockwork Turret', short: 'Turret', type: 'Structure', need: 2,
           role: 'Strong defensive structure; repeating shots at anything near the Summoner',
           text: 'A wound brass gun on a tripod. It fires at any enemy that comes close to you, until its spring runs down.' },
+      ] },
+    ruadhan: { name: 'Ruadhan', people: 'Ruadhan', god: 'Brannoch',
+      blurb: 'Tall, red-haired hill folk of the Redwold, Brannoch the Bondkeeper\'s people. Riders, hounds, and the bond between beast and tamer.',
+      cards: [
+        { id: 'ruadhan_hounds', name: 'War Hounds', short: 'Hounds', type: 'Unit', need: 1, count: 4, art: 'hound',
+          role: 'Fast flankers; run round the edges and pick off stragglers',
+          text: 'Ruadhan war hounds. Fast, they run round the edges and tear at stragglers.' },
+        { id: 'ruadhan_riders', name: 'Ruadhan Riders', short: 'Riders', type: 'Unit', need: 1, count: 2, art: 'rider',
+          role: 'Mounted charge; swift breakers that hit the biggest enemy',
+          text: 'Riders on shaggy hill ponies. They charge the biggest enemy.',
+          move: 'Charge: the first blow after a run hits much harder.' },
+        { id: 'ruadhan_tamer', name: 'Beast-Tamer', short: 'Tamer', type: 'Unit', need: 2, count: 1, art: 'tamer',
+          role: 'Pack leader; beasts near her fight harder',
+          text: 'She walks with your beasts, and they fight harder near her.' },
+        { id: 'ruadhan_call', name: 'Brannoch\'s Call', short: 'Call', type: 'Spell', need: 2,
+          role: 'Reinforcement spell: the next unit arrives at once with one more soldier',
+          text: 'A horn on the hill. Your next unit card arrives at once, with one more soldier.' },
+      ] },
+    aurelan: { name: 'Aurelan', people: 'Aurelans', god: 'Maelis',
+      blurb: 'Settler-knights from the eastern isles, Maelis the Steward\'s people. Steel, long pikes, and charters for everything.',
+      cards: [
+        { id: 'aurelan_knights', name: 'Aurelan Knights', short: 'Knights', type: 'Unit', need: 1, count: 2, art: 'knight',
+          role: 'Armoured guards; slow, hard to kill, turn back to guard the Summoner',
+          text: 'Armoured knights. Slow and hard to kill; they turn back to guard you.' },
+        { id: 'aurelan_pikes', name: 'Aurelan Pikes', short: 'Pikes', type: 'Unit', need: 1, count: 4, art: 'pike',
+          role: 'Long reach; hold the line and draw enemies onto it',
+          text: 'Levies with long pikes. They hold the line and draw enemies onto it.' },
+        { id: 'aurelan_banner', name: 'Field Banner', short: 'Banner', type: 'Structure', need: 1, art: 'banner_a',
+          role: 'Support structure; allies near it slowly heal',
+          text: 'A lord\'s banner behind your line. Allies near it slowly heal.' },
+        { id: 'aurelan_charter', name: 'Steward\'s Charter', short: 'Charter', type: 'Spell', need: 2,
+          role: 'Building spell: the next structure is built stronger',
+          text: 'Sealed in Maelis\'s name. Your next structure is built half again as strong.' },
       ] },
     ilvari: { name: 'Ilvari', people: 'Ilvari', god: 'Seraveth',
       blurb: 'The outlawed magic of hedge-witches and wise women. It works. Every spell spent outside the law goes somewhere, and the gods\' claimed are listening.',
@@ -5287,6 +5431,9 @@ const ACT = (() => {
   /* choices that come back in battle: flag -> the battle it changes, the foes it adds and what the banner says */
   const CONSEQUENCES = [
     { flag: 'redhook_powder', battle: 'keep', foes: ['brute_h'], text: 'Redhook\'s raiders bring the powder you left on the road, and an extra enforcer.' },
+    { flag: 'turncoat', battle: 'leap', foes: ['f_hound', 'f_hound'], text: 'The clans heard you spared the knights. Two more packs of hounds run with Cathal.' },
+    { flag: 'clan_silver', battle: 'copper', foes: ['f_gunner', 'f_gunner'], text: 'Varga sold the clans\' enemies more guns with the silver you brought.' },
+    { flag: 'marshal_guns', battle: 'trench', foes: ['f_gunner', 'f_knight'], text: 'The Lord-Marshal bought the same guns from Copperhythe.' },
     { flag: 'defied', battle: 'barrows', foes: ['rival', 'rival'], text: 'Two claimed of other gods stand with Father Callow. They have not forgotten Hangman\'s Rise.' },
   ];
   const setup = (meta, run) => {
@@ -5408,7 +5555,7 @@ const ACT = (() => {
     return pool.length ? pool[((run.seed >>> 0) * 2654435761 >>> 0) % pool.length] : null;
   }
   /* what a choice does, as short lines for the choice buttons: { good, text } */
-  const FLAG_COST = { redhook_powder: 'Redhook gets an extra enforcer', defied: 'Two rival claimed join Father Callow', silent: 'Adam learns nothing from your next boss' };
+  const FLAG_COST = { turncoat: 'Cathal gets two more packs of hounds', clan_silver: 'Varga gets two more gunners', marshal_guns: 'The Lord-Marshal gets guns and a knight', redhook_powder: 'Redhook gets an extra enforcer', defied: 'Two rival claimed join Father Callow', silent: 'Adam learns nothing from your next boss' };
   function outcomes(effect, meta, run) {
     const out = [];
     for (const tag of (effect || '').split(';').filter(Boolean)) {

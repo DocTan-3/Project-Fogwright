@@ -126,6 +126,9 @@ const ACT = (() => {
   /* choices that come back in battle: flag -> the battle it changes, the foes it adds and what the banner says */
   const CONSEQUENCES = [
     { flag: 'redhook_powder', battle: 'keep', foes: ['brute_h'], text: 'Redhook\'s raiders bring the powder you left on the road, and an extra enforcer.' },
+    { flag: 'turncoat', battle: 'leap', foes: ['f_hound', 'f_hound'], text: 'The clans heard you spared the knights. Two more packs of hounds run with Cathal.' },
+    { flag: 'clan_silver', battle: 'copper', foes: ['f_gunner', 'f_gunner'], text: 'Varga sold the clans\' enemies more guns with the silver you brought.' },
+    { flag: 'marshal_guns', battle: 'trench', foes: ['f_gunner', 'f_knight'], text: 'The Lord-Marshal bought the same guns from Copperhythe.' },
     { flag: 'defied', battle: 'barrows', foes: ['rival', 'rival'], text: 'Two claimed of other gods stand with Father Callow. They have not forgotten Hangman\'s Rise.' },
   ];
   const setup = (meta, run) => {
@@ -247,7 +250,7 @@ const ACT = (() => {
     return pool.length ? pool[((run.seed >>> 0) * 2654435761 >>> 0) % pool.length] : null;
   }
   /* what a choice does, as short lines for the choice buttons: { good, text } */
-  const FLAG_COST = { redhook_powder: 'Redhook gets an extra enforcer', defied: 'Two rival claimed join Father Callow', silent: 'Adam learns nothing from your next boss' };
+  const FLAG_COST = { turncoat: 'Cathal gets two more packs of hounds', clan_silver: 'Varga gets two more gunners', marshal_guns: 'The Lord-Marshal gets guns and a knight', redhook_powder: 'Redhook gets an extra enforcer', defied: 'Two rival claimed join Father Callow', silent: 'Adam learns nothing from your next boss' };
   function outcomes(effect, meta, run) {
     const out = [];
     for (const tag of (effect || '').split(';').filter(Boolean)) {
