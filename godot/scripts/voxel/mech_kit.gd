@@ -77,36 +77,60 @@ static func elbow(r: float, R: float, ang: float, ring := 10, steps := 6) -> Arr
 static func elbow_out(R: float, ang: float) -> Array:   # [end point, end direction] of elbow() in its own frame
 	return [Vector3(R - R * cos(ang), R * sin(ang), 0), Vector3(sin(ang), cos(ang), 0)]
 
-## a spur gear: teeth round a pitch radius r, thickness t, centred on its axle (Y) with a raised hub; the same module
-## (tooth size) for any r, so two gears mesh when their centres are r1 + r2 apart and their teeth counts follow r
-const GEAR_MODULE := 0.0105
-const TOOTH_MID := 0.47   # where a tooth's centre sits in its pitch step (a gap is at 0)
-static func gear_teeth(r: float) -> int: return maxi(6, int(round(2.0 * r / GEAR_MODULE)))
-static func gear_r(teeth: int) -> float: return teeth * GEAR_MODULE * 0.5   # the pitch radius for a tooth count
-static func gear(r: float, t: float, hub_r: float) -> ArrayMesh:
-	var n := gear_teeth(r); var m := 2.0 * r / n
-	var ro := r + m * 0.9; var rr := r - m * 1.1
-	var poly := PackedVector2Array()
-	for i in n:   # root, flank up, tip, flank down
-		var a := TAU * i / n; var w := TAU / n
-		for e in [[0.0, rr], [0.18, rr], [0.32, ro], [0.62, ro], [0.76, rr]]:
-			poly.append(Vector2(cos(a + w * e[0]), sin(a + w * e[0])) * e[1])
+## a flat plate: a 2D outline (x, y -> the part's X and Z) extruded t thick about y = 0, faces flat, rim flat-shaded
+static func extrude(poly: PackedVector2Array, t: float) -> ArrayMesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var h := t * 0.5
 	var tri := Geometry2D.triangulate_polygon(poly)
 	for side: float in [1.0, -1.0]:   # the two faces
+		var nf := Vector3(0, side, 0)
 		for i in range(0, tri.size(), 3):
-			var ids := [tri[i], tri[i + 2], tri[i + 1]] if side < 0 else [tri[i], tri[i + 1], tri[i + 2]]
-			for q in ids:
-				st.set_normal(Vector3(0, side, 0)); st.add_vertex(Vector3(poly[q].x, h * side, poly[q].y))
-	for i in poly.size():   # the rim, flat-shaded per facet
+			var v := [Vector3(poly[tri[i]].x, h * side, poly[tri[i]].y), Vector3(poly[tri[i + 1]].x, h * side, poly[tri[i + 1]].y), Vector3(poly[tri[i + 2]].x, h * side, poly[tri[i + 2]].y)]
+			var order := [0, 1, 2] if (v[1] - v[0]).cross(v[2] - v[0]).dot(nf) < 0 else [0, 2, 1]   # clockwise from outside
+			for q in order:
+				st.set_normal(nf); st.add_vertex(v[q])
+	for i in poly.size():   # the rim
 		var a := poly[i]; var b := poly[(i + 1) % poly.size()]
 		var nn := Vector3(b.y - a.y, 0, -(b.x - a.x)).normalized()
-		if nn.dot(Vector3(a.x + b.x, 0, a.y + b.y)) < 0: nn = -nn
+		var mid := Vector3(a.x + b.x, 0, a.y + b.y) * 0.5
+		var cen := Vector3.ZERO
+		for q in poly: cen += Vector3(q.x, 0, q.y)
+		cen /= poly.size()
+		if nn.dot(mid - cen) < 0: nn = -nn
 		var p := [Vector3(a.x, -h, a.y), Vector3(b.x, -h, b.y), Vector3(b.x, h, b.y), Vector3(a.x, h, a.y)]
-		for q in [0, 1, 2, 0, 2, 3]:
+		var order := [0, 1, 2, 0, 2, 3] if (p[1] - p[0]).cross(p[2] - p[0]).dot(nn) < 0 else [0, 2, 1, 0, 3, 2]
+		for q in order:
 			st.set_normal(nn); st.add_vertex(p[q])
-	var body := st.commit()
+	return st.commit()
+
+## a stadium outline round two centres a and b with radius r (a plate with rounded ends, a link, a cheek)
+static func stadium(a: Vector2, b: Vector2, r: float, seg := 6) -> PackedVector2Array:
+	var d := (b - a).normalized(); var n := Vector2(-d.y, d.x); var out := PackedVector2Array()
+	for i in seg + 1: out.append(b + (-n * cos(PI * i / seg) + d * sin(PI * i / seg)) * r)
+	for i in seg + 1: out.append(a + (n * cos(PI * i / seg) - d * sin(PI * i / seg)) * r)
+	return out
+
+## a box of size sz centred on its origin
+static func box(sz: Vector3) -> ArrayMesh:
+	var bm := BoxMesh.new(); bm.size = sz
+	var st := SurfaceTool.new(); st.create_from(bm, 0); return st.commit()
+
+## a spur gear: teeth round a pitch radius r, thickness t, centred on its axle (Y) with a raised hub; the same module
+## (tooth size) for any r, so two gears mesh when their centres are r1 + r2 apart and their teeth counts follow r
+const GEAR_MODULE := 0.0105
+const TOOTH_MID := 0.5   # where a tooth's centre sits in its pitch step (a gap is at 0)
+static func gear_teeth(r: float) -> int: return maxi(6, int(round(2.0 * r / GEAR_MODULE)))
+static func gear_r(teeth: int) -> float: return teeth * GEAR_MODULE * 0.5   # the pitch radius for a tooth count
+static func gear(r: float, t: float, hub_r: float) -> ArrayMesh:
+	var n := gear_teeth(r); var m := 2.0 * r / n
+	var ro := r + m * 0.8; var rr := r - m * 1.0
+	var poly := PackedVector2Array()
+	for i in n:   # root, flank up, tip, flank down
+		var a := TAU * i / n; var w := TAU / n
+		for e in [[0.0, rr], [0.2, rr], [0.34, ro], [0.66, ro], [0.8, rr]]:
+			poly.append(Vector2(cos(a + w * e[0]), sin(a + w * e[0])) * e[1])
+	var body := extrude(poly, t)
+	var h := t * 0.5
 	# the hub: a boss on each face, as part of the same mesh
 	var hub := lathe([Vector2(0, -h - t * 0.45), Vector2(hub_r, -h - t * 0.45), Vector2(hub_r, h + t * 0.45), Vector2(0, h + t * 0.45)], 10)
 	var st2 := SurfaceTool.new(); st2.append_from(body, 0, Transform3D.IDENTITY); st2.append_from(hub, 0, Transform3D.IDENTITY)
@@ -173,77 +197,120 @@ static func hybrid_arm(root: Node3D, w: float, d: float) -> Array:
 	var OUT := Vector3(-1, 0, 0)                  # the character's right, outward from the body
 	var FR := Vector3(0, 0, 1)                    # its front
 	var hw := w * 0.5; var hd := d * 0.5
+	var UPv := -down                              # up the upper arm
 	# ---- the shoulder socket: an iron cup over the stump, a brass flange under it, bolted round
 	var cup_h := E.length() * 0.2
 	put(U, lathe([Vector2(0, -cup_h), Vector2(hw * 0.95, -cup_h), Vector2(hw * 1.1, -cup_h * 0.85), Vector2(hw * 1.15, -cup_h * 0.15),
 		Vector2(hw * 1.05, 0.012), Vector2(0, 0.012)], 14), "iron_d", Vector3.ZERO, Vector3.UP, Vector3.RIGHT, "socket")
 	var fl_y := -cup_h
-	put(U, flange(hw * 1.2, 0.009, hw * 0.6), "brass", Vector3(0, fl_y + 0.0, 0), Vector3.DOWN, Vector3.RIGHT, "socket_flange")
-	rivet_ring(U, Vector3(0, fl_y - 0.009, 0), Vector3.DOWN, hw * 1.0, 8, 0.0055)
+	put(U, flange(hw * 1.2, 0.011, hw * 0.6), "brass", Vector3(0, fl_y, 0), Vector3.DOWN, Vector3.RIGHT, "socket_flange")
+	rivet_ring(U, Vector3(0, fl_y - 0.011, 0), Vector3.DOWN, hw * 1.02, 8, 0.0055)
 	for i in 6:   # rivets round the cup's side, facing out
 		var a := TAU * i / 6.0
 		var nrm := Vector3(cos(a), 0, sin(a))
 		put(U, rivet(0.0055), "brass", Vector3(0, -cup_h * 0.5, 0) + nrm * hw * 1.13, nrm)
-	# ---- the upper frame: two iron struts, front and back, from the flange to the elbow cheeks
-	var top := Vector3(0, fl_y - 0.012, 0)
-	var sz := hd * 0.62
-	for zs: float in [-1.0, 1.0]:
-		pipe_ab(U, top + FR * sz * zs, E + FR * sz * zs + Vector3(0, 0.0, 0), 0.0085, "iron", 10, "strut")
-		for t: float in [0.3, 0.62]:   # brass clamp collars on the struts
-			var c := top.lerp(E, t) + FR * sz * zs
-			put(U, pipe(0.0125, 0.014), "brass", c - down * 0.007, down)
-	# ---- the piston: a barrel hung from a lug under the flange, its rod into a lug just above the elbow drum; both
-	#      lugs are on the upper arm, so the piston stays whole in any pose
-	var lug_top := top + down * 0.01; var lug_bot := E - down * (hd * 0.95)
-	var px := OUT * 0.0                            # on the arm's centre line, between the struts
-	var barrel_len := lug_top.distance_to(lug_bot) * 0.55
-	put(U, lathe([Vector2(0, 0), Vector2(0.013, 0), Vector2(0.013, 0.006), Vector2(0.0145, 0.006), Vector2(0.0145, 0.012), Vector2(0.0125, 0.012),
-		Vector2(0.0125, barrel_len - 0.012), Vector2(0.0145, barrel_len - 0.012), Vector2(0.0145, barrel_len), Vector2(0.006, barrel_len),
-		Vector2(0, barrel_len)], 12), "iron_d", lug_top + px, down, Vector3.RIGHT, "piston_barrel")
-	put(U, pipe(0.0055, lug_top.distance_to(lug_bot) - barrel_len + 0.01), "steel", lug_top + px + down * (barrel_len - 0.01), down, Vector3.RIGHT, "piston_rod")
-	for at: Vector3 in [lug_top, lug_bot]:   # eyes on cross pins (pins run front to back, through the struts)
-		put(U, pipe(0.009, hd * 1.25, 10), "brass", at + px - FR * hd * 0.62, FR, Vector3.RIGHT, "piston_pin")
-	put(U, pipe(0.0145, 0.008), "brass", lug_top + px + down * (barrel_len * 0.5 - 0.004), down)   # a brass band at its waist
-	# ---- the elbow: a drum on the axle (the axle runs across, x), cheek plates from the struts, gears outside
-	var dr := hd * 0.78
-	put(U, lathe([Vector2(0, -hw * 0.95), Vector2(dr * 0.8, -hw * 0.95), Vector2(dr, -hw * 0.85), Vector2(dr, hw * 0.85), Vector2(dr * 0.8, hw * 0.95),
-		Vector2(0, hw * 0.95)], 16), "iron_d", E, OUT, Vector3.UP, "elbow_drum")
-	put(U, pipe(0.0055, w * 1.12, 8), "steel", E - OUT * w * 0.5, OUT, Vector3.UP, "elbow_axle")
-	# the drive: a big gear on the forearm (it turns with it) and a small pinion on the upper arm meshing with it,
-	# both on the outer face. Gear centres are pitch radii apart, so the teeth meet.
-	# gear sizes come from whole tooth counts on one module, so the teeth match; the pinion sits up and forward of the
-	# axle at exactly the sum of the pitch radii, and both are turned so a pinion tooth sits in a gap of the big gear
-	var Rg := gear_r(14); var rp := gear_r(7)
-	var gx := hw * 0.95 + 0.006
+	# ---- the elbow crosshead: a heavy iron block across the arm above the axle; the struts land on it and the cheek
+	#      plates hang from it down to the axle
+	var dr := hd * 0.72                           # the drum's radius
+	var top := Vector3(0, fl_y - 0.022, 0)
+	var xh := E + UPv * (dr * 1.35)               # the crosshead's centre
+	put(U, box(Vector3(w * 1.0, 0.026, d * 0.95)), "iron_d", xh, UPv, Vector3.RIGHT, "crosshead")
+	# ---- the upper frame: four iron struts at the corners, flange to crosshead, braced by two square brass bands
+	var sx := hw * 0.62; var sz := hd * 0.62
+	for ax: float in [-1.0, 1.0]:
+		for az: float in [-1.0, 1.0]:
+			var o := OUT * sx * ax + FR * sz * az
+			pipe_ab(U, top + o, xh + o, 0.0105, "iron", 10, "strut")
+			put(U, flange(0.017, 0.005, 0.011), "iron_d", xh + o + UPv * 0.013, UPv)                # its foot on the crosshead
+			put(U, flange(0.017, 0.005, 0.011), "iron_d", top + o + Vector3(0, 0.011, 0), Vector3.DOWN)   # its head under the flange
+	for t: float in [0.33, 0.68]:
+		var c := top.lerp(xh, t)
+		for az: float in [-1.0, 1.0]: put(U, box(Vector3(2 * sx + 0.026, 0.016, 0.01)), "brass", c + FR * (sz + 0.011) * az, UPv)
+		for ax: float in [-1.0, 1.0]: put(U, box(Vector3(0.01, 0.016, 2 * sz + 0.032)), "brass", c + OUT * (sx + 0.011) * ax, UPv)
+		for ax: float in [-1.0, 1.0]:
+			for az: float in [-1.0, 1.0]: put(U, rivet(0.0042), "steel", c + OUT * (sx + 0.016) * ax + FR * sz * az, OUT * ax)
+	# ---- the piston: a heavy ram in the middle of the frame, a clevis under the flange to a clevis on the crosshead;
+	#      both ends on the upper arm, so it stays whole in any pose
+	var lug_top := top - Vector3(0, 0.004, 0); var lug_bot := xh + UPv * 0.013
+	put(U, box(Vector3(0.03, 0.014, 0.022)), "iron_d", lug_top - Vector3(0, 0.003, 0), UPv)
+	put(U, box(Vector3(0.03, 0.014, 0.022)), "iron_d", lug_bot + UPv * 0.007, UPv)
+	var ram := lug_top.distance_to(lug_bot); var bl := ram * 0.58
+	put(U, lathe([Vector2(0, 0), Vector2(0.017, 0), Vector2(0.017, 0.008), Vector2(0.021, 0.008), Vector2(0.021, 0.016), Vector2(0.019, 0.016),
+		Vector2(0.019, bl - 0.016), Vector2(0.021, bl - 0.016), Vector2(0.021, bl), Vector2(0.01, bl), Vector2(0, bl)], 12), "iron_d", lug_top, down, Vector3.RIGHT, "ram_barrel")
+	put(U, pipe(0.0085, ram - bl + 0.01, 10), "steel", lug_top + down * (bl - 0.01), down, Vector3.RIGHT, "ram_rod")
+	put(U, pipe(0.022, 0.01, 12), "brass", lug_top + down * (bl * 0.5 - 0.005), down)
+	for at: Vector3 in [lug_top + Vector3(0, -0.003, 0), lug_bot + UPv * 0.007]:   # clevis pins, across
+		put(U, pipe(0.0045, 0.038, 8), "steel", at - OUT * 0.019, OUT, UPv)
+	# ---- the elbow: cheek plates from the crosshead down round the axle, a drum between them, a steel axle through
+	var cheek := extrude(stadium(Vector2(dr * 1.35, 0), Vector2(0, 0), dr * 1.08), 0.009)
+	for xs: float in [-1.0, 1.0]:
+		var px := OUT * xs * (hw * 0.95)
+		put(U, cheek, "iron", E + px, OUT, UPv, "cheek_plate")
+		for az: float in [-1.0, 1.0]: put(U, rivet(0.005), "brass", xh + px + OUT * xs * 0.0045 + FR * az * dr * 0.6, OUT * xs)
+	put(U, lathe([Vector2(0, -hw * 0.68), Vector2(dr * 0.85, -hw * 0.68), Vector2(dr, -hw * 0.6), Vector2(dr, hw * 0.6), Vector2(dr * 0.85, hw * 0.68),
+		Vector2(0, hw * 0.68)], 16), "iron_d", E, OUT, UPv, "elbow_drum")
+	put(U, pipe(0.0075, w * 1.12, 10), "steel", E - OUT * w * 0.56, OUT, UPv, "elbow_axle")
+	# the drive: a big gear on the forearm (it turns with it) and a pinion on the upper arm meshing with it, outside the
+	# outer cheek plate. Sizes come from whole tooth counts on one module; the pinion sits up and forward of the axle at
+	# exactly the sum of the pitch radii, both turned so a pinion tooth sits in a gap of the big gear.
+	var Rg := gear_r(14); var np := 9; var rp := gear_r(np)
+	var gx := hw * 0.95 + 0.0045 + 0.010
 	var line := Vector2(0.6, 0.8)                 # the centre line, (up, front): the gears' own (x, z) as put() lays them
 	var al := atan2(line.y, line.x)
-	put(L, gear(Rg, 0.008, 0.011), "brass", OUT * gx, OUT, Vector3.UP, "elbow_gear").rotate_object_local(Vector3.UP, -al + lo.rotation.x)
+	put(L, gear(Rg, 0.01, 0.013), "brass", OUT * gx, OUT, Vector3.UP, "elbow_gear").rotate_object_local(Vector3.UP, -al + lo.rotation.x)
 	var pin_c := E + OUT * gx + (Vector3.UP * line.x + FR * line.y) * (Rg + rp)
-	put(U, gear(rp, 0.008, 0.008), "brass", pin_c, OUT, Vector3.UP, "pinion").rotate_object_local(Vector3.UP, -(al + PI - TOOTH_MID * TAU / 7.0))
-	put(U, pipe(0.0045, gx - hw * 0.55 + 0.012, 8), "steel", pin_c - OUT * (gx - hw * 0.55), OUT, Vector3.UP, "pinion_axle")
-	# the pinion's axle is held by a bracket off the front strut
-	pipe_ab(U, pin_c - OUT * (gx - hw * 0.55), Vector3(0, pin_c.y, 0) + FR * sz, 0.005, "iron", 8, "pinion_bracket")
-	put(U, rivet(0.006), "steel", E + OUT * (gx + 0.004 + 0.0045 * 2), OUT)   # the axle's cap nut
-	# ---- the forearm: twin iron rods either side, from the drum's cheeks to the wrist flange
-	var wrist := H * 0.94
+	put(U, gear(rp, 0.01, 0.009), "brass", pin_c, OUT, Vector3.UP, "pinion").rotate_object_local(Vector3.UP, -(al + PI - TOOTH_MID * TAU / np))
+	put(U, pipe(0.0055, gx - hw * 0.95 + 0.01, 8), "steel", pin_c - OUT * (gx - hw * 0.95), OUT, Vector3.UP, "pinion_axle")
+	# the pinion's axle stands on a bracket bolted to the outer cheek plate
+	put(U, extrude(stadium(Vector2(0, 0), Vector2(-(pin_c - E).dot(Vector3.UP), -(pin_c - E).dot(FR)), 0.011), 0.008), "iron_d", pin_c - OUT * (gx - hw * 0.95 - 0.008), OUT, Vector3.UP, "pinion_bracket")
+	put(U, rivet(0.0075), "steel", E + OUT * (gx + 0.01), OUT)   # the axle's cap nut
+	# ---- the forearm: fork plates off the axle inside the cheeks, bolted to a solid tapered iron casing
+	var fup := -fdown
+	var fork := extrude(stadium(Vector2(0, 0), Vector2(-dr * 1.5, 0), dr * 0.85), 0.009)
 	for xs: float in [-1.0, 1.0]:
-		pipe_ab(L, OUT * hw * 0.62 * xs + fdown * dr * 0.5, wrist + OUT * hw * 0.62 * xs, 0.0085, "iron", 10, "fore_rod")
-	put(L, pipe(hw * 0.55, 0.01, 12), "iron_d", fdown * dr * 0.45, fdown)        # the yoke under the drum
-	rivet_ring(L, fdown * (dr * 0.45 + 0.01), fdown, hw * 0.4, 4, 0.0045, "steel")
-	# a rubber hydraulic hose: from a fitting on the yoke's front, an elbow turns it down the forearm's front and a
-	# second turns it back into the wrist flange
-	var hr := 0.0062; var bend := 0.018
-	var f0 := fdown * (dr * 0.45 + 0.005) + FR * (hw * 0.55)
-	put(L, pipe(0.0085, 0.008), "brass", f0, FR, Vector3.RIGHT)                    # the fitting
-	var e1 := put(L, elbow(hr, bend, PI / 2), "rubber", f0 + FR * 0.008, FR, fdown, "hose_elbow")
+		var px := OUT * xs * (hw * 0.95 - 0.0105)
+		put(L, fork, "iron", px, OUT, fup, "fork_plate")
+		for k in 2: put(L, rivet(0.005), "brass", px + OUT * xs * 0.0045 + fdown * (dr * (0.9 + 0.55 * k)), OUT * xs)
+	var wrist := H * 0.94
+	var s0 := dr * 0.8; var Lc := wrist.length() - s0
+	var prof := [Vector2(0, 0), Vector2(hw * 0.72, 0), Vector2(hw * 0.84, Lc * 0.1), Vector2(hw * 0.88, Lc * 0.36), Vector2(hw * 0.7, Lc * 0.9), Vector2(hw * 0.64, Lc), Vector2(0, Lc)]
+	var rad := func(y: float) -> float:          # the casing's radius at y along it
+		for i in range(1, prof.size() - 1):
+			if y <= prof[i + 1].y: return lerpf(prof[i].x, prof[i + 1].x, (y - prof[i].y) / maxf(0.0001, prof[i + 1].y - prof[i].y))
+		return prof[prof.size() - 2].x
+	put(L, lathe(prof, 14), "iron", fdown * s0, fdown, Vector3.RIGHT, "fore_casing")
+	for y: float in [Lc * 0.22, Lc * 0.62]:       # brass bands round it
+		var rr: float = rad.call(y)
+		put(L, lathe([Vector2(0, 0), Vector2(rr + 0.004, 0), Vector2(rr + 0.004, 0.012), Vector2(0, 0.012)], 14), "brass", fdown * (s0 + y - 0.006), fdown)
+	for y: float in [Lc * 0.36, Lc * 0.5, Lc * 0.75, Lc * 0.85]:   # a row of rivets down the outer side
+		put(L, rivet(0.0048), "steel", fdown * (s0 + y) + OUT * (rad.call(y) - 0.001), OUT)
+	# the wrist ram on the back of the forearm: clevis lugs welded to the casing, a barrel and rod between them
+	var ya := Lc * 0.2; var yb := Lc * 0.86
+	var pa := fdown * (s0 + ya) - FR * (float(rad.call(ya)) + 0.014); var pb := fdown * (s0 + yb) - FR * (float(rad.call(yb)) + 0.014)
+	for q: Array in [[pa, ya], [pb, yb]]:
+		var lug: Vector3 = q[0]
+		put(L, box(Vector3(0.022, 0.016, 0.02)), "iron_d", lug + FR * 0.008, fdown)
+		put(L, pipe(0.004, 0.03, 8), "steel", lug - OUT * 0.015, OUT, fdown)
+	var bl2 := pa.distance_to(pb) * 0.55
+	put(L, lathe([Vector2(0, 0), Vector2(0.011, 0), Vector2(0.013, 0.006), Vector2(0.013, bl2 - 0.006), Vector2(0.011, bl2), Vector2(0, bl2)], 10), "iron_d", pa, pb - pa, Vector3.RIGHT, "wrist_ram")
+	put(L, pipe(0.0055, pa.distance_to(pb) - bl2 + 0.008, 8), "steel", pa + (pb - pa).normalized() * (bl2 - 0.008), pb - pa, Vector3.RIGHT, "wrist_ram_rod")
+	# a rubber hydraulic hose down the front: out of a fitting near the top, an elbow turns it down, a second turns it
+	# back into the casing above the wrist
+	var hr := 0.0068; var bend := 0.016
+	var y0 := Lc * 0.16; var y1 := Lc * 0.88
+	var f0 := fdown * (s0 + y0) + FR * (float(rad.call(y0)) - 0.002)
+	put(L, pipe(0.0095, 0.009), "brass", f0, FR, fdown)                           # the fitting
+	var e1 := put(L, elbow(hr, bend, PI / 2), "rubber", f0 + FR * 0.009, FR, fdown, "hose_elbow")
 	var o1 := elbow_out(bend, PI / 2); var p1: Vector3 = e1.transform * o1[0]
-	var d1: Vector3 = (e1.transform.basis * o1[1]).normalized()
-	var p2 := p1 + d1 * (wrist.length() - bend - 0.014 - p1.dot(fdown))
+	var end := fdown * (s0 + y1) + FR * (float(rad.call(y1)) + 0.006)            # where the hose meets the casing
+	var p2 := end + FR * bend - fdown * bend; var d1 := (p2 - p1).normalized()
+	for k in 2: p2 = end + FR * bend - d1 * bend; d1 = (p2 - p1).normalized()
 	pipe_ab(L, p1, p2, hr, "rubber", 10, "hose")
-	put(L, pipe(0.0085, 0.008), "brass", p2 - d1 * 0.004, d1)                     # a crimp collar
+	put(L, pipe(0.0095, 0.009), "brass", p2 - d1 * 0.0045, d1)                    # a crimp collar
 	put(L, elbow(hr, bend, PI / 2), "rubber", p2, d1, -FR, "hose_elbow")
-	# ---- the wrist: a flange the fist bolts to
-	put(L, flange(hw * 0.95, 0.008, hw * 0.5), "brass", wrist + fdown * 0.012, -fdown, Vector3.RIGHT, "wrist_flange")
-	put(L, pipe(hw * 0.72, 0.014, 12), "iron_d", wrist - fdown * 0.0, fdown, Vector3.RIGHT, "wrist_collar")
-	rivet_ring(L, wrist + fdown * 0.012 - fdown * 0.016, -fdown, hw * 0.82, 6, 0.0045)
+	put(L, pipe(0.0095, 0.008), "brass", end - FR * 0.004, -FR)                   # its port
+	# ---- the wrist: a collar and a flange the fist bolts to
+	put(L, flange(hw * 1.0, 0.009, hw * 0.55), "brass", wrist + fdown * 0.012, -fdown, Vector3.RIGHT, "wrist_flange")
+	put(L, pipe(hw * 0.74, 0.016, 14), "iron_d", wrist - fdown * 0.004, fdown, Vector3.RIGHT, "wrist_collar")
+	rivet_ring(L, wrist + fdown * 0.012 - fdown * 0.018, -fdown, hw * 0.86, 8, 0.0048)
 	return [U, L]
