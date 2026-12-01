@@ -1,0 +1,249 @@
+## The hybrid look (sample): the voxel body stays the base, and the machinery on it (pipes, elbows, flanges, pistons,
+## gears, rivets) is smooth low-poly geometry made here in code - no stored meshes, a few dozen to a few hundred
+## triangles a part, so it stays browser-light.
+## Every builder returns an ArrayMesh in its own frame: round parts run along +Y from y = 0 (their socket) with their
+## axis on Y, so a part is placed by its socket point and the direction it points (MechKit.put).
+## hybrid_arm(): the sample, a veteran's cyborg right arm fitted to a dressed character's own joints (Doc Tan, 2026-12-01).
+class_name MechKit
+extends RefCounted
+
+# ---------------------------------------------------------------------------------------------------------------------
+# materials
+static var _mats := {}
+static func mat(kind: String) -> StandardMaterial3D:
+	if _mats.has(kind): return _mats[kind]
+	var m := StandardMaterial3D.new()
+	var spec: Array = {
+		"iron":   [Color(0.42, 0.42, 0.44), 0.55, 0.45],
+		"iron_d": [Color(0.28, 0.28, 0.30), 0.50, 0.50],
+		"brass":  [Color(0.80, 0.58, 0.26), 0.90, 0.35],
+		"copper": [Color(0.72, 0.38, 0.22), 0.90, 0.40],
+		"steel":  [Color(0.82, 0.83, 0.86), 1.00, 0.18],
+		"rubber": [Color(0.10, 0.09, 0.08), 0.00, 0.80],
+		"leather":[Color(0.36, 0.21, 0.12), 0.00, 0.75]}[kind]
+	m.albedo_color = spec[0]; m.metallic = spec[1]; m.roughness = spec[2]; m.metallic_specular = 0.6
+	_mats[kind] = m
+	return m
+
+# ---------------------------------------------------------------------------------------------------------------------
+# builders
+## a turned part: profile points (radius, y), listed from the bottom up, revolved round Y in seg steps; each profile step is its own band, so a
+## change of slope is a hard edge while the round stays smooth. Radius 0 at an end closes it.
+static func lathe(profile: Array, seg := 12) -> ArrayMesh:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in profile.size() - 1:
+		var a: Vector2 = profile[i]; var b: Vector2 = profile[i + 1]
+		if a == b: continue
+		var t := (b - a).normalized(); var n2 := Vector2(t.y, -t.x)   # outward in (r, y): profiles run bottom to top
+		for k in seg:
+			var c0 := TAU * k / seg; var c1 := TAU * (k + 1) / seg
+			var d0 := Vector3(cos(c0), 0, sin(c0)); var d1 := Vector3(cos(c1), 0, sin(c1))
+			var p := [d0 * a.x + Vector3(0, a.y, 0), d1 * a.x + Vector3(0, a.y, 0), d1 * b.x + Vector3(0, b.y, 0), d0 * b.x + Vector3(0, b.y, 0)]
+			var nn := [d0 * n2.x + Vector3(0, n2.y, 0), d1 * n2.x + Vector3(0, n2.y, 0), d1 * n2.x + Vector3(0, n2.y, 0), d0 * n2.x + Vector3(0, n2.y, 0)]
+			for q in [0, 1, 2, 0, 2, 3]:   # Godot's front faces wind clockwise seen from outside
+				st.set_normal(nn[q]); st.add_vertex(p[q])
+	return st.commit()
+
+## a straight pipe of radius r and length len, capped
+static func pipe(r: float, len: float, seg := 10) -> ArrayMesh:
+	return lathe([Vector2(0, 0), Vector2(r, 0), Vector2(r, len), Vector2(0, len)], seg)
+
+## a flange: a disc of radius r and thickness t with a short neck, its face at y = 0 (the neck runs up into the pipe)
+static func flange(r: float, t: float, neck_r: float, seg := 14) -> ArrayMesh:
+	return lathe([Vector2(0, 0), Vector2(r, 0), Vector2(r, t), Vector2(neck_r * 1.15, t), Vector2(neck_r, t * 2.2), Vector2(0, t * 2.2)], seg)
+
+## a dome rivet head, radius r, its base at y = 0
+static func rivet(r: float) -> ArrayMesh:
+	return lathe([Vector2(r, 0), Vector2(r * 0.8, r * 0.5), Vector2(0, r * 0.75)], 6)
+
+## a pipe elbow: a pipe of radius r bent through ang radians on a bend of radius R. It starts at the origin heading +Y
+## and turns toward +X; out_point/out_dir give where it ends.
+static func elbow(r: float, R: float, ang: float, ring := 10, steps := 6) -> ArrayMesh:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var centre := Vector3(R, 0, 0)
+	var frame := func(s: float) -> Array:   # centre of the pipe at bend angle s, and its two cross axes
+		var c := centre + Vector3(-R * cos(s), R * sin(s), 0)
+		var radial := (c - centre).normalized()
+		return [c, radial, Vector3(0, 0, 1)]
+	for i in steps:
+		var f0: Array = frame.call(ang * i / steps); var f1: Array = frame.call(ang * (i + 1) / steps)
+		for k in ring:
+			var c0 := TAU * k / ring; var c1 := TAU * (k + 1) / ring
+			var n := [f0[1] * cos(c0) + f0[2] * sin(c0), f0[1] * cos(c1) + f0[2] * sin(c1), f1[1] * cos(c1) + f1[2] * sin(c1), f1[1] * cos(c0) + f1[2] * sin(c0)]
+			var p := [f0[0] + n[0] * r, f0[0] + n[1] * r, f1[0] + n[2] * r, f1[0] + n[3] * r]
+			for q in [0, 2, 1, 0, 3, 2]:
+				st.set_normal(n[q]); st.add_vertex(p[q])
+	return st.commit()
+static func elbow_out(R: float, ang: float) -> Array:   # [end point, end direction] of elbow() in its own frame
+	return [Vector3(R - R * cos(ang), R * sin(ang), 0), Vector3(sin(ang), cos(ang), 0)]
+
+## a spur gear: teeth round a pitch radius r, thickness t, centred on its axle (Y) with a raised hub; the same module
+## (tooth size) for any r, so two gears mesh when their centres are r1 + r2 apart and their teeth counts follow r
+const GEAR_MODULE := 0.0105
+const TOOTH_MID := 0.47   # where a tooth's centre sits in its pitch step (a gap is at 0)
+static func gear_teeth(r: float) -> int: return maxi(6, int(round(2.0 * r / GEAR_MODULE)))
+static func gear_r(teeth: int) -> float: return teeth * GEAR_MODULE * 0.5   # the pitch radius for a tooth count
+static func gear(r: float, t: float, hub_r: float) -> ArrayMesh:
+	var n := gear_teeth(r); var m := 2.0 * r / n
+	var ro := r + m * 0.9; var rr := r - m * 1.1
+	var poly := PackedVector2Array()
+	for i in n:   # root, flank up, tip, flank down
+		var a := TAU * i / n; var w := TAU / n
+		for e in [[0.0, rr], [0.18, rr], [0.32, ro], [0.62, ro], [0.76, rr]]:
+			poly.append(Vector2(cos(a + w * e[0]), sin(a + w * e[0])) * e[1])
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var h := t * 0.5
+	var tri := Geometry2D.triangulate_polygon(poly)
+	for side: float in [1.0, -1.0]:   # the two faces
+		for i in range(0, tri.size(), 3):
+			var ids := [tri[i], tri[i + 2], tri[i + 1]] if side < 0 else [tri[i], tri[i + 1], tri[i + 2]]
+			for q in ids:
+				st.set_normal(Vector3(0, side, 0)); st.add_vertex(Vector3(poly[q].x, h * side, poly[q].y))
+	for i in poly.size():   # the rim, flat-shaded per facet
+		var a := poly[i]; var b := poly[(i + 1) % poly.size()]
+		var nn := Vector3(b.y - a.y, 0, -(b.x - a.x)).normalized()
+		if nn.dot(Vector3(a.x + b.x, 0, a.y + b.y)) < 0: nn = -nn
+		var p := [Vector3(a.x, -h, a.y), Vector3(b.x, -h, b.y), Vector3(b.x, h, b.y), Vector3(a.x, h, a.y)]
+		for q in [0, 1, 2, 0, 2, 3]:
+			st.set_normal(nn); st.add_vertex(p[q])
+	var body := st.commit()
+	# the hub: a boss on each face, as part of the same mesh
+	var hub := lathe([Vector2(0, -h - t * 0.45), Vector2(hub_r, -h - t * 0.45), Vector2(hub_r, h + t * 0.45), Vector2(0, h + t * 0.45)], 10)
+	var st2 := SurfaceTool.new(); st2.append_from(body, 0, Transform3D.IDENTITY); st2.append_from(hub, 0, Transform3D.IDENTITY)
+	return st2.commit()
+
+# ---------------------------------------------------------------------------------------------------------------------
+# placing
+## a basis whose Y points along dir (X and Z picked steadily, X kept near `side` when given)
+static func aim(dir: Vector3, side := Vector3.RIGHT) -> Basis:
+	var y := dir.normalized()
+	var x := (side - y * side.dot(y))
+	if x.length() < 0.01: x = Vector3.FORWARD - y * Vector3.FORWARD.dot(y)
+	x = x.normalized()
+	return Basis(x, y, x.cross(y)).orthonormalized()
+
+## add a mesh under parent with its socket at `at` and its Y along dir
+static func put(parent: Node3D, mesh: Mesh, kind: String, at: Vector3, dir := Vector3.UP, side := Vector3.RIGHT, nm := "") -> MeshInstance3D:
+	var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.material_override = mat(kind)
+	if nm != "": mi.name = nm
+	mi.transform = Transform3D(aim(dir, side), at)
+	parent.add_child(mi)
+	return mi
+
+## a pipe from a to b
+static func pipe_ab(parent: Node3D, a: Vector3, b: Vector3, r: float, kind: String, seg := 10, nm := "") -> MeshInstance3D:
+	return put(parent, pipe(r, a.distance_to(b), seg), kind, a, b - a, Vector3.RIGHT, nm)
+
+## a ring of rivets on a face: centre c, face normal n, ring radius rr
+static func rivet_ring(parent: Node3D, c: Vector3, n: Vector3, rr: float, count: int, r: float, kind := "brass") -> void:
+	var b := aim(n)
+	for i in count:
+		var a := TAU * (i + 0.5) / count
+		put(parent, rivet(r), kind, c + (b.x * cos(a) + b.z * sin(a)) * rr, n)
+
+## every triangle under a node (the budget check)
+static func tris(node: Node) -> int:
+	var t := 0; var all := node.find_children("*", "MeshInstance3D", true, false)
+	if node is MeshInstance3D: all.append(node)
+	for mi in all:
+		var mesh: Mesh = (mi as MeshInstance3D).mesh
+		if mesh == null: continue
+		for s in mesh.get_surface_count(): t += mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX].size() / 3
+	return t
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the sample: a veteran's hybrid cyborg arm
+## Fits a smooth cyborg right arm to a character dressed with the voxel veteran_iron_arm: the voxel fist stays (it grips
+## weapons), the voxel struts and housings go, and the machinery is rebuilt smooth on the character's own joint nodes
+## (arm_upper_r, arm_lower_r), sized from the flesh arm (w, d: its width and depth). Parts that turn with the forearm
+## hang on arm_lower_r and are centred on the elbow axle, so they swing true when the arm bends.
+## Returns the new parts' root nodes [upper, lower].
+static func hybrid_arm(root: Node3D, w: float, d: float) -> Array:
+	var up: Node3D = root.find_child("arm_upper_r", true, false)
+	var lo: Node3D = up.find_child("arm_lower_r", true, false)
+	var hand: Node3D = lo.find_child("hand_r", true, false)
+	for n in root.find_children("*", "MeshInstance3D", true, false):   # the voxel arm's frame goes, its fist stays
+		var p := String(n.get_meta("piece", ""))
+		if p in ["cyber@arm_upper_r", "cyber@arm_lower_r", "arm_upper_r", "arm_lower_r"]: (n as MeshInstance3D).mesh = null   # the mesh only: its node keeps the joint and what hangs on it
+	var U := Node3D.new(); U.name = "mech_upper"; up.add_child(U)
+	var L := Node3D.new(); L.name = "mech_lower"; lo.add_child(L)
+	var E: Vector3 = lo.position                  # the elbow axle, in the upper arm's frame (its pivot is the shoulder)
+	var H: Vector3 = hand.position                # the wrist, in the forearm's frame (its pivot is the elbow)
+	var down := E.normalized(); var fdown := H.normalized()
+	var OUT := Vector3(-1, 0, 0)                  # the character's right, outward from the body
+	var FR := Vector3(0, 0, 1)                    # its front
+	var hw := w * 0.5; var hd := d * 0.5
+	# ---- the shoulder socket: an iron cup over the stump, a brass flange under it, bolted round
+	var cup_h := E.length() * 0.2
+	put(U, lathe([Vector2(0, -cup_h), Vector2(hw * 0.95, -cup_h), Vector2(hw * 1.1, -cup_h * 0.85), Vector2(hw * 1.15, -cup_h * 0.15),
+		Vector2(hw * 1.05, 0.012), Vector2(0, 0.012)], 14), "iron_d", Vector3.ZERO, Vector3.UP, Vector3.RIGHT, "socket")
+	var fl_y := -cup_h
+	put(U, flange(hw * 1.2, 0.009, hw * 0.6), "brass", Vector3(0, fl_y + 0.0, 0), Vector3.DOWN, Vector3.RIGHT, "socket_flange")
+	rivet_ring(U, Vector3(0, fl_y - 0.009, 0), Vector3.DOWN, hw * 1.0, 8, 0.0055)
+	for i in 6:   # rivets round the cup's side, facing out
+		var a := TAU * i / 6.0
+		var nrm := Vector3(cos(a), 0, sin(a))
+		put(U, rivet(0.0055), "brass", Vector3(0, -cup_h * 0.5, 0) + nrm * hw * 1.13, nrm)
+	# ---- the upper frame: two iron struts, front and back, from the flange to the elbow cheeks
+	var top := Vector3(0, fl_y - 0.012, 0)
+	var sz := hd * 0.62
+	for zs: float in [-1.0, 1.0]:
+		pipe_ab(U, top + FR * sz * zs, E + FR * sz * zs + Vector3(0, 0.0, 0), 0.0085, "iron", 10, "strut")
+		for t: float in [0.3, 0.62]:   # brass clamp collars on the struts
+			var c := top.lerp(E, t) + FR * sz * zs
+			put(U, pipe(0.0125, 0.014), "brass", c - down * 0.007, down)
+	# ---- the piston: a barrel hung from a lug under the flange, its rod into a lug just above the elbow drum; both
+	#      lugs are on the upper arm, so the piston stays whole in any pose
+	var lug_top := top + down * 0.01; var lug_bot := E - down * (hd * 0.95)
+	var px := OUT * 0.0                            # on the arm's centre line, between the struts
+	var barrel_len := lug_top.distance_to(lug_bot) * 0.55
+	put(U, lathe([Vector2(0, 0), Vector2(0.013, 0), Vector2(0.013, 0.006), Vector2(0.0145, 0.006), Vector2(0.0145, 0.012), Vector2(0.0125, 0.012),
+		Vector2(0.0125, barrel_len - 0.012), Vector2(0.0145, barrel_len - 0.012), Vector2(0.0145, barrel_len), Vector2(0.006, barrel_len),
+		Vector2(0, barrel_len)], 12), "iron_d", lug_top + px, down, Vector3.RIGHT, "piston_barrel")
+	put(U, pipe(0.0055, lug_top.distance_to(lug_bot) - barrel_len + 0.01), "steel", lug_top + px + down * (barrel_len - 0.01), down, Vector3.RIGHT, "piston_rod")
+	for at: Vector3 in [lug_top, lug_bot]:   # eyes on cross pins (pins run front to back, through the struts)
+		put(U, pipe(0.009, hd * 1.25, 10), "brass", at + px - FR * hd * 0.62, FR, Vector3.RIGHT, "piston_pin")
+	put(U, pipe(0.0145, 0.008), "brass", lug_top + px + down * (barrel_len * 0.5 - 0.004), down)   # a brass band at its waist
+	# ---- the elbow: a drum on the axle (the axle runs across, x), cheek plates from the struts, gears outside
+	var dr := hd * 0.78
+	put(U, lathe([Vector2(0, -hw * 0.95), Vector2(dr * 0.8, -hw * 0.95), Vector2(dr, -hw * 0.85), Vector2(dr, hw * 0.85), Vector2(dr * 0.8, hw * 0.95),
+		Vector2(0, hw * 0.95)], 16), "iron_d", E, OUT, Vector3.UP, "elbow_drum")
+	put(U, pipe(0.0055, w * 1.12, 8), "steel", E - OUT * w * 0.5, OUT, Vector3.UP, "elbow_axle")
+	# the drive: a big gear on the forearm (it turns with it) and a small pinion on the upper arm meshing with it,
+	# both on the outer face. Gear centres are pitch radii apart, so the teeth meet.
+	# gear sizes come from whole tooth counts on one module, so the teeth match; the pinion sits up and forward of the
+	# axle at exactly the sum of the pitch radii, and both are turned so a pinion tooth sits in a gap of the big gear
+	var Rg := gear_r(14); var rp := gear_r(7)
+	var gx := hw * 0.95 + 0.006
+	var line := Vector2(0.6, 0.8)                 # the centre line, (up, front): the gears' own (x, z) as put() lays them
+	var al := atan2(line.y, line.x)
+	put(L, gear(Rg, 0.008, 0.011), "brass", OUT * gx, OUT, Vector3.UP, "elbow_gear").rotate_object_local(Vector3.UP, -al + lo.rotation.x)
+	var pin_c := E + OUT * gx + (Vector3.UP * line.x + FR * line.y) * (Rg + rp)
+	put(U, gear(rp, 0.008, 0.008), "brass", pin_c, OUT, Vector3.UP, "pinion").rotate_object_local(Vector3.UP, -(al + PI - TOOTH_MID * TAU / 7.0))
+	put(U, pipe(0.0045, gx - hw * 0.55 + 0.012, 8), "steel", pin_c - OUT * (gx - hw * 0.55), OUT, Vector3.UP, "pinion_axle")
+	# the pinion's axle is held by a bracket off the front strut
+	pipe_ab(U, pin_c - OUT * (gx - hw * 0.55), Vector3(0, pin_c.y, 0) + FR * sz, 0.005, "iron", 8, "pinion_bracket")
+	put(U, rivet(0.006), "steel", E + OUT * (gx + 0.004 + 0.0045 * 2), OUT)   # the axle's cap nut
+	# ---- the forearm: twin iron rods either side, from the drum's cheeks to the wrist flange
+	var wrist := H * 0.94
+	for xs: float in [-1.0, 1.0]:
+		pipe_ab(L, OUT * hw * 0.62 * xs + fdown * dr * 0.5, wrist + OUT * hw * 0.62 * xs, 0.0085, "iron", 10, "fore_rod")
+	put(L, pipe(hw * 0.55, 0.01, 12), "iron_d", fdown * dr * 0.45, fdown)        # the yoke under the drum
+	rivet_ring(L, fdown * (dr * 0.45 + 0.01), fdown, hw * 0.4, 4, 0.0045, "steel")
+	# a rubber hydraulic hose: from a fitting on the yoke's front, an elbow turns it down the forearm's front and a
+	# second turns it back into the wrist flange
+	var hr := 0.0062; var bend := 0.018
+	var f0 := fdown * (dr * 0.45 + 0.005) + FR * (hw * 0.55)
+	put(L, pipe(0.0085, 0.008), "brass", f0, FR, Vector3.RIGHT)                    # the fitting
+	var e1 := put(L, elbow(hr, bend, PI / 2), "rubber", f0 + FR * 0.008, FR, fdown, "hose_elbow")
+	var o1 := elbow_out(bend, PI / 2); var p1: Vector3 = e1.transform * o1[0]
+	var d1: Vector3 = (e1.transform.basis * o1[1]).normalized()
+	var p2 := p1 + d1 * (wrist.length() - bend - 0.014 - p1.dot(fdown))
+	pipe_ab(L, p1, p2, hr, "rubber", 10, "hose")
+	put(L, pipe(0.0085, 0.008), "brass", p2 - d1 * 0.004, d1)                     # a crimp collar
+	put(L, elbow(hr, bend, PI / 2), "rubber", p2, d1, -FR, "hose_elbow")
+	# ---- the wrist: a flange the fist bolts to
+	put(L, flange(hw * 0.95, 0.008, hw * 0.5), "brass", wrist + fdown * 0.012, -fdown, Vector3.RIGHT, "wrist_flange")
+	put(L, pipe(hw * 0.72, 0.014, 12), "iron_d", wrist - fdown * 0.0, fdown, Vector3.RIGHT, "wrist_collar")
+	rivet_ring(L, wrist + fdown * 0.012 - fdown * 0.016, -fdown, hw * 0.82, 6, 0.0045)
+	return [U, L]
