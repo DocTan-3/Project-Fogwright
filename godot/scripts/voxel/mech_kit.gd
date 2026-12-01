@@ -12,8 +12,8 @@ extends RefCounted
 static var _mats := {}
 ## each material's tile from the gear sheet and the metres one repeat covers (the creator's EQ_MAT_SCALE, finer here: a
 ## cyborg arm is small)
-## (polished brass and steel stay plain: grain on them reads as sandpaper)
-const TILES := {"iron": ["rusty", 0.12], "iron_d": ["rusty", 0.14], "rubber": ["pebbled", 0.05], "leather": ["leather", 0.12]}
+## (polished brass and steel stay plain: grain on them reads as sandpaper; the gears are worn, tarnished brass)
+const TILES := {"gear_brass": ["rusty", 0.07], "iron": ["rusty", 0.12], "iron_d": ["rusty", 0.14], "rubber": ["pebbled", 0.05], "leather": ["leather", 0.12]}
 static func mat(kind: String) -> StandardMaterial3D:
 	if _mats.has(kind): return _mats[kind]
 	var m := StandardMaterial3D.new()
@@ -21,6 +21,7 @@ static func mat(kind: String) -> StandardMaterial3D:
 		"iron":   [Color(0.42, 0.42, 0.44), 0.55, 0.45],
 		"iron_d": [Color(0.28, 0.28, 0.30), 0.50, 0.50],
 		"brass":  [Color(0.80, 0.58, 0.26), 0.90, 0.35],
+		"gear_brass": [Color(0.74, 0.53, 0.24), 0.85, 0.45],
 		"copper": [Color(0.72, 0.38, 0.22), 0.90, 0.40],
 		"steel":  [Color(0.82, 0.83, 0.86), 1.00, 0.18],
 		"rubber": [Color(0.10, 0.09, 0.08), 0.00, 0.80],
@@ -56,7 +57,7 @@ static func lathe(profile: Array, seg := 12) -> ArrayMesh:
 	return st.commit()
 
 ## a straight pipe of radius r and length len, capped
-static func pipe(r: float, len: float, seg := 10) -> ArrayMesh:
+static func pipe(r: float, len: float, seg := 8) -> ArrayMesh:
 	return lathe([Vector2(0, 0), Vector2(r, 0), Vector2(r, len), Vector2(0, len)], seg)
 
 ## a flange: a disc of radius r and thickness t with a short neck, its face at y = 0 (the neck runs up into the pipe)
@@ -65,11 +66,11 @@ static func flange(r: float, t: float, neck_r: float, seg := 14) -> ArrayMesh:
 
 ## a dome rivet head, radius r, its base at y = 0
 static func rivet(r: float) -> ArrayMesh:
-	return lathe([Vector2(r, 0), Vector2(r * 0.8, r * 0.5), Vector2(0, r * 0.75)], 6)
+	return lathe([Vector2(r, 0), Vector2(r * 0.7, r * 0.55), Vector2(0, r * 0.75)], 5)
 
 ## a pipe elbow: a pipe of radius r bent through ang radians on a bend of radius R. It starts at the origin heading +Y
 ## and turns toward +X; out_point/out_dir give where it ends.
-static func elbow(r: float, R: float, ang: float, ring := 10, steps := 6) -> ArrayMesh:
+static func elbow(r: float, R: float, ang: float, ring := 8, steps := 5) -> ArrayMesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var centre := Vector3(R, 0, 0)
 	var frame := func(s: float) -> Array:   # centre of the pipe at bend angle s, and its two cross axes
@@ -231,9 +232,9 @@ static func hybrid_arm(root: Node3D, w: float, d: float) -> Array:
 	for ax: float in [-1.0, 1.0]:
 		for az: float in [-1.0, 1.0]:
 			var o := OUT * sx * ax + FR * sz * az
-			pipe_ab(U, top + o, xh + o, 0.0105, "iron", 10, "strut")
-			put(U, flange(0.017, 0.005, 0.011), "iron_d", xh + o + UPv * 0.013, UPv)                # its foot on the crosshead
-			put(U, flange(0.017, 0.005, 0.011), "iron_d", top + o + Vector3(0, 0.011, 0), Vector3.DOWN)   # its head under the flange
+			pipe_ab(U, top + o, xh + o, 0.0105, "iron", 8, "strut")
+			put(U, flange(0.017, 0.005, 0.011, 8), "iron_d", xh + o + UPv * 0.013, UPv)                # its foot on the crosshead
+			put(U, flange(0.017, 0.005, 0.011, 8), "iron_d", top + o + Vector3(0, 0.011, 0), Vector3.DOWN)   # its head under the flange
 	for t: float in [0.33, 0.68]:
 		var c := top.lerp(xh, t)
 		for az: float in [-1.0, 1.0]: put(U, box(Vector3(2 * sx + 0.026, 0.016, 0.01)), "brass", c + FR * (sz + 0.011) * az, UPv)
@@ -247,7 +248,7 @@ static func hybrid_arm(root: Node3D, w: float, d: float) -> Array:
 	put(U, box(Vector3(0.03, 0.014, 0.022)), "iron_d", lug_bot + UPv * 0.007, UPv)
 	var ram := lug_top.distance_to(lug_bot); var bl := ram * 0.58
 	put(U, lathe([Vector2(0, 0), Vector2(0.017, 0), Vector2(0.017, 0.008), Vector2(0.021, 0.008), Vector2(0.021, 0.016), Vector2(0.019, 0.016),
-		Vector2(0.019, bl - 0.016), Vector2(0.021, bl - 0.016), Vector2(0.021, bl), Vector2(0.01, bl), Vector2(0, bl)], 12), "iron_d", lug_top, down, Vector3.RIGHT, "ram_barrel")
+		Vector2(0.019, bl - 0.016), Vector2(0.021, bl - 0.016), Vector2(0.021, bl), Vector2(0.01, bl), Vector2(0, bl)], 10), "iron_d", lug_top, down, Vector3.RIGHT, "ram_barrel")
 	put(U, pipe(0.0085, ram - bl + 0.01, 10), "steel", lug_top + down * (bl - 0.01), down, Vector3.RIGHT, "ram_rod")
 	put(U, pipe(0.022, 0.01, 12), "brass", lug_top + down * (bl * 0.5 - 0.005), down)
 	for at: Vector3 in [lug_top + Vector3(0, -0.003, 0), lug_bot + UPv * 0.007]:   # clevis pins, across
@@ -268,9 +269,9 @@ static func hybrid_arm(root: Node3D, w: float, d: float) -> Array:
 	var gx := hw * 0.95 + 0.0045 + 0.010
 	var line := Vector2(0.6, 0.8)                 # the centre line, (up, front): the gears' own (x, z) as put() lays them
 	var al := atan2(line.y, line.x)
-	put(L, gear(Rg, 0.01, 0.013), "brass", OUT * gx, OUT, Vector3.UP, "elbow_gear").rotate_object_local(Vector3.UP, -al + lo.rotation.x)
+	put(L, gear(Rg, 0.01, 0.013), "gear_brass", OUT * gx, OUT, Vector3.UP, "elbow_gear").rotate_object_local(Vector3.UP, -al + lo.rotation.x)
 	var pin_c := E + OUT * gx + (Vector3.UP * line.x + FR * line.y) * (Rg + rp)
-	var pn := put(U, gear(rp, 0.01, 0.009), "brass", pin_c, OUT, Vector3.UP, "pinion"); pn.set_meta("ratio", 14.0 / np); pn.set_meta("base", lo.rotation.x); pn.rotate_object_local(Vector3.UP, -(al + PI - TOOTH_MID * TAU / np))
+	var pn := put(U, gear(rp, 0.01, 0.009), "gear_brass", pin_c, OUT, Vector3.UP, "pinion"); pn.set_meta("ratio", 14.0 / np); pn.set_meta("base", lo.rotation.x); pn.rotate_object_local(Vector3.UP, -(al + PI - TOOTH_MID * TAU / np))
 	put(U, pipe(0.0055, gx - hw * 0.95 + 0.01, 8), "steel", pin_c - OUT * (gx - hw * 0.95), OUT, Vector3.UP, "pinion_axle")
 	# the pinion's axle stands on a bracket bolted to the outer cheek plate
 	put(U, extrude(stadium(Vector2(0, 0), Vector2(-(pin_c - E).dot(Vector3.UP), -(pin_c - E).dot(FR)), 0.011), 0.008), "iron_d", pin_c - OUT * (gx - hw * 0.95 - 0.008), OUT, Vector3.UP, "pinion_bracket")
@@ -316,7 +317,7 @@ static func hybrid_arm(root: Node3D, w: float, d: float) -> Array:
 	var end := fdown * (s0 + y1) + FR * (float(rad.call(y1)) + 0.006)            # where the hose meets the casing
 	var p2 := end + FR * bend - fdown * bend; var d1 := (p2 - p1).normalized()
 	for k in 2: p2 = end + FR * bend - d1 * bend; d1 = (p2 - p1).normalized()
-	pipe_ab(L, p1, p2, hr, "rubber", 10, "hose")
+	pipe_ab(L, p1, p2, hr, "rubber", 8, "hose")
 	put(L, pipe(0.0095, 0.009), "brass", p2 - d1 * 0.0045, d1)                    # a crimp collar
 	put(L, elbow(hr, bend, PI / 2), "rubber", p2, d1, -FR, "hose_elbow")
 	put(L, pipe(0.0095, 0.008), "brass", end - FR * 0.004, -FR)                   # its port
@@ -342,7 +343,7 @@ static func hybrid_arm(root: Node3D, w: float, d: float) -> Array:
 	# a finger: three phalanges round the square wrap (outer side down, under the grip, up the inner side), round
 	# iron knuckles at the joints with steel pins through them, a brass cap on the first knuckle; index at the front
 	var seg_dir := [0.0, 90.0, 90.0]              # each joint's bend (about Z) from the one before
-	var ball := lathe([Vector2(0, -fr * 1.15), Vector2(fr * 0.8, -fr * 0.85), Vector2(fr * 1.15, 0), Vector2(fr * 0.8, fr * 0.85), Vector2(0, fr * 1.15)], 8)
+	var ball := lathe([Vector2(0, -fr * 1.1), Vector2(fr * 1.1, -fr * 0.45), Vector2(fr * 1.1, fr * 0.45), Vector2(0, fr * 1.1)], 6)
 	var fingers := [[-0.066, 0.8], [-0.022, 0.95], [0.022, 1.0], [0.066, 0.92]]   # z, the tip's length
 	for f: Array in fingers:
 		var z: float = f[0]
@@ -352,10 +353,10 @@ static func hybrid_arm(root: Node3D, w: float, d: float) -> Array:
 			var j := Node3D.new(); j.name = "finger_joint"; j.set_meta("finger", true); j.position = at; j.rotation.z = deg_to_rad(seg_dir[k])
 			j.set_meta("rest_z", j.rotation.z); parent.add_child(j)
 			put(j, ball, "iron_d", Vector3.ZERO, FR, Vector3.UP)                                                   # the knuckle
-			put(j, pipe(fr * 0.5, fr * 2.6, 6), "steel", Vector3(0, 0, -fr * 1.3), FR, Vector3.UP)                   # its pin
+			put(j, pipe(fr * 0.5, fr * 2.6, 5), "steel", Vector3(0, 0, -fr * 1.3), FR, Vector3.UP)                   # its pin
 			if k == 0: put(j, rivet(fr * 0.95), "brass", Vector3(-fr * 0.9, 0, 0), OUT)
 			var L2: float = seg_len[k] - fr * 0.9
-			put(j, lathe([Vector2(0, 0), Vector2(fr * 0.75, 0), Vector2(fr * 0.9, fr * 0.5), Vector2(fr * 0.9, L2 - fr * 0.6), Vector2(fr * 0.6, L2), Vector2(0, L2)], 8),
+			put(j, lathe([Vector2(fr * 0.9, 0), Vector2(fr * 0.9, L2 - fr * 0.6), Vector2(fr * 0.6, L2), Vector2(0, L2)], 6),
 				"iron", Vector3(0, -fr * 0.45, 0), Vector3.DOWN, Vector3.RIGHT, "phalanx")
 			parent = j; at = Vector3(0, -seg_len[k], 0)
 	# the thumb: from the front of the palm's inner side, down and across in front of the index finger
@@ -365,7 +366,7 @@ static func hybrid_arm(root: Node3D, w: float, d: float) -> Array:
 	put(tj, lathe([Vector2(0, 0), Vector2(fr * 0.9, 0), Vector2(fr * 1.0, 0.032), Vector2(fr * 0.85, 0.04), Vector2(0, 0.04)], 8), "iron", Vector3(0, -fr * 0.45, 0), Vector3.DOWN, Vector3.RIGHT, "thumb_base")
 	var tj2 := Node3D.new(); tj2.position = Vector3(0, -0.044, 0); tj2.rotation.z = deg_to_rad(-38); tj.add_child(tj2)
 	put(tj2, ball, "iron_d", Vector3.ZERO, FR, Vector3.UP)
-	put(tj2, pipe(fr * 0.5, fr * 2.6, 6), "steel", Vector3(0, 0, -fr * 1.3), FR, Vector3.UP)
+	put(tj2, pipe(fr * 0.5, fr * 2.6, 5), "steel", Vector3(0, 0, -fr * 1.3), FR, Vector3.UP)
 	put(tj2, lathe([Vector2(0, 0), Vector2(fr * 0.85, 0), Vector2(fr * 0.9, 0.022), Vector2(fr * 0.6, 0.03), Vector2(0, 0.03)], 8), "iron", Vector3(0, -fr * 0.45, 0), Vector3.DOWN, Vector3.RIGHT, "thumb_tip")
 	return [U, L, Hd]
 
