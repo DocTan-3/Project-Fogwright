@@ -1,9 +1,9 @@
 extends Node3D
 ## the hybrid art-style sample: a character wearing the voxel veteran_iron_arm with its frame rebuilt from MechKit's smooth
 ## parts (the voxel fist kept); front, outer side, back three-quarter and a close-up; prints the arm's triangle counts
-##   godot --path . --rendering-driver opengl3 res://tests/hybrid_arm.tscn -- out=<png prefix> [people=] [sex=] [bend=deg] [clip=1: the elbow bending, frames]
+##   godot --path . --rendering-driver opengl3 res://tests/hybrid_arm.tscn -- out=<png prefix> [people=] [sex=] [bend=deg] [clip=1: the elbow bending, frames] [merge=0: the parts unmerged]
 func _ready() -> void:
-	var out := "/tmp/hy/arm"; var people := "hrimfolk"; var sex := "m"; var bend := 0.0; var clip := false
+	var out := "/tmp/hy/arm"; var people := "hrimfolk"; var sex := "m"; var bend := 0.0; var clip := false; var merged := true
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=")
 		match kv[0]:
@@ -12,6 +12,7 @@ func _ready() -> void:
 			"sex": sex = kv[1]
 			"bend": bend = float(kv[1])
 			"clip": clip = true
+			"merge": merged = kv[1] != "0"
 	var env := WorldEnvironment.new(); env.environment = Environment.new(); var e := env.environment
 	var sky := Sky.new(); var sm := ProceduralSkyMaterial.new(); sky.sky_material = sm
 	sm.sky_top_color = Color(0.42, 0.56, 0.74); sm.sky_horizon_color = Color(0.93, 0.78, 0.6); sm.ground_horizon_color = Color(0.93, 0.78, 0.6)
@@ -30,11 +31,19 @@ func _ready() -> void:
 	var angles := [0.0, 90.0, 180.0, -40.0]
 	for i in angles.size():
 		var m := Equipment.dress(people, sex, ["veteran_iron_arm"], true, true); add_child(m)
-		var parts := MechKit.hybrid_arm(m, ab.size.x, ab.size.z)
+		var parts := MechKit.hybrid_arm(m, ab.size.x, ab.size.z, merged)
 		if i == 0: print("TRIS smooth parts: upper %d, forearm %d" % [MechKit.tris(parts[0]), MechKit.tris(parts[1])])
-		if i == 0: print("TRIS smooth hand: %d" % MechKit.tris(parts[2]))
+		if i == 0:
+			print("TRIS smooth hand: %d" % MechKit.tris(parts[2]))
+			var calls := 0
+			for p in parts: calls += (p as Node).find_children("*", "MeshInstance3D", true, false).size()
+			print("DRAW CALLS for the arm: %d meshes" % calls)
 		if bend != 0.0: MechKit.bend_elbow(m, bend)
 		m.position = Vector3(i * 1.4, 0, 0); m.rotation_degrees.y = angles[i]
+	# a fifth, the elbow bent and the hand half open, to show the finger hinges and tendons from the palm side
+	var m5 := Equipment.dress(people, sex, ["veteran_iron_arm"], true, true); add_child(m5)
+	MechKit.hybrid_arm(m5, ab.size.x, ab.size.z); m5.position = Vector3(7.0, 0, 0)
+	MechKit.bend_elbow(m5, 75.0); MechKit.curl(m5, 0.35)
 	var vox := Equipment.dress(people, sex, ["veteran_iron_arm"], true, true)
 	var vt := 0
 	for n in vox.find_children("*", "MeshInstance3D", true, false):
@@ -56,7 +65,8 @@ func _ready() -> void:
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s_clip_%02d.png" % [out, f])
 		print("CLIP done"); get_tree().quit(); return
-	for sh in [["views", Vector3(2.1, 1.0, 4.6), Vector3(2.1, 0.95, 0)], ["close", Vector3(-1.15, 1.05, 1.15), Vector3(-0.36, 0.84, 0)], ["hand", Vector3(-0.62, 0.72, 0.42), Vector3(-0.36, 0.6, 0.02)],
+	var hp: Vector3 = (m5.find_child("hand_r", true, false) as Node3D).global_position + Vector3(0, -0.06, 0.04)
+	for sh in [["shoulder_back", Vector3(-0.95, 1.6, -0.75), Vector3(-0.33, 1.15, -0.05)], ["shoulder_front", Vector3(-1.0, 1.45, 0.75), Vector3(-0.33, 1.12, 0.0)], ["palm", hp + Vector3(-0.42, 0.12, 0.42), hp + Vector3(0, 0, 0.03)], ["views", Vector3(2.1, 1.0, 4.6), Vector3(2.1, 0.95, 0)], ["close", Vector3(-1.15, 1.05, 1.15), Vector3(-0.36, 0.84, 0)], ["hand", Vector3(-0.62, 0.72, 0.42), Vector3(-0.36, 0.6, 0.02)],
 			["side", Vector3(1.4, 1.0, 1.65), Vector3(1.4, 0.84, 0.3)]]:
 		cam.position = sh[1]; cam.look_at(sh[2])
 		for k in 6: await get_tree().process_frame
