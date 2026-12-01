@@ -10,6 +10,10 @@ extends RefCounted
 # ---------------------------------------------------------------------------------------------------------------------
 # materials
 static var _mats := {}
+## each material's tile from the gear sheet and the metres one repeat covers (the creator's EQ_MAT_SCALE, finer here: a
+## cyborg arm is small)
+## (polished brass and steel stay plain: grain on them reads as sandpaper)
+const TILES := {"iron": ["rusty", 0.12], "iron_d": ["rusty", 0.14], "rubber": ["pebbled", 0.05], "leather": ["leather", 0.12]}
 static func mat(kind: String) -> StandardMaterial3D:
 	if _mats.has(kind): return _mats[kind]
 	var m := StandardMaterial3D.new()
@@ -22,6 +26,13 @@ static func mat(kind: String) -> StandardMaterial3D:
 		"rubber": [Color(0.10, 0.09, 0.08), 0.00, 0.80],
 		"leather":[Color(0.36, 0.21, 0.12), 0.00, 0.75]}[kind]
 	m.albedo_color = spec[0]; m.metallic = spec[1]; m.roughness = spec[2]; m.metallic_specular = 0.6
+	# the creator's gear sheet (tools/textures/gearsheet.py, creator/tex/gear.jpg): greyscale grain with mean 0.5, tinted
+	# by the palette colour at twice its value, laid on triplanar in metres so the parts need no UVs
+	if not TILES.has(kind): _mats[kind] = m; return m
+	var tile: Array = TILES[kind]
+	m.albedo_texture = load("res://assets/tex/gear_%s.jpg" % tile[0])
+	m.albedo_color = Color(spec[0].r * 2.0, spec[0].g * 2.0, spec[0].b * 2.0)
+	m.uv1_triplanar = true; m.uv1_scale = Vector3.ONE / float(tile[1]); m.uv1_triplanar_sharpness = 4.0
 	_mats[kind] = m
 	return m
 
@@ -259,7 +270,7 @@ static func hybrid_arm(root: Node3D, w: float, d: float) -> Array:
 	var al := atan2(line.y, line.x)
 	put(L, gear(Rg, 0.01, 0.013), "brass", OUT * gx, OUT, Vector3.UP, "elbow_gear").rotate_object_local(Vector3.UP, -al + lo.rotation.x)
 	var pin_c := E + OUT * gx + (Vector3.UP * line.x + FR * line.y) * (Rg + rp)
-	put(U, gear(rp, 0.01, 0.009), "brass", pin_c, OUT, Vector3.UP, "pinion").rotate_object_local(Vector3.UP, -(al + PI - TOOTH_MID * TAU / np))
+	var pn := put(U, gear(rp, 0.01, 0.009), "brass", pin_c, OUT, Vector3.UP, "pinion"); pn.set_meta("ratio", 14.0 / np); pn.set_meta("base", lo.rotation.x); pn.rotate_object_local(Vector3.UP, -(al + PI - TOOTH_MID * TAU / np))
 	put(U, pipe(0.0055, gx - hw * 0.95 + 0.01, 8), "steel", pin_c - OUT * (gx - hw * 0.95), OUT, Vector3.UP, "pinion_axle")
 	# the pinion's axle stands on a bracket bolted to the outer cheek plate
 	put(U, extrude(stadium(Vector2(0, 0), Vector2(-(pin_c - E).dot(Vector3.UP), -(pin_c - E).dot(FR)), 0.011), 0.008), "iron_d", pin_c - OUT * (gx - hw * 0.95 - 0.008), OUT, Vector3.UP, "pinion_bracket")
@@ -313,4 +324,63 @@ static func hybrid_arm(root: Node3D, w: float, d: float) -> Array:
 	put(L, flange(hw * 1.0, 0.009, hw * 0.55), "brass", wrist + fdown * 0.012, -fdown, Vector3.RIGHT, "wrist_flange")
 	put(L, pipe(hw * 0.74, 0.016, 14), "iron_d", wrist - fdown * 0.004, fdown, Vector3.RIGHT, "wrist_collar")
 	rivet_ring(L, wrist + fdown * 0.012 - fdown * 0.018, -fdown, hw * 0.86, 8, 0.0048)
-	return [U, L]
+	# ---- the hand: a jointed iron fist in place of the voxel one, the fingers wrapped round the grip (where a weapon's haft
+	#      runs, front to back along the hand's Z); every finger joint is its own node, so the hand can open and close
+	for n in hand.get_children():
+		if n is MeshInstance3D and String(n.get_meta("piece", "")) in ["hand_r", "cyber@hand_r"]: (n as MeshInstance3D).mesh = null
+	if hand is MeshInstance3D: (hand as MeshInstance3D).mesh = null
+	var Hd := Node3D.new(); Hd.name = "mech_hand"; hand.add_child(Hd)
+	var cy := -0.1; var sq := 0.029; var fr := 0.0105    # the grip's centre (y), the half-size of the finger wrap, finger radius
+	put(Hd, lathe([Vector2(0, -0.026), Vector2(0.016, -0.022), Vector2(0.026, -0.008), Vector2(0.026, 0.008), Vector2(0.016, 0.022), Vector2(0, 0.026)], 12), "brass", Vector3(0, 0.002, 0), Vector3.UP, Vector3.RIGHT, "wrist_ball")
+	var top_y := -0.004; var kn_y := cy + sq * 0.9
+	# the back of the hand: a rounded iron shield over a narrower palm block, a brass plate on top
+	put(Hd, box(Vector3(2 * sq, kn_y - top_y + 0.006, 0.15)), "iron_d", Vector3(sq * 0.15, (top_y + kn_y) * 0.5, 0), Vector3.UP, Vector3.RIGHT, "palm")
+	put(Hd, extrude(stadium(Vector2(0, 0.05), Vector2(0, -0.05), absf(kn_y - top_y) * 0.5 + 0.004, 6), 0.01), "iron", Vector3(-sq - 0.004, (top_y + kn_y) * 0.5, 0), OUT, Vector3.UP, "back_plate")
+	put(Hd, box(Vector3(2 * sq + 0.01, 0.006, 0.132)), "brass", Vector3(0, top_y + 0.001, 0), Vector3.UP, Vector3.RIGHT, "hand_plate")
+	for az: float in [-1.0, 0.0, 1.0]: put(Hd, rivet(0.0045), "brass", Vector3(-sq - 0.0105, (top_y + kn_y) * 0.5 + 0.006, az * 0.05), OUT)
+	put(Hd, pipe(fr * 0.55, 0.16, 8), "steel", Vector3(-sq, kn_y, -0.08), FR, Vector3.UP, "knuckle_axle")
+	# a finger: three phalanges round the square wrap (outer side down, under the grip, up the inner side), round
+	# iron knuckles at the joints with steel pins through them, a brass cap on the first knuckle; index at the front
+	var seg_dir := [0.0, 90.0, 90.0]              # each joint's bend (about Z) from the one before
+	var ball := lathe([Vector2(0, -fr * 1.15), Vector2(fr * 0.8, -fr * 0.85), Vector2(fr * 1.15, 0), Vector2(fr * 0.8, fr * 0.85), Vector2(0, fr * 1.15)], 8)
+	var fingers := [[-0.066, 0.8], [-0.022, 0.95], [0.022, 1.0], [0.066, 0.92]]   # z, the tip's length
+	for f: Array in fingers:
+		var z: float = f[0]
+		var seg_len := [sq * 1.9, sq * 2.0, sq * 1.3 * float(f[1])]
+		var parent: Node3D = Hd; var at := Vector3(-sq, kn_y, z)
+		for k in 3:
+			var j := Node3D.new(); j.name = "finger_joint"; j.set_meta("finger", true); j.position = at; j.rotation.z = deg_to_rad(seg_dir[k])
+			j.set_meta("rest_z", j.rotation.z); parent.add_child(j)
+			put(j, ball, "iron_d", Vector3.ZERO, FR, Vector3.UP)                                                   # the knuckle
+			put(j, pipe(fr * 0.5, fr * 2.6, 6), "steel", Vector3(0, 0, -fr * 1.3), FR, Vector3.UP)                   # its pin
+			if k == 0: put(j, rivet(fr * 0.95), "brass", Vector3(-fr * 0.9, 0, 0), OUT)
+			var L2: float = seg_len[k] - fr * 0.9
+			put(j, lathe([Vector2(0, 0), Vector2(fr * 0.75, 0), Vector2(fr * 0.9, fr * 0.5), Vector2(fr * 0.9, L2 - fr * 0.6), Vector2(fr * 0.6, L2), Vector2(0, L2)], 8),
+				"iron", Vector3(0, -fr * 0.45, 0), Vector3.DOWN, Vector3.RIGHT, "phalanx")
+			parent = j; at = Vector3(0, -seg_len[k], 0)
+	# the thumb: from the front of the palm's inner side, down and across in front of the index finger
+	var tj := Node3D.new(); tj.name = "thumb"; tj.position = Vector3(sq * 0.9, kn_y + 0.004, 0.088); tj.rotation.z = deg_to_rad(-48)
+	Hd.add_child(tj)
+	put(tj, ball, "iron_d", Vector3.ZERO, FR, Vector3.UP)
+	put(tj, lathe([Vector2(0, 0), Vector2(fr * 0.9, 0), Vector2(fr * 1.0, 0.032), Vector2(fr * 0.85, 0.04), Vector2(0, 0.04)], 8), "iron", Vector3(0, -fr * 0.45, 0), Vector3.DOWN, Vector3.RIGHT, "thumb_base")
+	var tj2 := Node3D.new(); tj2.position = Vector3(0, -0.044, 0); tj2.rotation.z = deg_to_rad(-38); tj.add_child(tj2)
+	put(tj2, ball, "iron_d", Vector3.ZERO, FR, Vector3.UP)
+	put(tj2, pipe(fr * 0.5, fr * 2.6, 6), "steel", Vector3(0, 0, -fr * 1.3), FR, Vector3.UP)
+	put(tj2, lathe([Vector2(0, 0), Vector2(fr * 0.85, 0), Vector2(fr * 0.9, 0.022), Vector2(fr * 0.6, 0.03), Vector2(0, 0.03)], 8), "iron", Vector3(0, -fr * 0.45, 0), Vector3.DOWN, Vector3.RIGHT, "thumb_tip")
+	return [U, L, Hd]
+
+## bend the hybrid arm's elbow to deg (forward, added to its rest) and turn the pinion with the big gear, tooth for tooth
+static func bend_elbow(root: Node3D, deg: float) -> void:
+	var lo: Node3D = root.find_child("arm_lower_r", true, false)
+	var rest: Vector3 = lo.get_meta("rest", lo.rotation_degrees)
+	lo.rotation_degrees.x = rest.x - deg
+	var pn: Node3D = root.find_child("pinion", true, false)
+	if pn == null: return
+	if not pn.has_meta("rest_basis"): pn.set_meta("rest_basis", pn.basis)
+	var d: float = lo.rotation.x - float(pn.get_meta("base"))
+	pn.basis = (pn.get_meta("rest_basis") as Basis) * Basis(Vector3.UP, d * float(pn.get_meta("ratio")))
+
+## open (0) or close (1, the rest grip) the hybrid hand's fingers
+static func curl(root: Node3D, amount: float) -> void:
+	for j in root.find_children("*", "Node3D", true, false):
+		if j.has_meta("finger"): j.rotation.z = float(j.get_meta("rest_z")) * amount
