@@ -18,13 +18,13 @@ Doc Tan moved Fogwright to an **Albion-like** game. Where this section and older
 - **Belt tools:** two consumable sockets, locked during a fight.
 - **Aiming** *(decided 2026-12-04)*: **both, per skill**. Most skills fire toward the mouse cursor (skill shots can miss; red ground indicators matter); a few (heals, buffs) snap to the ally or enemy under the cursor.
 - **Targeting and casting** *(decided 2026-12-04)*: like Albion, **left-clicking an enemy targets it**, and **Space auto-attacks** the target when within range. Skills are **skill shots like Dota or LoL**: pressing the skill key shows its indicator, and **left-click confirms** the cast.
+- **Defence keys** *(decided 2026-12-04)*: **dodge** is its own mappable skill, default **F**. **Block** is **D**; a **parry** is the same key, timed. Both are **quick cast**: pressing them dodges or blocks toward the cursor at once (no indicator step). The dodge forms and Guard nodes in the skill web still apply.
 
 **Open (to be asked one at a time):**
-- Whether **dodge, block and parry** stay as their own buttons, and which keys.
 - **Progression:** character levels with node points, or Albion-style **fame per item**.
 - **Mobile controls.**
 
-The skill web (skill-web.md) and the Farhallow tutorial lean on the dodge, block and parry; they will be adjusted once those are decided.
+The dodge, block and parry stay (F and D), so the skill web's Guard and Movement nodes still apply.
 
 ## Overview
 
@@ -181,7 +181,7 @@ Decided with the user; items marked *(proposal)* are still open.
 
 - **Perks that change the rules** (first set): iron guard (heavy blows and charges can be blocked), slip (a dodge also slips through combos and bashes), deflect (a melee parry also turns projectiles), steady guard (blocks cost less stamina), dash (the dodge becomes a dash), dash reload (a dodge reloads a gun).
 
-- **PC keys** *(decided 2026-12-04, replaces the old WASD set)*: right-click moves; skills on 1234567890 QWER ASDF ZXCV, starting with QWER + 1234. Dodge, block and parry keys are open.
+- **PC keys** *(decided 2026-12-04, replaces the old WASD set)*: right-click moves; skills on 1234567890 QWER ASDF ZXCV, starting with QWER + 1234. Dodge F, block/parry D (quick cast toward the cursor); left-click an enemy to target, Space auto-attacks.
 
 - **Open:** the numbers; how many moves each rarity gives; clips still missing (a bow draw, two-handed weapons, a parry of its own).
 
