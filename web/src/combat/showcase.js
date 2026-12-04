@@ -10,7 +10,7 @@ const toDummy = [DUMMY[0], DUMMY[1]];
 // at: [time in s, (ctx) => action]. Dummy attack hit times = delay + wind (strike 0.9, heavy 1.35, charge 1.1).
 export const STEPS = [
   { key: 'Space', title: 'Basic attack', desc: 'Click the target, press Space: walks into range and swings a 3-hit chain. The third hit is strongest; every hit builds energy.',
-    start: [-1.5, 5], dur: 5, at: [[0.3, (c) => { c.target(); c.space(); }], [4.6, (c) => c.combat.stopAuto()]] },
+    start: [-1.5, 6], dur: 6, at: [[0.3, (c) => { c.target(); c.space(); }], [5.6, (c) => c.combat.stopAuto()]] },
   { key: 'Q', title: 'Cleave', desc: 'Press Q to show the cone, left-click to swing. Wide arc in front, knocks back.',
     start: [-1.5, 8], dur: 2.6, at: [[0.3, (c) => c.aim('q')], [1.1, (c) => c.confirm()]] },
   { key: 'W', title: 'Lunge', desc: 'Press W to show the line, left-click to dash through it, cutting everything on the way.',

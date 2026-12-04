@@ -29,6 +29,11 @@ function inLine(src, ry, w, len, p, pad = 0.4) {
 
 // Skill shots (Dota/LoL style): the key shows the indicator, left-click fires.
 // D blocks (hold) and parries (timed press), F dodges: quick cast toward the cursor (Doc Tan, 2026-12-04).
+// Weapon stats. interval = seconds between auto-attack swings; anim = swing animation speed.
+// Each weapon type gets its own (daggers fast, hammers slow); the sword is the middle.
+export const WEAPONS = {
+  sword: { name: 'Iron sword', interval: 1.35, anim: 0.8, reach: 2.1, dmg: 16 },
+};
 // uses: what the skill acts through. Basic attacks always use the weapon; skills may not
 // (thrown items, belt tools; later cybernetic limbs and attachments).
 export const SKILLS = {
@@ -140,17 +145,18 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
 
   // Basic attack (Space auto-attack): a three-swing chain, each with its own arc. Builds energy.
   let chain = 0, chainT = 0;
+  const weapon = WEAPONS.sword; // equipped weapon (one for now)
   const SWINGS = [['Sword_Attack', 1.5, 0.22, 0.15], ['Sword_Regular_B', 1.6, 0.2, -0.25], ['Sword_Regular_A', 1.5, 0.22, 0.35]];
   function basic() {
     if (P.dead || P.lockT > 0.05 || P.castT > 0.05) return;
-    const ry = target && target.alive ? yawTo(P.obj.position, target.obj.position) : aimDir(); face(ry); busy(0.55);
-    if (now - chainT > 1.8) chain = 0;
+    const ry = target && target.alive ? yawTo(P.obj.position, target.obj.position) : aimDir(); face(ry); busy(0.55 / weapon.anim);
+    if (now - chainT > weapon.interval + 1) chain = 0;
     const [clip, sp, hitAt, tilt] = SWINGS[chain % 3]; chain++; chainT = now;
-    P.obj.userData.play(clip, sp);
-    later(hitAt, () => {
+    P.obj.userData.play(clip, sp * weapon.anim);
+    later(hitAt / weapon.anim, () => {
       vfx.slash(P.obj.position, ry, 2.5, 0xf0e0c0, 1.7, tilt);
       let hit = false;
-      for (const e of alive()) if (inCone(P.obj.position, ry, e.obj.position, 2.4, 100)) { hitEnemy(e, (chain % 3 === 0 ? 24 : 15) + Math.round(Math.random() * 6)); hit = true; }
+      for (const e of alive()) if (inCone(P.obj.position, ry, e.obj.position, 2.4, 100)) { hitEnemy(e, Math.round(weapon.dmg * (chain % 3 === 0 ? 1.6 : 1)) + Math.round(Math.random() * 6)); hit = true; }
       if (hit) P.energy = Math.min(100, P.energy + 8);
     });
   }
@@ -457,7 +463,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
       if (autoOn && target && !P.dead) {
         const d = flat(target.obj.position).distanceTo(flat(P.obj.position)), reach = target.kind === 'wrought' ? 2.6 : 2.1;
         if (d > reach) this.wantMove = target.obj.position.clone();
-        else { this.wantMove = null; if (autoT <= 0 && P.lockT <= 0.05 && !aiming) { autoT = 0.8; basic(); } }
+        else { this.wantMove = null; if (autoT <= 0 && P.lockT <= 0.05 && !aiming) { autoT = weapon.interval; basic(); } }
       } else this.wantMove = null;
       if (P.healT > 0) { P.healT -= dt; P.hp = Math.min(P.max, P.hp + 40 * dt); }
       for (let i = dashes.length - 1; i >= 0; i--) {

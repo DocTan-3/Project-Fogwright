@@ -29,7 +29,7 @@ export function makeVfx(scene, camera) {
       const geo = new THREE.RingGeometry(radius * 0.55, radius, 24, 1, -arc / 2, arc);
       geo.rotateX(-Math.PI / 2);
       const m = new THREE.Mesh(geo, additive(color, 0.9));
-      m.position.copy(pos); m.position.y += 1.0; m.rotation.order = 'YXZ'; m.rotation.y = ry + Math.PI / 2; m.rotation.x = tilt;
+      m.position.copy(pos); m.position.y += 1.0; m.rotation.order = 'YXZ'; m.rotation.y = ry - Math.PI / 2; m.rotation.x = tilt; // ring's 0 angle is +X; -90 deg turns it onto the facing
       add(m, 0.28, (k) => { m.material.opacity = 0.9 * (1 - k); m.scale.setScalar(0.85 + k * 0.35); m.rotation.y += 0.02; });
     },
     sparks(pos, color = 0xffc070, n = 12, speed = 5) {
