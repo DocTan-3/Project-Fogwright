@@ -2,6 +2,7 @@
 // Design (design.md "Combat"): action aim everywhere, gear gives skills, energy for skills,
 // stamina for defence, enemies keep threat, no friendly fire.
 import * as THREE from 'three';
+import { makeDummy } from './dummy.js';
 import { makeTelegraph, AIM } from './telegraph.js';
 import { makeVfx } from './vfx.js';
 import { buildRigged, LOOKS } from '../rigged.js';
@@ -28,26 +29,29 @@ function inLine(src, ry, w, len, p, pad = 0.4) {
 
 // Skill shots (Dota/LoL style): the key shows the indicator, left-click fires.
 // D blocks (hold) and parries (timed press), F dodges: quick cast toward the cursor (Doc Tan, 2026-12-04).
+// uses: what the skill acts through. Basic attacks always use the weapon; skills may not
+// (thrown items, belt tools; later cybernetic limbs and attachments).
 export const SKILLS = {
-  q: { name: 'Cleave', icon: '⚔', cd: 6, energy: 20, aim: { shape: 'cone', r: 3.2, angle: 120 } },
-  w: { name: 'Lunge', icon: '➶', cd: 12, energy: 25, aim: { shape: 'line', w: 1.6, len: 6.5 } },
-  e: { name: 'Hurled Lantern', icon: '✸', cd: 10, energy: 30, aim: { shape: 'line', w: 0.7, len: 12, end: 2.4 } },
-  r: { name: 'Ironbreaker', icon: '✺', cd: 30, energy: 45, aim: { shape: 'circle', r: 3.6, self: true } },
-  1: { name: 'Smoke Flask', icon: '☁', cd: 20, energy: 20, aim: { shape: 'circle', r: 2.8, range: 10 } },
-  2: { name: 'Tonic', icon: '✚', cd: 45 },
+  q: { name: 'Cleave', uses: 'weapon', icon: '⚔', cd: 6, energy: 20, aim: { shape: 'cone', r: 3.2, angle: 120 } },
+  w: { name: 'Lunge', uses: 'weapon', icon: '➶', cd: 12, energy: 25, aim: { shape: 'line', w: 1.6, len: 6.5 } },
+  e: { name: 'Hurled Lantern', uses: 'thrown', icon: '✸', cd: 10, energy: 30, aim: { shape: 'line', w: 0.7, len: 12, end: 2.4 } },
+  r: { name: 'Ironbreaker', uses: 'weapon', icon: '✺', cd: 30, energy: 45, aim: { shape: 'circle', r: 3.6, self: true } },
+  1: { name: 'Smoke Flask', uses: 'thrown', icon: '☁', cd: 20, energy: 20, aim: { shape: 'circle', r: 2.8, range: 10 } },
+  2: { name: 'Tonic', uses: 'belt', icon: '✚', cd: 45 },
   d: { name: 'Block / Parry', icon: '⛨', cd: 0, defence: true },
   f: { name: 'Dodge', icon: '↻', cd: 2, stamina: 30, defence: true },
 };
 
 // Enemy attack kinds (design.md "Defence: telegraphs"), each with its own colour and counter.
 // Colours are placeholders until the art pass.
+export const NAMES = { greyed: 'Greyed', wrought: 'Wrought', dummy: 'Training dummy' };
 export const KINDS = {
   strike: { color: new THREE.Color(0.95, 0.12, 0.08), counter: 'block, parry or dodge' },
   heavy: { color: new THREE.Color(1.0, 0.45, 0.05), counter: 'dodge (unblockable, knocks down)' },
   charge: { color: new THREE.Color(0.75, 0.15, 0.9), counter: 'dodge or step aside (unblockable, knocks down)' },
 };
 
-export function makeCombat({ scene, camera, player, solids, hud }) {
+export function makeCombat({ scene, camera, player, solids, hud, waves = true }) {
   const vfx = makeVfx(scene, camera);
   const P = { obj: player, team: 'p', hp: 320, max: 320, energy: 100, stamina: 100, radius: 0.45, lockT: 0, castT: 0, castRy: 0, blocking: false, blockAt: -9, invulnT: 0, healT: 0, dead: false, staminaIdle: 0 };
   let now = 0, target = null, autoOn = false, autoT = 0;
@@ -70,7 +74,9 @@ export function makeCombat({ scene, camera, player, solids, hud }) {
     e.hp -= dmg; e.obj.userData.flash();
     vfx.sparks(chest(e), color, crit ? 18 : 10); vfx.number(e.obj.position, String(dmg), crit ? 'crit' : 'hit');
     e.threat = true;
-    if (e.kind !== 'wrought') {
+    e.quietT = 0;
+    if (e.kind === 'dummy') { e.obj.userData.play('hit'); if (e.hp <= 0) e.hp = e.max; }
+    else if (e.kind !== 'wrought') {
       const away = flat(e.obj.position).sub(flat(from)).normalize();
       e.obj.position.addScaledVector(away, knock);
       if (!e.atk && Math.random() < 0.5) e.obj.userData.play('Hit_Chest', 1.4);
@@ -274,8 +280,13 @@ export function makeCombat({ scene, camera, player, solids, hud }) {
   // ---------- enemies ----------
   function makeBar(kind) {
     const el = document.createElement('div'); el.className = 'ebar' + (kind === 'wrought' ? ' boss' : '');
-    el.innerHTML = `<span class="name">${kind === 'wrought' ? 'Wrought' : 'Greyed'}</span><i></i>`;
+    el.innerHTML = `<span class="name">${NAMES[kind]}</span><i></i>`;
     document.body.appendChild(el); return el;
+  }
+  function spawnDummy(x, z) {
+    const obj = makeDummy(); obj.position.set(x, heightAt(x, z), z); obj.rotation.y = yawTo(obj.position, P.obj.position); scene.add(obj);
+    const e = { obj, kind: 'dummy', alive: true, hp: 600, max: 600, radius: 0.45, speed: 0, stunT: 0, cdT: 1e9, atk: null, threat: false, bar: makeBar('dummy'), next: 'claw', quietT: 0 };
+    enemies.push(e); return e;
   }
   function spawn(kind, x, z) {
     const look = kind === 'wrought' ? LOOKS.wrought : (Math.random() < 0.5 ? LOOKS.greyed : LOOKS.greyedB);
@@ -294,7 +305,14 @@ export function makeCombat({ scene, camera, player, solids, hud }) {
   function startAttack(e) {
     const p = P.obj.position, ry = yawTo(e.obj.position, p); e.obj.rotation.y = ry;
     let a;
-    if (e.kind === 'greyed') {
+    if (e.kind === 'dummy') {
+      // The dummy throws whichever telegraph the showcase asks for: strike, heavy or charge.
+      const t = e.next;
+      a = t === 'claw' ? { type: 'claw', kind: 'strike', wind: 0.9, rec: 0.5, tele: makeTelegraph('cone', { r: 2.6, angle: 90 }, KINDS.strike.color) }
+        : t === 'slam' ? { type: 'slam', kind: 'heavy', wind: 1.35, rec: 0.6, tele: makeTelegraph('circle', { r: 3.2 }, KINDS.heavy.color) }
+        : { type: 'beam', kind: 'charge', wind: 1.1, rec: 0.5, tele: makeTelegraph('line', { w: 2.4, len: 10 }, KINDS.charge.color) };
+      e.obj.userData.play(a.kind);
+    } else if (e.kind === 'greyed') {
       a = { type: 'claw', kind: 'strike', wind: 0.8, rec: 0.6, tele: makeTelegraph('cone', { r: 2.1, angle: 80 }, KINDS.strike.color) };
       e.obj.userData.play('Zombie_Scratch', 1.5);
     } else if (e.next === 'slam') {
@@ -313,10 +331,14 @@ export function makeCombat({ scene, camera, player, solids, hud }) {
     const a = e.atk, p = P.obj.position;
     if (a.type === 'claw') {
       vfx.slash(e.obj.position, a.ry, 2.0, 0xb0b8b0, 1.4, -0.2);
-      if (inCone(a.origin, a.ry, p, 2.1, 80, 0.2)) hitPlayer(12 + Math.round(Math.random() * 4), e, 'strike');
+      if (inCone(a.origin, a.ry, p, e.kind === 'dummy' ? 2.6 : 2.1, e.kind === 'dummy' ? 90 : 80, 0.2)) hitPlayer(12 + Math.round(Math.random() * 4), e, 'strike');
     } else if (a.type === 'slam') {
       vfx.dust(a.center, 3.2); vfx.shake(0.4, 0.35); vfx.sparks(a.center.clone().add(V(0, 0.2, 0)), 0xb0a890, 16, 6);
       if (inCircle(a.center, p, 3.2, 0.1)) hitPlayer(38, e, 'heavy');
+    } else if (a.type === 'beam') { // dummy's stand-in for a charge: a rushing shockwave down the line
+      const to = a.origin.clone().addScaledVector(fwd(a.ry), 10);
+      vfx.trail(a.origin, to, 0xd070ff); for (let i = 1; i < 6; i++) later(i * 0.04, () => vfx.dust(a.origin.clone().lerp(to, i / 6), 0.9));
+      if (inLine(a.origin, a.ry, 2.4, 10, p, 0.1)) hitPlayer(30, e, 'charge');
     } else {
       e.charging = { from: e.obj.position.clone(), to: e.obj.position.clone().addScaledVector(fwd(a.ry), 10), t: 0, hit: false };
     }
@@ -326,6 +348,16 @@ export function makeCombat({ scene, camera, player, solids, hud }) {
     if (!e.alive) { if (e.sinking) e.obj.position.y -= dt * 0.6; ud.animate(dt, 0); return; }
     if (smokes.some((s) => inCircle(s.at, e.obj.position, s.r, 0))) e.blind = 0.3; else e.blind = Math.max(0, (e.blind || 0) - dt);
     if (e.stunT > 0) { e.stunT -= dt; ud.animate(dt, 0); return; }
+    if (e.kind === 'dummy') {
+      e.quietT += dt; if (e.quietT > 2.5) e.hp = e.max; // heals up when left alone
+      if (e.atk) {
+        const a = e.atk; a.t += dt;
+        a.tele.userData.u.uFill.value = Math.min(1, a.t / a.wind); a.tele.userData.u.uTime.value += dt;
+        if (!a.done && a.t >= a.wind) { a.done = true; scene.remove(a.tele); resolveAttack(e); }
+        if (a.t >= a.wind + a.rec) e.atk = null;
+      } else if ((e.cdT -= dt) <= 0) { e.cdT = 1e9; e.obj.rotation.y = yawTo(e.obj.position, P.obj.position); startAttack(e); }
+      ud.animate(dt, 0); return;
+    }
     if (e.charging) {
       const c = e.charging; c.t += dt / 0.55; const k = Math.min(1, c.t);
       e.obj.position.lerpVectors(c.from, c.to, k); collide(e.obj.position, solids, e.radius);
@@ -390,8 +422,14 @@ export function makeCombat({ scene, camera, player, solids, hud }) {
     get locked() { return P.lockT > 0 || P.dead || P.blocking; },
     get dashing() { return dashes.length > 0; },
     get casting() { return P.castT > 0; },
-    state() { return { hp: P.hp, max: P.max, energy: P.energy, stamina: P.stamina, cds, skills: SKILLS, enemies: alive().length, blocking: P.blocking, target: target ? target.kind : null, auto: autoOn, tgt: target && target.alive ? { kind: target.kind, name: target.kind === 'wrought' ? 'Wrought' : 'Greyed', hp: target.hp, max: target.max, obj: target.obj } : null }; },
+    state() { return { hp: P.hp, max: P.max, energy: P.energy, stamina: P.stamina, cds, skills: SKILLS, enemies: alive().length, blocking: P.blocking, target: target ? target.kind : null, auto: autoOn, tgt: target && target.alive ? { kind: target.kind, name: NAMES[target.kind], hp: target.hp, max: target.max, obj: target.obj } : null }; },
     spawnWave: wave,
+    spawnDummy,
+    // Showcase helpers: queue one dummy attack ('claw' | 'slam' | 'charge') after a delay; reset the player.
+    dummyAttack(e, type, delay = 0.6) { e.next = type; e.cdT = delay; },
+    reset() { Object.assign(P, { hp: P.max, energy: 100, stamina: 100, lockT: 0, castT: 0, blocking: false, healT: 0 }); for (const k in cds) cds[k] = 0; target = null; autoOn = false; aimStop(); },
+    setHp(f) { P.hp = P.max * f; },
+    clearEnemies() { for (const e of enemies) { cancelAttack(e); scene.remove(e.obj); e.bar.remove(); } enemies.length = 0; },
     // For the demo autopilot: where enemies are and whether an incoming hit would land.
     scan() {
       const p = P.obj.position;
@@ -430,7 +468,7 @@ export function makeCombat({ scene, camera, player, solids, hud }) {
       }
       for (let i = smokes.length - 1; i >= 0; i--) { smokes[i].t -= dt; if (smokes[i].t <= 0) smokes.splice(i, 1); }
       for (const e of [...enemies]) updateEnemy(e, dt);
-      if (!alive().length) { waveT -= dt; if (waveT <= 0) { waveT = 5; wave(); } }
+      if (waves && !alive().length) { waveT -= dt; if (waveT <= 0) { waveT = 5; wave(); } }
       updateAim(); updateBars(); vfx.update(dt);
       hud.update(this.state());
     },

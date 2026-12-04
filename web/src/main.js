@@ -5,10 +5,12 @@ import { buildVillage, collide, walkY, makeOccluderFade } from './village.js';
 import { grass, sea, groundFog, smoke } from './effects.js';
 import { loadCharacterAssets, buildRigged, LOOKS } from './rigged.js';
 import { makeCamera } from './camera.js';
-import { makeControls, SKILL_KEYS } from './controls.js';
+import { makeControls, SKILL_KEYS, SKILL_ROWS } from './controls.js';
 import { buildHud } from './hud.js';
 import { makeCombat, SKILLS } from './combat/combat.js';
 import { makeBot } from './combat/bot.js';
+import { makeShowcase } from './combat/showcase.js';
+import { makeDummy } from './combat/dummy.js';
 import { makeTouch } from './touch.js';
 
 const params = new URLSearchParams(location.search);
@@ -68,7 +70,7 @@ let goal = null, focus = null;
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.33, 20), new THREE.MeshBasicMaterial({ color: 0xd8b070, transparent: true, opacity: 0.8, depthWrite: false }));
 marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
 
-const hud = buildHud(SKILL_KEYS, SKILLS);
+const hud = buildHud(SKILL_ROWS, SKILLS);
 hud.setPortraits(portraits());
 
 // Unit-frame portraits: render each face once into a small offscreen canvas.
@@ -76,11 +78,11 @@ function portraits() {
   const size = 128, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
   r.setSize(size, size); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.2;
   const out = {};
-  for (const [key, look] of [['hero', 'hero'], ['greyed', 'greyed'], ['wrought', 'wrought']]) {
+  for (const [key, look] of [['hero', 'hero'], ['greyed', 'greyed'], ['wrought', 'wrought'], ['dummy', 'dummy']]) {
     const sc = new THREE.Scene(); sc.background = new THREE.Color(0x2a241c);
     sc.add(new THREE.HemisphereLight(0xd8d0c0, 0x3a3026, 1.8));
     const key1 = new THREE.DirectionalLight(0xffe0b0, 3.2); key1.position.set(1.2, 1.5, 2); sc.add(key1);
-    const ch = buildRigged(LOOKS[look]); sc.add(ch); ch.userData.animate(0.5, 0); ch.updateMatrixWorld(true);
+    const ch = look === 'dummy' ? makeDummy() : buildRigged(LOOKS[look]); sc.add(ch); ch.userData.animate(0.5, 0); ch.updateMatrixWorld(true);
     const head = ch.userData.bones.Head.getWorldPosition(new THREE.Vector3()); head.y += 0.06;
     const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 10);
     cam.position.set(head.x + 0.18, head.y + 0.04, head.z + (look === 'wrought' ? 1.1 : 0.75)); cam.lookAt(head);
@@ -89,7 +91,7 @@ function portraits() {
   r.dispose(); r.forceContextLoss();
   return out;
 }
-const combat = makeCombat({ scene, camera: camRig.cam, player, solids, hud });
+const combat = makeCombat({ scene, camera: camRig.cam, player, solids, hud, waves: !params.has('dummy') });
 makeControls({
   dom: renderer.domElement, camRig, ground,
   onMove: (p, click) => {
@@ -130,6 +132,7 @@ function frame(fixed) {
   clock.update(); const dt = fixed ?? Math.min(clock.getDelta(), 0.05); time += dt;
   let speed = 0;
   if (bot) bot(dt);
+  if (showcase) showcase.update(dt);
   if (combat.wantMove) goal = combat.wantMove;
   if (stickMove) goal = player.position.clone().addScaledVector(stickMove, 1.5);
   if (combat.locked || combat.dashing) goal = null;
@@ -165,12 +168,20 @@ function frame(fixed) {
   for (const s of smokeFx) s.userData.update(time, dt);
   combat.update(dt);
   if (touchUI) touchUI.update(combat.state());
-  camRig.follow(focus || player.position, dt);
+  camRig.follow(focus || (showcase ? showcase.focus() : player.position), dt);
   fadeOccluders(camRig.cam, player.position.clone().add(new THREE.Vector3(0, 1.2, 0)), dt);
   const sh = combat.vfx.shakeOffset(dt); if (sh) camRig.cam.position.add(sh);
   if (fixed === undefined || fixed.render !== false) renderer.render(scene, camRig.cam);
   if (!manual) requestAnimationFrame(() => frame());
 }
+// ?dummy: training-dummy showcase, one move at a time.
+const showcase = params.has('dummy') ? makeShowcase({
+  combat, player, hud,
+  setGoal(g) { goal = g; },
+  place(x, z, ry) { player.position.set(x, heightAt(x, z), z); player.rotation.y = ry; goal = null; },
+  jump(p) { camRig.jump(p); },
+  zoom(z) { camRig.zoom = z; },
+}) : null;
 frame(manual ? 1 / 30 : undefined);
 
 // Hooks for screenshots and quick checks from the console.
@@ -201,5 +212,6 @@ window.fw = {
   wave() { combat.spawnWave(); },
   bot(on = true) { bot = on ? makeBot(combat, player, (g) => { goal = g; }) : null; },
   state() { return combat.state(); },
+  show(n) { showcase && showcase.show(n); },
   info() { return renderer.info.render; },
 };

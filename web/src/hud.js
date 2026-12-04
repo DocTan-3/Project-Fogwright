@@ -16,11 +16,15 @@ export function buildHud(keys, skills = {}) {
   const enT = frames.querySelector('.en span');
   let portraits = {};
   const bar = wrap.querySelector('#skills');
-  for (const k of keys) {
-    const s = document.createElement('div'); s.className = 'slot'; s.dataset.key = k;
-    const sk = skills[k];
-    s.innerHTML = `<b>${sk ? sk.icon : ''}</b><em></em><span>${k.toUpperCase()}</span>${sk ? `<small>${sk.name}</small>` : ''}`;
-    bar.appendChild(s);
+  const rows = Array.isArray(keys[0]) ? keys : [keys];
+  for (const r of rows) {
+    const row = document.createElement('div'); row.className = 'krow'; bar.appendChild(row);
+    for (const k of r) {
+      const s = document.createElement('div'); const sk = skills[k];
+      s.className = 'slot' + (sk ? '' : ' empty') + (sk && sk.defence ? ' def' : ''); s.dataset.key = k;
+      s.innerHTML = `<b>${sk ? sk.icon : ''}</b><em></em><span>${k.toUpperCase()}</span>${sk ? `<small>${sk.name}</small>` : ''}`;
+      row.appendChild(s);
+    }
   }
   const hint = document.createElement('div'); hint.id = 'hint';
   hint.textContent = 'Right-click move · left-click an enemy to target · Space auto-attack · skill key shows the indicator, left-click fires · D block (tap to parry) · F dodge';
@@ -30,7 +34,7 @@ export function buildHud(keys, skills = {}) {
   document.body.appendChild(legend);
   const hurt = document.createElement('div'); hurt.id = 'hurt'; document.body.appendChild(hurt);
   const hp = frames.querySelector('#uf-me .hp i'), hpT = frames.querySelector('#uf-me .hp span'), en = frames.querySelector('.en i'), st = frames.querySelector('.st i');
-  const slots = Object.fromEntries([...bar.children].map((s) => [s.dataset.key, s.querySelector('em')]));
+  const slots = Object.fromEntries([...bar.querySelectorAll('.slot')].map((s) => [s.dataset.key, s.querySelector('em')]));
   return {
     setPortraits(p) { portraits = p; if (p.hero) meImg.src = p.hero; },
     flash(k) {

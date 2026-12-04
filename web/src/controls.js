@@ -2,7 +2,9 @@
 // skills on 1234 and QWER (later 5-0, ASDF, ZXCV).
 import * as THREE from 'three';
 
-export const SKILL_KEYS = ['1', '2', '3', '4', 'q', 'w', 'e', 'r', 'd', 'f'];
+// Keyboard-shaped bar: number row 1-9 above Q W E R A S D F (empty keys are spare slots).
+export const SKILL_ROWS = [['1', '2', '3', '4', '5', '6', '7', '8', '9'], ['q', 'w', 'e', 'r', 'a', 's', 'd', 'f']];
+export const SKILL_KEYS = SKILL_ROWS.flat();
 
 export function makeControls({ dom, camRig, ground, onMove, onCursor, onLeftClick, onSkillDown, onSkillUp, onSpace }) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();

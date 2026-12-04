@@ -4,7 +4,7 @@
 //  - hair and beard: separate meshes rigged to the head bone, tinted per character
 //  - clothes: painted onto the body in the shader by which bone a vertex follows
 //    (coat, sleeves, bracers, belt, trousers, boots), with a painted cloth texture
-//  - gear: rigid pieces attached to bones (pauldron, sword on the back, belt pouches, coat tails)
+//  - gear: rigid pieces attached to bones (pauldron, sword in the right hand + scabbard on the back, belt pouches, coat tails)
 // Mid-way proportions: head and hands scaled up a little so faces and gear read from the camera.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -146,15 +146,29 @@ function addGear(root, bones, look, fwd, H) {
     attachAt(bones.clavicle_l, rim, sh);
   }
   if (look.weapon === 'sword') {
+    // Sword in the right hand: the grip runs across the fist (pinky knuckle to index knuckle)
+    // and the blade leaves on the thumb side. Built in bind pose, then riveted to hand_r.
     const g = new THREE.Group();
-    g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.85, 0.014), metal)));
-    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, 0.04), metal); guard.position.y = 0.44; g.add(guard);
-    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.2, 6), leather); grip.position.y = 0.56; g.add(grip);
-    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 4), metal); pom.position.y = 0.67; g.add(pom);
-    const sheath = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.8, 0.035), leather); sheath.position.y = -0.02; g.add(sheath);
-    g.scale.setScalar(s); g.rotation.z = 0.6;
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.8, 0.012), metal); blade.position.y = 0.53; g.add(blade);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.039, 0.1, 4), metal); tip.position.y = 0.98; tip.rotation.y = Math.PI / 4; tip.scale.z = 0.3; g.add(tip);
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, 0.04), metal); guard.position.y = 0.12; g.add(guard);
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.2, 6), leather); grip.position.y = 0.01; g.add(grip);
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), metal); pom.position.y = -0.11; g.add(pom);
+    g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    g.scale.setScalar(s * 1.05);
+    const hand = wp('hand_r'), mid = wp('middle_01_r'), axis = wp('index_01_r').sub(wp('pinky_01_r')).normalize();
+    const palm = hand.clone().lerp(mid, 0.75).add(wp('thumb_01_r').sub(hand).multiplyScalar(0.25));
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis);
+    // Flat of the blade faces sideways, edge leads the swing.
+    const fingers = mid.clone().sub(hand).normalize();
+    const edge = new THREE.Vector3(1, 0, 0).applyQuaternion(g.quaternion);
+    const twist = Math.atan2(edge.clone().cross(fingers).dot(axis), edge.dot(fingers));
+    g.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, -twist));
+    attachAt(bones.hand_r, g, palm);
+    // Empty scabbard stays on the back.
+    const sheath = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.8, 0.035), leather); sheath.scale.setScalar(s); sheath.rotation.z = 0.6;
     const at = wp('spine_03'); at.z -= fwd * 0.16 * s; at.y -= 0.05 * s;
-    attachAt(bones.spine_03, g, at);
+    attachAt(bones.spine_03, sheath, at);
   } else {
     // Gutting knife at the belt for villagers.
     const k = new THREE.Mesh(new THREE.BoxGeometry(0.03 * s, 0.2 * s, 0.05 * s), leather);
