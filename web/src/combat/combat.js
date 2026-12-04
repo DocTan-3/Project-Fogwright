@@ -29,14 +29,14 @@ function inLine(src, ry, w, len, p, pad = 0.4) {
 // Skill shots (Dota/LoL style): the key shows the indicator, left-click fires.
 // D blocks (hold) and parries (timed press), F dodges: quick cast toward the cursor (Doc Tan, 2026-12-04).
 export const SKILLS = {
-  q: { name: 'Cleave', icon: '⚔', cd: 2.5, energy: 12, aim: { shape: 'cone', r: 3.2, angle: 120 } },
-  w: { name: 'Lunge', icon: '➶', cd: 6, energy: 18, aim: { shape: 'line', w: 1.6, len: 6.5 } },
-  e: { name: 'Hurled Lantern', icon: '✸', cd: 4, energy: 22, aim: { shape: 'line', w: 0.7, len: 12, end: 2.4 } },
-  r: { name: 'Ironbreaker', icon: '✺', cd: 12, energy: 40, aim: { shape: 'circle', r: 3.6, self: true } },
-  1: { name: 'Smoke Flask', icon: '☁', cd: 10, energy: 15, aim: { shape: 'circle', r: 2.8, range: 10 } },
-  2: { name: 'Tonic', icon: '✚', cd: 14 },
+  q: { name: 'Cleave', icon: '⚔', cd: 6, energy: 20, aim: { shape: 'cone', r: 3.2, angle: 120 } },
+  w: { name: 'Lunge', icon: '➶', cd: 12, energy: 25, aim: { shape: 'line', w: 1.6, len: 6.5 } },
+  e: { name: 'Hurled Lantern', icon: '✸', cd: 10, energy: 30, aim: { shape: 'line', w: 0.7, len: 12, end: 2.4 } },
+  r: { name: 'Ironbreaker', icon: '✺', cd: 30, energy: 45, aim: { shape: 'circle', r: 3.6, self: true } },
+  1: { name: 'Smoke Flask', icon: '☁', cd: 20, energy: 20, aim: { shape: 'circle', r: 2.8, range: 10 } },
+  2: { name: 'Tonic', icon: '✚', cd: 45 },
   d: { name: 'Block / Parry', icon: '⛨', cd: 0, defence: true },
-  f: { name: 'Dodge', icon: '↻', cd: 0.6, stamina: 25, defence: true },
+  f: { name: 'Dodge', icon: '↻', cd: 2, stamina: 30, defence: true },
 };
 
 // Enemy attack kinds (design.md "Defence: telegraphs"), each with its own colour and counter.
@@ -49,7 +49,7 @@ export const KINDS = {
 
 export function makeCombat({ scene, camera, player, solids, hud }) {
   const vfx = makeVfx(scene, camera);
-  const P = { obj: player, team: 'p', hp: 320, max: 320, energy: 100, stamina: 100, radius: 0.45, lockT: 0, blocking: false, blockAt: -9, invulnT: 0, healT: 0, dead: false, staminaIdle: 0 };
+  const P = { obj: player, team: 'p', hp: 320, max: 320, energy: 100, stamina: 100, radius: 0.45, lockT: 0, castT: 0, castRy: 0, blocking: false, blockAt: -9, invulnT: 0, healT: 0, dead: false, staminaIdle: 0 };
   let now = 0, target = null, autoOn = false, autoT = 0;
   const ring = makeTelegraph('circle', { r: 0.8 }, new THREE.Color(0.95, 0.2, 0.1)); ring.userData.u.uFill.value = 0; ring.visible = false; scene.add(ring);
   const cds = Object.fromEntries(Object.keys(SKILLS).map((k) => [k, 0]));
@@ -118,11 +118,13 @@ export function makeCombat({ scene, camera, player, solids, hud }) {
 
   // ---------- player skills ----------
   function aimDir() { return yawTo(P.obj.position, cursor); }
-  function face(ry) { P.obj.rotation.y = ry; }
+  function face(ry) { P.obj.rotation.y = ry; P.castRy = ry; }
   function lock(t) { P.lockT = Math.max(P.lockT, t); }
+  // Casting: no other skill for a moment, but the player keeps running (upper-body animation).
+  function busy(t) { P.castT = Math.max(P.castT, t); }
   function ready(k) {
     const s = SKILLS[k];
-    if (P.dead || P.lockT > 0.05 || cds[k] > 0) return false;
+    if (P.dead || P.lockT > 0.05 || P.castT > 0.05 || cds[k] > 0) return false;
     if (s.energy && P.energy < s.energy) { vfx.number(P.obj.position, 'No energy', 'status'); return false; }
     if (s.stamina && P.stamina < s.stamina) { vfx.number(P.obj.position, 'No stamina', 'status'); return false; }
     return true;
@@ -130,21 +132,26 @@ export function makeCombat({ scene, camera, player, solids, hud }) {
   function spend(k) { const s = SKILLS[k]; cds[k] = s.cd; if (s.energy) P.energy -= s.energy; if (s.stamina) P.stamina -= s.stamina; hud.flash(k); }
   const alive = () => enemies.filter((e) => e.alive);
 
+  // Basic attack (Space auto-attack): a three-swing chain, each with its own arc. Builds energy.
+  let chain = 0, chainT = 0;
+  const SWINGS = [['Sword_Attack', 1.5, 0.22, 0.15], ['Sword_Regular_B', 1.6, 0.2, -0.25], ['Sword_Regular_A', 1.5, 0.22, 0.35]];
   function basic() {
-    if (P.dead || P.lockT > 0.05) return;
-    const ry = target && target.alive ? yawTo(P.obj.position, target.obj.position) : aimDir(); face(ry); lock(0.5);
-    P.obj.userData.play('Sword_Attack', 1.5);
-    later(0.22, () => {
-      vfx.slash(P.obj.position, ry, 2.4, 0xf0e0c0, 1.6, 0.1);
+    if (P.dead || P.lockT > 0.05 || P.castT > 0.05) return;
+    const ry = target && target.alive ? yawTo(P.obj.position, target.obj.position) : aimDir(); face(ry); busy(0.55);
+    if (now - chainT > 1.8) chain = 0;
+    const [clip, sp, hitAt, tilt] = SWINGS[chain % 3]; chain++; chainT = now;
+    P.obj.userData.play(clip, sp);
+    later(hitAt, () => {
+      vfx.slash(P.obj.position, ry, 2.5, 0xf0e0c0, 1.7, tilt);
       let hit = false;
-      for (const e of alive()) if (inCone(P.obj.position, ry, e.obj.position, 2.4, 100)) { hitEnemy(e, 16 + Math.round(Math.random() * 6)); hit = true; }
-      if (hit) P.energy = Math.min(100, P.energy + 6);
+      for (const e of alive()) if (inCone(P.obj.position, ry, e.obj.position, 2.4, 100)) { hitEnemy(e, (chain % 3 === 0 ? 24 : 15) + Math.round(Math.random() * 6)); hit = true; }
+      if (hit) P.energy = Math.min(100, P.energy + 8);
     });
   }
 
   const CAST = {
     q() { // Cleave: wide arc in front
-      const ry = aimDir(); face(ry); lock(0.55);
+      const ry = aimDir(); face(ry); busy(0.55);
       P.obj.userData.play('Sword_Regular_A', 1.35);
       later(0.25, () => {
         vfx.slash(P.obj.position, ry, 3.2, 0xffe2a0, 2.1, 0.2);
@@ -162,7 +169,7 @@ export function makeCombat({ scene, camera, player, solids, hud }) {
       });
     },
     e() { // Hurled Lantern: skill shot, bursts into fire on the first enemy or at range
-      const ry = aimDir(); face(ry); lock(0.5);
+      const ry = aimDir(); face(ry); busy(0.5);
       P.obj.userData.play('OverhandThrow', 1.6);
       later(0.32, () => {
         const dir = fwd(ry);
@@ -187,14 +194,14 @@ export function makeCombat({ scene, camera, player, solids, hud }) {
       later(0.55, () => slam(40)); later(1.15, () => slam(55));
     },
     1() { // Smoke flask: blinds and slows inside the cloud
-      const ry = aimDir(); face(ry); lock(0.45);
+      const ry = aimDir(); face(ry); busy(0.45);
       const d = Math.min(10, flat(cursor).distanceTo(flat(P.obj.position)));
       const at = P.obj.position.clone().addScaledVector(fwd(ry), d); at.y = heightAt(at.x, at.z);
       P.obj.userData.play('OverhandThrow', 1.6);
       later(0.4, () => { smokes.push({ at, r: 2.8, t: 4 }); vfx.burst(at, 0x7a7a74, 2.8, false); smokeCloud(at, 2.8, 4); });
     },
     2() { // Tonic: drink, heal over time
-      lock(0.9); P.obj.userData.play('Consume', 1.3); later(0.5, () => { P.healT = 2.5; vfx.heal(P.obj.position); });
+      busy(0.9); P.obj.userData.play('Consume', 1.3); later(0.5, () => { P.healT = 2.5; vfx.heal(P.obj.position); });
     },
   };
   function smokeCloud(at, r, life) {
@@ -382,7 +389,8 @@ export function makeCombat({ scene, camera, player, solids, hud }) {
     confirm() { if (aiming) { const k = aiming; aimStop(); cast(k); } },
     get locked() { return P.lockT > 0 || P.dead || P.blocking; },
     get dashing() { return dashes.length > 0; },
-    state() { return { hp: P.hp, max: P.max, energy: P.energy, stamina: P.stamina, cds, skills: SKILLS, enemies: alive().length, blocking: P.blocking, target: target ? target.kind : null, auto: autoOn }; },
+    get casting() { return P.castT > 0; },
+    state() { return { hp: P.hp, max: P.max, energy: P.energy, stamina: P.stamina, cds, skills: SKILLS, enemies: alive().length, blocking: P.blocking, target: target ? target.kind : null, auto: autoOn, tgt: target && target.alive ? { kind: target.kind, name: target.kind === 'wrought' ? 'Wrought' : 'Greyed', hp: target.hp, max: target.max, obj: target.obj } : null }; },
     spawnWave: wave,
     // For the demo autopilot: where enemies are and whether an incoming hit would land.
     scan() {
@@ -396,13 +404,13 @@ export function makeCombat({ scene, camera, player, solids, hud }) {
         return { e, pos: e.obj.position.clone(), kind: e.kind, atkKind: e.atk && e.atk.kind, fill: e.atk ? e.atk.t / e.atk.wind : 0, dist: flat(e.obj.position).distanceTo(flat(p)), danger, side: e.atk ? fwd(e.atk.ry) : null };
       }).sort((a, b) => a.dist - b.dist);
     },
-    ready(k) { return cds[k] <= 0 && P.lockT <= 0.05 && !P.dead && (!SKILLS[k].energy || P.energy >= SKILLS[k].energy) && (!SKILLS[k].stamina || P.stamina >= SKILLS[k].stamina); },
+    ready(k) { return cds[k] <= 0 && P.lockT <= 0.05 && P.castT <= 0.05 && !P.dead && (!SKILLS[k].energy || P.energy >= SKILLS[k].energy) && (!SKILLS[k].stamina || P.stamina >= SKILLS[k].stamina); },
     update(dt) {
       for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
       now += dt;
       for (const k in cds) cds[k] = Math.max(0, cds[k] - dt);
-      P.lockT = Math.max(0, P.lockT - dt); P.invulnT = Math.max(0, P.invulnT - dt);
-      P.energy = Math.min(100, P.energy + 7 * dt);
+      P.lockT = Math.max(0, P.lockT - dt); P.castT = Math.max(0, P.castT - dt); P.invulnT = Math.max(0, P.invulnT - dt);
+      P.energy = Math.min(100, P.energy + 3 * dt);
       P.staminaIdle += dt; if (!P.blocking && P.staminaIdle > 0.8) P.stamina = Math.min(100, P.stamina + 30 * dt);
       if (target && !target.alive) { target = null; autoOn = false; }
       ring.visible = !!target;
@@ -411,7 +419,7 @@ export function makeCombat({ scene, camera, player, solids, hud }) {
       if (autoOn && target && !P.dead) {
         const d = flat(target.obj.position).distanceTo(flat(P.obj.position)), reach = target.kind === 'wrought' ? 2.6 : 2.1;
         if (d > reach) this.wantMove = target.obj.position.clone();
-        else { this.wantMove = null; if (autoT <= 0 && P.lockT <= 0.05 && !aiming) { autoT = 0.95; basic(); } }
+        else { this.wantMove = null; if (autoT <= 0 && P.lockT <= 0.05 && !aiming) { autoT = 0.8; basic(); } }
       } else this.wantMove = null;
       if (P.healT > 0) { P.healT -= dt; P.hp = Math.min(P.max, P.hp + 40 * dt); }
       for (let i = dashes.length - 1; i >= 0; i--) {

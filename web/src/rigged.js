@@ -47,6 +47,19 @@ export async function loadCharacterAssets() {
   return assets;
 }
 
+// Whole-body clips never split (the legs are part of the move).
+const FULL_BODY = new Set(['Roll', 'Sword_Dash', 'Hit_Knockback', 'Death01', 'Sword_Heavy_Combo']);
+const LOWER = /^(root|pelvis|thigh|calf|foot|ball)/;
+const splitCache = {};
+function splitClip(name, part) {
+  const key = name + '|' + part;
+  if (!splitCache[key]) {
+    const c = assets.clips[name];
+    splitCache[key] = new THREE.AnimationClip(key, c.duration, c.tracks.filter((t) => LOWER.test(t.name) === (part === 'lo')));
+  }
+  return splitCache[key];
+}
+
 // ---- clothes painted in the shader -------------------------------------------------------
 const B = { head: [5, 6], handL: [10, 30], handR: [34, 54], foreL: 9, foreR: 33, upperL: 8, upperR: 32, thighL: 55, thighR: 60, calfL: 56, calfR: 61 };
 function bodyMaterial(src, look, marks) {
@@ -234,42 +247,63 @@ export function buildRigged(look = LOOKS.hero) {
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; blob.position.y = 0.02; root.add(blob);
 
-  // Animation.
+  // Animation, in two layers like Albion: the legs (root, pelvis, legs) and the upper body
+  // (spine up). Idle/walk/jog drive both; an attack or cast takes the upper body, and also
+  // the legs only while standing still, so the character can run and swing or cast at once.
   const mixer = new THREE.AnimationMixer(scene);
-  const act = (n) => mixer.clipAction(A.clips[n]);
   const idleName = look.idle || (look.weapon === 'sword' ? 'Sword_Idle' : 'Idle_Loop');
   const moveName = look.move || 'Jog_Fwd_Loop';
-  let base = act(idleName); base.play();
-  let moving = false, busy = 0;
-  let skillAction = null, dead = false;
-  const once = (n, speed = 1, hold = false) => {
-    const a = act(n); a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = speed;
-    a.crossFadeFrom(skillAction || base, 0.1, false); a.play(); a.setEffectiveWeight(1);
-    busy = hold ? 1e9 : A.clips[n].duration / speed - 0.12;
-    return a;
+  const layer = { up: { a: null, name: '' }, lo: { a: null, name: '' } };
+  const set = (part, name, once, speed, fade, syncTo) => {
+    const L = layer[part]; if (L.name === name && !once) return L.a;
+    const a = mixer.clipAction(splitClip(name, part));
+    if (L.a === a) { a.reset(); a.timeScale = speed; a.play(); L.name = name; return a; }
+    a.reset(); a.enabled = true; a.setEffectiveWeight(1); a.timeScale = speed;
+    if (once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(THREE.LoopRepeat, Infinity);
+    if (syncTo) a.time = syncTo.time % a.getClip().duration;
+    a.play(); if (L.a) a.crossFadeFrom(L.a, fade, false);
+    L.a = a; L.name = name; return a;
   };
+  let moving = false, busy = 0, skill = null, skillSpeed = 1, full = false, dead = false;
+  set('up', idleName, false, 1, 0); set('lo', idleName, false, 1, 0);
   const flashMats = [];
   scene.traverse((o) => { if (o.isSkinnedMesh && o.material && o.material.emissive) flashMats.push(o.material); });
   let flashT = 0;
+  const start = (name, speed, hold = false) => {
+    skill = name; skillSpeed = speed; full = hold || FULL_BODY.has(name);
+    busy = hold ? 1e9 : A.clips[name].duration / speed - 0.12;
+    set('up', name, true, speed, 0.1);
+    if (!moving || full) set('lo', name, true, speed, 0.1);
+  };
   root.userData = {
     bones,
     animate(dt, speed) {
-      const nowMoving = speed > 0.1;
-      if (busy > 0) { busy -= dt; if (busy <= 0 && skillAction) { base.reset().play(); base.crossFadeFrom(skillAction, 0.2, false); skillAction = null; } }
-      else if (nowMoving !== moving) {
-        const next = act(nowMoving ? moveName : idleName);
-        next.reset().play(); next.crossFadeFrom(base, 0.18, false); base = next;
+      const nowMoving = speed > 0.1 && !full;
+      if (busy > 0) busy -= dt;
+      if (busy <= 0 && skill && !dead) skill = null, full = false;
+      const loco = nowMoving ? moveName : idleName;
+      if (skill) {
+        // Legs: follow movement; when standing still, play the skill in sync with the arms.
+        if (nowMoving) set('lo', loco, false, 1, 0.15);
+        else if (layer.lo.name !== skill) set('lo', skill, true, skillSpeed, 0.15, layer.up.a);
+      } else {
+        set('lo', loco, false, 1, 0.18);
+        if (layer.up.name !== loco) set('up', loco, false, 1, 0.18, layer.lo.a);
+      }
+      if (nowMoving) {
+        const ts = Math.min(1.4, Math.max(0.7, speed / (moveName === 'Jog_Fwd_Loop' ? 3.6 : 1.6)));
+        layer.lo.a.timeScale = ts; if (layer.up.name === moveName) layer.up.a.timeScale = ts;
       }
       moving = nowMoving;
-      if (flashT > 0) { flashT -= dt; const k = Math.max(0, flashT / 0.15); for (const m of flashMats) m.emissive.setRGB(k * 0.9, k * 0.7, k * 0.6); }
+      if (flashT > 0) { flashT -= dt; const k = Math.max(0, flashT / 0.15); for (const m of flashMats) m.emissive.setRGB(k * 0.45, k * 0.35, k * 0.3); }
       mixer.update(dt);
     },
-    play(name, speed = 1) { if (dead || !A.clips[name]) return 0; skillAction = once(name, speed); return A.clips[name].duration / speed; },
+    play(name, speed = 1) { if (dead || !A.clips[name]) return 0; start(name, speed); return A.clips[name].duration / speed; },
     flash() { flashT = 0.15; },
-    die() { if (dead) return; skillAction = once('Death01', 1, true); dead = true; },
+    die() { if (dead) return; start('Death01', 1, true); dead = true; },
     get dead() { return dead; },
     get busy() { return busy > 0; },
-    pose(name, t) { const a = act(name); mixer.stopAllAction(); a.play(); a.time = t; mixer.update(0); },
+    pose(name, t) { mixer.stopAllAction(); const a = mixer.clipAction(A.clips[name]); a.reset().play(); a.time = t; mixer.update(0); layer.up = { a: null, name: '' }; layer.lo = { a: null, name: '' }; },
   };
   return root;
 }

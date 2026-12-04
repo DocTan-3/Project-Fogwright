@@ -69,6 +69,26 @@ const marker = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.33, 20), new THREE.
 marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
 
 const hud = buildHud(SKILL_KEYS, SKILLS);
+hud.setPortraits(portraits());
+
+// Unit-frame portraits: render each face once into a small offscreen canvas.
+function portraits() {
+  const size = 128, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
+  r.setSize(size, size); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.2;
+  const out = {};
+  for (const [key, look] of [['hero', 'hero'], ['greyed', 'greyed'], ['wrought', 'wrought']]) {
+    const sc = new THREE.Scene(); sc.background = new THREE.Color(0x2a241c);
+    sc.add(new THREE.HemisphereLight(0xd8d0c0, 0x3a3026, 1.8));
+    const key1 = new THREE.DirectionalLight(0xffe0b0, 3.2); key1.position.set(1.2, 1.5, 2); sc.add(key1);
+    const ch = buildRigged(LOOKS[look]); sc.add(ch); ch.userData.animate(0.5, 0); ch.updateMatrixWorld(true);
+    const head = ch.userData.bones.Head.getWorldPosition(new THREE.Vector3()); head.y += 0.06;
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 10);
+    cam.position.set(head.x + 0.18, head.y + 0.04, head.z + (look === 'wrought' ? 1.1 : 0.75)); cam.lookAt(head);
+    r.render(sc, cam); out[key] = r.domElement.toDataURL('image/jpeg', 0.85);
+  }
+  r.dispose(); r.forceContextLoss();
+  return out;
+}
 const combat = makeCombat({ scene, camera: camRig.cam, player, solids, hud });
 makeControls({
   dom: renderer.domElement, camRig, ground,
@@ -121,8 +141,11 @@ function frame(fixed) {
       d.normalize(); const step = Math.min(len, SPEED * dt);
       player.position.x += d.x * step; player.position.z += d.z * step;
       const want = Math.atan2(d.x, d.z);
-      let diff = want - player.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-      player.rotation.y += diff * Math.min(1, dt * 12);
+      // While a swing or cast is out, keep facing the target (Albion style); turn back after.
+      if (!combat.casting) {
+        let diff = want - player.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+        player.rotation.y += diff * Math.min(1, dt * 12);
+      }
       speed = SPEED;
     }
   }

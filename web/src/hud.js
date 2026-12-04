@@ -2,12 +2,19 @@
 // a red pulse when hurt, and the hint line.
 export function buildHud(keys, skills = {}) {
   const wrap = document.createElement('div'); wrap.id = 'hudwrap';
-  wrap.innerHTML = `<div id="bars">
-      <div class="bar hp"><i></i><span></span></div>
-      <div class="bar en"><i></i></div>
-      <div class="bar st"><i></i></div>
-    </div><div id="skills"></div>`;
+  wrap.innerHTML = `<div id="skills"></div>`;
   document.body.appendChild(wrap);
+  // WoW-style unit frames, top left: player (portrait, name, level, bars) and the target.
+  const frames = document.createElement('div'); frames.id = 'frames';
+  const frame = (id, name, lvl, extra) => `<div class="uf" id="${id}"><div class="pt"><img alt=""><b>${lvl}</b></div>
+      <div class="ub"><div class="nm">${name}</div><div class="bar hp"><i></i><span></span></div>${extra}</div></div>`;
+  frames.innerHTML = frame('uf-me', 'Hero', 1, '<div class="bar en"><i></i><span></span></div><div class="bar st"><i></i></div>')
+    + frame('uf-tg', '', '', '');
+  document.body.appendChild(frames);
+  const meImg = frames.querySelector('#uf-me img'), tg = frames.querySelector('#uf-tg');
+  const tgImg = tg.querySelector('img'), tgName = tg.querySelector('.nm'), tgLvl = tg.querySelector('b'), tgHp = tg.querySelector('.hp i'), tgHpT = tg.querySelector('.hp span');
+  const enT = frames.querySelector('.en span');
+  let portraits = {};
   const bar = wrap.querySelector('#skills');
   for (const k of keys) {
     const s = document.createElement('div'); s.className = 'slot'; s.dataset.key = k;
@@ -22,9 +29,10 @@ export function buildHud(keys, skills = {}) {
   legend.innerHTML = '<b>Enemy indicators</b><span class="k s"></span>Strike: block, parry or dodge<span class="k h"></span>Heavy blow: dodge<span class="k c"></span>Charge: dodge or step aside';
   document.body.appendChild(legend);
   const hurt = document.createElement('div'); hurt.id = 'hurt'; document.body.appendChild(hurt);
-  const hp = wrap.querySelector('.hp i'), hpT = wrap.querySelector('.hp span'), en = wrap.querySelector('.en i'), st = wrap.querySelector('.st i');
+  const hp = frames.querySelector('#uf-me .hp i'), hpT = frames.querySelector('#uf-me .hp span'), en = frames.querySelector('.en i'), st = frames.querySelector('.st i');
   const slots = Object.fromEntries([...bar.children].map((s) => [s.dataset.key, s.querySelector('em')]));
   return {
+    setPortraits(p) { portraits = p; if (p.hero) meImg.src = p.hero; },
     flash(k) {
       const s = document.querySelector(`.slot[data-key="${k}"]`);
       if (!s) return; s.classList.remove('cast'); void s.offsetWidth; s.classList.add('cast');
@@ -32,7 +40,12 @@ export function buildHud(keys, skills = {}) {
     hurt() { hurt.classList.remove('on'); void hurt.offsetWidth; hurt.classList.add('on'); },
     update(S) {
       hp.style.width = `${(S.hp / S.max) * 100}%`; hpT.textContent = `${Math.ceil(S.hp)} / ${S.max}`;
-      en.style.width = `${S.energy}%`; st.style.width = `${S.stamina}%`;
+      en.style.width = `${S.energy}%`; st.style.width = `${S.stamina}%`; enT.textContent = Math.floor(S.energy);
+      const T = S.tgt; tg.classList.toggle('on', !!T);
+      if (T) {
+        if (tgName.textContent !== T.name) { tgName.textContent = T.name; tgLvl.textContent = T.kind === 'wrought' ? '??' : 2; tgImg.src = portraits[T.kind] || ''; tg.classList.toggle('elite', T.kind === 'wrought'); }
+        tgHp.style.width = `${(T.hp / T.max) * 100}%`; tgHpT.textContent = `${Math.ceil(T.hp)} / ${T.max}`;
+      }
       for (const k in slots) {
         const sk = S.skills[k]; if (!sk) continue;
         const f = S.cds[k] / sk.cd;
