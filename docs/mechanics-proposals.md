@@ -111,20 +111,19 @@ moves and modifiers. The moves are quiet and strange, never fireballs. They shap
 
 | God | Passive (always on) | Active moves (examples) | In crafting and the world |
 | --- | --- | --- | --- |
-| **Hrothvar**, Endurance | Cold drains warmth more slowly | **Unbowed** (cannot be staggered or knocked down for 6 s), **Frostbreath** (a short cone that slows), **Hold the Line** (take hits meant for a nearby ally) | Temper metal tougher; sail through storms safely |
-| **Maelis**, Stewardship | Food and potions last longer | **Oath** (bind an ally: you share damage taken), **Bounty** (heal over time in an area), **Keep** (a ward on a door or wall that holds) | Freehold fields yield more; buildings go up faster |
+| **Hrothvar**, Endurance | More maximum stamina *(decided 2026-11-29)* | **Unbowed** (cannot be staggered or knocked down for 6 s), **Frostbreath** (a short cone that slows), **Hold the Line** (take hits meant for a nearby ally) | Temper metal tougher; sail through storms safely |
+| **Maelis**, Stewardship | Food and potions last longer | **Unending Bread** (passive, replaces Oath; decided 2026-11-29: the last **common** food you ate keeps giving its buff forever; rare and strong foods are excluded), **Bounty** (heal over time in an area), **Keep** (a ward on a door or wall that holds) | Warp-space home works better: crops grow faster, storage holds more *(decided 2026-11-29)* |
 | **Seraveth**, Remembrance | Read ruin inscriptions without the language skill | **Recall** (step back to where you stood 4 s ago), **Echo** (see a fallen enemy's last moves replayed), **Mend** (restore a broken item's durability) | See Echoes of the past at ruins (lore discovery), restore relics |
 | **Ostrak**, Valor | Deal more damage the lower your health | **Anvil Skin** (block takes no stamina for a while), **Ember** (weapon hits burn), **Stand Fast** (heal from damage you block) | Better forging quality; heat a forge without fuel for a time |
-| **Khesra**, Survival | Thirst and heat drain more slowly | **Shed** (cure one affliction or wound), **Mirage** (leave a decoy and slip away), **Adapt** (resist the last damage type that hit you) | Find water anywhere |
+| **Khesra**, Survival | Faster health regen out of combat *(decided 2026-11-29)* | **Shed** (cure one affliction or wound), **Mirage** (leave a decoy and slip away), **Adapt** (resist the last damage type that hit you) | Find water anywhere |
 | **Brannoch**, Bonds | Your mount has more health and recovers faster | **Bond** (link to an ally: share healing), **Call** (your mount comes back sooner after it is knocked out), **Kinship** (calm a wild animal) | Better prices with traders who know you; tame more easily |
 | **Hollin**, the Road | Faster on roads and paths | **Stride** (a long sprint with no stamina cost), **Waystone** (recall to the last waystone you prayed at), **Welcome** (a safe camp circle: no Fog, enemies won't enter for a time) | Travel time between ports shortens; better at inns |
-| **Oriel**, Understanding | See enemies' weak points (more critical hits) | **Ride** (move your mind into a beast or machine for a while), **Know** (reveal a creature's moves and weaknesses), **Wake** (start a dead Animari machine) | Technomancy: summons gather resources; repair machines |
-| **Vael**, Passage (after Act III) | Fall damage greatly reduced | **Fold** (a short blink), **Door** (a two-way gate between two points for your group), **Slip** (pass through a thin wall) | Open broken Sennari warps for a time |
+| **Oriel**, Understanding | See enemies' weak points (more critical hits) | **Ride** (move your mind into a beast for a while, e.g. to scout as a bird; beasts only, never machines; decided 2026-11-29), **Know** (reveal a creature's moves and weaknesses), **Wake** (start a dead Animari machine) | Technomancy: summons gather resources; repair machines |
+| **Vael**, Passage (after Act III) | Fall damage greatly reduced | **Fold** (teleport your whole party to a point you pick on the world map, within a limited range, placeholder about 2 km, on a long cooldown; decided 2026-11-29), **Door** (a two-way gate between two points for your group), **Slip** (pass through a thin wall) | Open broken Sennari warps for a time |
 | **Verdane**, the Living World | Gathering plants yields more | **Rain** (a small storm that slows enemies and heals allies), **Root** (vines hold enemies), **Grow** (raise a quick barrier of thorns) | Grow crops anywhere; read the weather days ahead |
 | **Galeth**, Protection (until he falls) | Your lantern's light is wider | **Ward** (a shield on an ally), **Lantern Flare** (push the Fog back hard for a while), **Stand Between** (taunt nearby enemies) | Light Vigil flames; make pusher coils |
 
-**Every spell costs energy and feeds the Fog** (design.md): each cast adds Fog pressure to the region you are in. Magic
-used inside a Freehold's walls raises that Freehold's pressure, so surges there grow harder. The quiet moves (passives,
+**Every spell costs energy and feeds the Fog** (design.md): each cast adds Fog pressure to the region you are in. The quiet moves (passives,
 crafting uses) add nothing.
 
 ## Grace: gods as world state
@@ -169,7 +168,7 @@ ruins.
 | 2 | Mist | Night in the wilds; Fogtouched appear |
 | 3 | Fog | The far coasts; needs a lantern of tier 1 or better; the map stops filling in |
 | 4 | Deep Fog | Breaches open; Wrought roam; needs a tier 2 lantern |
-| 5 | The Wall | The Sundering; needs a tier 3 lantern (or a Fogstalker's) |
+| 5 | The Wall | The Sundering; needs a tier 3 lantern |
 
 ### Gating, not a meter (decided)
 

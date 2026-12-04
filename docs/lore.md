@@ -97,7 +97,7 @@ The 13th, **Merrith the Merciful**, goddess of compassion, is gone; her sacrific
 
 Four of the twelve stand apart. Oriel and Vael lost their peoples before the third age; those peoples live on only in writings, stories and relics that players can uncover. Verdane never chose a people. Galeth falls during the story.
 
-**Oriel the Lucid and the Animari.** The Animari were exceptionally intelligent humans who could use magic to move their minds into machines for a time. They gave birth to technomancy, Fogwright's answer to necromancy. **Their fate** *(decided 2026-11-28)*: when the Ban came, most refused to give up magic, and moved their minds into their machines one last time and never came back. Their machine cities are not empty: the minds still sleep in the machines, some gone mad, and they can wake. The greatest technomancers of old may have raised mountains of metal as armies; today the art is crude, archaic and outlawed for its unexplained tie to magic. In play, technomancers summon a few small, special creations rather than armies, and summons can gather resources in crafting.
+**Oriel the Lucid and the Animari.** The Animari were exceptionally intelligent humans who could use magic to move their minds into machines for a time. They gave birth to technomancy, Fogwright's answer to necromancy. **Their fate** *(decided 2026-11-28)*: when the Ban came, most refused to give up magic, and moved their minds into their machines one last time and never came back. Their machine cities are not empty: the minds still sleep in the machines, some gone mad, and they can wake. The greatest technomancers of old may have raised mountains of metal as armies; today the art is crude, archaic and outlawed for its unexplained tie to magic. The Claimed are the exception: they may power summons with appraised relic cores, used like power supplies (see Magic). In play, technomancers summon a few small, special creations rather than armies, and summons can gather resources in crafting.
 
 **Vael the Unseen and the warps.** Vael was thought to be among the first gods to die out. In truth he hid. His people, **the Sennari**, called the Doorfolk *(decided 2026-11-28)*, and their ancient civilization left behind the warps: portals between places. The great cities grew around them, often with a warp at their heart. Only those chosen by a god can use a warp, and warps link only the great cities, so ships and roads still matter. One class wields warp-style magic. Vael accidentally warped into the place where the 1st God hides his plans. He knows the truth, but chose to hide and abandoned his people; their anger at him lives on in their history, and the Wayfolk still say "gone like Vael" of someone who walks out on their family. **Where he is now** *(decided 2026-11-28)*: Aldrath found him in the end, and locked him in a broken warp. He is a prisoner, and players can free him.
 
@@ -122,6 +122,16 @@ Slowly, as a trail of clues across the story, so players can suspect before they
 
 The acts built on these are drafted in lore-proposals.md.
 
+### Adam, the undying soldier *(decided 2026-11-29)*
+
+An old soldier, now called **Adam**, who has lived since the very first war. He is a **good soldier**: a testament to how far humanity can push flesh to its limits without breaking.
+
+- **The one who held.** When the corrupted gods turned the Concord's legions on each other, he refused to fight his own people and held a bridge alone for three days so the people behind him could flee. **Merrith** blessed him for it: he would not die while there were people left to protect.
+- **Blessing and curse.** Every war since, some god or king has claimed him as their shield, and he went, because people always needed protecting. Each war took a piece of him. When Merrith poured herself into the Fog (0 TA), her blessing did not end: her thread still runs through him, the oldest thing in the world it touches.
+- **Now.** More machine than man, kept alive by Merrith's thread, a few Concord relics and his own will: grafted brass torso, colossus arms, a furnace for a heart. What is left of the man is his stubbornness and his kindness. He has forgotten his own name; "Adam" is an old Wayfolk word for *the first man*, the one who stands in front.
+- **In the game.** The fully machined Adam is **one of the most important NPCs of the main story** (his part in the acts is still to be written). He is **not** in Farhallow, and has **no questline of his own for now**. Earlier, **more human versions of him** appear in **retellings of the old world**: scenes of the first age, the split and the second-age wars, where players see (or play beside) Adam as he was, a little less flesh each time.
+- **Look:** the character thread's "steampunk Adam" loadout (grafted torsos, colossus arms).
+
 ### The Ordinal and the Censors *(decided 2026-11-28)*
 
 Aldrath's faith is **the Ordinal**, the official church of the Rule. It runs the plaza of the twelve, the courts of the outer city and the licences of the chosen. Its priests, **Ordinants**, are judges, record keepers and preachers of order. Its arm, **the Censure**, enforces the Ban: grey-coated **Censors** hunt illegal magic, cogwitches and Briarkin, carrying sounding bells that ring near unlicensed magic. Most of the Ordinal are good people who believe in order and mercy; only a few at the very top know the truth.
@@ -133,6 +143,7 @@ Magic is a mysterious driving force, in the spirit of Lord of the Rings, not a m
 - **Everyone chosen can use it.** All players can use magic once claimed by a god; the god decides which magic they can take. Every character can fight and craft without it, so magic is a mysterious bonus, not a tool for everyday use. Reverse-engineered relics of old are the exception that everyday adventurers use, such as the warp bag every adventurer carries their belongings in, and the rarer warp bracelet that opens a personal warp space to call home. Another everyday relic is the **rendering still** *(working name, decided 2026-11-28)*, a reverse-engineered device that turns organic matter (fish, fat, meat, hide) into lamp oil, so no traveller need go without light.
 - **It powers the greatest machines.** Even the greatest technomancers rely on the mysterious force of one of the Gods to power their contraptions.
 - **Ordinary machines are separate.** Turrets, sentries and everyday contraptions run without any god's power.
+- **Technomancy of the Claimed: relic cores** *(decided 2026-11-29, revised)*: the Claimed need no one's permission; the gods chose them for a reason. A claimed technomancer may power a summon (a drone, a sentry, a construct) with a relic **core**. Such a core works like a power supply, a battery of old Concord make, not a spell: it gives power and nothing else, and the machine around it is ordinary craft. What matters is **appraisal**: a relic must be appraised (by a Relicwright or a relic dealer) to know whether it is safe to use as a core; an unappraised core can crack, drain or wake something. Raising minds into machines stays forbidden, and outside the Claimed technomancy is still outlawed. So today's technomancer is more engineer than mage: someone who finds, appraises and fits relic cores.
 - **Forbidden to most.** Outside the chosen, magic is outlawed among the "good" races.
 - **What claiming gives** *(decided 2026-11-28)*: each god grants a quiet magic of their own (drafted in mechanics-proposals.md). Being claimed also gives a **seat** in that god's city, a warp bind and favour with its people, but not a new home: homes stay in the warp space. Aldrath claims no one.
 - **The quarter shrines** *(decided 2026-11-28)*: each people's quarter in Aldrath's outer city keeps a **shrine to its god**, tended by that people's priests. A god's thread reaches its shrine, so a chosen can be claimed there, far from home. At launch, claiming trials end at these shrines; a god's real city opens with its homeland in a later update, and then the seat moves there.
@@ -144,7 +155,7 @@ Eight peoples are playable; the Briarkin, the Lessborn and the Gods themselves a
 | People | Home | Playable | In short |
 | --- | --- | --- | --- |
 | Hrimfolk | The cold north | Yes | The sturdiest of all races; sailors, warriors, laborers, hunters |
-| Aurelans | The eastern islands | Yes | Ingenious and feudal, at the frontier of humanity |
+| Aurelans | The eastern islands | Yes | Ingenious and feudal steam engineers of the east, at the frontier of humanity |
 | Ilvari | No fixed home; travelers | Yes | Secretive, remaking lost magic with technology |
 | Ferrin | The Slag Isles | Yes | Short, brutal and valorous; gunpowder, dreadnoughts, war golems |
 | Zarhim | The deserts | Yes | Agile nomads; tamers and survivors |
@@ -161,7 +172,7 @@ A hardy race that settled the north and grew used to the cold. They have become 
 
 ### Aurelans
 
-An ingenious race on the eastern islands, where farmland is abundant. They built a feudal system and stand at the frontier of humanity.
+An ingenious people of the eastern islands *(eastern look decided 2026-11-29)*. Their lords rule terraced lands from tiered halls with curved, layered roofs, hung with paper lanterns and crowned with brass boilers, copper stacks and pipes. They are the finest steam engineers of the peoples: boiler-pumped rice terraces, steam lifts, clockwork gates. They built a feudal system and stand at the frontier of humanity.
 
 ### Ilvari
 
@@ -228,7 +239,7 @@ The Fog does not only breed monsters: it weakens life itself. The farther a plac
 | The Greying Coast *(working name)* | The main continent's far coast, around Farhallow | None: Greyed villagers, scavengers | None | Fallen freeholds, Farhallow among them | Lost: the thickest Fog on the continent; Greyed villagers still living their last day |
 | The Old Front *(working name)* | Main continent, between the heartland and the Redwold | None | None | Second-age forts, gun towers, trenches, rusted war machines | A battlefield never cleaned up; Echoes of battles replay in the Fog |
 | Ostrevan *(working name)* | Main continent, a Concord city split on a broken cliff: half on the clifftop, half fallen into the chasm below, torn when Erde was split *(decided 2026-11-28)* | None | None (statues of more than twelve gods) | First-age white stone, huge arches, persistent dungeons under its towers | The continent's great exploration zone |
-| The Aurelan Isles | Isles to the east | Aurelans | Maelis | **Solmere**: walled river city on a stone crossing | Declining: once the breadbasket of the world, now its fields fail; proud lords hold on to empty manors |
+| The Aurelan Isles | Isles to the east | Aurelans | Maelis | **Solmere**: walled river city of tiered halls on a stone crossing, its curved roofs topped with boiler stacks and strung with lanterns | Declining: once the rice bowl of the world, now its terraces fail; proud lords hold on to empty halls and keep the boilers running |
 | The Rimeholds | The northern continent | Hrimfolk | Hrothvar | **Skarvhold**: on a stone arch above a fjord | Enduring: crops never grew there; the Hrimfolk live by sea, hunt and trade, and the Fog has made little worse |
 | The Slag Isles | Isles to the west | Ferrin | Ostrak | **Ashforge**: carved into a volcano's flank | Thriving against the odds: volcanic heat and forge smoke keep the Fog thinner; they trade metal for food |
 | The Sere | The southern continent | Zarhim | Khesra | **Qaraseth**: oasis city, a gathering place for caravans | Holding: the Zarhim always lived with scarcity, and their ways still work |
@@ -260,7 +271,7 @@ The Fog does not only breed monsters: it weakens life itself. The farther a plac
 | The far coast (Farhallow) | Wind-bent pines, gorse, heather, sea thrift on the cliffs, dune grass | Barley, beans, hay, cabbages | Heather turns ash-grey, pines lose their needles but stand, gulls go silent |
 | Aldrath's heartland | Oaks, limes, chestnuts, orchards, hedgerows | Wheat, vines, everything | Barely: colour stays bright; the only sign is how still the air is near the walls |
 | The Redwold (Ruadhan) | Great oaks, rowan, yew, beech, ferns, bluebells | Oats, apples, pasture | Bark peels and goes white, rot spreads from the roots, beasts born small |
-| The Aurelan Isles | Cypress, olive, lemon groves, lavender, poppies | Grain, olives, grapes, the old breadbasket | Fields grow tall and empty: the stalks are there, the grain is not |
+| The Aurelan Isles | Pine, bamboo, plum and cherry blossom, lotus ponds, terraced rice paddies fed by steam pumps | Rice, tea, silk, the old rice bowl | Paddies grow tall and empty: the stalks are there, the grain is not |
 | The Rimeholds (Hrimfolk) | Birch, spruce, juniper, moss and lichen, cotton grass | Almost none: some rye and turnips | Little changes; the snow goes grey, the auroras fade |
 | The Slag Isles (Ferrin) | Black pines, fire-moss, ash ferns, tough grasses on the lava | Tubers, mushrooms grown in warm caves | Held back by the heat; where forges go cold, everything greys at once |
 | The Sere (Zarhim) | Date palms at oases, tamarisk, thornbush, desert blooms after rain | Dates, millet, figs | Oases sink; dunes march; mirages show the Fog's memories |
@@ -277,6 +288,8 @@ The Fog remembers what it touches and copies it badly. Five kinds of thing live 
 | **Wrought** | Big shapes the Fog builds from memories of many things: part beast, part wall, part ship | The huge shape tearing down Farhallow's gate |
 | **Echoes** | The Fog's memory of the dead or of the past, replaying where it happened | A battle that fights itself every night on an old field; Sennari walking through warps that no longer open |
 | **Remnants** | In the Sundering: the Fog's memory of the first-age beings who split the world | Endgame foes, still to design |
+
+**Breaches are Fog memories** *(decided 2026-11-29)*: when the Fog swells, it rebuilds a place it remembers, such as a Concord archive, a Ford Wars trench, an Animari machine hall, a drowned chapel or a fallen freehold. The rooms are dreamlike and reshape each time, but what is carried out is real: relics, cores and rare materials the Fog has held onto. Inside walk **echoes**, Fog shapes of the people and machines who were there, among ordinary Fog creatures; the strongest echo holds the memory together. When the memory fades, the Breach collapses and spits out anyone still inside. Some **story Breaches** are authored, fixed memories tied to the main story, where players live through a moment of history (such as an earlier, more human Adam holding the bridge); they do not vanish or collapse. Other retellings of the old world use other forms of lore-telling.
 
 ### Time and money *(decided 2026-11-28)*
 

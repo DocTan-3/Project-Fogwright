@@ -2,6 +2,31 @@
 
 2026-11-22 · @Dev Tan · aligned with the lore and core mechanics on 2026-11-28
 
+## Direction change, 2026-12-04 *(read first)*
+
+Doc Tan moved Fogwright to an **Albion-like** game. Where this section and older text below disagree, this section wins.
+
+**Decided:**
+- **Engine:** back to **three.js** in the browser (away from Godot).
+- **Look:** **grim painted** low-poly: painted textures, a muted soot-and-rust palette, heavy shadow. It replaces the voxel look (the voxel sections below are kept for reference only).
+- **Camera:** a **fixed angle**, zoom only, no rotation.
+- **Characters:** "mid way" proportions (slightly big head, hands and gear). Customisation (face, hair, beard, body, gear) must stay clearly visible from the fixed camera.
+- **Gear:** modular on the existing slot design; armour pieces **replace** the body region they cover.
+- **Buildings:** code-built shells plus hand-made props; most are exterior-only, with interiors only where they matter. Dense tree lines hide the edges of scenes.
+- **PC controls:** **right-click to move**; skills on hotkeys **1234567890 QWER ASDF ZXCV** and so on, starting with **QWER + 1234**.
+- **Combat is the most important aspect:** skill shots, animations, red ground indicators, effects.
+- **Belt tools:** two consumable sockets, locked during a fight.
+- **Aiming** *(decided 2026-12-04)*: **both, per skill**. Most skills fire toward the mouse cursor (skill shots can miss; red ground indicators matter); a few (heals, buffs) snap to the ally or enemy under the cursor.
+- **Targeting and casting** *(decided 2026-12-04)*: like Albion, **left-clicking an enemy targets it**, and **Space auto-attacks** the target when within range. Skills are **skill shots like Dota or LoL**: pressing the skill key shows its indicator, and **left-click confirms** the cast.
+- **Defence keys** *(decided 2026-12-04)*: **dodge** is its own mappable skill, default **F**. **Block** is **D**; a **parry** is the same key, timed. Both are **quick cast**: pressing them dodges or blocks toward the cursor at once (no indicator step). The dodge forms and Guard nodes in the skill web still apply.
+- **Progression** *(kept, 2026-12-04)*: character levels from all XP give skill web points, and Albion-style **mastery by use** per item line unlocks higher gear tiers.
+- **Mobile controls** *(decided 2026-12-04)*: Albion mobile style: a left joystick moves, tap an enemy to target, an attack button, about 6 skill buttons dragged to aim (a quick tap casts at the target), dodge and block buttons, and the page switcher.
+
+All of the open control questions from this change are now answered.
+
+
+The dodge, block and parry stay (F and D), so the skill web's Guard and Movement nodes still apply.
+
 ## Overview
 
 Fogwright is a lightweight, cross-platform co-op RPG where a small group of friends, chosen by fading gods, push back a magical Fog with inventions first and grace as a rare gift.
@@ -84,14 +109,7 @@ The tutorial is the story. Players begin as freefolk in Farhallow, a village on 
 
 Crafts are regions of the one skill tree. Each player grows into one or two, so a group of four covers most needs but still has to trade. Basic items (bandages, torches, a campfire) can be made anywhere; everything else needs a station (forge, workbench, loom).
 
-| Craft       | Role                   | Signature abilities and inventions                                        | Depends on                                          |
-|-------------|------------------------|---------------------------------------------------------------------------|-----------------------------------------------------|
-| Tinkerer    | Engineer               | Crossbow turrets, traps, gliders, grappling hooks, clockwork scout drones | Smith for parts, Millwright for power               |
-| Millwright  | Builder and automation | Waterwheels, windmills, bellows, conveyors, automatic sawmills            | Smith for gears, Warden for timber from far forests |
-| Smith       | Gear and parts         | Weapons, armor, tools, gears, springs, pipes                              | Millwright to power the forge                       |
-| Relicwright | Relics                 | Warp bags, relic cores for arcane engines (feeds the Fog), lantern coils, gear enchantments | Smith for metal parts                    |
-| Herbalist   | Support and medicine   | Bandages, potions, antidotes, food buffs                                  | Warden for rare plants                              |
-| Warden      | Scout and fighter      | Tracking, beast-taming, pushing back the Fog edge, escort duty            | Tinkerer for gear, Herbalist for healing            |
+**Nine crafts** *(decided 2026-11-29; full table in [crafting.md](crafting.md))*: **Smith** (melee weapons, tools, metal parts), **Gunwright** (guns, bows, crossbows, ammunition), **Leatherworker** (light and medium armour, quivers, packs, belts), **Armourer** (heavy armour, shields), **Tinkerer** (cybernetics; turrets, sentries and drones; mechanical mounts), **Shipwright** (boats for travel and cargo), **Alchemist** (potions, medicine, brews), **Cook** (food buffs, survival items, lamp oil) and **Relicwright** (relics, runes, warp bags, lanterns, trinkets, enchantments). Crafting blends WoW (crafts as professions) and Albion (mastery per item line, grown by crafting it); anyone can gather and craft T1, higher tiers need the craft's web region and mastery. **Rigs** are a special system for later.
 
 **Progression:** crafts level up by doing the work. New techniques are unlocked by finding schematic fragments in ruins, so exploring and crafting feed each other.
 
@@ -99,7 +117,7 @@ Crafts are regions of the one skill tree. Each player grows into one or two, so 
 
 ### Combat
 
-Combat is **action aim** everywhere *(decided 2026-11-28)*: swings, shots and spells go where you aim, and hits are physical. There is no tab-target mode. Mobile controls follow Wild Rift and Mobile Legends.
+*(2026-12-04: action aim and the aiming below are OPEN again; see Direction change.)* Combat is **action aim** everywhere *(decided 2026-11-28)*: swings, shots and spells go where you aim, and hits are physical. There is no tab-target mode. Mobile controls follow Wild Rift and Mobile Legends.
 
 - **Aiming:** on PC, WASD moves and the mouse aims a crosshair; left click attacks. On phones and tablets, the basic attack has a light auto-aim toward the enemy in front, and skills aim by press and drag with a ground indicator, released to cast (a quick tap casts straight ahead).
 
@@ -133,6 +151,7 @@ Decided with the user; items marked *(proposal)* are still open.
 
 - **The skill tree gives movement and changes how moves work.** It does **both** *(decided)*: nodes unlock extra choices in each gear item's skill pool, and modify how those skills behave. Movement modifiers and the moves that come with them (dashing instead of a dodge roll, a leap, a slide) are skill-tree nodes. Most other nodes are modifiers rather than new buttons: reload while dashing, a wider slash, a second charge. Gear and the tree shape the same move, so two players with the same sword can fight differently. The tree also gives stats, armour proficiencies and the path moves.
 
+- **No weapon switching** *(decided 2026-11-29)*: one weapon loadout in hand, no swap button or second weapon set; it would add buttons and raise the skill floor too much on mobile. Nodes never rely on swapping.
 - **Every character has the basic verbs:** move, a basic attack, a dodge, a block and a parry. The dodge is a roll by default; skill-tree nodes can turn it into a dash or a blink.
 
 - **Block and parry share one button.** Held, it blocks: damage is reduced (35% gets through). Pressed just before a hit lands (a fifth of a second), it parries: only 5% gets through and the attacker reels, but a parry drains three times the stamina of a block. Only melee weapons can parry; with any other weapon a timed press is a block. Blocking without the stamina for it breaks the guard and staggers. *(Numbers from the first playable, to tune.)*
@@ -163,7 +182,7 @@ Decided with the user; items marked *(proposal)* are still open.
 
 - **Perks that change the rules** (first set): iron guard (heavy blows and charges can be blocked), slip (a dodge also slips through combos and bashes), deflect (a melee parry also turns projectiles), steady guard (blocks cost less stamina), dash (the dodge becomes a dash), dash reload (a dodge reloads a gun).
 
-- **PC keys in the first playable** *(placeholders; touch controls later)*: WASD moves, mouse aims, left click attacks, 1 to 0 cast, X swaps the page, F blocks (a tap parries), C dodges, Space jumps.
+- **PC keys** *(decided 2026-12-04, replaces the old WASD set)*: right-click moves; skills on 1234567890 QWER ASDF ZXCV, starting with QWER + 1234. Dodge F, block/parry D (quick cast toward the cursor); left-click an enemy to target, Space auto-attacks.
 
 - **Open:** the numbers; how many moves each rarity gives; clips still missing (a bow draw, two-handed weapons, a parry of its own).
 
@@ -187,7 +206,7 @@ There are no classes. Every character can fight and craft completely without the
 | Gods' magic | A mysterious bonus that shapes both combat and crafting                   | Being claimed by a god              |
 | Relics      | Reverse-engineered devices of old that any adventurer can use             | Found, bought or crafted, like gear |
 
-**Paths.** Every character can enter every path; with no level cap, a character can eventually walk them all. Working names: Tinker, Technomancer, Ironclad, Fogstalker, Sapper, Lanternbearer, Beastbinder, Warpwalker. Proposed utility examples: Tinkers deploy inventions anywhere; Technomancers move their mind into a machine; Ironclads become cover; Fogstalkers endure thick Fog; Sappers blast open shortcuts; Lanternbearers push back the Fog around their group; Beastbinders bond with a creature; Warpwalkers set warp anchors.
+**Paths** *(updated 2026-11-29, skill-web.md)*. Every character can enter every path; with no level cap, a character can eventually walk them all. Working names: Engineer, Technomancer (both through the Mind's Fork), Delver, Ironclad, Lanternbearer, Beastbinder, Warpwalker. Engineers deploy drones and sentries; Technomancers run one relic-cored construct; Delvers read ruins and open Breaches; Ironclads pilot rigs (later); Lanternbearers push back the Fog around their group; Beastbinders tame and ride mounts; Warpwalkers extend warp craft. (Fogstalker and Sapper removed.)
 
 **Gods.** Being claimed by a god does not decide your role. It grants a **starting node** in that god's region of the skill tree, placed far from the other gods' regions; every player can eventually walk the tree to other gods' magic too *(decided 2026-11-28)*. Claiming also gives a seat in that god's city (a warp bind and favour), not a new home. Aldrath claims no one. Magic is mysterious and a bonus, not a tool for everyday use.
 
@@ -228,7 +247,7 @@ There are no classes. Every character can fight and craft completely without the
 | Medium (reinforced leather, one mechanical arm or shoulder)              | Gear and water  | Warden, Tinkerer, Herbalist | Balanced; asymmetric builds start here                  |
 | Heavy (brass and leather, powered back slot such as a jetpack or boiler) | Steam           | Smith, Warden               | Strong but needs fuel for powered parts                 |
 | Plate (full metal shell, exposed mechanical joints)                      | Steam           | Smith                       | Highest armor, slow, loud, hot                          |
-| Rig (a powered suit you climb into)                                      | Arcane engine   | Tinkerer, Millwright        | An invention, not armor: its own body, fuel and repairs |
+| Rig (a powered suit you climb into)                                      | Arcane engine   | Tinkerer (rigs: a special system for later) | An invention, not armor: its own body, fuel and repairs |
 
 Armor tiers follow the tech eras, because brass suits and firearms need foundries and boilers the group builds first.
 
@@ -239,7 +258,7 @@ Inventions are **normal recipes**: each machine (a crossbow turret, an automatic
 - **Learning recipes:** the basics are known from the start; better recipes come from schematics found in ruins, from trainers, and from experimenting at a station.
 - **Making an item:** pick a recipe at a station, choose which materials fill it, and a short timer runs; several can be queued. Basics (bandages, torches, a campfire) can be made anywhere.
 - **Materials:** one refining step: raw to refined (ore to ingot, hide to leather, log to plank), then refined into items.
-- **Quality is fixed by the recipe:** the same recipe always makes the same item. Some recipes make higher-tier items, and **some legendary items can only be crafted**.
+- **Quality is fixed by the recipe:** the same recipe always makes the same item. Some recipes make higher-tier items, and **some legendary items can only be crafted**. Legendary recipes are locked behind each craft's relic-locked **master keystone** (skill-web.md; decided 2026-11-29).
 - **Maker's name:** a crafted item shows who made it in its tooltip.
 - **Repair and salvage:** Smiths repair durability (lost on death); unwanted gear salvages into some materials and Fog shards.
 - **Stations:** cities have public forges, benches and looms for a small fee; players build their own in their warp space.
@@ -341,7 +360,7 @@ The land must feel real at scale: mountains that feel like mountains, seas that 
 
 **World layout (follows the lore).** Continents and isles, like World of Warcraft's (the main continent about 20 km across, the others added later), with natural coastlines (old cliffs and chasms still show where Erde tore apart):
 
-- **The main continent** holds Aldrath's heartland at its centre: the outer city, by far the biggest city, and Hollin's Cross, the starter port two kilometres south, where ship routes leave. The Redwold's forested hills (the Ruadhan) lie in its west, and Farhallow, the village where the game begins, on its far coast. Three godless **frontier regions** fill the rest *(decided 2026-11-28)*: **the Greying Coast** (fallen freeholds around Farhallow, the thickest Fog), **the Old Front** (a second-age battlefield between the heartland and the Redwold) and **Ostrevan** (a Concord city torn in two by the split of Erde, half on a cliff and half fallen into the chasm below, the big exploration zone with persistent dungeons). Working names.
+- **The main continent** holds Aldrath's heartland at its centre: the outer city, by far the biggest city, and Hollin's Cross, the starter port about 2.5 km south, where ship routes leave. The Redwold's forested hills (the Ruadhan) lie in its west, and Farhallow, the village where the game begins, on its far coast. Three godless **frontier regions** fill the rest *(decided 2026-11-28)*: **the Greying Coast** (fallen freeholds around Farhallow, the thickest Fog), **the Old Front** (a second-age battlefield between the heartland and the Redwold) and **Ostrevan** (a Concord city torn in two by the split of Erde, half on a cliff and half fallen into the chasm below, the big exploration zone with persistent dungeons). Working names.
 - **Playable at launch** *(decided 2026-11-28)*: the main continent only. The other homelands open in later updates, reached by ship. Until then, each god is reached through a **shrine in its people's quarter of Aldrath**, where claiming trials end and the god's seat stands.
 - **Fast travel** *(decided 2026-11-28)*: **warps between cities only** (Aldrath, Hollin's Cross, Dun Brannoch at launch). The frontier is reached by mount or on foot. Waystones in the wild are respawn points after death, not travel points; Hollin's chosen keep their Waystone recall as god magic.
 - **Lantern roads** *(decided 2026-11-28)*: roads from the heartland into the frontier are lined with pusher lamps kept by the Vigil. On the road the Fog stays thin; off it, density rises. Dark stretches of lamps are events and board jobs.
@@ -377,7 +396,7 @@ Ships travel like the boats in World of Warcraft: they really sail.
 
 - The server sails the ship, so everyone aboard sees the same voyage.
 
-- Later: player-built boats from Millwrights and Tinkerers.
+- Player-built boats from the **Shipwright**, for travel and cargo; ship combat later *(decided 2026-11-29)*.
 
 **Tech notes:** terrain detail by distance (near terrain detailed, far terrain simplified), an ocean surface with moving waves, and ships as moving platforms that carry players with them.
 
@@ -420,11 +439,16 @@ The overworld stays persistent and shared. Breaches are private instances for th
 | Feature  | How it works                                                                                                                                                |
 |----------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Spawning | Breaches open near Fog-heavy areas and stay open for a few hours of real time or until cleared. A lookout skill or relic reveals them on the map.     |
-| Tiers    | The Fog glow shows the tier: grey, green, violet, gold. Higher tiers mean tougher Fog-touched enemies and better relics.                                    |
-| Layout   | Hand-made room templates of the old empire (archive, forge hall, flooded cistern, rune chamber, vault) stitched together by rules, ending in a boss chamber |
-| Size     | Small Breaches for 1 to 2 players, large ones for 3 to 6                                                                                                    |
-| Maps     | Schematic fragments can point to a specific vault and open it on demand                                                                                     |
-| Collapse | When the timer runs out the Breach starts to collapse. Get out in time or lose what you carry.                                                              |
+| Tiers *(decided 2026-11-29)* | **T1 to T5**, matching gear tiers and Fog density: a T4 Breach opens in Fog density 4 and needs a lantern that can enter it. Deeper Fog, higher tiers, better relics. |
+| Layout *(lore decided 2026-11-29)* | Breaches are **Fog memories** of places from every age (Concord archive, Ford Wars trench, Animari machine hall, drowned chapel, fallen freehold): hand-made room templates per theme stitched together by rules, ending in a boss chamber |
+| Size *(decided 2026-11-29)* | One kind of Breach that **scales to who enters** (1 to 6 players): enemy health, numbers and loot scale with the group |
+| Run length *(decided 2026-11-29)* | Grows with tier: about 10 minutes at T1 up to about 40 at T5 |
+| Enemies *(decided 2026-11-29)* | **Echoes** (Fog shapes of the people and machines of the remembered place: trench soldiers, archive wardens, Animari machines) mixed with Fog creatures. The boss is the memory's strongest echo. |
+| Story Breaches *(decided 2026-11-29)* | Some old-world retellings are authored, fixed **story Breaches** tied to the main story (no timer or collapse); other retellings use other forms. |
+| Maps *(decided 2026-11-29)* | Map fragments drop in Breaches and ruins; only **Delvers** can join them into a **Breach map** (a skill web node), which opens a Breach of its tier where you choose. Maps are tradeable. |
+| Entry *(decided 2026-11-29)* | Most Breaches open on their own and anyone can enter. Some are **sealed**: a Delver (skill web) or a costly key opens them, with better loot. **Breach maps** open one where you choose. |
+| Collapse *(decided 2026-11-29)* | When the timer runs out the Breach collapses: anyone inside is thrown out at the entrance and keeps everything, but an unopened boss chest is lost. |
+| Rewards *(decided 2026-11-29)* | Mainly **relics, relic cores, rare crafting materials and Breach maps**; gear comes mostly from crafting. A few **Fog-warped weapons** (Breach-only, about T3) drop too, each with its own Fog-themed skill and no drawback. |
 
 **Fogwright twists**
 
@@ -492,7 +516,8 @@ Architecture is diverse because of each people's culture and its level of techno
 
 | People               | Style direction (proposal)                                                                                                                                                                                                                                                                              |
 |----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Wayfolk and Aurelans | Timber-framed houses, jettied upper floors, tiled roofs, flower boxes; small boilers and pipes added on                                                                                                                                                                                                 |
+| Wayfolk | Timber-framed houses, jettied upper floors, tiled roofs, flower boxes; small boilers and pipes added on |
+| Aurelans *(decided 2026-11-29)* | Eastern steam: tiered halls with curved, layered tiled roofs and upturned eaves, red-lacquered posts and balconies, paper lanterns, brass boilers and copper stacks on the roofs, pipes along the eaves                                                                                                                                                                                                 |
 | Hrimfolk             | Steep A-frame longhalls of dark timber with carved, riveted beams, horn and antler ornaments                                                                                                                                                                                                            |
 | Ferrin               | Stone and iron, heavy and squat, furnaces, chimneys, gears and pipework everywhere                                                                                                                                                                                                                      |
 | Zarhim               | Sandstone with flat roofs, arches, awnings and courtyards                                                                                                                                                                                                                                               |
@@ -505,6 +530,8 @@ Technology level shows on the buildings: frontier villages are mostly timber and
 **Your direction for the cities:** Western European castles for the walls, a more urban Victorian style for the housing, medieval stone streets, and only very light steampunk imagery. The walls read as far older than the city that grew inside them.
 
 ### Voxel buildings and interiors
+
+*(Superseded 2026-12-04 by the grim painted three.js look; kept for reference.)*
 
 These were chosen on 2026-11-28 for the voxel art direction, which is on the `voxel` branch. For voxel art they supersede the
 person and door metrics in `docs/research/skyrim-scenes.md` (a 1.8 m person, 1.2 x 2.4 m doors). The realistic bodies keep theirs.
@@ -539,6 +566,8 @@ Lantern, 16 x 12 m) is built first, as the test of walking in with the camera. T
 [Fogwright voxel building kit: plan (inn first)](https://claude.ai/artifact/SCRmEZaBvNDowucFbip9Rt).
 
 ### Character pipeline
+
+*(Superseded 2026-12-04 by the grim painted three.js look; kept for reference.)*
 
 Characters are voxel models in the approved stylized look: a big head, a short broad body with no neck, thick arms
 with big fists, short sturdy legs, flat colours with a darker and a lighter tone. Every character, player or NPC, is
@@ -623,6 +652,8 @@ Crafted items show who made them by name in the tooltip *(decided 2026-11-28)*, 
 
 **How it's made (voxels)**
 
+*(Superseded 2026-12-04 by the grim painted three.js look; kept for reference.)*
+
 - **Items are recipes, not models.** Each item is a short program (`tools/voxel/make_equipment.py`) that reads a
   body's measurements (shoulders, waist, hips, limb boxes, the head's box) and builds itself to fit it. One item fits
   every people and both sexes, the Ferrin's short limbs and the Ilvari's long ones alike. It is written per body as a
@@ -674,7 +705,7 @@ light outfit with the heaviest arms is a look we want.
 | Townsfolk | Guards, merchants, smiths, innkeepers | Outfits generated from their people, trade and wealth, plus one signature item |
 | Crowd | Background passers-by | Painted outfits, at most one built piece, a cheaper body at a distance |
 
-Clothes carry personality: wealth shows in fabric, trim and jewellery; tidiness in wear, dirt and patches; trade in aprons, tools and uniforms; and each people has its own style palette (Hrimfolk furs and lacing, Aurelan tabards and doublets, Ferrin leather aprons and brass, Zarhim layered wraps, Ilvari fitted coats over blue ink, Ruadhan cloaks and woven patterns, Wayfolk a mix of everything). A signature item, such as a red scarf, a pipe or a mended hat, keeps faces in the crowd memorable.
+Clothes carry personality: wealth shows in fabric, trim and jewellery; tidiness in wear, dirt and patches; trade in aprons, tools and uniforms; and each people has its own style palette (Hrimfolk furs and lacing, Aurelan layered robes and sashes over brass-buckled work gear, Ferrin leather aprons and brass, Zarhim layered wraps, Ilvari fitted coats over blue ink, Ruadhan cloaks and woven patterns, Wayfolk a mix of everything). A signature item, such as a red scarf, a pipe or a mended hat, keeps faces in the crowd memorable.
 
 **The NPC system.** Every townsperson is generated from a seed, so a crowd costs nothing to store and the same person returns the same way:
 

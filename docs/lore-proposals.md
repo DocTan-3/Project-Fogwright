@@ -477,3 +477,8 @@ All names are working names. Map: `docs/references/main-continent-map.png`.
 | **Briar Hollow** | Briarkin | A thorn-walled camp deep in the Redwold |
 | **The Antler Stones** | Briarkin | A standing-stone camp in the Kingsteeth foothills |
 | **Marrow Hill** | Briarkin | A hill camp in the south-west, above the Concord tombs |
+
+## Adam, the undying soldier (decided 2026-11-29)
+
+Moved to lore.md, *Adam, the undying soldier*. Blessed by Merrith; not in Farhallow; no questline for now; earlier human
+versions appear in retellings of the old world; the fully machined Adam is a key main-story NPC.
