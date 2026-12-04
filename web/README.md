@@ -1,0 +1,24 @@
+# Fogwright three.js test scene: a Farhallow corner
+
+Grim painted look test (Albion-style fixed camera, low-poly, painted textures, muted palette, heavy shadow, Fog).
+
+Run: serve the repo (`python3 -m http.server 8000`) and open `http://localhost:8000/web/`.
+Add `?q=phone` for the phone quality setting (no AA, 1x pixels, smaller shadow map, less grass and mist).
+
+Controls: right-click (or tap) to move, hold right-click to steer, wheel or pinch to zoom, 1-4 and Q W E R flash the skill bar.
+Console: `fw.setZoom(n)`, `fw.moveTo(x, z)`, `fw.setMood('evening')`, `fw.info()`.
+
+| File | What |
+| --- | --- |
+| `src/main.js` | Renderer, light, fog, loop, quality setting |
+| `src/textures.js` | Painted canvas textures (drystone, tarred timber, heather thatch, ground, rust, cloth, sign) |
+| `src/materials.js` | Shared materials |
+| `src/buildings.js` | Code-built shells: drystone blocks with quoins, roped thatch with hanging stones, windows, doors, chimneys, lanterns; inn, cottage, smokehouse |
+| `src/props.js` | Hand-placed props: barrels, crates, creels, nets, upturned boat, fences, field walls, well and waystone, cart, fish rack, pines, shrubs |
+| `src/village.js` | The layout and simple collision |
+| `src/terrain.js` | Ground, paths, shore |
+| `src/effects.js` | Grass, sea, ground mist, chimney smoke (non-voxel) |
+| `src/character.js` | Code stand-in character with customisation keys (to be replaced by the shared Quaternius rig) |
+| `src/camera.js`, `src/controls.js`, `src/hud.js` | Fixed-angle zoom camera, click-to-move, skill bar |
+
+three.js r187 is vendored in `vendor/` (MIT, see `vendor/THREE-LICENSE`); no build step.

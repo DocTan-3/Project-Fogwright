@@ -1,0 +1,43 @@
+// Albion-style input: right-click (or tap) to move, wheel/pinch to zoom,
+// skills on 1234 and QWER (later 5-0, ASDF, ZXCV).
+import * as THREE from 'three';
+
+export const SKILL_KEYS = ['1', '2', '3', '4', 'q', 'w', 'e', 'r'];
+
+export function makeControls({ dom, camRig, ground, onMove, onSkill }) {
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  function groundPoint(x, y) {
+    ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
+    ray.setFromCamera(ndc, camRig.cam);
+    const hit = ray.intersectObject(ground, false)[0];
+    return hit ? hit.point : null;
+  }
+  dom.addEventListener('contextmenu', (e) => e.preventDefault());
+  let rightDown = false;
+  dom.addEventListener('pointerdown', (e) => {
+    if (e.button === 2 || e.pointerType === 'touch') {
+      rightDown = e.button === 2;
+      const p = groundPoint(e.clientX, e.clientY); if (p) onMove(p, true);
+    }
+  });
+  // Holding right-click keeps steering toward the cursor, as in Albion.
+  dom.addEventListener('pointermove', (e) => {
+    if (rightDown) { const p = groundPoint(e.clientX, e.clientY); if (p) onMove(p, false); }
+  });
+  addEventListener('pointerup', (e) => { if (e.button === 2) rightDown = false; });
+  dom.addEventListener('wheel', (e) => { camRig.zoom = camRig.zoom * (e.deltaY > 0 ? 1.12 : 1 / 1.12); e.preventDefault(); }, { passive: false });
+  // Pinch zoom on phones.
+  const touches = new Map(); let pinch0 = 0, zoom0 = 0;
+  dom.addEventListener('touchstart', (e) => {
+    for (const t of e.changedTouches) touches.set(t.identifier, t);
+    if (e.touches.length === 2) { const [a, b] = e.touches; pinch0 = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); zoom0 = camRig.zoom; }
+  });
+  dom.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2 && pinch0) { const [a, b] = e.touches; camRig.zoom = zoom0 * pinch0 / Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); e.preventDefault(); }
+  }, { passive: false });
+  dom.addEventListener('touchend', () => { pinch0 = 0; });
+  addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (SKILL_KEYS.includes(k)) onSkill(k);
+  });
+}
