@@ -1,12 +1,15 @@
 // Fogwright three.js test scene: a grim painted corner of Farhallow.
 import * as THREE from 'three';
 import { buildTerrain, heightAt } from './terrain.js';
-import { buildVillage, collide, walkY } from './village.js';
+import { buildVillage, collide, walkY, makeOccluderFade } from './village.js';
 import { grass, sea, groundFog, smoke } from './effects.js';
 import { loadCharacterAssets, buildRigged, LOOKS } from './rigged.js';
 import { makeCamera } from './camera.js';
 import { makeControls, SKILL_KEYS } from './controls.js';
-import { buildHud, flashSkill } from './hud.js';
+import { buildHud } from './hud.js';
+import { makeCombat, SKILLS } from './combat/combat.js';
+import { makeBot } from './combat/bot.js';
+import { makeTouch } from './touch.js';
 
 const params = new URLSearchParams(location.search);
 const quality = params.get('q') === 'phone' ? 'phone' : 'desktop';
@@ -41,7 +44,8 @@ scene.add(sun, sun.target);
 
 const ground = buildTerrain(quality);
 scene.add(ground);
-const { solids, smokes } = buildVillage(scene);
+const { solids, smokes, buildings } = buildVillage(scene);
+const fadeOccluders = makeOccluderFade(buildings);
 const water = sea(); scene.add(water);
 const grassMesh = grass(Q.grass, solids.map((s) => ({ x: s.x, z: s.z, w: s.w + 0.6, d: s.d + 0.6 }))); scene.add(grassMesh);
 const mist = groundFog(Q.fog); scene.add(mist);
@@ -64,12 +68,32 @@ let goal = null, focus = null;
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.33, 20), new THREE.MeshBasicMaterial({ color: 0xd8b070, transparent: true, opacity: 0.8, depthWrite: false }));
 marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
 
-buildHud(SKILL_KEYS);
+const hud = buildHud(SKILL_KEYS, SKILLS);
+const combat = makeCombat({ scene, camera: camRig.cam, player, solids, hud });
 makeControls({
   dom: renderer.domElement, camRig, ground,
-  onMove: (p, click) => { focus = null; goal = p.clone(); if (click) { marker.position.copy(p).y += 0.05; marker.visible = true; marker.userData.t = 0; } },
-  onSkill: (k) => { flashSkill(k); const clip = SKILL_CLIPS[k]; if (clip) { goal = null; player.userData.play(clip); } },
+  onMove: (p, click) => {
+    focus = null; goal = p.clone(); combat.stopAuto();
+    if (click) { combat.aimStop(); marker.position.copy(p).y += 0.05; marker.visible = true; marker.userData.t = 0; }
+  },
+  onCursor: (p) => combat.setCursor(p),
+  onLeftClick: (ray) => combat.leftClick(ray),
+  onSpace: () => combat.autoAttack(),
+  onSkillDown: (k) => { if (k === 'd') combat.blockDown(); else if (k === 'f') combat.dodge(); else combat.aimStart(k); },
+  onSkillUp: (k) => { if (k === 'd') combat.blockUp(); },
 });
+
+// Phone layout: on-screen joystick and buttons (also on any touch-first device).
+let stickMove = null;
+const touchUI = (quality === 'phone' || matchMedia('(pointer: coarse)').matches)
+  ? makeTouch({ combat, player, skills: SKILLS, setMove: (v) => { stickMove = v; } }) : null;
+if (touchUI) {
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch') return;
+    const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camRig.cam);
+    touchUI.tapTarget(r);
+  });
+}
 
 addEventListener('resize', () => {
   camRig.cam.aspect = innerWidth / innerHeight; camRig.cam.updateProjectionMatrix();
@@ -77,12 +101,18 @@ addEventListener('resize', () => {
 });
 
 const SPEED = 3.6;
-const SKILL_CLIPS = { q: 'Sword_Regular_A', w: 'Sword_Regular_B', e: 'Sword_Regular_C', r: 'Sword_Heavy_Combo', 1: 'Sword_Block', 2: 'Sword_Dash', 3: 'Spell_Simple_Shoot', 4: 'Consume' };
+let bot = null;
+
 const clock = new THREE.Timer();
 let time = 0;
-function frame() {
-  clock.update(); const dt = Math.min(clock.getDelta(), 0.05); time += dt;
+const manual = params.has('manual');
+function frame(fixed) {
+  clock.update(); const dt = fixed ?? Math.min(clock.getDelta(), 0.05); time += dt;
   let speed = 0;
+  if (bot) bot(dt);
+  if (combat.wantMove) goal = combat.wantMove;
+  if (stickMove) goal = player.position.clone().addScaledVector(stickMove, 1.5);
+  if (combat.locked || combat.dashing) goal = null;
   if (goal) {
     const d = new THREE.Vector3(goal.x - player.position.x, 0, goal.z - player.position.z);
     const len = d.length();
@@ -110,11 +140,15 @@ function frame() {
   water.userData.update(time);
   mist.userData.update(time, dt);
   for (const s of smokeFx) s.userData.update(time, dt);
+  combat.update(dt);
+  if (touchUI) touchUI.update(combat.state());
   camRig.follow(focus || player.position, dt);
-  renderer.render(scene, camRig.cam);
-  requestAnimationFrame(frame);
+  fadeOccluders(camRig.cam, player.position.clone().add(new THREE.Vector3(0, 1.2, 0)), dt);
+  const sh = combat.vfx.shakeOffset(dt); if (sh) camRig.cam.position.add(sh);
+  if (fixed === undefined || fixed.render !== false) renderer.render(scene, camRig.cam);
+  if (!manual) requestAnimationFrame(() => frame());
 }
-frame();
+frame(manual ? 1 / 30 : undefined);
 
 // Hooks for screenshots and quick checks from the console.
 window.fw = {
@@ -135,5 +169,14 @@ window.fw = {
     goal = null; focus = new THREE.Vector3(1, heightAt(1, 5.2) - 0.2, 5.2); camRig.zoom = 6; camRig.jump(focus);
   },
   play(n) { player.userData.play(n); },
+  // Scripted input for recordings (?manual steps time by hand).
+  step(n = 1, dt = 1 / 30) { for (let i = 0; i < n; i++) frame(dt); },
+  cursor(x, z) { combat.setCursor(new THREE.Vector3(x, heightAt(x, z), z)); },
+  aim(k) { combat.aimStart(k); },
+  confirm() { combat.confirm(); },
+  go(x, z) { goal = new THREE.Vector3(x, heightAt(x, z), z); },
+  wave() { combat.spawnWave(); },
+  bot(on = true) { bot = on ? makeBot(combat, player, (g) => { goal = g; }) : null; },
+  state() { return combat.state(); },
   info() { return renderer.info.render; },
 };

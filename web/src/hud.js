@@ -1,19 +1,44 @@
-// Minimal HUD: skill bar (1234 + QWER for now) and a hint line.
-export function buildHud(keys) {
-  const bar = document.createElement('div'); bar.id = 'skills';
+// Combat HUD: health / energy / stamina, skill bar (1-4 and QWER) with cooldown sweeps,
+// a red pulse when hurt, and the hint line.
+export function buildHud(keys, skills = {}) {
+  const wrap = document.createElement('div'); wrap.id = 'hudwrap';
+  wrap.innerHTML = `<div id="bars">
+      <div class="bar hp"><i></i><span></span></div>
+      <div class="bar en"><i></i></div>
+      <div class="bar st"><i></i></div>
+    </div><div id="skills"></div>`;
+  document.body.appendChild(wrap);
+  const bar = wrap.querySelector('#skills');
   for (const k of keys) {
     const s = document.createElement('div'); s.className = 'slot'; s.dataset.key = k;
-    s.innerHTML = `<span>${k.toUpperCase()}</span>`;
+    const sk = skills[k];
+    s.innerHTML = `<b>${sk ? sk.icon : ''}</b><em></em><span>${k.toUpperCase()}</span>${sk ? `<small>${sk.name}</small>` : ''}`;
     bar.appendChild(s);
   }
-  document.body.appendChild(bar);
   const hint = document.createElement('div'); hint.id = 'hint';
-  hint.textContent = 'Right-click to move · wheel to zoom · 1-4 and Q W E R skills';
+  hint.textContent = 'Right-click move · left-click an enemy to target · Space auto-attack · skill key shows the indicator, left-click fires · D block (tap to parry) · F dodge';
   document.body.appendChild(hint);
-}
-
-export function flashSkill(k) {
-  const s = document.querySelector(`.slot[data-key="${k}"]`);
-  if (!s) return;
-  s.classList.remove('cast'); void s.offsetWidth; s.classList.add('cast');
+  const legend = document.createElement('div'); legend.id = 'legend';
+  legend.innerHTML = '<b>Enemy indicators</b><span class="k s"></span>Strike: block, parry or dodge<span class="k h"></span>Heavy blow: dodge<span class="k c"></span>Charge: dodge or step aside';
+  document.body.appendChild(legend);
+  const hurt = document.createElement('div'); hurt.id = 'hurt'; document.body.appendChild(hurt);
+  const hp = wrap.querySelector('.hp i'), hpT = wrap.querySelector('.hp span'), en = wrap.querySelector('.en i'), st = wrap.querySelector('.st i');
+  const slots = Object.fromEntries([...bar.children].map((s) => [s.dataset.key, s.querySelector('em')]));
+  return {
+    flash(k) {
+      const s = document.querySelector(`.slot[data-key="${k}"]`);
+      if (!s) return; s.classList.remove('cast'); void s.offsetWidth; s.classList.add('cast');
+    },
+    hurt() { hurt.classList.remove('on'); void hurt.offsetWidth; hurt.classList.add('on'); },
+    update(S) {
+      hp.style.width = `${(S.hp / S.max) * 100}%`; hpT.textContent = `${Math.ceil(S.hp)} / ${S.max}`;
+      en.style.width = `${S.energy}%`; st.style.width = `${S.stamina}%`;
+      for (const k in slots) {
+        const sk = S.skills[k]; if (!sk) continue;
+        const f = S.cds[k] / sk.cd;
+        slots[k].style.background = f > 0 ? `conic-gradient(rgba(0,0,0,0) ${(1 - f) * 360}deg, rgba(0,0,0,0.7) 0)` : 'none';
+        slots[k].textContent = f > 0 ? S.cds[k].toFixed(S.cds[k] < 1 ? 1 : 0) : '';
+      }
+    },
+  };
 }

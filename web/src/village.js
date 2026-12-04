@@ -12,6 +12,7 @@ export function buildVillage(scene) {
   const solids = [];   // oriented footprints for simple collision
   const smokes = [];   // chimney smoke origins (world)
   const lights = [];
+  const buildings = [];
   const add = (obj, x, z, ry = 0, { y = null, ao = null } = {}) => {
     obj.position.set(x, y ?? heightAt(x, z), z); obj.rotation.y = ry; scene.add(obj);
     for (const f of obj.userData.footprint || []) {
@@ -20,6 +21,7 @@ export function buildVillage(scene) {
     }
     for (const sp of obj.userData.smoke || []) smokes.push(sp.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), ry).add(obj.position));
     for (const l of obj.userData.lights || []) lights.push(l);
+    if (obj.userData.footprint && obj.userData.footprint[0].w > 3) buildings.push(obj);
     if (ao) { const a = contactShadow(ao[0], ao[1]); a.position.set(x, obj.position.y + 0.03, z); a.rotation.z = ry; scene.add(a); }
     return obj;
   };
@@ -95,7 +97,36 @@ export function buildVillage(scene) {
   add(post, 8.0, 6.0, -Math.PI / 2);
   solids.push({ x: 8, z: 6, w: 0.3, d: 0.3, ry: 0 });
 
-  return { solids, smokes, lights };
+  return { solids, smokes, lights, buildings };
+}
+
+// Albion-style see-through: a building between the camera and the player fades out.
+export function makeOccluderFade(buildings) {
+  const ray = new THREE.Raycaster();
+  const state = new Map(); // building -> { mats, k }
+  function prepare(b) {
+    const mats = [];
+    b.traverse((o) => {
+      if (!o.isMesh || o.material.transparent) return;
+      o.material = o.material.clone(); o.material.transparent = true; mats.push(o.material);
+    });
+    const st = { mats, k: 1 }; state.set(b, st); return st;
+  }
+  return function update(camera, target, dt) {
+    const dir = target.clone().sub(camera.position); const dist = dir.length();
+    ray.set(camera.position, dir.normalize()); ray.far = dist - 0.6;
+    const hitSet = new Set();
+    for (const b of buildings) if (ray.intersectObject(b, true).length) hitSet.add(b);
+    for (const b of buildings) {
+      let st = state.get(b);
+      const want = hitSet.has(b) ? 0.22 : 1;
+      if (!st) { if (want === 1) continue; st = prepare(b); }
+      if (Math.abs(st.k - want) < 0.01) continue;
+      st.k += (want - st.k) * Math.min(1, dt * 8);
+      for (const m of st.mats) { m.opacity = st.k; m.depthWrite = st.k > 0.95; }
+      b.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    }
+  };
 }
 
 // Push a point out of any footprint it walked into (oriented rectangles), and keep it out of the sea

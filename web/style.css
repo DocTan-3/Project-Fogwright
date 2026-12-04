@@ -13,3 +13,61 @@ canvas { display: block; touch-action: none; }
 @keyframes cast { from { background: #8a6a3a; } to { background: linear-gradient(#2b2723, #191714); } }
 #hint { position: fixed; left: 12px; bottom: 10px; font-size: 12px; opacity: .6; z-index: 2; }
 @media (max-width: 700px) { .slot { width: 40px; height: 40px; } #hint { display: none; } }
+/* --- combat HUD --- */
+#hudwrap { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#hudwrap #skills { position: static; transform: none; }
+#bars { width: 420px; display: flex; flex-direction: column; gap: 3px; }
+.bar { position: relative; height: 8px; background: #141210; border: 1px solid #3a3026; border-radius: 2px; overflow: hidden; }
+.bar.hp { height: 14px; }
+.bar i { position: absolute; inset: 0 auto 0 0; display: block; transition: width .12s; }
+.bar.hp i { background: linear-gradient(#a8342a, #6a1a14); }
+.bar.en i { background: linear-gradient(#c89a4a, #7a5a22); }
+.bar.st i { background: linear-gradient(#7a8a5a, #4a5a32); }
+.bar span { position: absolute; inset: 0; font-size: 10px; text-align: center; line-height: 14px; color: #e8dcc8; text-shadow: 0 1px 2px #000; }
+.slot { position: relative; }
+.slot b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #d8c49a; font-weight: normal; text-shadow: 0 1px 3px #000; }
+.slot em { position: absolute; inset: 0; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 13px; color: #fff; text-shadow: 0 1px 2px #000; }
+.slot small { position: absolute; bottom: -15px; left: 50%; transform: translateX(-50%); font-size: 9px; white-space: nowrap; color: #b8a88a; text-shadow: 0 1px 2px #000; }
+.slot span { position: relative; z-index: 1; }
+#hint { bottom: 10px; }
+#hurt { position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 50%, rgba(140,10,0,0.55) 100%); }
+#hurt.on { animation: hurt .5s ease-out; }
+@keyframes hurt { from { opacity: 1; } to { opacity: 0; } }
+/* enemy bars and damage numbers */
+.ebar { position: fixed; left: 0; top: 0; width: 64px; height: 6px; background: #120f0d; border: 1px solid #000; z-index: 2; pointer-events: none; }
+.ebar i { position: absolute; inset: 0 auto 0 0; display: block; background: linear-gradient(#b0322a, #701a14); }
+.ebar .name { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); font-size: 10px; color: #c8c0b0; text-shadow: 0 1px 2px #000; white-space: nowrap; }
+.ebar.boss { width: 120px; height: 8px; }
+.ebar.boss .name { font-size: 12px; color: #e0b090; }
+.ebar.stun i { background: linear-gradient(#d8c050, #8a7020); }
+#dmg { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+.num { position: absolute; left: 0; top: 0; font: bold 18px Georgia, serif; color: #f0e0c0; text-shadow: 0 2px 3px #000, 0 0 2px #000; white-space: nowrap; }
+.num.crit { font-size: 26px; color: #ffcf50; }
+.num.hurt { color: #ff5a4a; }
+.num.block { color: #9ab8ff; font-size: 15px; }
+.num.status { color: #d8d0b8; font-size: 13px; font-style: italic; }
+@media (max-width: 700px) { #bars { width: 300px; } .slot small { display: none; } }
+.slot:nth-child(4) { margin-right: 6px; }
+.slot:nth-child(8) { margin-right: 14px; }
+#legend { position: fixed; right: 12px; top: 12px; z-index: 2; font-size: 11px; color: #c8bca4; background: rgba(10,10,10,.45); padding: 6px 9px; border: 1px solid #3a3026; display: grid; grid-template-columns: 14px auto; gap: 3px 6px; align-items: center; }
+#legend b { grid-column: 1 / 3; font-weight: normal; color: #e0d0b0; }
+#legend .k { width: 12px; height: 12px; border-radius: 2px; }
+#legend .k.s { background: #f21f14; } #legend .k.h { background: #ff730d; } #legend .k.c { background: #bf26e6; }
+/* --- phone layout --- */
+body.touch #hudwrap #skills, body.touch #hint { display: none; }
+body.touch #hudwrap { left: 50%; bottom: 8px; }
+body.touch #bars { width: 260px; }
+body.touch #legend { font-size: 9px; }
+#touchui { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
+#stick { position: absolute; left: 28px; bottom: 28px; width: 130px; height: 130px; border-radius: 50%; background: rgba(20,18,16,.45); border: 2px solid rgba(200,180,140,.35); pointer-events: auto; touch-action: none; }
+#stick i { position: absolute; left: 40px; top: 40px; width: 50px; height: 50px; border-radius: 50%; background: rgba(200,180,140,.55); }
+#tbtns { position: absolute; right: 0; bottom: 0; width: 300px; height: 300px; }
+#tbtns button { position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; border: 2px solid #5a4a36; background: radial-gradient(#2b2723, #15130f); color: #d8c49a; font: 12px Georgia, serif; box-shadow: 0 2px 6px #000; }
+#tbtns .atk { right: 26px; bottom: 26px; width: 92px; height: 92px; font-size: 15px; background: radial-gradient(#6a2a20, #3a120c); }
+#tbtns .def { width: 54px; height: 54px; font-size: 10px; }
+#tbtns .dodge { right: 128px; bottom: 12px; } #tbtns .block { right: 128px; bottom: 74px; }
+#tbtns .sk { width: 56px; height: 56px; }
+#tbtns .sk b { font-size: 20px; font-weight: normal; } #tbtns .sk em { position: absolute; inset: 0; border-radius: 50%; }
+#tbtns .s0 { right: 140px; bottom: 140px; } #tbtns .s1 { right: 82px; bottom: 168px; } #tbtns .s2 { right: 18px; bottom: 182px; }
+#tbtns .s3 { right: 196px; bottom: 96px; } #tbtns .s4 { right: 202px; bottom: 30px; } #tbtns .s5 { right: 196px; bottom: 160px; }
+#tbtns .page { right: 8px; bottom: 250px; width: 40px; height: 40px; font-size: 10px; }

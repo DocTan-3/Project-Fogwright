@@ -18,6 +18,9 @@ export const LOOKS = {
   hero: { skin: '#e0b89c', hair: 'Hair_Buns', hairColor: '#7a3c1e', beard: true, coat: '#4a5044', trim: '#7a3a2a', trousers: '#3a332c', boots: '#2a211b', pauldron: true, weapon: 'sword', height: 1.0 },
   fisher: { skin: '#c89a7a', hair: 'Hair_Buzzed', hairColor: '#5a5650', beard: true, coat: '#56606a', trim: '#3a3a3a', trousers: '#4a4034', boots: '#2e2620', pauldron: false, weapon: 'none', height: 0.97 },
   keeper: { body: 'f', skin: '#f0cdb2', hair: 'Hair_Long', hairColor: '#2a1c14', beard: false, coat: '#6a3a30', trim: '#b09060', trousers: '#3a3430', boots: '#30241c', pauldron: false, weapon: 'none', height: 0.95 },
+  greyed: { skin: '#8a8a86', hair: 'Hair_SimpleParted', hairColor: '#4a4a48', beard: false, coat: '#4a4844', trim: '#3a3836', trousers: '#36342f', boots: '#2a2826', pauldron: false, weapon: 'none', height: 0.98, idle: 'Zombie_Idle_Loop', move: 'Zombie_Walk_Fwd_Loop' },
+  greyedB: { body: 'f', skin: '#8e8c88', hair: 'Hair_Long', hairColor: '#55534e', beard: false, coat: '#50504a', trim: '#403e3a', trousers: '#3a3834', boots: '#2a2826', pauldron: false, weapon: 'none', height: 0.98, idle: 'Zombie_Idle_Loop', move: 'Zombie_Walk_Fwd_Loop' },
+  wrought: { skin: '#5a5854', hair: null, hairColor: '#333', beard: false, coat: '#2e2c2a', trim: '#22201e', trousers: '#2a2826', boots: '#1e1c1a', pauldron: false, weapon: 'none', height: 1.55, extra: 'wrought', idle: 'Zombie_Idle_Loop', move: 'Walk_Loop' },
   smith: { skin: '#9a6a4a', hair: 'Hair_SimpleParted', hairColor: '#c8c0b0', beard: true, coat: '#3a3632', trim: '#6a4a2a', trousers: '#2e2a26', boots: '#221a14', pauldron: false, weapon: 'none', height: 1.03 },
 };
 
@@ -144,6 +147,24 @@ function addGear(root, bones, look, fwd, H) {
     const k = new THREE.Mesh(new THREE.BoxGeometry(0.03 * s, 0.2 * s, 0.05 * s), leather);
     const at = hip.clone(); at.x -= 0.17 * s; at.y -= 0.06 * s; attachAt(bones.pelvis, k, at);
   }
+  if (look.extra === 'wrought') {
+    // The Fog builds Wrought from memories: stone, ship timber and gate iron grown through the body.
+    const stone = new THREE.MeshLambertMaterial({ color: 0x6a665e, map: rust(41) });
+    const wood = new THREE.MeshLambertMaterial({ color: 0x4a3a2c, map: greyWood(42) });
+    const spots = [['spine_03', 0, 0.1, -0.18, 0.22], ['clavicle_l', 0.05, 0.1, 0, 0.17], ['clavicle_r', -0.05, 0.12, 0, 0.19], ['upperarm_r', 0, 0, -0.05, 0.13], ['lowerarm_l', 0, 0, 0, 0.12], ['spine_01', 0, 0, -0.15, 0.16], ['thigh_l', 0, -0.1, 0.05, 0.11]];
+    spots.forEach(([b, dx, dy, dz, r], i) => {
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r * s, 0), stone);
+      rock.rotation.set(i, i * 2, i * 3);
+      const at = wp(b).add(new THREE.Vector3(dx * s, dy * s, dz * s)); attachAt(bones[b], rock, at);
+    });
+    for (let i = 0; i < 3; i++) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.06 * s, 0.7 * s, 0.06 * s), wood);
+      beam.rotation.set(0.5 - i * 0.4, 0, 0.3 * (i - 1));
+      const at = wp('spine_03').add(new THREE.Vector3((i - 1) * 0.12 * s, 0.25 * s, -0.2 * s)); attachAt(bones.spine_03, beam, at);
+    }
+    const gate = new THREE.Mesh(new THREE.TorusGeometry(0.1 * s, 0.025 * s, 4, 8), metal);
+    attachAt(bones.lowerarm_r, gate, wp('lowerarm_r'));
+  }
   // Scarf/collar.
   const neck = wp('neck_01');
   const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.075 * s, 0.03 * s, 6, 12), lam(look.trim, cloth(23)));
@@ -154,6 +175,7 @@ function addGear(root, bones, look, fwd, H) {
 // ---- build ---------------------------------------------------------------------------------
 export function buildRigged(look = LOOKS.hero) {
   const A = assets;
+  look = { ...look };
   const scene = skClone((look.body === 'f' ? A.bodyF : A.body).scene);
   const root = new THREE.Group(); root.add(scene);
   const bones = {}; let bodyMesh = null, eyes = null, brows0 = null;
@@ -215,29 +237,38 @@ export function buildRigged(look = LOOKS.hero) {
   // Animation.
   const mixer = new THREE.AnimationMixer(scene);
   const act = (n) => mixer.clipAction(A.clips[n]);
-  const idleName = look.weapon === 'sword' ? 'Sword_Idle' : 'Idle_Loop';
+  const idleName = look.idle || (look.weapon === 'sword' ? 'Sword_Idle' : 'Idle_Loop');
+  const moveName = look.move || 'Jog_Fwd_Loop';
   let base = act(idleName); base.play();
   let moving = false, busy = 0;
-  const once = (n) => {
-    const a = act(n); a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true;
-    a.crossFadeFrom(base, 0.12, false); a.play(); a.setEffectiveWeight(1);
-    busy = A.clips[n].duration - 0.15;
+  let skillAction = null, dead = false;
+  const once = (n, speed = 1, hold = false) => {
+    const a = act(n); a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = speed;
+    a.crossFadeFrom(skillAction || base, 0.1, false); a.play(); a.setEffectiveWeight(1);
+    busy = hold ? 1e9 : A.clips[n].duration / speed - 0.12;
     return a;
   };
-  let skillAction = null;
+  const flashMats = [];
+  scene.traverse((o) => { if (o.isSkinnedMesh && o.material && o.material.emissive) flashMats.push(o.material); });
+  let flashT = 0;
   root.userData = {
     bones,
     animate(dt, speed) {
       const nowMoving = speed > 0.1;
       if (busy > 0) { busy -= dt; if (busy <= 0 && skillAction) { base.reset().play(); base.crossFadeFrom(skillAction, 0.2, false); skillAction = null; } }
       else if (nowMoving !== moving) {
-        const next = act(nowMoving ? 'Jog_Fwd_Loop' : idleName);
+        const next = act(nowMoving ? moveName : idleName);
         next.reset().play(); next.crossFadeFrom(base, 0.18, false); base = next;
       }
       moving = nowMoving;
+      if (flashT > 0) { flashT -= dt; const k = Math.max(0, flashT / 0.15); for (const m of flashMats) m.emissive.setRGB(k * 0.9, k * 0.7, k * 0.6); }
       mixer.update(dt);
     },
-    play(name) { if (A.clips[name]) skillAction = once(name); },
+    play(name, speed = 1) { if (dead || !A.clips[name]) return 0; skillAction = once(name, speed); return A.clips[name].duration / speed; },
+    flash() { flashT = 0.15; },
+    die() { if (dead) return; skillAction = once('Death01', 1, true); dead = true; },
+    get dead() { return dead; },
+    get busy() { return busy > 0; },
     pose(name, t) { const a = act(name); mixer.stopAllAction(); a.play(); a.time = t; mixer.update(0); },
   };
   return root;

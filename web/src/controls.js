@@ -2,9 +2,9 @@
 // skills on 1234 and QWER (later 5-0, ASDF, ZXCV).
 import * as THREE from 'three';
 
-export const SKILL_KEYS = ['1', '2', '3', '4', 'q', 'w', 'e', 'r'];
+export const SKILL_KEYS = ['1', '2', '3', '4', 'q', 'w', 'e', 'r', 'd', 'f'];
 
-export function makeControls({ dom, camRig, ground, onMove, onSkill }) {
+export function makeControls({ dom, camRig, ground, onMove, onCursor, onLeftClick, onSkillDown, onSkillUp, onSpace }) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   function groundPoint(x, y) {
     ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
@@ -15,13 +15,19 @@ export function makeControls({ dom, camRig, ground, onMove, onSkill }) {
   dom.addEventListener('contextmenu', (e) => e.preventDefault());
   let rightDown = false;
   dom.addEventListener('pointerdown', (e) => {
-    if (e.button === 2 || e.pointerType === 'touch') {
+    if (e.button === 2) {
       rightDown = e.button === 2;
       const p = groundPoint(e.clientX, e.clientY); if (p) onMove(p, true);
     }
   });
   // Holding right-click keeps steering toward the cursor, as in Albion.
+  dom.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || e.pointerType === 'touch') return;
+    ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    ray.setFromCamera(ndc, camRig.cam); onLeftClick(ray);
+  });
   dom.addEventListener('pointermove', (e) => {
+    const c = groundPoint(e.clientX, e.clientY); if (c) onCursor(c);
     if (rightDown) { const p = groundPoint(e.clientX, e.clientY); if (p) onMove(p, false); }
   });
   addEventListener('pointerup', (e) => { if (e.button === 2) rightDown = false; });
@@ -36,8 +42,14 @@ export function makeControls({ dom, camRig, ground, onMove, onSkill }) {
     if (e.touches.length === 2 && pinch0) { const [a, b] = e.touches; camRig.zoom = zoom0 * pinch0 / Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); e.preventDefault(); }
   }, { passive: false });
   dom.addEventListener('touchend', () => { pinch0 = 0; });
+  const held = new Set();
   addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
-    if (SKILL_KEYS.includes(k)) onSkill(k);
+    if (e.code === 'Space') { e.preventDefault(); onSpace(); return; }
+    if (SKILL_KEYS.includes(k) && !held.has(k)) { held.add(k); onSkillDown(k); }
+  });
+  addEventListener('keyup', (e) => {
+    const k = e.key.toLowerCase();
+    if (held.has(k)) { held.delete(k); onSkillUp(k); }
   });
 }
