@@ -10,7 +10,23 @@ The world's history in three ages, built from your ideas. Nothing here is final.
 
 *[Diagram: timeline · the three ages and their turning points. It lives in the online doc and does not export to Markdown.]*
 
-The split of Erde ends the first age; the 13th God's sacrifice ends the second and begins the third, when the game is set. Years are counted from her sacrifice: the game begins in **312 TA** (the 312th year of the Third Age).
+The split of Erde ends the first age; the 13th God's sacrifice ends the second and begins the third, when the game is set. Years are counted from her sacrifice: the game begins in **312 TA** (the 312th year of the Third Age). The second age lasted about **600 years** *(decided 2026-11-30)*: the Ban falls at about 600 years before the sacrifice, and the Fog, the Ford Wars and the Summoner's many lives all fit within it.
+
+**Timeline at a glance** *(decided 2026-12-04)*:
+
+| When | What |
+| --- | --- |
+| Year 1 of the Concord | The Concord of Erde begins, ruled from Aumenor |
+| Early first age | A great, jagged spell dams the Return in the south: the Fog's first seed |
+| Year 112 of the Concord | A scholar in Aumenor writes of the Return and of "Soured Magic" |
+| Year 890 of the Concord | Legions turn on each other; Adam holds the bridge |
+| About year 892 of the Concord | Aldrath splits Erde; Aumenor sinks; the first age ends (about 890 years) |
+| Early second age (about 600 years before 0 TA) | The Ban; the first Fog is seen at the Kingsbarrows |
+| The second age (about 600 years) | The Ford Wars (a century), the Summoner's many lives, the Fog spreads |
+| 0 TA | Merrith's sacrifice (the Mourning); the third age begins |
+| 0 to about 300 TA | Her thinning holds the Fog back |
+| About 300 TA | The Fog begins to creep back |
+| 312 TA | The game begins: Farhallow falls | 
 
 **The Return** *(decided 2026-11-28)*: magic is like water. When someone uses magic, it flows back to the god who granted it, the way rain returns to the sea, and that return is what keeps a god alive. Magic with no god to return to does not vanish: it pools, sours and becomes the Fog. Almost every mystery of the world follows from this rule.
 
@@ -25,11 +41,15 @@ The Gods blessed the empire with everything, on two conditions:
 
 In return the gods gave grace freely: everyone could touch magic a little, and every drop of it flowed back to the gods. The people were the gods' rivers, and the gods were the people's sea.
 
+**The Concord's crown** *(decided 2026-11-30)*: the Concord had **kings**, who sat on the throne of Aumenor facing the peaks of the **Kingsteeth**, the mountain range that was "the spine of our civilization", and were crowned on **Old Crown**, its highest peak. The first age counts its years **of the Concord**, and keeps its own calendar (months such as High-Sun and Harvest-Moon, working names), unlike the third age's. The first age's law was **the Rule of Aldrath**, loved as the compass of the Concord ("law was the very geometry of the world"). **The Rule of Peace** is not the same thing: it is the gods' oath, the first of the two conditions, that men would never fight one another. Ordinary people cast small spells freely (working name: **Weavers**), and scholars wrote of the Return as a loan.
+
+**The first seed of the Fog** *(decided 2026-11-30)*: even in the Concord, soured magic gathered, but only in one place: the southern lands that would later become the Godless Reach. It was **no one's plot** *(decided 2026-12-04)*: in the early first age a single spell, so great and so jagged that it severed the path home, dammed the Return there, exactly as the scholar of year 112 feared. Rumours of "Soured Magic" reached the markets of Aumenor by year 112 of the Concord, and the elders called it nothing. The One Below (see The Fog and what lives in it) was already there, waiting.
+
 ## The corruption and the split
 
 The Gods were not perfect: some sought to be greater, and corrupted men into waging war on their behalf, breaking both rules.
 
-- The empire split apart.
+- The empire split apart. By **year 890 of the Concord**, legions were already turning on one another, hollowed out by something in their gods' influence. The soldiers who held the line at the **Bridge of Sighs**, outside Aumenor *(working name)*, wrote home that they would never have to spill their own blood for the Crown; the bridge is **Adam's** (see below), and the 4th Cohort's last letters come from there.
 - The head of the Gods, the 1st God, split the continent of Erde itself. He was that strong. The split was a way for the Gods to appease themselves.
 - Each god took their own domain, with their own people: humans changed by that god.
 - The gods who started the corruption were punished by being confined together in a single large domain, a realm of evil. They kept using their magic.
@@ -37,19 +57,49 @@ The Gods were not perfect: some sought to be greater, and corrupted men into wag
 
 **The hidden truth:** the Gods never knew that the head of the Gods was the first to be corrupted. His plan was long: wait until the others grew weak.
 
+**How he first turned** *(decided 2026-11-30)*: as god of the Rule, Aldrath audited every god's grace and discovered that the Return could be held back and dammed. He told the gods the audit was a gift, and they thanked him for it. Nobody saw that he had found the lever of the world.
+
 ## The second age
 
 The second age is the age of conquest: peoples advanced their cultures and technology into a light steampunk era, all to fight one another.
 
 - **The ban on magic.** On the word of the head of the Gods, the gods made all the "good" races outlaw magic, to restore the old rules. Only a select few individuals may still use it, each claimed by their own god. These chosen tend to be important in history. **What it really did:** with so little magic used, the Return became a trickle, and the gods began to fade slowly over centuries without understanding why.
 - **Endless war.** Wars kept being fought and the world grew bleak.
-- **The birth of the Fog.** Magic used outside the law, by hedge-witches, desperate soldiers, cults and the dying, had no god to return to. It mixed with the smoke and fire of all that unrest, pooled and soured, and became the thick Fog that covered the world. **The Fog remembers:** it does not think, but it takes the shapes of what it touched and copies them badly. That is why a Fog wolf has the wrong number of eyes, and why a Fog-touched neighbour still hums the song she was singing.
+- **The birth of the Fog.** The seed already existed in the south (see the first age). Magic used outside the law, by hedge-witches, desperate soldiers, cults and the dying, had no god to return to. It mixed with the smoke and fire of all that unrest, pooled and soured, and became the thick Fog that covered the world. **The Fog remembers:** it does not think, but it takes the shapes of what it touched and copies them badly. That is why a Fog wolf has the wrong number of eyes, and why a Fog-touched neighbour still hums the song she was singing.
+
+### The Summoner and the second age *(decided 2026-11-30; from the side game The Summoner, lore/summoner-lorebook.md; names are working names)*
+
+The second age is the story of how a kindness became a sacrifice. Four stand at its heart.
+
+- **The Summoner:** a field healer in the refugee camps after the Split. A boy died under her hands and she would not stop calling his name. **Merrith** answered, a woman with a candle: "You call, and you do not stop calling. Then I claim you." Her gift is a call: the frightened answer and pick up spears, and sometimes the dead she loved answer too, lent back by Merrith (her heroes are spirits, her soldiers living volunteers). She dies many times, and Merrith keeps putting her spirit into a new body. Lore knows her simply as the Summoner, one of Adam's companions. She is never Greyed.
+- **Merrith**, the 13th god, the Merciful, goddess of compassion. Each kindness to her chosen costs her a thread of herself.
+- **Adam**, blessed by Merrith, meets the Summoner at **Hollin's waystone** on the old Concord road and drills her first volunteers. He loses a piece of himself in every war.
+- **Aldrath**, secretly the 14th, proclaims the Ban and offers fading gods "rest in the Rule" behind his sealed walls. Merrith is the only god who refuses, and the only one who knows why the others never came back.
+
+**How it unfolds:**
+1. Merrith lends back a dead boy to a healer. Lending the dead bends a rule no god ever wrote down, so she tells no one.
+2. When the Summoner dies, Merrith pours her spirit into a dying woman on the far side of the Rede. No god had ever moved a soul. Each time a thread of Merrith stays in the new body, and Merrith grows thinner. (This is the first use of her thread; the thread of the third age is the same thread.)
+3. Adam finds her in every life. Reborn as a Ruadhan beast-tamer she fights the lords he is sworn to; he does not know her face, he knows her call. A man who cannot die and a woman who keeps dying: the love story of the age.
+4. The Fog learns her. On the Old Front it sends back grey copies of her past lives, still calling, and her call reaches the half-changed: Greyed volunteers fight for her, an early echo of the Penitent.
+5. Aldrath notices a god spending herself on one mortal and offers her rest in the Rule. She refuses.
+6. Every life costs more: by the late age there is more of Merrith in the Summoner than in Merrith, and Adam is more brass than man. The Hrimfolk (north) and Zarhim (south) flee the Fog by sea, and she calls them all.
+7. **The Mourning:** Merrith understands the Fog is magic with nowhere to go, and that only she could give it a home. The Summoner goes in first to hold the way open. Adam cannot follow: his blessing will not let him die while there are people to protect. He holds the edge of the Fog, as he once held a bridge, and watches her go.
+8. Merrith follows her in. The Fog thins for three hundred years, and **Stillmere** goes mirror-still, the one place the Fog never settles. Adam lives on into the third age until he forgets his own name, but never her call. Merrith's thread is thickest where the Summoner went in.
+
+**The first Fog anyone noticed** *(reconciled 2026-11-30)*: early in the second age, when Father Callow, witch-priest of the Open Hand (a hedge-witch cult that says the gods are "rationing the rain"), falls among the **Kingsbarrows**, a grey haze rises and does not blow away. This is the first Fog seen in the settled lands; the seed in the south (see the first age) had been unseen.
+
+**The Ban's early years:** the gods' own claimed enforce the Ban; the Censure is founded later. Hedge-witches and the Ilvari, who loved the magic they lost, keep it in secret. **The Ford Wars** follow, a century of war: Aurelan settler-knights from the eastern isles lead Wayfolk levies against the Ruadhan of the Redwold, while the Ferrin miners of Copperhythe sell guns to both. The Trenchworks the armies dig become the Old Front; a war dam later drowns an army at the **Sunken Field**, where the young Fog is born from the drowned and the spent.
+
+**Places** *(working names)*: Hollin's waystone, Tollford (the old toll on the Aldwater ford), Redhook Keep (a broken Concord keep over the Rede; the Unlit take it again about 250 TA), the Kingsbarrows (tombs of Concord governors), Hangman's Rise (the Ban's first gallows), Brannoch's Leap, Copperhythe (a Ferrin mining town in the Kingsteeth foothills), the Old Front, the Sunken Field and Stillmere. The rivers are the Aldwater, the Stillwater and the Rede.
+
+The Acts, the enemies and the proposed details (names such as Aine and Cathal, Adam's iron hand, her first death) stay in the side game's lorebook until decided there.
 
 ## The third age
 
 The third age, when the game is set, is the war against the Fog.
 
 - **The sacrifice.** The 13th God, kindest of all, sacrificed herself to weaken the Fog: she poured her whole being into it and thinned it for three hundred years. Her sacrifice began the third age.
+- **The Fog creeps back** *(decided 2026-12-04)*: her thinning ended at about 300 TA, but not in a day. The Fog crept back slowly over the years after, so by the game's 312 TA it is clearly rising: freeholds like Farhallow start to fall, and the lamps flicker more often.
 - **Merrith is not wholly gone.** A god does not end like a candle. She is spread through the Fog like a thread through cloth: everywhere, and very thin. Her thread is the force that guides the chosen, lifts a fallen player in the prologue, and woke the Penitent.
 - **The fading gods.** Twelve gods remain. Each sits at the heart of a major city, strong enough to keep the Fog out of their own domain, but not much else. They are slowly losing their magic, because the Ban starved the Return and Aldrath's well drinks what is left (below).
 - **Her legacy.** The 13th left her own magic behind: a mysterious force that guides chosen individuals to find their gods and be claimed. The players are these chosen.
@@ -143,7 +193,7 @@ Magic is a mysterious driving force, in the spirit of Lord of the Rings, not a m
 - **Everyone chosen can use it.** All players can use magic once claimed by a god; the god decides which magic they can take. Every character can fight and craft without it, so magic is a mysterious bonus, not a tool for everyday use. Reverse-engineered relics of old are the exception that everyday adventurers use, such as the warp bag every adventurer carries their belongings in, and the rarer warp bracelet that opens a personal warp space to call home. Another everyday relic is the **rendering still** *(working name, decided 2026-11-28)*, a reverse-engineered device that turns organic matter (fish, fat, meat, hide) into lamp oil, so no traveller need go without light.
 - **It powers the greatest machines.** Even the greatest technomancers rely on the mysterious force of one of the Gods to power their contraptions.
 - **Ordinary machines are separate.** Turrets, sentries and everyday contraptions run without any god's power.
-- **Technomancy of the Claimed: relic cores** *(decided 2026-11-29, revised)*: the Claimed need no one's permission; the gods chose them for a reason. A claimed technomancer may power a summon (a drone, a sentry, a construct) with a relic **core**. Such a core works like a power supply, a battery of old Concord make, not a spell: it gives power and nothing else, and the machine around it is ordinary craft. What matters is **appraisal**: a relic must be appraised (by a Relicwright or a relic dealer) to know whether it is safe to use as a core; an unappraised core can crack, drain or wake something. Raising minds into machines stays forbidden, and outside the Claimed technomancy is still outlawed. So today's technomancer is more engineer than mage: someone who finds, appraises and fits relic cores.
+- **Technomancy of the Claimed: relic cores** *(decided 2026-11-29, revised)*: the Claimed need no one's permission; the gods chose them for a reason. A claimed technomancer may power a summon (a drone, a sentry, a construct) with a relic **core**. Such a core works like a power supply, a battery of old Concord make, not a spell: it gives power and nothing else, and the machine around it is ordinary craft. What matters is **appraisal**: a relic must be appraised (by a Relicwright or a relic dealer) to know whether it is safe to use as a core; an unappraised core can crack, drain or wake something. **Rare old cores hold a sleeping mind** *(decided 2026-11-30)*: most cores are plain batteries, but a few were fitted in Animari machines and still carry the **residue** of their host, which is why appraisal matters and why a core that "wakes" is not a metaphor. Relicwrights mark such cores NON-RECOVERABLE and sell them only under containment seals. (The word echo is reserved for the Fog's memories.) Raising minds into machines stays forbidden, and outside the Claimed technomancy is still outlawed. So today's technomancer is more engineer than mage: someone who finds, appraises and fits relic cores.
 - **Forbidden to most.** Outside the chosen, magic is outlawed among the "good" races.
 - **What claiming gives** *(decided 2026-11-28)*: each god grants a quiet magic of their own (drafted in mechanics-proposals.md). Being claimed also gives a **seat** in that god's city, a warp bind and favour with its people, but not a new home: homes stay in the warp space. Aldrath claims no one.
 - **The quarter shrines** *(decided 2026-11-28)*: each people's quarter in Aldrath's outer city keeps a **shrine to its god**, tended by that people's priests. A god's thread reaches its shrine, so a chosen can be claimed there, far from home. At launch, claiming trials end at these shrines; a god's real city opens with its homeland in a later update, and then the seat moves there.
@@ -216,7 +266,7 @@ The Gods themselves are a race of higher power.
 
 ## Regions and cities (draft proposal)
 
-The world is a map of continents and isles, like World of Warcraft's. When the 1st God split Erde, the land broke into continents that drifted apart across the seas; their coasts have long since weathered into natural shapes, though old cliffs and chasms still show where the land tore. At the heart of the main continent stands the **city of the 1st God, Aldrath**, the greatest city of the third age. Its inner walls have been sealed by magic for so long that no one alive has seen inside. At the edges of the known world lies the **Sundering**, where Erde was broken: no man's land, where horror stories are born, sailors go missing and the Fog is strongest. Each living god sits at the heart of a city, and each city has a warp at its centre. Names are working names.
+The world is a map of continents and isles, like World of Warcraft's. When the 1st God split Erde, the land broke into continents that drifted apart across the seas; their coasts have long since weathered into natural shapes, though old cliffs and chasms still show where the land tore. At the heart of the main continent stands the **city of the 1st God, Aldrath**, the greatest city of the third age. Its inner walls have been sealed by magic for so long that no one alive has seen inside. At the edges of the known world lies the **Sundering**, where Erde was broken: no man's land, where horror stories are born, sailors go missing and the Fog is strongest. Its deep chasm is **the Great Rift** *(decided 2026-11-30)*, where Aumenor's tear lies; sailors say the water there goes thick as oil and the Fog turns the colour of bruised meat. Each living god sits at the heart of a city, and each city has a warp at its centre. Names are working names.
 
 ### Life and the Fog
 
@@ -236,7 +286,7 @@ The Fog does not only breed monsters: it weakens life itself. The farther a plac
 | Hollin's Cross | Main continent, near Aldrath: the starter port | Wayfolk | Hollin | **Hollin's Cross**: crossroads and port where all peoples meet, and where the survivors of Farhallow come ashore | Thriving: close to the centre, busy with trade |
 | Farhallow *(working name)* | The main continent's far coast, outside any god's circle | Freefolk of every people | None | A fishing and farming village | Falls to the Fog in the prologue |
 | The Redwold | Main continent, the western hills and forests | Ruadhan | Brannoch | **Dun Brannoch**: hill fort above the forest | Struggling: the forests sicken and the herds thin; many Ruadhan go to Aldrath as traders and beast-dealers |
-| The Greying Coast *(working name)* | The main continent's far coast, around Farhallow | None: Greyed villagers, scavengers | None | Fallen freeholds, Farhallow among them | Lost: the thickest Fog on the continent; Greyed villagers still living their last day |
+| The Greying Coast *(working name)* | The main continent's far coast, around Farhallow | None: Greyed villagers, scavengers | None | Fallen freeholds, Farhallow and **Oakhaven** among them *(decided 2026-11-30)* | Lost: the thickest Fog on the continent; Greyed villagers still living their last day |
 | The Old Front *(working name)* | Main continent, between the heartland and the Redwold | None | None | Second-age forts, gun towers, trenches, rusted war machines | A battlefield never cleaned up; Echoes of battles replay in the Fog |
 | Ostrevan *(working name)* | Main continent, a Concord city split on a broken cliff: half on the clifftop, half fallen into the chasm below, torn when Erde was split *(decided 2026-11-28)* | None | None (statues of more than twelve gods) | First-age white stone, huge arches, persistent dungeons under its towers | The continent's great exploration zone |
 | The Aurelan Isles | Isles to the east | Aurelans | Maelis | **Solmere**: walled river city of tiered halls on a stone crossing, its curved roofs topped with boiler stacks and strung with lanterns | Declining: once the rice bowl of the world, now its terraces fail; proud lords hold on to empty halls and keep the boilers running |
@@ -279,7 +329,7 @@ The Fog does not only breed monsters: it weakens life itself. The farther a plac
 
 ### The Fog and what lives in it *(decided 2026-11-28)*
 
-The Fog remembers what it touches and copies it badly. Five kinds of thing live in it:
+The Fog remembers what it touches and copies it badly. It does not think, and keeps everything: every scream, every death. **Colour** *(decided 2026-11-30)*: the Fog is grey across the world, but it deepens darker and redder near the Sundering, a danger cue sailors and Vigil scouts read at a glance. Five kinds of thing live in it:
 
 | Kind | What it is | Examples |
 | --- | --- | --- |
@@ -289,12 +339,14 @@ The Fog remembers what it touches and copies it badly. Five kinds of thing live 
 | **Echoes** | The Fog's memory of the dead or of the past, replaying where it happened | A battle that fights itself every night on an old field; Sennari walking through warps that no longer open |
 | **Remnants** | In the Sundering: the Fog's memory of the first-age beings who split the world | Endgame foes, still to design |
 
+**The One Below** *(decided 2026-11-30)*: older than the 14th. It is the Fog's own will, a presence in the first soured magic of the south that was already waiting in the late first age. The 14th later wore it, or joined it, which is why the Penitent hear it speak in the Ordinal's liturgy. **What it wants** *(decided 2026-11-30)*: to undo order, to make everything curved. It is the opposite of Aldrath's straight lines, so Aldrath's order and the Fog are two halves of one fight. The Penitent say "he is a gardener, and we are the weeds" (the players learn the full meaning late).
+
 **Breaches are Fog memories** *(decided 2026-11-29)*: when the Fog swells, it rebuilds a place it remembers, such as a Concord archive, a Ford Wars trench, an Animari machine hall, a drowned chapel or a fallen freehold. The rooms are dreamlike and reshape each time, but what is carried out is real: relics, cores and rare materials the Fog has held onto. Inside walk **echoes**, Fog shapes of the people and machines who were there, among ordinary Fog creatures; the strongest echo holds the memory together. When the memory fades, the Breach collapses and spits out anyone still inside. Some **story Breaches** are authored, fixed memories tied to the main story, where players live through a moment of history (such as an earlier, more human Adam holding the bridge); they do not vanish or collapse. Other retellings of the old world use other forms of lore-telling.
 
 ### Time and money *(decided 2026-11-28)*
 
 - **Years** are counted from Merrith's sacrifice: the game begins in 312 TA.
-- **Twelve months** of 30 days, one named for each of the twelve, and **the Mourning**: five days at the year's end that belong to Merrith, when nobody works or fights, even raiders.
+- **Twelve months** of 30 days, one named for each of the twelve, and **the Mourning**: five days at the year's end that belong to Merrith, when nobody works or fights, even raiders. They remember her sacrifice and **the Summoner**, the nameless healer who went into the Fog first *(decided 2026-12-04)*; most people sing the old song without knowing the second name.
 - **Weeks** of six days, five to a month.
 - **Festivals** in each god's month: the Feast of Roads (Hollin), the Long Night (Hrothvar), the Charter Days (Maelis), Ashwake (Ostrak), the Wellnight (Khesra), the Beast Fair (Brannoch), the Lamplighting (Galeth).
 - **Money:** one coin everywhere, the **mark**, struck by Aldrath's mint.
@@ -331,7 +383,7 @@ The moons are lore and sky only: they do not change play *(decided 2026-11-28)*.
 
 **Places without a living people**
 
-- **Aumenor, the shattered capital of the first age**: sunk in the tear of the Sundering. The endgame there is still open *(decided 2026-11-28)*.
+- **Aumenor, the shattered capital of the first age**: sunk in the tear of the Sundering. **The endgame is here** *(decided 2026-11-30)*, and there is only one canon ending, with no branching: the chosen **give the Fog a home**. As Merrith meant, they build a place where unreturned magic can rest. The Fog stays, but no longer hungry, and Aldrath's Rule ends. Player choices change how someone reaches it, never what happens.
 - **Animari ruins**: machine cities of the lost technomancers, in the mountain spine *(proposal)*.
 - **Vael's ruins**: the ancient civilization that built the warps, with broken warps that no longer open *(proposal)*.
 - **Verdane's groves**: shrines of nature magic scattered across every region, since she taught all peoples *(proposal)*.
@@ -341,7 +393,7 @@ The moons are lore and sky only: they do not change play *(decided 2026-11-28)*.
 
 **Aldrath's outer city** *(decided 2026-11-28)*: a quarter for each people round the plaza of the twelve. The Ordinal's courts and the Censure's hall stand on the plaza itself, facing the sealed walls. Beneath the sealed core lies the **Undercroft of the Rule**, the hidden hall where Aldrath keeps his plans, which no one alive knows of except Vael.
 
-**Freeholds** *(decided 2026-11-28)*: yes, there are settlements outside any god's protection. Freeholds are cheap frontier villages, like Farhallow, that many freefolk risk because the land is free. Many are falling, and every one that falls gives the 14th more Greyed. Players do not own freeholds for now (dropped as a mechanic, 2026-11-28); they meet them as falling villages, ruins and quest places.
+**Freeholds** *(decided 2026-11-28)*: yes, there are settlements outside any god's protection. Freeholds are cheap frontier villages, like Farhallow, that many freefolk risk because the land is free. Many are falling, and every one that falls gives the 14th more Greyed. **Oakhaven** *(decided 2026-11-30)*: a freehold near Farhallow, where the Ordinal kept a Censure outpost (District 4). A labourer's sustenance charm curdled into a Fog pocket in a barn, the Censor's official cause of death was "smoke inhalation", and the whole village later fell and was Greyed. One of the Penitent was Greyed there. Players do not own freeholds for now (dropped as a mechanic, 2026-11-28); they meet them as falling villages, ruins and quest places.
 
 **The Penitent's town** *(decided 2026-11-28)*: the freed Penitent have built a refuge town of their own, closely watched by the Censors. Its name and place are still open.
 
@@ -349,7 +401,9 @@ The moons are lore and sky only: they do not change play *(decided 2026-11-28)*.
 
 ## Open questions
 
-- [ ] The endgame at Aumenor.
+- [x] The endgame at Aumenor: the chosen give the Fog a home, one canon ending *(decided 2026-11-30)*. The scenes that lead to it are still to be written.
+
+- [ ] The Hrimfolk and Zarhim fleeing the Fog by sea in the late second age: the Rimeholds are barely touched by the Fog in the third age, so where they flee from and to is open *(raised 2026-11-30 from the Summoner lorebook)*.
 
 - [ ] The Penitent's town: its name and where it stands.
 
