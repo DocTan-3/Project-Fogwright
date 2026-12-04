@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildTerrain, heightAt } from './terrain.js';
 import { buildVillage, collide, walkY } from './village.js';
 import { grass, sea, groundFog, smoke } from './effects.js';
-import { buildCharacter } from './character.js';
+import { loadCharacterAssets, buildRigged, LOOKS } from './rigged.js';
 import { makeCamera } from './camera.js';
 import { makeControls, SKILL_KEYS } from './controls.js';
 import { buildHud, flashSkill } from './hud.js';
@@ -47,8 +47,12 @@ const grassMesh = grass(Q.grass, solids.map((s) => ({ x: s.x, z: s.z, w: s.w + 0
 const mist = groundFog(Q.fog); scene.add(mist);
 const smokeFx = smokes.map((p, i) => { const s = smoke(p, { dark: i === smokes.length - 1 }); scene.add(s); return s; });
 
-// The player: one customised character.
-const player = buildCharacter();
+// The player: one customised character on the shared rig, plus a few villagers in other looks.
+await loadCharacterAssets();
+const player = buildRigged(LOOKS.hero);
+const villagers = [
+  ['fisher', 9.6, 9.4, 2.6], ['keeper', 1.2, -2.2, 0.2], ['smith', -9.6, 3.8, 0.9],
+].map(([look, x, z, ry]) => { const v = buildRigged(LOOKS[look]); v.position.set(x, heightAt(x, z), z); v.rotation.y = ry; scene.add(v); return v; });
 player.position.set(-0.8, heightAt(-0.8, 0.6), 0.6);
 scene.add(player);
 
@@ -56,15 +60,15 @@ const camRig = makeCamera();
 camRig.zoom = Number(params.get('zoom')) || 30;
 camRig.jump(player.position);
 
-let goal = null;
+let goal = null, focus = null;
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.33, 20), new THREE.MeshBasicMaterial({ color: 0xd8b070, transparent: true, opacity: 0.8, depthWrite: false }));
 marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
 
 buildHud(SKILL_KEYS);
 makeControls({
   dom: renderer.domElement, camRig, ground,
-  onMove: (p, click) => { goal = p.clone(); if (click) { marker.position.copy(p).y += 0.05; marker.visible = true; marker.userData.t = 0; } },
-  onSkill: (k) => flashSkill(k),
+  onMove: (p, click) => { focus = null; goal = p.clone(); if (click) { marker.position.copy(p).y += 0.05; marker.visible = true; marker.userData.t = 0; } },
+  onSkill: (k) => { flashSkill(k); const clip = SKILL_CLIPS[k]; if (clip) { goal = null; player.userData.play(clip); } },
 });
 
 addEventListener('resize', () => {
@@ -73,6 +77,7 @@ addEventListener('resize', () => {
 });
 
 const SPEED = 3.6;
+const SKILL_CLIPS = { q: 'Sword_Regular_A', w: 'Sword_Regular_B', e: 'Sword_Regular_C', r: 'Sword_Heavy_Combo', 1: 'Sword_Block', 2: 'Sword_Dash', 3: 'Spell_Simple_Shoot', 4: 'Consume' };
 const clock = new THREE.Timer();
 let time = 0;
 function frame() {
@@ -94,6 +99,7 @@ function frame() {
   collide(player.position, solids);
   player.position.y = walkY(player.position);
   player.userData.animate(dt, speed);
+  for (const v of villagers) v.userData.animate(dt, 0);
   if (marker.visible) { marker.userData.t += dt; marker.material.opacity = Math.max(0, 0.8 - marker.userData.t); if (marker.userData.t > 0.8) marker.visible = false; }
 
   // Keep the shadow box centred on the player so detail stays sharp.
@@ -104,7 +110,7 @@ function frame() {
   water.userData.update(time);
   mist.userData.update(time, dt);
   for (const s of smokeFx) s.userData.update(time, dt);
-  camRig.follow(player.position, dt);
+  camRig.follow(focus || player.position, dt);
   renderer.render(scene, camRig.cam);
   requestAnimationFrame(frame);
 }
@@ -123,5 +129,11 @@ window.fw = {
     const fc = new THREE.Color(eve ? 0x34383a : 0x5d625f);
     scene.background = fc; scene.fog.color = fc; scene.fog.density = eve ? 0.024 : 0.016;
   },
+  lineup() {
+    const all = [player, ...villagers];
+    all.forEach((c, i) => { const x = -0.6 + i * 1.05, z = 5.2; c.position.set(x, heightAt(x, z), z); c.rotation.y = -0.38; });
+    goal = null; focus = new THREE.Vector3(1, heightAt(1, 5.2) - 0.2, 5.2); camRig.zoom = 6; camRig.jump(focus);
+  },
+  play(n) { player.userData.play(n); },
   info() { return renderer.info.render; },
 };
