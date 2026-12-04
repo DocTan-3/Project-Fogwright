@@ -1,7 +1,7 @@
 // Fogwright three.js test scene: a grim painted corner of Farhallow.
 import * as THREE from 'three';
 import { buildTerrain, heightAt } from './terrain.js';
-import { buildVillage, collide } from './village.js';
+import { buildVillage, collide, walkY } from './village.js';
 import { grass, sea, groundFog, smoke } from './effects.js';
 import { buildCharacter } from './character.js';
 import { makeCamera } from './camera.js';
@@ -92,7 +92,7 @@ function frame() {
     }
   }
   collide(player.position, solids);
-  player.position.y = heightAt(player.position.x, player.position.z);
+  player.position.y = walkY(player.position);
   player.userData.animate(dt, speed);
   if (marker.visible) { marker.userData.t += dt; marker.material.opacity = Math.max(0, 0.8 - marker.userData.t); if (marker.userData.t > 0.8) marker.visible = false; }
 

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { M } from './materials.js';
 import { needles, bark } from './textures.js';
-import { box, place, projUV, jitter, rng, shadowed, R } from './util.js';
+import { box, place, projUV, jitter, rng, shadowed, R, mergeByMaterial } from './util.js';
 
 export function barrel(s = 1, tipped = false) {
   const g = new THREE.Group();
@@ -257,7 +257,50 @@ export function pine(h = 7, seed = 1) {
     clump.rotation.y = r() * 3; g.add(clump);
   }
   g.rotation.y = (r() - 0.5) * 0.3;
-  return shadowed(g);
+  return mergeByMaterial(g);
+}
+
+// Sessile oak, stunted by the sea wind: short thick trunk, crooked limbs, lumpy crown.
+const OAKLEAF = new THREE.MeshLambertMaterial({ map: needles(18), color: 0x9a9a70 });
+export function oak(h = 5.5, seed = 1, dead = false) {
+  const g = new THREE.Group(), r = rng(seed);
+  const trunk = new THREE.Mesh(projUV(jitter(new THREE.CylinderGeometry(0.22, 0.42, h * 0.45, 7, 3), 0.12, seed), 1.2), BARK);
+  trunk.position.y = h * 0.22; g.add(trunk);
+  for (let i = 0; i < 4; i++) {
+    const a = i / 4 * 6.28 + r(), len = h * (0.35 + r() * 0.2);
+    const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.16, len, 5), BARK);
+    const dir = new THREE.Vector3(Math.cos(a) * 0.8 + 0.3, 1, Math.sin(a) * 0.8 + 0.2).normalize();
+    limb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    limb.position.set(0, h * 0.42, 0).addScaledVector(dir, len / 2); g.add(limb);
+    if (!dead) {
+      const tip = new THREE.Vector3(0, h * 0.42, 0).addScaledVector(dir, len);
+      const rad = 1.0 + r() * 0.6;
+      const c = new THREE.Mesh(projUV(jitter(new THREE.IcosahedronGeometry(rad, 1), rad * 0.4, seed * 5 + i), 1.3), OAKLEAF);
+      c.scale.y = 0.7; c.position.copy(tip); g.add(c);
+    }
+  }
+  if (!dead) { const top = new THREE.Mesh(projUV(jitter(new THREE.IcosahedronGeometry(1.6, 1), 0.6, seed * 9), 1.3), OAKLEAF); top.scale.y = 0.65; top.position.set(0.4, h * 0.85, 0.3); g.add(top); }
+  g.rotation.y = r() * 6;
+  return mergeByMaterial(g);
+}
+
+// Dense edge of woodland that hides the edge of the playable area: two or three staggered
+// rows of pines and oaks with holly/hazel scrub in front so no gaps show from the camera.
+export function treeline(points, { depth = 4, spacing = 2.4, seed = 50 } = {}) {
+  const g = new THREE.Group(), r = rng(seed);
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i], b = points[i + 1];
+    const d = b.clone().sub(a), L = d.length(), n = Math.ceil(L / spacing);
+    const out = new THREE.Vector3(-d.z, 0, d.x).normalize(); // left of travel = outward
+    for (let k = 0; k < n; k++) for (let row = 0; row < depth; row++) {
+      const p = a.clone().addScaledVector(d, (k + (row % 2) * 0.5 + (r() - 0.5) * 0.4) / n).addScaledVector(out, row * 2.2 + r() * 0.8);
+      const pick = r();
+      const t = pick < 0.6 ? pine(6.5 + r() * 4, seed + i * 50 + k * 5 + row) : oak(5 + r() * 2.5, seed + i * 50 + k * 5 + row, pick > 0.93);
+      t.position.copy(p); g.add(t);
+      if (row === 0 && r() < 0.7) { const sb = shrub(r() < 0.5 ? 'gorse' : 'holly', 1.1 + r() * 0.6, seed + k * 3 + i); sb.position.copy(p).addScaledVector(out, -1.4); g.add(sb); }
+    }
+  }
+  return g;
 }
 
 export function rock(s = 1, seed = 1) {
@@ -270,7 +313,7 @@ export function rock(s = 1, seed = 1) {
 // Low clumps of gorse (dark green, a few dull yellow flowers) and ash-grey heather.
 export function shrub(kind = 'gorse', s = 1, seed = 1) {
   const g = new THREE.Group(), r = rng(seed);
-  const col = kind === 'gorse' ? 0x3a4426 : 0x5c5058;
+  const col = kind === 'gorse' ? 0x3a4426 : kind === 'holly' ? 0x26301f : 0x5c5058;
   const mat = new THREE.MeshLambertMaterial({ color: col, map: M.thatch.map });
   for (let i = 0; i < 4; i++) {
     const b = new THREE.Mesh(jitter(new THREE.IcosahedronGeometry(0.45 * s * (0.6 + r() * 0.5), 0), 0.15 * s, seed + i), mat);
@@ -280,7 +323,7 @@ export function shrub(kind = 'gorse', s = 1, seed = 1) {
     const fl = new THREE.MeshLambertMaterial({ color: 0x9a8a3a });
     for (let i = 0; i < 8; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.05, 4, 3), fl); f.position.set((r() - 0.5) * s * 1.1, 0.3 * s + r() * 0.25 * s, (r() - 0.5) * s * 1.1); g.add(f); }
   }
-  return shadowed(g);
+  return mergeByMaterial(g);
 }
 
 // Woodpile under a lean-to board.

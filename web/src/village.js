@@ -6,7 +6,7 @@ import * as B from './buildings.js';
 import * as P from './props.js';
 import { M } from './materials.js';
 import * as H from './harbour.js';
-import { heightAt, contactShadow } from './terrain.js';
+import { heightAt, contactShadow, pathDist, shoreDist } from './terrain.js';
 
 export function buildVillage(scene) {
   const solids = [];   // oriented footprints for simple collision
@@ -76,6 +76,16 @@ export function buildVillage(scene) {
   const lh = add(H.lighthouse(), 21.5, 19.5, 0, { y: -0.1 });
   for (let i = 0; i < 6; i++) { const rk = P.rock(0.8 + (i % 3) * 0.3, 40 + i); const a = i / 6 * 6.28; rk.position.set(lh.position.x + Math.cos(a) * 2.2, -0.4, lh.position.z + Math.sin(a) * 2.2); scene.add(rk); }
 
+  // --- the woods' edge: a dense treeline that doubles as the scene boundary ---
+  const edge = P.treeline([new THREE.Vector3(30, 0, -21), new THREE.Vector3(-25, 0, -21), new THREE.Vector3(-25, 0, 13)]);
+  for (const t of [...edge.children]) {
+    if (pathDist(t.position.x, t.position.z) < 2.2 || shoreDist(t.position.x, t.position.z) > -1) { edge.remove(t); continue; }
+    t.position.y = heightAt(t.position.x, t.position.z) - 0.1;
+  }
+  scene.add(edge);
+  // Invisible walls just inside the trees (the road north is blocked too, for now).
+  solids.push({ x: 2.5, z: -20.5, w: 56, d: 1.5, ry: 0 }, { x: -24.5, z: -4, w: 1.5, d: 34, ry: 0 });
+
   // A street lamp-post at the lane corner (oil, kept by the shrine keeper).
   const post = new THREE.Group();
   const pole = P.wattleFence; void pole;
@@ -88,8 +98,20 @@ export function buildVillage(scene) {
   return { solids, smokes, lights };
 }
 
-// Push a point out of any footprint it walked into (oriented rectangles).
+// Push a point out of any footprint it walked into (oriented rectangles), and keep it out of the sea
+// (the pier deck is walkable).
+const PIER = { x: 10.2, z: 10.6, ry: 0.34, w: 2.0, len: 14 };
+function onPier(p) {
+  const c = Math.cos(PIER.ry), s = Math.sin(PIER.ry), dx = p.x - PIER.x, dz = p.z - PIER.z;
+  const lx = dx * c - dz * s, lz = dx * s + dz * c;
+  return Math.abs(lx) < PIER.w / 2 && lz > -1 && lz < PIER.len;
+}
+export function walkY(p) { return onPier(p) ? Math.max(0.6, heightAt(p.x, p.z)) : heightAt(p.x, p.z); }
 export function collide(p, solids, radius = 0.3) {
+  if (!onPier(p)) {
+    const sd = shoreDist(p.x, p.z);
+    if (sd > 0.8) { const n = Math.hypot(0.35, 1); p.x -= (sd - 0.8) * 0.35 / n / n; p.z -= (sd - 0.8) / n / n; }
+  }
   for (const s of solids) {
     const c = Math.cos(s.ry), sn = Math.sin(s.ry);
     const dx = p.x - s.x, dz = p.z - s.z;
