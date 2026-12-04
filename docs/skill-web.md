@@ -10,6 +10,8 @@ pool**, and **modifiers to gear skills**. Active combat skills still come from g
 
 Names are working names. Numbers are placeholders.
 
+**2026-12-04:** the game is now Albion-like (design.md, Direction change). Whether dodge, block and parry stay as their own buttons, and whether progression stays levels plus node points, are open again. The Guard and Movement regions, the dodge forms, and "each level gives points" may change once those are decided.
+
 ## Size and shape (proposal)
 
 - **About 500 nodes** at launch *(decided 2026-11-29)*: roughly 400 small, 90 notables, 15 or more keystones (many relic-locked). All regions kept. Room to grow with each homeland.

@@ -2,6 +2,30 @@
 
 2026-11-22 · @Dev Tan · aligned with the lore and core mechanics on 2026-11-28
 
+## Direction change, 2026-12-04 *(read first)*
+
+Doc Tan moved Fogwright to an **Albion-like** game. Where this section and older text below disagree, this section wins.
+
+**Decided:**
+- **Engine:** back to **three.js** in the browser (away from Godot).
+- **Look:** **grim painted** low-poly: painted textures, a muted soot-and-rust palette, heavy shadow. It replaces the voxel look (the voxel sections below are kept for reference only).
+- **Camera:** a **fixed angle**, zoom only, no rotation.
+- **Characters:** "mid way" proportions (slightly big head, hands and gear). Customisation (face, hair, beard, body, gear) must stay clearly visible from the fixed camera.
+- **Gear:** modular on the existing slot design; armour pieces **replace** the body region they cover.
+- **Buildings:** code-built shells plus hand-made props; most are exterior-only, with interiors only where they matter. Dense tree lines hide the edges of scenes.
+- **PC controls:** **right-click to move**; skills on hotkeys **1234567890 QWER ASDF ZXCV** and so on, starting with **QWER + 1234**.
+- **Combat is the most important aspect:** skill shots, animations, red ground indicators, effects.
+- **Belt tools:** two consumable sockets, locked during a fight.
+
+**Open (to be asked one at a time):**
+- Whether **action aim** stays (skills aimed at the cursor) or targets are clicked.
+- How skills cast: **hold to aim, release to cast**, or press to cast at the cursor.
+- Whether **dodge, block and parry** stay as their own buttons, and which keys.
+- **Progression:** character levels with node points, or Albion-style **fame per item**.
+- **Mobile controls.**
+
+The skill web (skill-web.md) and the Farhallow tutorial lean on the dodge, block and parry; they will be adjusted once those are decided.
+
 ## Overview
 
 Fogwright is a lightweight, cross-platform co-op RPG where a small group of friends, chosen by fading gods, push back a magical Fog with inventions first and grace as a rare gift.
@@ -92,7 +116,7 @@ Crafts are regions of the one skill tree. Each player grows into one or two, so 
 
 ### Combat
 
-Combat is **action aim** everywhere *(decided 2026-11-28)*: swings, shots and spells go where you aim, and hits are physical. There is no tab-target mode. Mobile controls follow Wild Rift and Mobile Legends.
+*(2026-12-04: action aim and the aiming below are OPEN again; see Direction change.)* Combat is **action aim** everywhere *(decided 2026-11-28)*: swings, shots and spells go where you aim, and hits are physical. There is no tab-target mode. Mobile controls follow Wild Rift and Mobile Legends.
 
 - **Aiming:** on PC, WASD moves and the mouse aims a crosshair; left click attacks. On phones and tablets, the basic attack has a light auto-aim toward the enemy in front, and skills aim by press and drag with a ground indicator, released to cast (a quick tap casts straight ahead).
 
@@ -157,7 +181,7 @@ Decided with the user; items marked *(proposal)* are still open.
 
 - **Perks that change the rules** (first set): iron guard (heavy blows and charges can be blocked), slip (a dodge also slips through combos and bashes), deflect (a melee parry also turns projectiles), steady guard (blocks cost less stamina), dash (the dodge becomes a dash), dash reload (a dodge reloads a gun).
 
-- **PC keys in the first playable** *(placeholders; touch controls later)*: WASD moves, mouse aims, left click attacks, 1 to 0 cast, X swaps the page, F blocks (a tap parries), C dodges, Space jumps.
+- **PC keys** *(decided 2026-12-04, replaces the old WASD set)*: right-click moves; skills on 1234567890 QWER ASDF ZXCV, starting with QWER + 1234. Dodge, block and parry keys are open.
 
 - **Open:** the numbers; how many moves each rarity gives; clips still missing (a bow draw, two-handed weapons, a parry of its own).
 
@@ -506,6 +530,8 @@ Technology level shows on the buildings: frontier villages are mostly timber and
 
 ### Voxel buildings and interiors
 
+*(Superseded 2026-12-04 by the grim painted three.js look; kept for reference.)*
+
 These were chosen on 2026-11-28 for the voxel art direction, which is on the `voxel` branch. For voxel art they supersede the
 person and door metrics in `docs/research/skyrim-scenes.md` (a 1.8 m person, 1.2 x 2.4 m doors). The realistic bodies keep theirs.
 
@@ -539,6 +565,8 @@ Lantern, 16 x 12 m) is built first, as the test of walking in with the camera. T
 [Fogwright voxel building kit: plan (inn first)](https://claude.ai/artifact/SCRmEZaBvNDowucFbip9Rt).
 
 ### Character pipeline
+
+*(Superseded 2026-12-04 by the grim painted three.js look; kept for reference.)*
 
 Characters are voxel models in the approved stylized look: a big head, a short broad body with no neck, thick arms
 with big fists, short sturdy legs, flat colours with a darker and a lighter tone. Every character, player or NPC, is
@@ -622,6 +650,8 @@ Crafted items show who made them by name in the tooltip *(decided 2026-11-28)*, 
 **Later:** dyes as items, restyling gear to look like other gear (transmog), and Fog wear on clothing.
 
 **How it's made (voxels)**
+
+*(Superseded 2026-12-04 by the grim painted three.js look; kept for reference.)*
 
 - **Items are recipes, not models.** Each item is a short program (`tools/voxel/make_equipment.py`) that reads a
   body's measurements (shoulders, waist, hips, limb boxes, the head's box) and builds itself to fit it. One item fits
