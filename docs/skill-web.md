@@ -10,7 +10,7 @@ pool**, and **modifiers to gear skills**. Active combat skills still come from g
 
 Names are working names. Numbers are placeholders.
 
-**2026-12-04:** the game is now Albion-like (design.md, Direction change). Dodge (F) and block/parry (D) stay as quick-cast keys, so the Guard and Movement nodes still apply. Whether progression stays levels plus node points is open again.
+**2026-12-04:** the game is now Albion-like (design.md, Direction change). Dodge (F) and block/parry (D) stay as quick-cast keys, so the Guard and Movement nodes still apply. Progression stays levels plus node points, with mastery by use per item line.
 
 ## Size and shape (proposal)
 

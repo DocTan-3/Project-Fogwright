@@ -19,9 +19,9 @@ Doc Tan moved Fogwright to an **Albion-like** game. Where this section and older
 - **Aiming** *(decided 2026-12-04)*: **both, per skill**. Most skills fire toward the mouse cursor (skill shots can miss; red ground indicators matter); a few (heals, buffs) snap to the ally or enemy under the cursor.
 - **Targeting and casting** *(decided 2026-12-04)*: like Albion, **left-clicking an enemy targets it**, and **Space auto-attacks** the target when within range. Skills are **skill shots like Dota or LoL**: pressing the skill key shows its indicator, and **left-click confirms** the cast.
 - **Defence keys** *(decided 2026-12-04)*: **dodge** is its own mappable skill, default **F**. **Block** is **D**; a **parry** is the same key, timed. Both are **quick cast**: pressing them dodges or blocks toward the cursor at once (no indicator step). The dodge forms and Guard nodes in the skill web still apply.
+- **Progression** *(kept, 2026-12-04)*: character levels from all XP give skill web points, and Albion-style **mastery by use** per item line unlocks higher gear tiers.
 
 **Open (to be asked one at a time):**
-- **Progression:** character levels with node points, or Albion-style **fame per item**.
 - **Mobile controls.**
 
 The dodge, block and parry stay (F and D), so the skill web's Guard and Movement nodes still apply.

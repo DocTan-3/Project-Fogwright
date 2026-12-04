@@ -11,7 +11,7 @@ first time a system is used, and every tip is kept in the **Codex** to read agai
 - Once any character on the account has finished it, **new characters may skip** to Hollin's Cross after a short recap.
 - **Tips:** NPCs introduce each system in the story, backed by a one-line tip near the HUD and a Codex entry.
 
-**2026-12-04:** the game is now Albion-like (design.md, Direction change): right-click to move, skills on QWER + 1234. Dodge is F and block/parry is D (quick cast toward the cursor), so the Farhallow defence lessons stay. "XP and the first level-up" waits on the open progression decision.
+**2026-12-04:** the game is now Albion-like (design.md, Direction change): right-click to move, skills on QWER + 1234. Dodge is F and block/parry is D (quick cast toward the cursor), so the Farhallow defence lessons stay. Levels stay, so "XP and the first level-up" stays.
 
 ## 0. Character creation (5 to 10 min)
 
