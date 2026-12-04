@@ -3,6 +3,7 @@
 // in the fist across the knuckles. One family at a time: sword, bow, crossbow so far.
 import * as THREE from 'three';
 import { rust, greyWood, cloth } from './textures.js';
+import { twoBoneIK, alignHand } from './ik.js';
 
 let M = null;
 function mats() {
@@ -58,7 +59,10 @@ function makeCrossbow() {
   g.add(new THREE.Line(sg, m.string));
   const bolt = makeArrow(0.36); bolt.scale.set(1.6, 1.6, 1); bolt.position.set(0, 0.05, 0.3); g.add(bolt);
   const lever = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.09, 0.02), m.iron); lever.position.set(0, -0.08, -0.02); lever.rotation.x = 0.4; g.add(lever);
-  g.userData = { bolt };
+  // Pistol grip for the right hand, a fore-grip under the front for the left (Jayce-style carry).
+  const pg = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.14, 0.05), m.darkWood); pg.position.set(0, -0.1, -0.1); pg.rotation.x = -0.25; g.add(pg);
+  const fg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.16, 6), m.leather); fg.rotation.x = Math.PI / 2; fg.position.set(0, -0.06, 0.3); g.add(fg);
+  g.userData = { bolt, rear: new THREE.Vector3(0, -0.1, -0.1), front: new THREE.Vector3(0, -0.07, 0.3), crank: new THREE.Vector3(0.05, 0.03, 0.7), base: null };
   return shadow(g);
 }
 
@@ -95,10 +99,14 @@ export const HOLDS = {
     const f = fist(bones, 'l'), shoot = f.palm.clone().sub(wp(bones.hand_r)).setY(0);
     return { pos: f.palm, quat: basis(f.axis, shoot) };
   } },
-  crossbow: { make: makeCrossbow, hand: 'r', pose: ['KK_Ranged_2H_Aiming', 0.5], fit(bones, scene) {
-    const r = fist(bones, 'r'), fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(scene.getWorldQuaternion(new THREE.Quaternion())).setY(0);
-    if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, 1);
-    return { pos: r.palm.clone().add(new THREE.Vector3(0, 0.03, 0)), quat: basis(new THREE.Vector3(0, 1, 0), fwd) };
+  // Carried at the right hip like Jayce's cannon, pointing where the character faces; the
+  // hands are pinned to its grips by IK each frame (see holdCrossbow).
+  crossbow: { make: makeCrossbow, hand: 'r', bone: 'pelvis', pose: ['KK_Ranged_2H_Aiming', 0.5], fit(bones, scene, scale) {
+    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(scene.getWorldQuaternion(new THREE.Quaternion())).setY(0);
+    if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, 1); fwd.normalize();
+    const up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3().crossVectors(fwd, up);
+    const pos = wp(bones.pelvis).addScaledVector(right, 0.16 * scale / 0.95).addScaledVector(fwd, 0.12 * scale / 0.95).addScaledVector(up, 0.26 * scale / 0.95);
+    return { pos, quat: basis(up, fwd.clone().addScaledVector(up, 0.08)) };
   } },
 };
 
@@ -112,8 +120,8 @@ export function mountWeapons(scene, bones, clips, list, scale) {
     else { for (const b of Object.values(bones)) if (b.userData.rest) b.quaternion.copy(b.userData.rest); }
     scene.updateMatrixWorld(true);
     const g = h.make(); g.scale.setScalar(scale * (h.size || 1));
-    const { pos, quat } = h.fit(bones, scene); g.position.copy(pos); g.quaternion.copy(quat);
-    bones['hand_' + h.hand].attach(g); g.visible = false; out[name] = g;
+    const { pos, quat } = h.fit(bones, scene, scale); g.position.copy(pos); g.quaternion.copy(quat);
+    bones[h.bone || 'hand_' + h.hand].attach(g); g.visible = false; out[name] = g; g.userData.base = g.position.clone();
   }
   mixer.stopAllAction(); mixer.uncacheRoot(scene);
   for (const b of Object.values(bones)) if (b.userData.rest) { b.quaternion.copy(b.userData.rest); b.position.copy(b.userData.restPos); }
@@ -133,4 +141,27 @@ export function updateBow(bow, handR, drawing, dt = 0) {
   }
   pos.setXYZ(1, nock.x, nock.y, nock.z); pos.needsUpdate = true;
   u.arrow.visible = drawing; if (drawing) { u.arrow.position.copy(nock); u.arrow.scale.setScalar(1 / bow.scale.x * bow.scale.x); }
+}
+
+// Per-frame for the crossbow: recoil kick, then both hands to the grips (right hand travels
+// to the crank and back while reloading).
+const w1 = new THREE.Vector3(), w2 = new THREE.Vector3(), pole = new THREE.Vector3(), fw = new THREE.Vector3(), rt = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+export function holdCrossbow(xb, bones, scene, state) {
+  const u = xb.userData;
+  xb.position.copy(u.base); xb.position.z += 0; // kick along the stock
+  if (state.kick > 0) xb.translateZ(-0.12 * state.kick);
+  xb.updateMatrixWorld(true);
+  fw.set(0, 0, 1).transformDirection(xb.matrixWorld); rt.crossVectors(fw, up).normalize();
+  const sh = (s) => bones['upperarm_' + s].getWorldPosition(new THREE.Vector3());
+  // Right hand: rear grip, or the crank during a reload.
+  const k = state.reload > 0 ? Math.sin(Math.min(1, state.reload) * Math.PI) : 0;
+  xb.localToWorld(w1.copy(u.rear).lerp(u.crank, k));
+  pole.copy(sh('r')).addScaledVector(rt, 0.35).addScaledVector(fw, -0.3).addScaledVector(up, -0.4);
+  twoBoneIK(bones.upperarm_r, bones.lowerarm_r, bones.hand_r, w1, pole);
+  alignHand(bones.hand_r, bones.index_01_r, bones.pinky_01_r, bones.middle_01_r, k > 0.5 ? rt.clone().negate() : up.clone().addScaledVector(fw, 0.3), k > 0.5 ? up : rt.clone().negate());
+  // Left hand: under the fore-grip, palm up, fingers wrapping over the far side.
+  xb.localToWorld(w2.copy(u.front));
+  pole.copy(sh('l')).addScaledVector(rt, -0.3).addScaledVector(up, -0.5);
+  twoBoneIK(bones.upperarm_l, bones.lowerarm_l, bones.hand_l, w2, pole);
+  alignHand(bones.hand_l, bones.index_01_l, bones.pinky_01_l, bones.middle_01_l, fw, rt);
 }

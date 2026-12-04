@@ -166,9 +166,9 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
       later(0.12, () => { ud.drawing = true; });
       later(draw, () => { ud.drawing = false; ud.play('KK_Ranged_Bow_Release', weapon.anim * 1.9); vfx.sparks(P.obj.position.clone().add(V(0, 1.4, 0)).addScaledVector(fwd(ry), 0.6), 0xd8cfb8, 4, 2); fire(0.72); });
     } else {
-      ud.play('KK_Ranged_2H_Shoot', 1.3); busy(0.5);
-      later(0.06, () => { fire(0.4); vfx.shake(0.08, 0.12); });
-      later(0.45, () => { const bolt = ud.weaponObj().userData.bolt; bolt.visible = false; ud.play('KK_Ranged_2H_Reload', 1.6 / weapon.anim * 1.0); later(0.8, () => { bolt.visible = true; }); });
+      busy(0.5);
+      later(0.06, () => { fire(0.4); ud.kick(); vfx.shake(0.08, 0.12); });
+      later(0.45, () => { const bolt = ud.weaponObj().userData.bolt; bolt.visible = false; ud.reload(1.2); later(1.0, () => { bolt.visible = true; }); });
     }
   }
   function basic() {

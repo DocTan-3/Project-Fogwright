@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { cloth, rust, greyWood } from './textures.js';
-import { mountWeapons, updateBow } from './weapons.js';
+import { mountWeapons, updateBow, holdCrossbow } from './weapons.js';
 
 const BASE = new URL('../assets/chars/', import.meta.url).href;
 const HAIRS = ['Hair_SimpleParted', 'Hair_Buzzed', 'Hair_Long', 'Hair_Buns'];
@@ -260,6 +260,7 @@ export function buildRigged(look = LOOKS.hero) {
   const IDLE = { sword: 'Sword_Idle', bow: 'KK_Ranged_Bow_Idle', crossbow: 'KK_Ranged_2H_Aiming' };
   let idleName = look.idle || IDLE[look.weapon] || 'Idle_Loop';
   let drawing = false;
+  const xbState = { kick: 0, reload: 0, reloadDur: 1 };
   const moveName = look.move || 'Jog_Fwd_Loop';
   const layer = { up: { a: null, name: '' }, lo: { a: null, name: '' } };
   const set = (part, name, once, speed, fade, syncTo) => {
@@ -306,6 +307,10 @@ export function buildRigged(look = LOOKS.hero) {
       if (flashT > 0) { flashT -= dt; const k = Math.max(0, flashT / 0.15); for (const m of flashMats) m.emissive.setRGB(k * 0.45, k * 0.35, k * 0.3); }
       mixer.update(dt);
       if (held.bow && weapon === 'bow') updateBow(held.bow, bones.hand_r, drawing, dt);
+      if (held.crossbow && weapon === 'crossbow') {
+        xbState.kick = Math.max(0, xbState.kick - dt * 6); xbState.reload = xbState.reload > 0 ? xbState.reload + dt / xbState.reloadDur : 0; if (xbState.reload >= 1) xbState.reload = 0;
+        holdCrossbow(held.crossbow, bones, scene, xbState);
+      }
     },
     play(name, speed = 1) { if (dead || !A.clips[name]) return 0; start(name, speed); return A.clips[name].duration / speed; },
     flash() { flashT = 0.15; },
@@ -316,6 +321,8 @@ export function buildRigged(look = LOOKS.hero) {
     },
     get weapon() { return weapon; },
     set drawing(v) { drawing = v; },
+    kick() { xbState.kick = 1; },
+    reload(dur) { xbState.reload = 0.001; xbState.reloadDur = dur; },
     weaponObj(w = weapon) { return held[w]; },
     die() { if (dead) return; start('Death01', 1, true); dead = true; },
     get dead() { return dead; },
