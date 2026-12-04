@@ -24,3 +24,21 @@ Console: `fw.lineup()`, `fw.play('Sword_Regular_A')`, `fw.setZoom(n)`, `fw.moveT
 | `src/camera.js`, `src/controls.js`, `src/hud.js` | Fixed-angle zoom camera, click-to-move, skill bar |
 
 three.js r187 is vendored in `vendor/` (MIT, see `vendor/THREE-LICENSE`); no build step.
+
+## Modular armour test (`armour.html`)
+
+Open `web/armour.html`. Equip a piece per slot (helmet, chest, gloves, legs, boots) in light, medium or heavy, try poses, turn the model, and run the clip check.
+Console: `fw.setAll('heavy')`, `fw.equip('gloves', 'light')`, `fw.clip('Jog_Fwd_Loop', 0.25)`, `fw.lineup()`, `fw.clipCheck()`.
+
+How it works: each piece is cut from the body mesh itself (the regions it covers), pushed out along the skin and skinned to the same bones, so it bends exactly like the body. The body region under it is hidden in the shader (the piece replaces it). Overlapping pieces stack in a fixed order (legs, boots, chest, gloves, helmet, belt), each kept further out than what is under it, and inner parts fully covered by an outer piece are dropped. Plate pieces are relaxed into smooth shells so they do not show the muscles. Bulky armour spreads the arms and legs a few degrees so limbs do not sink into each other.
+
+| File | What |
+| --- | --- |
+| `src/armour/body.js` | Splits the body into regions and hide codes, limb coordinates, welded normals |
+| `src/armour/shell.js` | Builds a skinned shell per piece, layering, smoothing, hides covered body |
+| `src/armour/sets.js` | The light, medium and heavy pieces and the belt |
+| `src/armour/paint.js` | Painted armour shader: quilting, leather, studs, plate lames, mail, wraps, straps, visor |
+| `src/armour/armour.js` | Equip per slot on a rigged character, hair/face hiding, belt buckle and pouches, bulk stance |
+| `src/armour/clipcheck.js` | Automatic clipping check over idle, run, swings, block and roll |
+| `src/armour/preview.js` | The preview page |
+| `tools/pack-chars.mjs` | Rebuilds `assets/chars/*.glb` from the CC0 packs (the glb files are not committed) |
