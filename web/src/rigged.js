@@ -10,12 +10,13 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { cloth, rust, greyWood } from './textures.js';
+import { mountWeapons, updateBow } from './weapons.js';
 
 const BASE = new URL('../assets/chars/', import.meta.url).href;
 const HAIRS = ['Hair_SimpleParted', 'Hair_Buzzed', 'Hair_Long', 'Hair_Buns'];
 
 export const LOOKS = {
-  hero: { skin: '#e0b89c', hair: 'Hair_Buns', hairColor: '#7a3c1e', beard: true, coat: '#4a5044', trim: '#7a3a2a', trousers: '#3a332c', boots: '#2a211b', pauldron: true, weapon: 'sword', height: 1.0 },
+  hero: { weapons: ['sword', 'bow', 'crossbow'], skin: '#e0b89c', hair: 'Hair_Buns', hairColor: '#7a3c1e', beard: true, coat: '#4a5044', trim: '#7a3a2a', trousers: '#3a332c', boots: '#2a211b', pauldron: true, weapon: 'sword', height: 1.0 },
   fisher: { skin: '#c89a7a', hair: 'Hair_Buzzed', hairColor: '#5a5650', beard: true, coat: '#56606a', trim: '#3a3a3a', trousers: '#4a4034', boots: '#2e2620', pauldron: false, weapon: 'none', height: 0.97 },
   keeper: { body: 'f', skin: '#f0cdb2', hair: 'Hair_Long', hairColor: '#2a1c14', beard: false, coat: '#6a3a30', trim: '#b09060', trousers: '#3a3430', boots: '#30241c', pauldron: false, weapon: 'none', height: 0.95 },
   greyed: { skin: '#8a8a86', hair: 'Hair_SimpleParted', hairColor: '#4a4a48', beard: false, coat: '#4a4844', trim: '#3a3836', trousers: '#36342f', boots: '#2a2826', pauldron: false, weapon: 'none', height: 0.98, idle: 'Zombie_Idle_Loop', move: 'Zombie_Walk_Fwd_Loop' },
@@ -43,6 +44,11 @@ export async function loadCharacterAssets() {
     for (const t of c.tracks) if (t.name === 'pelvis.position') for (let i = 0; i < t.values.length; i++) t.values[i] *= k;
     clips[c.name] = c;
   }
+  // Ranged clips (bow, crossbow), retargeted from KayKit Character Animations (CC0).
+  try {
+    const r = await (await fetch(BASE + 'ranged.json')).json();
+    for (const j of r) { const c = THREE.AnimationClip.parse(j); c.tracks = c.tracks.filter((t) => !t.name.startsWith('root.')); clips[c.name] = c; }
+  } catch (e) { console.warn('ranged clips missing', e); }
   assets = { body, bodyF, clips, brows, beard, hairs: Object.fromEntries(HAIRS.map((h, i) => [h, hairs[i]])) };
   return assets;
 }
@@ -146,25 +152,6 @@ function addGear(root, bones, look, fwd, H) {
     attachAt(bones.clavicle_l, rim, sh);
   }
   if (look.weapon === 'sword') {
-    // Sword in the right hand: the grip runs across the fist (pinky knuckle to index knuckle)
-    // and the blade leaves on the thumb side. Built in bind pose, then riveted to hand_r.
-    const g = new THREE.Group();
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.8, 0.012), metal); blade.position.y = 0.53; g.add(blade);
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.039, 0.1, 4), metal); tip.position.y = 0.98; tip.rotation.y = Math.PI / 4; tip.scale.z = 0.3; g.add(tip);
-    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, 0.04), metal); guard.position.y = 0.12; g.add(guard);
-    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.2, 6), leather); grip.position.y = 0.01; g.add(grip);
-    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), metal); pom.position.y = -0.11; g.add(pom);
-    g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-    g.scale.setScalar(s * 1.05);
-    const hand = wp('hand_r'), mid = wp('middle_01_r'), axis = wp('index_01_r').sub(wp('pinky_01_r')).normalize();
-    const palm = hand.clone().lerp(mid, 0.75).add(wp('thumb_01_r').sub(hand).multiplyScalar(0.25));
-    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis);
-    // Flat of the blade faces sideways, edge leads the swing.
-    const fingers = mid.clone().sub(hand).normalize();
-    const edge = new THREE.Vector3(1, 0, 0).applyQuaternion(g.quaternion);
-    const twist = Math.atan2(edge.clone().cross(fingers).dot(axis), edge.dot(fingers));
-    g.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, -twist));
-    attachAt(bones.hand_r, g, palm);
     // Empty scabbard stays on the back.
     const sheath = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.8, 0.035), leather); sheath.scale.setScalar(s); sheath.rotation.z = 0.6;
     const at = wp('spine_03'); at.z -= fwd * 0.16 * s; at.y -= 0.05 * s;
@@ -256,6 +243,11 @@ export function buildRigged(look = LOOKS.hero) {
   const fwd = Math.sign(eyeP.z - headP.z) || 1;
   if (fwd < 0) scene.rotation.y = Math.PI;
   addGear(root, bones, look, 1, H);
+  // Weapons in hand (each fitted to the fist in its own holding pose); one shown at a time.
+  for (const b of Object.values(bones)) { b.userData.rest = b.quaternion.clone(); b.userData.restPos = b.position.clone(); }
+  const held = look.weapon && look.weapon !== 'none' ? mountWeapons(scene, bones, A.clips, look.weapons || [look.weapon], H / 1.8 * 1.05) : {};
+  let weapon = look.weapon;
+  if (held[weapon]) held[weapon].visible = true;
 
   // Blob shadow.
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false }));
@@ -265,7 +257,9 @@ export function buildRigged(look = LOOKS.hero) {
   // (spine up). Idle/walk/jog drive both; an attack or cast takes the upper body, and also
   // the legs only while standing still, so the character can run and swing or cast at once.
   const mixer = new THREE.AnimationMixer(scene);
-  const idleName = look.idle || (look.weapon === 'sword' ? 'Sword_Idle' : 'Idle_Loop');
+  const IDLE = { sword: 'Sword_Idle', bow: 'KK_Ranged_Bow_Idle', crossbow: 'KK_Ranged_2H_Aiming' };
+  let idleName = look.idle || IDLE[look.weapon] || 'Idle_Loop';
+  let drawing = false;
   const moveName = look.move || 'Jog_Fwd_Loop';
   const layer = { up: { a: null, name: '' }, lo: { a: null, name: '' } };
   const set = (part, name, once, speed, fade, syncTo) => {
@@ -311,9 +305,18 @@ export function buildRigged(look = LOOKS.hero) {
       moving = nowMoving;
       if (flashT > 0) { flashT -= dt; const k = Math.max(0, flashT / 0.15); for (const m of flashMats) m.emissive.setRGB(k * 0.45, k * 0.35, k * 0.3); }
       mixer.update(dt);
+      if (held.bow && weapon === 'bow') updateBow(held.bow, bones.hand_r, drawing);
     },
     play(name, speed = 1) { if (dead || !A.clips[name]) return 0; start(name, speed); return A.clips[name].duration / speed; },
     flash() { flashT = 0.15; },
+    // Equip one of the mounted weapons: shows it and switches the idle stance.
+    setWeapon(w) {
+      if (!held[w]) return; for (const k in held) held[k].visible = k === w;
+      weapon = w; idleName = IDLE[w] || idleName; drawing = false;
+    },
+    get weapon() { return weapon; },
+    set drawing(v) { drawing = v; },
+    weaponObj(w = weapon) { return held[w]; },
     die() { if (dead) return; start('Death01', 1, true); dead = true; },
     get dead() { return dead; },
     get busy() { return busy > 0; },

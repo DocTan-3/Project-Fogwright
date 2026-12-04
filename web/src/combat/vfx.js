@@ -1,6 +1,7 @@
 // Combat effects: slash arcs, sparks, fire bursts, Fog deaths, a thrown lantern,
 // damage numbers and screen shake. Lights are pooled so no shader recompiles mid-fight.
 import * as THREE from 'three';
+import { makeArrow } from '../weapons.js';
 import { puff } from '../textures.js';
 
 export function makeVfx(scene, camera) {
@@ -75,6 +76,19 @@ export function makeVfx(scene, camera) {
       }
     },
     // A Vigil lantern hurled along a line; returns a handle to move it.
+    // Arrow or bolt: flies to the target's chest (or straight on if there is none).
+    arrow(from, targetObj, dir, range, speed, len, onHit) {
+      const a = makeArrow(len); if (len < 0.5) a.scale.set(1.6, 1.6, 1);
+      a.position.copy(from); scene.add(a);
+      const aim = new THREE.Vector3(), v = dir.clone(); let flown = 0, done = false;
+      add(a, range / speed + 0.6, (k, dt) => {
+        if (done) return;
+        if (targetObj) { aim.copy(targetObj.position); aim.y += 1.2; v.copy(aim).sub(a.position); const d = v.length(); if (d < speed * dt + 0.3) { done = true; a.visible = false; onHit(null); return; } v.divideScalar(d); }
+        a.position.addScaledVector(v, speed * dt); flown += speed * dt;
+        a.lookAt(a.position.clone().add(v));
+        if (flown > range * 1.3) { done = true; a.visible = false; }
+      });
+    },
     lanternShot(from, dir, range, speed, onHit) {
       const g = new THREE.Group();
       const core = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.28, 0.2), new THREE.MeshBasicMaterial({ color: 0xffb050 }));

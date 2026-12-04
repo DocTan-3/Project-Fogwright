@@ -27,7 +27,7 @@ const frag = `
       filled = step(t, uFill);
       a = 0.18 + filled * 0.32 + edge * 0.6;
       // chevrons pointing along the charge
-      float chev = step(0.75, fract(t * 6.0 - abs(p.x) * 0.6 - uTime * 1.5));
+      float chev = step(0.75, fract(t * 6.0 + abs(p.x) * 0.6 - uTime * 1.5));
       a += chev * 0.12 * (1.0 - filled);
     }
     gl_FragColor = vec4(uColor * (1.0 + edge * 0.6), a * uAlpha);

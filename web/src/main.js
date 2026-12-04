@@ -66,7 +66,7 @@ const camRig = makeCamera();
 camRig.zoom = Number(params.get('zoom')) || 30;
 camRig.jump(player.position);
 
-let goal = null, focus = null;
+let goal = null, focus = null, posed = false;
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.33, 20), new THREE.MeshBasicMaterial({ color: 0xd8b070, transparent: true, opacity: 0.8, depthWrite: false }));
 marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
 
@@ -154,7 +154,7 @@ function frame(fixed) {
   }
   collide(player.position, solids);
   player.position.y = walkY(player.position);
-  player.userData.animate(dt, speed);
+  if (!posed) player.userData.animate(dt, speed);
   for (const v of villagers) v.userData.animate(dt, 0);
   if (marker.visible) { marker.userData.t += dt; marker.material.opacity = Math.max(0, 0.8 - marker.userData.t); if (marker.userData.t > 0.8) marker.visible = false; }
 
@@ -202,7 +202,9 @@ window.fw = {
     all.forEach((c, i) => { const x = -0.6 + i * 1.05, z = 5.2; c.position.set(x, heightAt(x, z), z); c.rotation.y = -0.38; });
     goal = null; focus = new THREE.Vector3(1, heightAt(1, 5.2) - 0.2, 5.2); camRig.zoom = 6; camRig.jump(focus);
   },
-  play(n) { player.userData.play(n); },
+  play(n) { posed = false; player.userData.play(n); },
+  pose(n, t) { posed = true; player.userData.pose(n, t); },
+  weapon(w) { player.userData.setWeapon(w); },
   // Scripted input for recordings (?manual steps time by hand).
   step(n = 1, dt = 1 / 30) { for (let i = 0; i < n; i++) frame(dt); },
   cursor(x, z) { combat.setCursor(new THREE.Vector3(x, heightAt(x, z), z)); },
@@ -213,5 +215,6 @@ window.fw = {
   bot(on = true) { bot = on ? makeBot(combat, player, (g) => { goal = g; }) : null; },
   state() { return combat.state(); },
   show(n) { showcase && showcase.show(n); },
+  closeup(z) { if (!showcase) return; showcase.closeup(!!z); if (z) { camRig.zoom = z; camRig.snap(); } },
   info() { return renderer.info.render; },
 };

@@ -33,6 +33,9 @@ function inLine(src, ry, w, len, p, pad = 0.4) {
 // Each weapon type gets its own (daggers fast, hammers slow); the sword is the middle.
 export const WEAPONS = {
   sword: { name: 'Iron sword', interval: 1.35, anim: 0.8, reach: 2.1, dmg: 16 },
+  // Ranged: the shot flies to the target. Bow: draw then loose. Crossbow: big hit, slow reload.
+  bow: { name: 'Ash bow', ranged: true, interval: 1.5, anim: 1.6, reach: 11, dmg: 14, speed: 30 },
+  crossbow: { name: 'Heavy crossbow', ranged: true, interval: 2.4, anim: 1.0, reach: 13, dmg: 30, speed: 42 },
 };
 // uses: what the skill acts through. Basic attacks always use the weapon; skills may not
 // (thrown items, belt tools; later cybernetic limbs and attachments).
@@ -145,10 +148,32 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
 
   // Basic attack (Space auto-attack): a three-swing chain, each with its own arc. Builds energy.
   let chain = 0, chainT = 0;
-  const weapon = WEAPONS.sword; // equipped weapon (one for now)
+  let weapon = WEAPONS[player.userData.weapon] || WEAPONS.sword; // equipped weapon
   const SWINGS = [['Sword_Attack', 1.5, 0.22, 0.15], ['Sword_Regular_B', 1.6, 0.2, -0.25], ['Sword_Regular_A', 1.5, 0.22, 0.35]];
+  // Ranged basic: bow draws, then looses; crossbow shoots at once, then reloads.
+  function shoot(ry) {
+    const ud = P.obj.userData, tgt = target && target.alive ? target : null;
+    const fire = (len) => {
+      const from = P.obj.position.clone().add(V(0, 1.35, 0)).addScaledVector(fwd(ry), 0.5);
+      vfx.arrow(from, tgt ? tgt.obj : null, fwd(ry), weapon.reach, weapon.speed, len, (e) => {
+        const hitE = e || (tgt && tgt.alive ? tgt : null); if (!hitE) return;
+        hitEnemy(hitE, weapon.dmg + Math.round(Math.random() * 5), { knock: weapon === WEAPONS.crossbow ? 0.4 : 0.1, from: P.obj.position });
+        P.energy = Math.min(100, P.energy + 8);
+      });
+    };
+    if (weapon === WEAPONS.bow) {
+      const draw = ud.play('KK_Ranged_Bow_Draw', weapon.anim); busy(draw);
+      later(0.12, () => { ud.drawing = true; });
+      later(draw, () => { ud.drawing = false; ud.play('KK_Ranged_Bow_Release', weapon.anim * 1.2); vfx.sparks(P.obj.position.clone().add(V(0, 1.4, 0)).addScaledVector(fwd(ry), 0.6), 0xd8cfb8, 4, 2); fire(0.72); });
+    } else {
+      ud.play('KK_Ranged_2H_Shoot', 1.3); busy(0.5);
+      later(0.06, () => { fire(0.4); vfx.shake(0.08, 0.12); });
+      later(0.45, () => { const bolt = ud.weaponObj().userData.bolt; bolt.visible = false; ud.play('KK_Ranged_2H_Reload', 1.6 / weapon.anim * 1.0); later(0.8, () => { bolt.visible = true; }); });
+    }
+  }
   function basic() {
     if (P.dead || P.lockT > 0.05 || P.castT > 0.05) return;
+    if (weapon.ranged) { const ry = target && target.alive ? yawTo(P.obj.position, target.obj.position) : aimDir(); face(ry); return shoot(ry); }
     const ry = target && target.alive ? yawTo(P.obj.position, target.obj.position) : aimDir(); face(ry); busy(0.55 / weapon.anim);
     if (now - chainT > weapon.interval + 1) chain = 0;
     const [clip, sp, hitAt, tilt] = SWINGS[chain % 3]; chain++; chainT = now;
@@ -431,6 +456,8 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
     state() { return { hp: P.hp, max: P.max, energy: P.energy, stamina: P.stamina, cds, skills: SKILLS, enemies: alive().length, blocking: P.blocking, target: target ? target.kind : null, auto: autoOn, tgt: target && target.alive ? { kind: target.kind, name: NAMES[target.kind], hp: target.hp, max: target.max, obj: target.obj } : null }; },
     spawnWave: wave,
     spawnDummy,
+    setWeapon(w) { if (!WEAPONS[w]) return; weapon = WEAPONS[w]; P.obj.userData.setWeapon(w); },
+    get weapon() { return weapon; },
     // Showcase helpers: queue one dummy attack ('claw' | 'slam' | 'charge') after a delay; reset the player.
     dummyAttack(e, type, delay = 0.6) { e.next = type; e.cdT = delay; },
     reset() { Object.assign(P, { hp: P.max, energy: 100, stamina: 100, lockT: 0, castT: 0, blocking: false, healT: 0 }); for (const k in cds) cds[k] = 0; target = null; autoOn = false; aimStop(); },
@@ -461,7 +488,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
       if (target) { ring.position.set(target.obj.position.x, target.obj.position.y + 0.04, target.obj.position.z); ring.scale.setScalar(target.kind === 'wrought' ? 1.6 : 1); ring.userData.u.uTime.value = now; }
       autoT -= dt;
       if (autoOn && target && !P.dead) {
-        const d = flat(target.obj.position).distanceTo(flat(P.obj.position)), reach = target.kind === 'wrought' ? 2.6 : 2.1;
+        const d = flat(target.obj.position).distanceTo(flat(P.obj.position)), reach = weapon.reach + (target.kind === 'wrought' ? 0.5 : 0);
         if (d > reach) this.wantMove = target.obj.position.clone();
         else { this.wantMove = null; if (autoT <= 0 && P.lockT <= 0.05 && !aiming) { autoT = weapon.interval; basic(); } }
       } else this.wantMove = null;

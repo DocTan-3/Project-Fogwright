@@ -9,8 +9,12 @@ const toDummy = [DUMMY[0], DUMMY[1]];
 
 // at: [time in s, (ctx) => action]. Dummy attack hit times = delay + wind (strike 0.9, heavy 1.35, charge 1.1).
 export const STEPS = [
-  { key: 'Space', title: 'Basic attack', desc: 'Click the target, press Space: walks into range and swings a 3-hit chain. The third hit is strongest; every hit builds energy.',
+  { key: 'Space', title: 'Sword: basic attack', desc: 'Click the target, press Space: walks into range and swings a 3-hit chain. The third hit is strongest; every hit builds energy.',
     start: [-1.5, 6], dur: 6, at: [[0.3, (c) => { c.target(); c.space(); }], [5.6, (c) => c.combat.stopAuto()]] },
+  { key: 'Space', title: 'Bow: basic attack', weapon: 'bow', desc: 'Ash bow: draws, looses an arrow that flies to the target. Range 11 m, a shot every 1.5 s.',
+    start: [-9, 7.5], dur: 6, at: [[0.3, (c) => { c.target(); c.space(); }], [5.6, (c) => c.combat.stopAuto()]] },
+  { key: 'Space', title: 'Crossbow: basic attack', weapon: 'crossbow', desc: 'Heavy crossbow: one hard-hitting bolt, then a slow reload. Range 13 m, a shot every 2.4 s.',
+    start: [-8.5, 13], dur: 6.5, at: [[0.3, (c) => { c.target(); c.space(); }], [6.1, (c) => c.combat.stopAuto()]] },
   { key: 'Q', title: 'Cleave', desc: 'Press Q to show the cone, left-click to swing. Wide arc in front, knocks back.',
     start: [-1.5, 8], dur: 2.6, at: [[0.3, (c) => c.aim('q')], [1.1, (c) => c.confirm()]] },
   { key: 'W', title: 'Lunge', desc: 'Press W to show the line, left-click to dash through it, cutting everything on the way.',
@@ -38,7 +42,7 @@ export const STEPS = [
 ];
 
 export function makeShowcase({ combat, player, setGoal, place, jump, zoom }) {
-  let i = 0, t = 0, fired = 0, dummy = null, all = false;
+  let i = 0, t = 0, fired = 0, dummy = null, all = false, close = false;
   const panel = document.createElement('div'); panel.id = 'showcase';
   panel.innerHTML = `<div class="sc-top"><button data-a="prev">◀</button><div class="sc-t"><span class="n"></span> <kbd></kbd> <b></b></div><button data-a="next">▶</button></div>
     <div class="sc-d"></div><div class="sc-b"><button data-a="replay">↻ Replay</button><label><input type="checkbox"> Play all</label><span class="sc-h">P / Enter / N</span></div>`;
@@ -58,7 +62,7 @@ export function makeShowcase({ combat, player, setGoal, place, jump, zoom }) {
   function show(n) {
     i = (n + STEPS.length) % STEPS.length; t = 0; fired = 0;
     const s = STEPS[i];
-    combat.clearEnemies(); combat.reset(); setGoal(null);
+    combat.clearEnemies(); combat.reset(); setGoal(null); combat.setWeapon(s.weapon || 'sword');
     dummy = combat.spawnDummy(...toDummy);
     place(s.start[0], s.start[1], Math.atan2(DUMMY[0] - s.start[0], DUMMY[1] - s.start[1]));
     combat.setCursor(dummy.obj.position.clone());
@@ -82,7 +86,8 @@ export function makeShowcase({ combat, player, setGoal, place, jump, zoom }) {
     show,
     get index() { return i; },
     // Camera frames the player and the dummy together.
-    focus() { return dummy ? player.position.clone().lerp(dummy.obj.position, 0.45) : player.position; },
+    closeup(v) { close = v; },
+    focus() { return close ? player.position.clone().add(new THREE.Vector3(0, 0.9, 0)) : dummy ? player.position.clone().lerp(dummy.obj.position, 0.45) : player.position; },
     update(dt) {
       const s = STEPS[i]; t += dt;
       while (fired < s.at.length && t >= s.at[fired][0]) s.at[fired++][1](ctx);
