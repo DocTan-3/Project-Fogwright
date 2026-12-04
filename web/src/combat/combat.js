@@ -164,7 +164,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
     if (weapon === WEAPONS.bow) {
       const draw = ud.play('KK_Ranged_Bow_Draw', weapon.anim); busy(draw);
       later(0.12, () => { ud.drawing = true; });
-      later(draw, () => { ud.drawing = false; ud.play('KK_Ranged_Bow_Release', weapon.anim * 1.2); vfx.sparks(P.obj.position.clone().add(V(0, 1.4, 0)).addScaledVector(fwd(ry), 0.6), 0xd8cfb8, 4, 2); fire(0.72); });
+      later(draw, () => { ud.drawing = false; ud.play('KK_Ranged_Bow_Release', weapon.anim * 1.9); vfx.sparks(P.obj.position.clone().add(V(0, 1.4, 0)).addScaledVector(fwd(ry), 0.6), 0xd8cfb8, 4, 2); fire(0.72); });
     } else {
       ud.play('KK_Ranged_2H_Shoot', 1.3); busy(0.5);
       later(0.06, () => { fire(0.4); vfx.shake(0.08, 0.12); });

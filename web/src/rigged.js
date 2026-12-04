@@ -305,7 +305,7 @@ export function buildRigged(look = LOOKS.hero) {
       moving = nowMoving;
       if (flashT > 0) { flashT -= dt; const k = Math.max(0, flashT / 0.15); for (const m of flashMats) m.emissive.setRGB(k * 0.45, k * 0.35, k * 0.3); }
       mixer.update(dt);
-      if (held.bow && weapon === 'bow') updateBow(held.bow, bones.hand_r, drawing);
+      if (held.bow && weapon === 'bow') updateBow(held.bow, bones.hand_r, drawing, dt);
     },
     play(name, speed = 1) { if (dead || !A.clips[name]) return 0; start(name, speed); return A.clips[name].duration / speed; },
     flash() { flashT = 0.15; },
