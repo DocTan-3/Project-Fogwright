@@ -100,3 +100,6 @@ body.touch #showcase { transform: translateX(-50%) scale(0.7); transform-origin:
 #skills .krow + .krow { margin-left: 27px; }
 .slot.empty { opacity: .38; border-style: dashed; }
 .slot.def { border-color: #4a5a6a; }
+
+/* hint moved under the unit frames (the two-row bar needs the bottom) */
+#hint { top: 92px; bottom: auto; max-width: 300px; line-height: 1.4; }
