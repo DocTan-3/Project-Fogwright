@@ -66,7 +66,7 @@ const camRig = makeCamera();
 camRig.zoom = Number(params.get('zoom')) || 30;
 camRig.jump(player.position);
 
-let goal = null, focus = null, posed = false;
+let goal = null, focus = null, posed = false, manualMove = false;
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.33, 20), new THREE.MeshBasicMaterial({ color: 0xd8b070, transparent: true, opacity: 0.8, depthWrite: false }));
 marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
 
@@ -95,7 +95,8 @@ const combat = makeCombat({ scene, camera: camRig.cam, player, solids, hud, wave
 makeControls({
   dom: renderer.domElement, camRig, ground,
   onMove: (p, click) => {
-    focus = null; goal = p.clone(); combat.stopAuto();
+    // Melee: moving cancels the auto-attack. Ranged: keep firing on the move (kiting).
+    focus = null; goal = p.clone(); manualMove = true; if (!combat.weapon.ranged) combat.stopAuto();
     if (click) { combat.aimStop(); marker.position.copy(p).y += 0.05; marker.visible = true; marker.userData.t = 0; }
   },
   onCursor: (p) => combat.setCursor(p),
@@ -133,13 +134,13 @@ function frame(fixed) {
   let speed = 0;
   if (bot) bot(dt);
   if (showcase) showcase.update(dt);
-  if (combat.wantMove) goal = combat.wantMove;
+  if (combat.wantMove && !manualMove) goal = combat.wantMove;
   if (stickMove) goal = player.position.clone().addScaledVector(stickMove, 1.5);
   if (combat.locked || combat.dashing) goal = null;
   if (goal) {
     const d = new THREE.Vector3(goal.x - player.position.x, 0, goal.z - player.position.z);
     const len = d.length();
-    if (len < 0.12) goal = null;
+    if (len < 0.12) { goal = null; manualMove = false; }
     else {
       d.normalize(); const step = Math.min(len, SPEED * dt);
       player.position.x += d.x * step; player.position.z += d.z * step;
@@ -177,7 +178,7 @@ function frame(fixed) {
 // ?dummy: training-dummy showcase, one move at a time.
 const showcase = params.has('dummy') ? makeShowcase({
   combat, player, hud,
-  setGoal(g) { goal = g; },
+  setGoal(g) { goal = g; manualMove = !!g; },
   place(x, z, ry) { player.position.set(x, heightAt(x, z), z); player.rotation.y = ry; goal = null; },
   jump(p) { camRig.jump(p); },
   zoom(z) { camRig.zoom = z; },
