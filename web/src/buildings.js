@@ -51,7 +51,7 @@ export function stoneBlock(w, h, d, seed = 1, mat = M.stone) {
   // Footing boulders.
   for (let i = 0; i < (w + d) * 1.6; i++) {
     const side = r() < w / (w + d) ? 'x' : 'z', t = r() - 0.5, s = 0.25 + r() * 0.25;
-    const b = new THREE.Mesh(projUV(jitter(new THREE.DodecahedronGeometry(s, 0), s * 0.4, seed + i), 5), M.stoneDark);
+    const b = new THREE.Mesh(projUV(jitter(new THREE.DodecahedronGeometry(s, 0), s * 0.4, seed + i), 1.5), M.rock);
     const sg = r() < 0.5 ? -1 : 1;
     if (side === 'x') b.position.set(t * w, s * 0.3, sg * (d / 2 + 0.05));
     else b.position.set(sg * (w / 2 + 0.05), s * 0.3, t * d);
@@ -98,7 +98,7 @@ function paintThatch(geo, Ls, seed) {
 }
 
 // Steep roped heather thatch. Ridge along local X. Returns {group, ridgeY}.
-export function thatchRoof({ L, D, pitch = 52, oh = 0.45, ohEnd = 0.35, th = 0.42, seed = 1, stones = true, mat = M.thatch }) {
+export function thatchRoof({ L, D, pitch = 52, oh = 0.45, ohEnd = 0.35, th = 0.42, seed = 1, stones = true, mat = M.thatch, patches = 0 }) {
   const g = new THREE.Group();
   const a = THREE.MathUtils.degToRad(pitch);
   const half = D / 2 + oh, Ls = half / Math.cos(a) + th * 0.6;
@@ -114,12 +114,23 @@ export function thatchRoof({ L, D, pitch = 52, oh = 0.45, ohEnd = 0.35, th = 0.4
     const cz = side * half / 2, cy = (eavesY + ridgeY) / 2;
     slab.position.set(0, cy + Math.cos(a) * th / 2, cz + side * Math.sin(a) * th / 2);
     g.add(slab);
+    // Repairs: tarred sailcloth and plank patches pinned with stones where the thatch failed.
+    for (let pi = 0; pi < patches; pi++) {
+      const pw = 1.0 + r() * 1.2, pl = 0.9 + r() * 0.8;
+      const patch = new THREE.Mesh(new THREE.BoxGeometry(pw, 0.04, pl), r() < 0.5 ? M.patchCloth : M.tar);
+      patch.position.set((r() - 0.5) * (L - pw), th / 2 + 0.09, (r() - 0.5) * Ls * 0.5);
+      patch.rotation.y = (r() - 0.5) * 0.3; slab.add(patch);
+      for (let k = 0; k < 3; k++) {
+        const st = new THREE.Mesh(projUV(new THREE.DodecahedronGeometry(0.12, 0), 1.5), M.rock);
+        st.position.set(patch.position.x + (k - 1) * pw * 0.35, th / 2 + 0.17, patch.position.z + (r() - 0.5) * pl * 0.6); st.scale.y = 0.6; slab.add(st);
+      }
+    }
     // Ropes over the thatch, eave to ridge, with weighting stones hanging at the eaves.
     const nR = Math.floor((L + ohEnd * 2) / 0.75);
     for (let i = 0; i <= nR; i++) {
-      const x = -L / 2 - ohEnd + 0.2 + i * ((L + ohEnd * 2 - 0.4) / nR);
-      const rope = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, Ls), M.rope);
-      rope.rotation.x = side * a;
+      const x = -L / 2 - ohEnd + 0.2 + i * ((L + ohEnd * 2 - 0.4) / nR) + (i % nR ? (r() - 0.5) * 0.25 : 0);
+      const rope = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, Ls), M.rope);
+      rope.rotation.order = 'YXZ'; rope.rotation.x = side * a; rope.rotation.y = (r() - 0.5) * 0.06;
       rope.position.set(x, cy + Math.cos(a) * (th + 0.02), cz + side * Math.sin(a) * (th + 0.02));
       g.add(rope);
       if (stones) {
@@ -127,7 +138,7 @@ export function thatchRoof({ L, D, pitch = 52, oh = 0.45, ohEnd = 0.35, th = 0.4
         const drop = 0.35 + r() * 0.35;
         const cord = new THREE.Mesh(new THREE.BoxGeometry(0.03, drop, 0.03), M.rope);
         cord.position.set(x, ey - drop / 2, ez); g.add(cord);
-        const st = new THREE.Mesh(projUV(jitter(new THREE.DodecahedronGeometry(0.16, 0), 0.08, seed + i), 5), M.stoneDark);
+        const st = new THREE.Mesh(projUV(jitter(new THREE.DodecahedronGeometry(0.16, 0), 0.08, seed + i), 1.5), M.rock);
         st.scale.y = 1.3; st.position.set(x, ey - drop - 0.12, ez); st.rotation.set(r() * 3, r() * 3, 0); g.add(st);
       }
     }
@@ -295,7 +306,7 @@ export function cottage({ seed = 40, door = M.doorBlue, shutter = M.shutterRed, 
   const g = new THREE.Group();
   const L = 6.6, D = 4.6, h = 2.5;
   g.add(stoneBlock(L, h, D, seed));
-  const roof = thatchRoof({ L, D, pitch: 50, oh: 0.5, seed: seed + 1, mat: seed % 2 ? M.thatch : M.thatchDark });
+  const roof = thatchRoof({ L, D, pitch: 50 + (seed % 3) * 3, oh: 0.5, seed: seed + 1, mat: seed % 2 ? M.thatch : M.thatchDark, patches: seed % 2 ? 1 : 2 });
   roof.group.position.y = h; g.add(roof.group);
   for (const s of [-1, 1]) {
     const gb = gable(D + 0.05, roof.ridgeY - 0.05, 0.5, M.stone, 2.2);

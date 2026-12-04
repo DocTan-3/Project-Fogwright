@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import * as B from './buildings.js';
 import * as P from './props.js';
 import { M } from './materials.js';
+import * as H from './harbour.js';
 import { heightAt, contactShadow } from './terrain.js';
 
 export function buildVillage(scene) {
@@ -68,6 +69,12 @@ export function buildVillage(scene) {
   const shrubs = [[-7, -14], [-4.5, -15.5], [6, -14.5], [8.5, -15], [-17, -6], [18, -4], [-19.5, 9], [-9, 9.2], [17, 12], [-24, 1]];
   shrubs.forEach(([x, z], i) => prop(P.shrub(i % 2 ? 'gorse' : 'heather', 0.9 + (i % 3) * 0.3, i + 5), x, z));
   prop(P.rock(0.9, 11), -15, -9); prop(P.rock(1.2, 12), 15, -10.5); prop(P.rock(0.7, 13), -19, 5);
+
+  // --- harbour: pier, breakwater, lighthouse ---
+  add(H.pier(14), 10.2, 10.6, 0.34, { y: 0 });
+  scene.add(H.breakwater(new THREE.Vector3(15.5, 0, 9.5), new THREE.Vector3(21, 0, 18.5)));
+  const lh = add(H.lighthouse(), 21.5, 19.5, 0, { y: -0.1 });
+  for (let i = 0; i < 6; i++) { const rk = P.rock(0.8 + (i % 3) * 0.3, 40 + i); const a = i / 6 * 6.28; rk.position.set(lh.position.x + Math.cos(a) * 2.2, -0.4, lh.position.z + Math.sin(a) * 2.2); scene.add(rk); }
 
   // A street lamp-post at the lane corner (oil, kept by the shrine keeper).
   const post = new THREE.Group();

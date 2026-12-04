@@ -2,6 +2,7 @@
 // in scene.js so the corner reads as lived-in, not generated.
 import * as THREE from 'three';
 import { M } from './materials.js';
+import { needles, bark } from './textures.js';
 import { box, place, projUV, jitter, rng, shadowed, R } from './util.js';
 
 export function barrel(s = 1, tipped = false) {
@@ -144,20 +145,33 @@ export function wellAndWaystone() {
   for (const s of [-1, 1]) { const p = box(2.5, 0.06, 0.9, M.woodDark, { uv: 1.2 }); p.rotation.x = s * 0.6; p.position.set(0, 2.0, s * 0.37); rf.add(p); }
   g.add(rf);
   // Waystone: older than the village, leaning, lamp kept lit by the shrine keeper.
+  // Pale paving ring and lichen-crowned top so it reads from the high camera.
   const ws = new THREE.Group();
-  const st = new THREE.Mesh(projUV(jitter(new THREE.BoxGeometry(0.55, 2.3, 0.4, 2, 5, 2), 0.1, 77), 1.2), M.stoneDark);
-  st.position.y = 1.1; ws.add(st);
-  // Carved ring glyph, faintly lit.
-  const glyph = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.03, 4, 12), new THREE.MeshBasicMaterial({ color: 0x5f7a74 }));
-  glyph.position.set(0, 1.6, 0.21); ws.add(glyph);
+  const pave = new THREE.Mesh(projUV(jitter(new THREE.CylinderGeometry(1.15, 1.2, 0.12, 9, 1), 0.06, 70), 1.0), M.stoneWarm);
+  pave.position.y = 0.06; ws.add(pave);
+  const sg = new THREE.CylinderGeometry(0.2, 0.34, 2.9, 4, 6); sg.rotateY(Math.PI / 4); sg.scale(1.3, 1, 0.8);
+  const st = new THREE.Mesh(projUV(jitter(sg, 0.07, 77), 1.4), M.stoneDark);
+  st.position.y = 1.5; ws.add(st);
+  const lichen = new THREE.Mesh(jitter(new THREE.IcosahedronGeometry(0.24, 1), 0.06, 5), new THREE.MeshLambertMaterial({ color: 0x6a7258 }));
+  lichen.scale.set(0.9, 0.25, 0.6); lichen.position.y = 2.95; ws.add(lichen);
+  // Carved bands and the ring glyph, worn almost smooth.
+  for (const y of [0.9, 2.2]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.06, 0.46), M.stoneWarm); b.position.y = y; b.scale.x = 1.1 - y * 0.12; ws.add(b); }
+  const glyph = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.03, 4, 12), new THREE.MeshBasicMaterial({ color: 0x6f8c84 }));
+  glyph.position.set(0, 1.6, 0.24); ws.add(glyph);
+  // Iron hook and lamp.
+  const hook = box(0.04, 0.04, 0.55, M.iron); hook.position.set(0, 2.7, 0.25); ws.add(hook);
   const lamp = new THREE.Group();
   lamp.add(place(box(0.2, 0.06, 0.2, M.iron), 0, 0.15, 0));
   lamp.add(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.14), M.glassWarm));
-  lamp.position.set(0, 2.45, 0); ws.add(lamp);
-  const pl = new THREE.PointLight(0xffb060, 3, 6, 1.6); pl.position.set(0, 2.4, 0.2); ws.add(pl);
-  ws.rotation.z = 0.08; ws.position.set(1.9, 0, -0.6); g.add(ws);
+  lamp.add(place(box(0.2, 0.05, 0.2, M.iron), 0, -0.13, 0));
+  lamp.position.set(0, 2.42, 0.5); ws.add(lamp);
+  const pl = new THREE.PointLight(0xffb060, 4, 7, 1.6); pl.position.set(0, 2.3, 0.6); ws.add(pl);
+  // Offerings at the foot: candle stubs, a shell, a little cairn.
+  for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.08 + i * 0.02, 5), new THREE.MeshLambertMaterial({ color: 0xc8bca0 })); c.position.set(-0.35 + i * 0.16, 0.16, 0.45 + (i % 2) * 0.08); ws.add(c); }
+  for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.DodecahedronGeometry(0.1 - i * 0.025, 0), M.stoneWarm); c.position.set(0.5, 0.16 + i * 0.12, 0.3); c.scale.y = 0.6; ws.add(c); }
+  ws.rotation.z = 0.06; ws.rotation.y = -0.5; ws.position.set(2.6, 0, 0.4); g.add(ws);
   g.userData.lights = [pl];
-  g.userData.footprint = [{ x: 0, z: 0, w: 2.3, d: 2.3 }, { x: 1.9, z: -0.6, w: 0.8, d: 0.7 }];
+  g.userData.footprint = [{ x: 0, z: 0, w: 2.3, d: 2.3 }, { x: 2.6, z: 0.4, w: 0.9, d: 0.8 }];
   return shadowed(g);
 }
 
@@ -199,25 +213,55 @@ export function fishRack() {
   return shadowed(g);
 }
 
-// Wind-bent pine: leaning trunk, ragged needle tiers blown to the south-east.
+// Wind-bent Scots pine: a curving trunk leaning away from the north-west wind, bare lower
+// stubs, and flat ragged needle clumps that stream to the south-east.
+const NEEDLE = new THREE.MeshLambertMaterial({ map: needles(15), color: 0xb4c0a2 });
+const BARK = new THREE.MeshLambertMaterial({ map: bark(16), color: 0x8a7a70 });
 export function pine(h = 7, seed = 1) {
   const g = new THREE.Group(), r = rng(seed);
-  const trunkMat = M.woodDark;
-  const lean = 0.18 + r() * 0.1;
-  const trunk = new THREE.Mesh(projUV(jitter(new THREE.CylinderGeometry(0.1, 0.26, h, 6, 5), 0.06, seed), 1), trunkMat);
-  trunk.position.y = h / 2; g.add(trunk);
-  const needle = new THREE.MeshLambertMaterial({ color: 0x2c3a2c, map: M.thatch.map });
-  for (let i = 0; i < 5; i++) {
-    const y = h * (0.45 + i * 0.12), rad = (1.8 - i * 0.3) * (0.8 + r() * 0.3);
-    const c = new THREE.Mesh(projUV(jitter(new THREE.ConeGeometry(rad, 1.3, 7, 2), 0.35, seed + i), 1.4), needle);
-    c.position.set(rad * 0.35, y, rad * 0.2); c.scale.y = 0.7; c.rotation.z = -0.15; g.add(c);
+  const lean = 0.12 + r() * 0.1;
+  // Trunk: a tube along a bent curve (leans SE, kinks back near the top).
+  const pts = [];
+  for (let i = 0; i <= 6; i++) {
+    const t = i / 6;
+    pts.push(new THREE.Vector3(Math.sin(t * 1.4) * h * lean + (r() - .5) * 0.15, t * h, Math.sin(t * 1.4) * h * lean * 0.6 + (r() - .5) * 0.15));
   }
-  g.rotation.z = -lean; g.rotation.y = r() * 0.4;
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const tube = new THREE.TubeGeometry(curve, 10, 0.2, 6, false);
+  const pos = tube.attributes.position; // taper toward the top
+  for (let i = 0; i < pos.count; i++) {
+    const seg = Math.floor(i / 7) / 10, c = curve.getPoint(seg);
+    const k = 1 - seg * 0.7;
+    pos.setX(i, c.x + (pos.getX(i) - c.x) * k); pos.setZ(i, c.z + (pos.getZ(i) - c.z) * k);
+  }
+  tube.computeVertexNormals();
+  g.add(new THREE.Mesh(projUV(tube, 1.2), BARK));
+  // Dead stubs low down.
+  for (let i = 0; i < 4; i++) {
+    const t = 0.25 + r() * 0.3, p = curve.getPoint(t);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.05, 0.7, 4), BARK);
+    st.position.copy(p); st.rotation.set(r() * 0.6, r() * 6, Math.PI / 2 - 0.3); g.add(st);
+  }
+  // Needle clumps: flattened lumpy discs on short limbs, blown downwind.
+  const n = 5 + Math.floor(r() * 3);
+  for (let i = 0; i < n; i++) {
+    const t = 0.5 + (i / n) * 0.5, p = curve.getPoint(Math.min(t, 1));
+    const rad = (1.5 - (i / n) * 0.8) * (0.8 + r() * 0.4);
+    const a = r() * 6.28;
+    const off = new THREE.Vector3(Math.cos(a) * rad * 0.5 + rad * 0.35, 0, Math.sin(a) * rad * 0.5 + rad * 0.25);
+    const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.06, off.length(), 4), BARK);
+    limb.position.copy(p).addScaledVector(off, 0.5);
+    limb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), off.clone().normalize()); g.add(limb);
+    const clump = new THREE.Mesh(projUV(jitter(new THREE.IcosahedronGeometry(rad, 1), rad * 0.45, seed * 7 + i), 1.3), NEEDLE);
+    clump.scale.set(1.2, 0.38, 1.0); clump.position.copy(p).add(off); clump.position.y += 0.15;
+    clump.rotation.y = r() * 3; g.add(clump);
+  }
+  g.rotation.y = (r() - 0.5) * 0.3;
   return shadowed(g);
 }
 
 export function rock(s = 1, seed = 1) {
-  const m = new THREE.Mesh(projUV(jitter(new THREE.DodecahedronGeometry(s, 1), s * 0.35, seed), 5), M.stoneDark);
+  const m = new THREE.Mesh(projUV(jitter(new THREE.DodecahedronGeometry(s, 1), s * 0.35, seed), 2), M.rock);
   m.scale.y = 0.55; m.position.y = s * 0.2; m.rotation.y = seed;
   m.castShadow = m.receiveShadow = true;
   return m;

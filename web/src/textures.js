@@ -195,3 +195,37 @@ export function innSign() {
   dabs(g, S, r, 50, 30, 10, 15, 10, 18, 0.15); // grime over paint
   const t = toTex(c, false); return t;
 }
+
+// Pine needles: dense short dark strokes with paler sunlit tips.
+export function needles(seed = 15) {
+  const key = 'needles' + seed;
+  if (cache.has(key)) return cache.get(key);
+  const S = 256, r = rng(seed), [c, g] = canvas(S);
+  g.fillStyle = hsl(110, 14, 14); g.fillRect(0, 0, S, S);
+  strokes(g, S, r, 1400, 10, 1.6, (rr) => hsl(95 + rr() * 30, 12 + rr() * 14, 14 + rr() * 22, 0.8), -Math.PI / 4, 1.2);
+  dabs(g, S, r, 40, 60, 10, 45, 20, 10, 0.08);
+  return cache.set(key, toTex(c)).get(key);
+}
+
+// Pine bark: deep vertical fissures, plated reddish-grey.
+export function bark(seed = 16) {
+  const key = 'bark' + seed;
+  if (cache.has(key)) return cache.get(key);
+  const S = 128, r = rng(seed), [c, g] = canvas(S);
+  g.fillStyle = hsl(18, 16, 22); g.fillRect(0, 0, S, S);
+  strokes(g, S, r, 140, 30, 4, (rr) => hsl(15 + rr() * 15, 14, 28 + rr() * 14, 0.6), Math.PI / 2, 0.15);
+  strokes(g, S, r, 60, 30, 1.5, () => hsl(15, 20, 8, 0.8), Math.PI / 2, 0.1);
+  return cache.set(key, toTex(c)).get(key);
+}
+
+// Weathered rock: broad painted planes, cracks, lichen spots. For boulders and loose stones.
+export function rockTex(seed = 17) {
+  const key = 'rock' + seed;
+  if (cache.has(key)) return cache.get(key);
+  const S = 256, r = rng(seed), [c, g] = canvas(S);
+  g.fillStyle = hsl(35, 6, 36); g.fillRect(0, 0, S, S);
+  dabs(g, S, r, 160, 35, 8, 38, 20, 26, 0.25);
+  strokes(g, S, r, 40, 40, 1.5, () => hsl(30, 10, 14, 0.7), 0, 3);
+  dabs(g, S, r, 50, 75, 18, 48, 20, 5, 0.3);
+  return cache.set(key, toTex(c)).get(key);
+}
