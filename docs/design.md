@@ -17,9 +17,9 @@ Doc Tan moved Fogwright to an **Albion-like** game. Where this section and older
 - **Combat is the most important aspect:** skill shots, animations, red ground indicators, effects.
 - **Belt tools:** two consumable sockets, locked during a fight.
 - **Aiming** *(decided 2026-12-04)*: **both, per skill**. Most skills fire toward the mouse cursor (skill shots can miss; red ground indicators matter); a few (heals, buffs) snap to the ally or enemy under the cursor.
+- **Targeting and casting** *(decided 2026-12-04)*: like Albion, **left-clicking an enemy targets it**, and **Space auto-attacks** the target when within range. Skills are **skill shots like Dota or LoL**: pressing the skill key shows its indicator, and **left-click confirms** the cast.
 
 **Open (to be asked one at a time):**
-- How skills cast: **hold to aim, release to cast**, or press to cast at the cursor.
 - Whether **dodge, block and parry** stay as their own buttons, and which keys.
 - **Progression:** character levels with node points, or Albion-style **fame per item**.
 - **Mobile controls.**
