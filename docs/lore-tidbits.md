@@ -364,3 +364,84 @@ Conflicts / open:
 - 2026-11-30, Second age length: about 600 years (the Ban at about 600 BTA, before 0 TA). Not yet merged into lore.md; the Summoner's lives, the Ford Wars (a century) and the Fog's spread fit inside it.
 - 2026-11-30, ONE CANON STORY (Doc Tan): there is only one canon story. No branching endings. Player choices may change how a player gets there, never what happened. The endgame card (who the Return belongs to, etc.) was withdrawn; the endgame at Aumenor stays open as a single fixed outcome to be written.
 - 2026-11-30, Endgame at Aumenor (single canon): the chosen give the Fog a home. As Merrith meant, they build a place where unreturned magic can rest. The Fog stays but is no longer hungry, and Aldrath's Rule ends. Merged into lore.md.
+
+---
+
+## T13. The Summoner: story so far (game doc, Act 1)
+Tags: RETURN (Merrith's thread), FOG-ORIGIN (second-age Fog), AUMENOR (none)
+Raw, not canon. Sent by Doc Tan 2026-12-04, kept verbatim. Status: inbox.
+
+> # The Summoner: story so far
+>
+> ## Your story decisions
+>
+> - The game follows Fogwright's lore (repo DocTan-3/Project-Fogwright), set in the second age.
+> - You are the Summoner, a claimed of Merrith, fighting that age's version of the Fog. The story ends with her sacrifice.
+> - Regular units are living volunteers. Heroes are spirits called back by Merrith. Some special units are spirits too.
+> - On a loss, Merrith picks another claimed and puts your spirit in them.
+> - In lore you are simply known as the Summoner, one of Adam's companions. The Summoner could become a lore character in the Fogwright MMO.
+> - Adam can be a hero. In Fogwright lore ("Adam, the undying soldier", docs/lore.md, branch claude/project-thread-lajxss) he is alive and blessed by Merrith, with flesh increasingly machine, so he is not a spirit.
+> - Runs use events, not a branching map. Some event choices grant special heroes, units, equipment or spells.
+>
+> ## Act 1: the Old Front (story text currently in the game)
+>
+> Four battles, each against a monster boss:
+>
+> 1. Trenchworks: Pack Alpha (tests learning your picks)
+> 2. Sunken Field: Lurker Matriarch (tests protecting yourself)
+> 3. Gunhill: Elder Howler (tests reaching enemy supports)
+> 4. Fort Cinder: Many-Eyed Wolf (tests everything together)
+>
+> ### Events between battles
+>
+> **A torn banner** (after Trenchworks)
+> A spirit still stands in the trench, holding what is left of his colours.
+> - Call him back: the Fallen Bannerman joins your deck.
+> - Let him rest: "Merrith's thread holds you closer." +20 health for this act.
+>
+> **Voices in the mud** (after Sunken Field)
+> Survivors crawl out of the Sunken Field. Some can still hold a spear.
+> - Rally them: another Spears card joins your deck.
+> - Have them fletch arrows: Bows grow stronger.
+>
+> **The bridge at Gunhill** (after Gunhill)
+> Adam stops at a narrow bridge and looks at it for a long while.
+> - Ask what he remembers: Adam gains a random skill.
+> - Cross and arm the Mauls: Mauls grow stronger.
+>
+> ### Other story lines in the game
+>
+> - On a loss: "Merrith picks another claimed and puts your spirit in them. The act begins again. Your level and card experience stay."
+> - On finishing the act: "Fort Cinder is quiet, for now. The Fog is still growing."
+> - Adam's skills are shown as him remembering: "Adam remembers Bulwark / Heavy Arm / Quick Return / Wide Guard / Furnace Heart."
+> - Battle lines: "A wolf pack comes out of the Fog." "An elite brute steps out of the Fog." "Adam falls. He will stand again in 10s." "Adam stands again."
+> - Cards with story flavor: Volunteer Spears, Bows and Mauls (living volunteers), Fallen Bannerman (a spirit), Merrith's Mercy (spell).
+>
+> ## Not decided
+>
+> - Acts after Act 1 and the ending (the Summoner's sacrifice).
+> - Hero choice beyond Adam, and which other special units are spirits.
+> - How card themes ("card packs" as sources of power) change the Summoner.
+
+Agrees with canon (lore.md and the merged Summoner section): the Summoner as Merrith's claimed and one of Adam's companions; living volunteers vs spirits lent back by Merrith; Adam alive, blessed and increasingly machine (not a spirit); Merrith's thread holding people close; the Fog and Old Front places (Trenchworks, Sunken Field, Gunhill, Fort Cinder); Fallen Bannerman and Merrith's Mercy cards (in the lorebook's Merrith culture).
+Conflicts / open:
+- Act order. The merged lorebook has Act 1 as the Ban (Wayfolk, Ferrin, Ilvari), Act 2 the Ford Wars, Act 3 the Drowning and Act 4 the Old Front greying (Pack Alpha, Elder Howler, Lurker Matriarch, Many-Eyed Wolf as the late-age Fog wolves). This file puts the Old Front first as Act 1. Which is the Summoner's first act?
+- Sunken Field: the lorebook says it is made in Act 3 when a war dam drowns an army, so it cannot be fought over in the earliest act. Same for the Old Front, dug during the Ford Wars and only emptied by the Fog later.
+- "A second-age version of the Fog" at the start vs the lorebook's first Fog seen at the Kingsbarrows early in the second age and the "young Fog born at the Sunken Field": the Fog's beginning needs one scene, not two.
+- Loss rule: "Merrith picks another claimed and puts your spirit in them" fits the many lives, but the lorebook has Merrith pouring her into a dying woman, not choosing a claimed. A small wording difference.
+- Adam's skills: "Furnace Heart" suggests the furnace heart early; the lorebook has his first machine part (an iron hand) in Act 2. Skills as "remembering" could just mean the human Adam's strengths.
+- The bridge at Gunhill: a good link to Adam's first-age bridge (the Bridge of Sighs, working). Decide whether it is the same bridge or an echo of it.
+- The ending is stated here as the Summoner's sacrifice; the lorebook's Mourning has Merrith follow her in. Consistent, but Act 6 is still unwritten.
+
+T13 decision and suggested remap (2026-12-04): the current MMO lorebook is canon. The Summoner file is raw material to refit into it, so the lorebook's act order stands. Suggested remap, not yet applied:
+- The file's "Act 1: the Old Front" becomes the lorebook's **Act 4, the Old Front greys**. Its four battles already match: Pack Alpha (Trenchworks), Elder Howler (Gunhill), Lurker Matriarch (Sunken Field), Many-Eyed Wolf (Fort Cinder). Sunken Field is fought after Act 3's drowning, so it exists.
+- "A torn banner" (the Fallen Bannerman spirit in the trench) fits the Ford Wars dead in the Trenchworks.
+- "Voices in the mud" (survivors crawling from the Sunken Field) fits the survivors of the drowned army.
+- "The bridge at Gunhill" (Adam stares at a bridge): an echo of the first-age bridge (the Bridge of Sighs, working).
+- Acts 1 to 3 of the lorebook (the Ban, the Ford Wars, the Drowning) still need their own battles and events.
+- The loss line ("Merrith picks another claimed...") needs one wording check against the lorebook's "pours her spirit into a dying woman".
+- "Furnace Heart" as an Adam skill: read as the human Adam's endurance, not the machine heart, until later acts.
+- 2026-12-04, why the first Fog seed pooled in the south: one great, jagged spell severed the path home and dammed the Return there. No one's plot. Merged into lore.md (working copy; not yet pushed).
+- 2026-12-04, 300 TA: Merrith's thinning ended at about 300 TA, and the Fog slowly crept back over the years after. By 312 TA it is clearly rising. Merged into lore.md (working copy; not yet pushed).
+- 2026-12-04, the Mourning (five days): remembers Merrith's sacrifice and the Summoner, the nameless healer who went in first. Merged into lore.md (working copy; not yet pushed).
+- 2026-12-04, end of the first age: about year 892 of the Concord (about 890 years). A timeline-at-a-glance table is now in lore.md.

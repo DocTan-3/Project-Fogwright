@@ -12,6 +12,22 @@ The world's history in three ages, built from your ideas. Nothing here is final.
 
 The split of Erde ends the first age; the 13th God's sacrifice ends the second and begins the third, when the game is set. Years are counted from her sacrifice: the game begins in **312 TA** (the 312th year of the Third Age). The second age lasted about **600 years** *(decided 2026-11-30)*: the Ban falls at about 600 years before the sacrifice, and the Fog, the Ford Wars and the Summoner's many lives all fit within it.
 
+**Timeline at a glance** *(decided 2026-12-04)*:
+
+| When | What |
+| --- | --- |
+| Year 1 of the Concord | The Concord of Erde begins, ruled from Aumenor |
+| Early first age | A great, jagged spell dams the Return in the south: the Fog's first seed |
+| Year 112 of the Concord | A scholar in Aumenor writes of the Return and of "Soured Magic" |
+| Year 890 of the Concord | Legions turn on each other; Adam holds the bridge |
+| About year 892 of the Concord | Aldrath splits Erde; Aumenor sinks; the first age ends (about 890 years) |
+| Early second age (about 600 years before 0 TA) | The Ban; the first Fog is seen at the Kingsbarrows |
+| The second age (about 600 years) | The Ford Wars (a century), the Summoner's many lives, the Fog spreads |
+| 0 TA | Merrith's sacrifice (the Mourning); the third age begins |
+| 0 to about 300 TA | Her thinning holds the Fog back |
+| About 300 TA | The Fog begins to creep back |
+| 312 TA | The game begins: Farhallow falls | 
+
 **The Return** *(decided 2026-11-28)*: magic is like water. When someone uses magic, it flows back to the god who granted it, the way rain returns to the sea, and that return is what keeps a god alive. Magic with no god to return to does not vanish: it pools, sours and becomes the Fog. Almost every mystery of the world follows from this rule.
 
 ## The first age
@@ -27,7 +43,7 @@ In return the gods gave grace freely: everyone could touch magic a little, and e
 
 **The Concord's crown** *(decided 2026-11-30)*: the Concord had **kings**, who sat on the throne of Aumenor facing the peaks of the **Kingsteeth**, the mountain range that was "the spine of our civilization", and were crowned on **Old Crown**, its highest peak. The first age counts its years **of the Concord**, and keeps its own calendar (months such as High-Sun and Harvest-Moon, working names), unlike the third age's. The first age's law was **the Rule of Aldrath**, loved as the compass of the Concord ("law was the very geometry of the world"). **The Rule of Peace** is not the same thing: it is the gods' oath, the first of the two conditions, that men would never fight one another. Ordinary people cast small spells freely (working name: **Weavers**), and scholars wrote of the Return as a loan.
 
-**The first seed of the Fog** *(decided 2026-11-30)*: even in the Concord, soured magic gathered, but only in one place: the southern lands that would later become the Godless Reach. Rumours of "Soured Magic" reached the markets of Aumenor by year 112 of the Concord, and the elders called it nothing. The One Below (see The Fog and what lives in it) was already there, waiting.
+**The first seed of the Fog** *(decided 2026-11-30)*: even in the Concord, soured magic gathered, but only in one place: the southern lands that would later become the Godless Reach. It was **no one's plot** *(decided 2026-12-04)*: in the early first age a single spell, so great and so jagged that it severed the path home, dammed the Return there, exactly as the scholar of year 112 feared. Rumours of "Soured Magic" reached the markets of Aumenor by year 112 of the Concord, and the elders called it nothing. The One Below (see The Fog and what lives in it) was already there, waiting.
 
 ## The corruption and the split
 
@@ -83,6 +99,7 @@ The Acts, the enemies and the proposed details (names such as Aine and Cathal, A
 The third age, when the game is set, is the war against the Fog.
 
 - **The sacrifice.** The 13th God, kindest of all, sacrificed herself to weaken the Fog: she poured her whole being into it and thinned it for three hundred years. Her sacrifice began the third age.
+- **The Fog creeps back** *(decided 2026-12-04)*: her thinning ended at about 300 TA, but not in a day. The Fog crept back slowly over the years after, so by the game's 312 TA it is clearly rising: freeholds like Farhallow start to fall, and the lamps flicker more often.
 - **Merrith is not wholly gone.** A god does not end like a candle. She is spread through the Fog like a thread through cloth: everywhere, and very thin. Her thread is the force that guides the chosen, lifts a fallen player in the prologue, and woke the Penitent.
 - **The fading gods.** Twelve gods remain. Each sits at the heart of a major city, strong enough to keep the Fog out of their own domain, but not much else. They are slowly losing their magic, because the Ban starved the Return and Aldrath's well drinks what is left (below).
 - **Her legacy.** The 13th left her own magic behind: a mysterious force that guides chosen individuals to find their gods and be claimed. The players are these chosen.
@@ -329,7 +346,7 @@ The Fog remembers what it touches and copies it badly. It does not think, and ke
 ### Time and money *(decided 2026-11-28)*
 
 - **Years** are counted from Merrith's sacrifice: the game begins in 312 TA.
-- **Twelve months** of 30 days, one named for each of the twelve, and **the Mourning**: five days at the year's end that belong to Merrith, when nobody works or fights, even raiders.
+- **Twelve months** of 30 days, one named for each of the twelve, and **the Mourning**: five days at the year's end that belong to Merrith, when nobody works or fights, even raiders. They remember her sacrifice and **the Summoner**, the nameless healer who went into the Fog first *(decided 2026-12-04)*; most people sing the old song without knowing the second name.
 - **Weeks** of six days, five to a month.
 - **Festivals** in each god's month: the Feast of Roads (Hollin), the Long Night (Hrothvar), the Charter Days (Maelis), Ashwake (Ostrak), the Wellnight (Khesra), the Beast Fair (Brannoch), the Lamplighting (Galeth).
 - **Money:** one coin everywhere, the **mark**, struck by Aldrath's mint.
