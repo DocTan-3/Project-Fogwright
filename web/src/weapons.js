@@ -101,7 +101,7 @@ export const HOLDS = {
   } },
   // Carried at the right hip like Jayce's cannon, pointing where the character faces; the
   // hands are pinned to its grips by IK each frame (see holdCrossbow).
-  crossbow: { make: makeCrossbow, hand: 'r', bone: 'pelvis', pose: ['KK_Ranged_2H_Aiming', 0.5], fit(bones, scene, scale) {
+  crossbow: { make: makeCrossbow, hand: 'r', bone: 'pelvis', pose: ['KK_Ranged_2H_Hold', 0], fit(bones, scene, scale) {
     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(scene.getWorldQuaternion(new THREE.Quaternion())).setY(0);
     if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, 1); fwd.normalize();
     const up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3().crossVectors(fwd, up);
@@ -158,7 +158,13 @@ export function holdCrossbow(xb, bones, scene, state) {
   xb.localToWorld(w1.copy(u.rear).lerp(u.crank, k));
   pole.copy(sh('r')).addScaledVector(rt, 0.35).addScaledVector(fw, -0.3).addScaledVector(up, -0.4);
   twoBoneIK(bones.upperarm_r, bones.lowerarm_r, bones.hand_r, w1, pole);
-  alignHand(bones.hand_r, bones.index_01_r, bones.pinky_01_r, bones.middle_01_r, k > 0.5 ? rt.clone().negate() : up.clone().addScaledVector(fw, 0.3), k > 0.5 ? up : rt.clone().negate());
+  // Blend the hand smoothly between holding the grip and turning the crank.
+  alignHand(bones.hand_r, bones.index_01_r, bones.pinky_01_r, bones.middle_01_r, up.clone().addScaledVector(fw, 0.3), rt.clone().negate());
+  if (k > 0) {
+    const grip = bones.hand_r.quaternion.clone();
+    alignHand(bones.hand_r, bones.index_01_r, bones.pinky_01_r, bones.middle_01_r, rt.clone().negate(), up);
+    bones.hand_r.quaternion.copy(grip.slerp(bones.hand_r.quaternion, k)); bones.hand_r.updateMatrixWorld(true);
+  }
   // Left hand: under the fore-grip, palm up, fingers wrapping over the far side.
   xb.localToWorld(w2.copy(u.front));
   pole.copy(sh('l')).addScaledVector(rt, -0.3).addScaledVector(up, -0.5);

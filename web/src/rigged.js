@@ -257,7 +257,7 @@ export function buildRigged(look = LOOKS.hero) {
   // (spine up). Idle/walk/jog drive both; an attack or cast takes the upper body, and also
   // the legs only while standing still, so the character can run and swing or cast at once.
   const mixer = new THREE.AnimationMixer(scene);
-  const IDLE = { sword: 'Sword_Idle', bow: 'KK_Ranged_Bow_Idle', crossbow: 'KK_Ranged_2H_Aiming' };
+  const IDLE = { sword: 'Sword_Idle', bow: 'KK_Ranged_Bow_Idle', crossbow: 'KK_Ranged_2H_Hold' };
   let idleName = look.idle || IDLE[look.weapon] || 'Idle_Loop';
   let drawing = false;
   const xbState = { kick: 0, reload: 0, reloadDur: 1 };
