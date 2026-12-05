@@ -230,6 +230,10 @@ window.fw = {
   get _bones() { return player.userData.bones; },
   dbg() { const t = combat.state().tgt; return { rot: player.rotation.y, castYaw: combat.castYaw, casting: combat.casting, leg: legYaw, auto: combat.state().auto, tyaw: t ? Math.atan2(t.obj.position.x - player.position.x, t.obj.position.z - player.position.z) : null, px: player.position.x, pz: player.position.z, chest: (() => { const b = player.userData.bones; const l = b.upperarm_l.getWorldPosition(new THREE.Vector3()), r = b.upperarm_r.getWorldPosition(new THREE.Vector3()); const d = l.sub(r); return Math.atan2(d.z, -d.x); })(), hips: (() => { const b = player.userData.bones; const l = b.thigh_l.getWorldPosition(new THREE.Vector3()), r = b.thigh_r.getWorldPosition(new THREE.Vector3()); const d = l.sub(r); return Math.atan2(d.z, -d.x); })(), xb: (() => { const o = player.userData.weaponObj('crossbow'); if (!o) return null; const v = new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld); return Math.atan2(v.x, v.z); })() }; },
   show(n) { showcase && showcase.show(n); },
-  closeup(z) { if (!showcase) return; showcase.closeup(!!z); if (z) { camRig.zoom = z; camRig.snap(); } },
+  closeup(z) { if (!showcase) return; showcase.closeup(!!z); if (z) { camRig.zoom = z; camRig.snap(); camRig.jump(showcase.focus()); } },
   info() { return renderer.info.render; },
+  // Debug: look at the hero's hands from a side angle (yaw relative to his facing, degrees).
+  peek(side = 90, dist = 1.6, h = 1.3) { const a = player.rotation.y + side * Math.PI / 180, c = camRig.cam, p = player.position;
+    const saved = c.position.clone(), sq = c.quaternion.clone();
+    c.position.set(p.x + Math.sin(a) * dist, p.y + h + 0.3, p.z + Math.cos(a) * dist); c.lookAt(p.x, p.y + h, p.z); renderer.render(scene, c); c.position.copy(saved); c.quaternion.copy(sq); },
 };

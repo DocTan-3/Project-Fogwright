@@ -80,9 +80,9 @@ function makePistol() {
   return shadow(g);
 }
 // Long gun along +Z from the butt (origin) to the muzzle; bell = blunderbuss flare.
-function makeLongGun({ len = 1.25, barrelLen = 0.95, bell = false } = {}) {
+function makeLongGun({ len = 1.25, barrelLen = 0.95, bell = false, foreAt = 0.55 } = {}) {
   const m = mats(), g = new THREE.Group();
-  const butt = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.13, 0.28), m.darkWood); butt.position.set(0, -0.03, 0.14); butt.rotation.x = -0.12; g.add(butt);
+  const butt = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.11, 0.16), m.darkWood); butt.position.set(0, -0.025, 0.2); butt.rotation.x = -0.12; g.add(butt);
   const wrist = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.06, 0.16), m.darkWood); wrist.position.set(0, 0.0, 0.34); g.add(wrist);
   const fore = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, len - 0.42), m.wood); fore.position.set(0, 0.01, 0.42 + (len - 0.42) / 2 - 0.08); g.add(fore);
   const z0 = len - barrelLen;
@@ -92,10 +92,10 @@ function makeLongGun({ len = 1.25, barrelLen = 0.95, bell = false } = {}) {
   const lock = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.04, 0.09), m.iron); lock.position.set(0.028, 0.03, 0.44); g.add(lock);
   const hammer = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.05, 0.012), m.iron); hammer.position.set(0.028, 0.065, 0.42); hammer.rotation.x = -0.5; g.add(hammer);
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, barrelLen * 0.9, 4), m.iron); rod.rotation.x = Math.PI / 2; rod.position.set(0, -0.02, z0 + barrelLen * 0.5); g.add(rod);
-  g.userData = { muzzle: new THREE.Vector3(0, 0.04, len + (bell ? 0.11 : 0)), rear: new THREE.Vector3(0, -0.03, 0.36), front: new THREE.Vector3(0, -0.02, 0.36 + (len - 0.42) * 0.55), crank: new THREE.Vector3(0.03, 0.06, len - 0.05), base: null };
+  g.userData = { muzzle: new THREE.Vector3(0, 0.04, len + (bell ? 0.11 : 0)), rear: new THREE.Vector3(0, -0.03, 0.36), front: new THREE.Vector3(0, -0.02, 0.36 + (len - 0.42) * foreAt), crank: new THREE.Vector3(0.03, 0.06, len - 0.05), base: null };
   return shadow(g);
 }
-const makeRifle = () => makeLongGun({ len: 1.35, barrelLen: 1.0 });
+const makeRifle = () => makeLongGun({ len: 1.35, barrelLen: 1.0, foreAt: 0.3 });
 const makeBlunderbuss = () => makeLongGun({ len: 0.95, barrelLen: 0.55, bell: true });
 
 function makeSword() {
@@ -135,17 +135,18 @@ export const HOLDS = {
     const f = fist(bones, 'r'); return { pos: f.palm, quat: basis(f.axis, f.mid.clone().sub(f.hand)) };
   } },
   // Rifle shouldered: butt at the right shoulder, barrel along the facing; hands pinned by IK.
-  rifle: { make: makeRifle, hand: 'r', bone: 'root', pose: ['KK_Ranged_2H_Hold', 0], fit(bones, scene, scale) {
+  rifle: { make: makeRifle, hand: 'r', bone: 'root', live: true, pose: ['KK_Ranged_2H_Hold', 0], fit(bones, scene, scale) {
     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(scene.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
     const up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3().crossVectors(fwd, up);
-    const pos = wp(bones.upperarm_r).addScaledVector(right, -0.06 * scale).addScaledVector(fwd, 0.02 * scale).addScaledVector(up, -0.06 * scale);
+    // Butt plate (gun z 0.12) pressed into the front of the right shoulder, cheek over the stock.
+    const pos = wp(bones.upperarm_r).addScaledVector(right, 0.05 * scale).addScaledVector(fwd, (0.07 - 0.12) * scale).addScaledVector(up, -0.03 * scale);
     return { pos, quat: basis(up, fwd) };
   } },
   // Blunderbuss: braced at the hip like the crossbow.
-  blunderbuss: { make: makeBlunderbuss, hand: 'r', bone: 'root', pose: ['KK_Ranged_2H_Hold', 0], fit(bones, scene, scale) {
+  blunderbuss: { make: makeBlunderbuss, hand: 'r', bone: 'root', live: true, pose: ['KK_Ranged_2H_Hold', 0], fit(bones, scene, scale) {
     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(scene.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
     const up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3().crossVectors(fwd, up);
-    const pos = wp(bones.pelvis).addScaledVector(right, 0.16 * scale / 0.95).addScaledVector(fwd, -0.34 * scale / 0.95).addScaledVector(up, 0.26 * scale / 0.95); // grips land where the crossbow's do; the butt tucks under the arm
+    const pos = wp(bones.pelvis).addScaledVector(right, 0.16 * scale / 0.95).addScaledVector(fwd, -0.24 * scale / 0.95).addScaledVector(up, 0.26 * scale / 0.95); // grips land where the crossbow's do; the butt tucks under the arm
     return { pos, quat: basis(up, fwd.clone().addScaledVector(up, 0.08)) };
   } },
   // Carried at the right hip like Jayce's cannon, pointing where the character faces; the
@@ -170,7 +171,8 @@ export function mountWeapons(scene, bones, clips, list, scale) {
     scene.updateMatrixWorld(true);
     const g = h.make(); g.scale.setScalar(scale * (h.size || 1));
     const { pos, quat } = h.fit(bones, scene, scale); g.position.copy(pos); g.quaternion.copy(quat);
-    (h.bone === 'root' ? scene : bones[h.bone || 'hand_' + h.hand]).attach(g); g.visible = false; out[name] = g; g.userData.base = g.position.clone();
+    (h.bone === 'root' ? scene : bones[h.bone || 'hand_' + h.hand]).attach(g); g.visible = false; out[name] = g; g.userData.base = g.position.clone(); g.userData.baseQ = g.quaternion.clone();
+    if (h.live) g.userData.live = () => h.fit(bones, scene, scale);
   }
   mixer.stopAllAction(); mixer.uncacheRoot(scene);
   for (const b of Object.values(bones)) if (b.userData.rest) { b.quaternion.copy(b.userData.rest); b.position.copy(b.userData.restPos); }
@@ -197,7 +199,12 @@ export function updateBow(bow, handR, drawing, dt = 0) {
 const w1 = new THREE.Vector3(), w2 = new THREE.Vector3(), pole = new THREE.Vector3(), fw = new THREE.Vector3(), rt = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
 export function holdTwoHand(xb, bones, scene, state) {
   const u = xb.userData;
-  xb.position.copy(u.base); xb.position.z += 0; // kick along the stock
+  if (u.live) { // re-fit to the body every frame (shoulder / hip move with the clip and the hip twist)
+    scene.updateMatrixWorld(true);
+    const { pos, quat } = u.live(), sq = scene.getWorldQuaternion(new THREE.Quaternion()).invert();
+    u.base.copy(scene.worldToLocal(pos)); u.baseQ.copy(sq.multiply(quat));
+  }
+  xb.position.copy(u.base); xb.quaternion.copy(u.baseQ); // reset, then kick along the stock
   if (state.kick > 0) { xb.translateZ(-0.12 * state.kick); xb.rotateX(-0.15 * state.kick); }
   xb.updateMatrixWorld(true);
   fw.set(0, 0, 1).transformDirection(xb.matrixWorld); rt.crossVectors(fw, up).normalize();
@@ -207,6 +214,7 @@ export function holdTwoHand(xb, bones, scene, state) {
   xb.localToWorld(w1.copy(u.rear).lerp(u.crank, k));
   pole.copy(sh('r')).addScaledVector(rt, 0.35).addScaledVector(fw, -0.3).addScaledVector(up, -0.4);
   twoBoneIK(bones.upperarm_r, bones.lowerarm_r, bones.hand_r, w1, pole);
+  if (u.live) { alignHand(bones.hand_r, bones.index_01_r, bones.pinky_01_r, bones.middle_01_r, up.clone().addScaledVector(fw, 0.3), rt.clone().negate()); palmTo(bones, 'r', w1, pole); }
   // Blend the hand smoothly between holding the grip and turning the crank.
   alignHand(bones.hand_r, bones.index_01_r, bones.pinky_01_r, bones.middle_01_r, up.clone().addScaledVector(fw, 0.3), rt.clone().negate());
   if (k > 0) {
@@ -219,40 +227,67 @@ export function holdTwoHand(xb, bones, scene, state) {
   pole.copy(sh('l')).addScaledVector(rt, -0.3).addScaledVector(up, -0.5);
   twoBoneIK(bones.upperarm_l, bones.lowerarm_l, bones.hand_l, w2, pole);
   alignHand(bones.hand_l, bones.index_01_l, bones.pinky_01_l, bones.middle_01_l, fw, rt);
+  if (u.live) { palmTo(bones, 'l', w2, pole); alignHand(bones.hand_l, bones.index_01_l, bones.pinky_01_l, bones.middle_01_l, fw, rt); curl(bones, 'l'); curl(bones, 'r', k > 0 ? 1.1 * (1 - k) + 0.6 * k : 1.1); }
+}
+// Close the fingers round a grip (amount in radians per joint). Sign mirrors per side.
+const zAx = new THREE.Vector3(0, 0, 1), cq = new THREE.Quaternion();
+export function curl(bones, s, a = 1.1, thumb = 0.5) {
+  const sg = (s === 'l' ? 1 : -1) * (globalThis.CURLSIGN || 1);
+  for (const f of ['index', 'middle', 'ring', 'pinky']) for (const k of [1, 2, 3]) {
+    const b = bones[`${f}_0${k}_${s}`]; if (!b) continue;
+    b.quaternion.multiply(cq.setFromAxisAngle(zAx, sg * a * (k === 1 ? 0.8 : 1)));
+  }
+  for (const k of [2, 3]) { const b = bones[`thumb_0${k}_${s}`]; if (b) b.quaternion.multiply(cq.setFromAxisAngle(zAx, sg * thumb)); }
+  bones['hand_' + s].updateMatrixWorld(true);
+}
+// Re-solve so the palm (not the wrist) lands on the grip point.
+function palmTo(bones, s, target, pl) {
+  const f = fist(bones, s), off = f.palm.sub(f.hand);
+  const t = target.clone().sub(off);
+  const q = bones['hand_' + s].quaternion.clone();
+  twoBoneIK(bones['upperarm_' + s], bones['lowerarm_' + s], bones['hand_' + s], t, pl);
+  bones['hand_' + s].quaternion.copy(q); bones['hand_' + s].updateMatrixWorld(true);
 }
 
-// Flintlock pistol reload (no magazine): muzzle up in front of the chest, the left hand rams
-// powder and ball down the barrel with the ramrod, then the pistol comes back down.
-let rod = null;
+// Flintlock pistol reload (no magazine): muzzle up in front of the chest, the left hand takes
+// a ball from the belt pouch, drops it down the barrel and presses it home with a thumb.
+let ball = null;
+const smooth = (x) => { x = THREE.MathUtils.clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 export function holdPistolReload(pistol, bones, scene, t) {
-  if (!rod) { rod = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.3, 4), mats().iron); rod.castShadow = true; }
-  if (rod.parent !== scene.parent) scene.parent.add(rod);
-  rod.visible = t > 0 && t < 1;
-  if (!rod.visible) return;
+  if (!ball) { ball = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), mats().iron); ball.castShadow = true; }
+  if (ball.parent !== scene.parent) scene.parent.add(ball);
+  if (!(t > 0 && t < 1)) { ball.visible = false; return; }
   const ease = Math.min(1, t / 0.12, (1 - t) / 0.12);              // raise and lower
   fw.set(0, 0, 1).applyQuaternion(scene.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
   rt.crossVectors(fw, up).normalize();
   const chest = bones.spine_03.getWorldPosition(new THREE.Vector3());
   const handR = bones.hand_r.getWorldPosition(new THREE.Vector3());
-  const hold = chest.clone().addScaledVector(fw, 0.32).addScaledVector(rt, 0.06).addScaledVector(up, -0.12);
+  const hold = chest.clone().addScaledVector(fw, 0.4).addScaledVector(rt, 0.04).addScaledVector(up, -0.4);
   w1.copy(handR).lerp(hold, ease);
   pole.copy(bones.upperarm_r.getWorldPosition(new THREE.Vector3())).addScaledVector(rt, 0.4).addScaledVector(up, -0.4);
   twoBoneIK(bones.upperarm_r, bones.lowerarm_r, bones.hand_r, w1, pole);
-  if (ease > 0.5) alignHand(bones.hand_r, bones.index_01_r, bones.pinky_01_r, bones.middle_01_r, rt.clone().negate(), up); // barrel up
+  if (ease > 0.5) alignHand(bones.hand_r, bones.index_01_r, bones.pinky_01_r, bones.middle_01_r, rt.clone().negate(), up.clone().addScaledVector(fw, 0.75)); // barrel up, leaning away
   pistol.updateMatrixWorld(true);
   const muzzle = pistol.localToWorld(pistol.userData.muzzle.clone());
-  // Left hand: three ram strokes in the middle of the reload.
-  const k = THREE.MathUtils.clamp((t - 0.25) / 0.55, 0, 1), stroke = k > 0 && k < 1 ? Math.abs(Math.sin(k * Math.PI * 3)) : 1;
-  w2.copy(muzzle).addScaledVector(up, 0.1 + stroke * 0.16);
+  // Left hand: pouch at the left hip -> over the muzzle -> drop the ball -> thumb it down.
   const handL = bones.hand_l.getWorldPosition(new THREE.Vector3());
-  w2.lerp(handL, 1 - ease);
+  const pouch = bones.pelvis.getWorldPosition(new THREE.Vector3()).addScaledVector(rt, -0.2).addScaledVector(fw, 0.12).addScaledVector(up, 0.02);
+  const over = muzzle.clone().addScaledVector(up, 0.04).addScaledVector(fw, 0.01);
+  const press = muzzle.clone().addScaledVector(up, 0.03);
+  const toPouch = smooth((t - 0.1) / 0.15), toMuzzle = smooth((t - 0.3) / 0.18), thumb = t > 0.62 && t < 0.8 ? Math.sin((t - 0.62) / 0.18 * Math.PI) : 0, back = smooth((t - 0.8) / 0.12);
+  w2.copy(handL).lerp(pouch, toPouch).lerp(over, toMuzzle).lerp(press, thumb).lerp(handL, back);
   pole.copy(bones.upperarm_l.getWorldPosition(new THREE.Vector3())).addScaledVector(rt, -0.4).addScaledVector(up, -0.4);
   twoBoneIK(bones.upperarm_l, bones.lowerarm_l, bones.hand_l, w2, pole);
-  alignHand(bones.hand_l, bones.index_01_l, bones.pinky_01_l, bones.middle_01_l, up, fw);
-  // Ramrod: from the left fist down into the muzzle.
-  const top = bones.hand_l.getWorldPosition(new THREE.Vector3()).addScaledVector(up, 0.03);
-  const bottom = muzzle.clone().addScaledVector(up, -0.06);
-  rod.position.copy(top).lerp(bottom, 0.5);
-  rod.scale.set(1, top.distanceTo(bottom) / 0.3, 1);
-  rod.quaternion.setFromUnitVectors(up, top.clone().sub(bottom).normalize());
+  const fd = up.clone().multiplyScalar(-0.75).addScaledVector(fw, -0.35);  // palm down, fingertips toward the muzzle
+  alignHand(bones.hand_l, bones.index_01_l, bones.pinky_01_l, bones.middle_01_l, rt, fd);
+  const atMuzzle = toMuzzle * (1 - back);
+  if (atMuzzle > 0) { palmTo(bones, 'l', w2.clone().lerp(w2.clone().addScaledVector(fw, -0.02), atMuzzle), pole); alignHand(bones.hand_l, bones.index_01_l, bones.pinky_01_l, bones.middle_01_l, rt, fd); }
+  curl(bones, 'l', 0.6, 0.6);
+  // The ball: in the fingers from the pouch, falls into the muzzle at ~0.52.
+  ball.visible = t > 0.24 && t < 0.56;
+  if (ball.visible) {
+    const f = fist(bones, 'l'); const tip = f.mid.clone().lerp(f.palm, 0.2).addScaledVector(up, -0.03);
+    const drop = smooth((t - 0.5) / 0.06);
+    ball.position.copy(tip).lerp(muzzle, drop);
+  }
 }

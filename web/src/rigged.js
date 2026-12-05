@@ -263,7 +263,8 @@ export function buildRigged(look = LOOKS.hero) {
   const xbState = { kick: 0, reload: 0, reloadDur: 1 };
   let pistolT = 0, pistolDur = 4;
   const edited = new Map();
-  const postBones = ['pelvis', 'spine_01', 'spine_03', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r'].map((n) => bones[n]).filter(Boolean);
+  const postBones = ['pelvis', 'spine_01', 'spine_03', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r',
+    ...['l', 'r'].flatMap((sd) => ['index', 'middle', 'ring', 'pinky', 'thumb'].flatMap((f) => [1, 2, 3].map((k) => `${f}_0${k}_${sd}`)))].map((n) => bones[n]).filter(Boolean);
   // Hips turn by `yaw` (world Y) and the spine turns back, so legs and chest can face different ways.
   const qy = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
   const turn = (bone, yaw) => { bone.getWorldQuaternion(qa); bone.parent.getWorldQuaternion(qb); qy.setFromAxisAngle(Y, yaw); bone.quaternion.copy(qb.invert().multiply(qy.multiply(qa))); bone.updateMatrixWorld(true); };
