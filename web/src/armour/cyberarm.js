@@ -113,6 +113,37 @@ export function addCyberArm(style, { THREE, B, body, bones, attach, bu, outer })
   put(PD, ring(pr * Math.sin(Math.PI * 0.42), 0.006), M.accent, pc.clone().addScaledVector(pd, pr * Math.cos(Math.PI * 0.42)), pd);
   for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2, n = OUT.clone().multiplyScalar(Math.cos(a)).addScaledVector(FR, Math.sin(a)).addScaledVector(pd, -OUT.clone().multiplyScalar(Math.cos(a)).addScaledVector(FR, Math.sin(a)).dot(pd)).normalize();
     const p = pc.clone().addScaledVector(pd, pr * 0.8).addScaledVector(n, pr * 0.6); put(PD, rivet(0.005), M.accentL, p, p.clone().sub(pc).normalize()); }
+  // The mount that ties the socket to the body: an iron collar ring round the top of the cup on the
+  // collarbone (the cup turns inside it like a ball joint), and two plates bolted onto the chest and
+  // the shoulder blade, standing on whatever armour is there, with straps from the ring to each.
+  tag = 'mount';
+  put(PD, lathe([[cupR * 1.04, 0.022], [cupR * 1.22, 0.018], [cupR * 1.26, -0.004], [cupR * 1.2, -cupH * 0.42], [cupR * 1.04, -cupH * 0.46]], 16), M.frameD, o, UP);
+  put(PD, ring(cupR * 1.24, 0.005), M.accent, at(o, UP, -cupH * 0.2), UP);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, n = OUT.clone().multiplyScalar(Math.cos(a)).addScaledVector(FR, Math.sin(a)); put(PD, rivet(0.0045), M.accentL, at(o, n, cupR * 1.25, UP, -cupH * 0.3), n); }
+  const T = group('spine_03', S);
+  for (const [dir, nm] of [[FR.clone().multiplyScalar(0.75).addScaledVector(OUT, -0.66).normalize(), 'front'], [FR.clone().multiplyScalar(-0.75).addScaledVector(OUT, -0.66).normalize(), 'back']]) {
+    let best = -1, bs = -1e9;
+    for (let i = 0; i < B.n; i++) {
+      if (B.region[i] !== RG.TORSO) continue;
+      const p = V(B.m[i * 3], B.m[i * 3 + 1], B.m[i * 3 + 2]), d = p.clone().sub(S);
+      if (d.length() > 0.13 || Math.abs(d.y) > 0.07) continue;
+      const sc = d.dot(dir) - Math.abs(d.y + 0.02) * 0.5; if (sc > bs) { bs = sc; best = i; }
+    }
+    if (best < 0) continue;
+    const n = V(B.normal[best * 3], B.normal[best * 3 + 1], B.normal[best * 3 + 2]).normalize();
+    const pc = V(B.m[best * 3], B.m[best * 3 + 1], B.m[best * 3 + 2]).addScaledVector(n, (outer ? outer[B.weld[best]] : 0) + 0.008).sub(S);
+    const along = V(0, 1, 0).addScaledVector(n, -n.y).normalize();
+    box(T, V(0.07, 0.009, 0.09), M.frameD, pc, n, along);                       // the plate, flat on the body
+    for (const [u, v] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+      const side = along.clone().cross(n).normalize();
+      put(T, rivet(0.005), M.accentL, pc.clone().addScaledVector(n, 0.004).addScaledVector(side, u * 0.026).addScaledVector(along, v * 0.034), n);
+    }
+    // strap from the collar ring over to the plate
+    const ringPt = at(o, dir, cupR * 1.2, UP, -0.004);
+    const a = ringPt, b = pc.clone().addScaledVector(n, 0.002);
+    const st = b.clone().sub(a);
+    box(PD, V(0.04, st.length() + 0.012, 0.011), M.frame, a.clone().add(b).multiplyScalar(0.5), st, n);
+  }
   // Cables from under the pauldron down into the socket (they bend, so they ride the arm).
   for (const az of [-0.6, 0.5]) pipeAB(U, at(o, UP, 0.03, FR, cupR * az, OUT, cupR * 0.3), at(o, UP, -cupH * 0.7, FR, cupR * az * 1.05, OUT, cupR * 0.95), 0.0065, M.hose, 6);
   tag = 'upper frame';
