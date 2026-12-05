@@ -1,0 +1,264 @@
+// Browser client: loadout menu, keyboard/mouse input, fixed-tick loop, HUD.
+// The client only builds an input object for the human each tick; the simulation does the rest.
+
+import {
+  CLASSES, CLASS_IDS, DEVICES, DEVICE_IDS, ITEMS, ITEM_IDS, LOADOUT_SLOTS, STRATAGEMS, STRATAGEM_IDS,
+  TICK_RATE, WEAPONS,
+} from '../src/config.js';
+import { canPlace, createMission, deviceCost, step } from '../src/sim.js';
+import { makeInputs } from '../src/bots.js';
+import { buildSquad } from '../src/mission.js';
+import { createRenderer } from './render.js';
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('game');
+const renderer = createRenderer(canvas);
+
+// ---- Loadout menu ---------------------------------------------------------------
+const choice = {
+  cls: 'assault',
+  primary: null, secondary: null,
+  devices: ['turret', 'mine'], items: ['frag', 'medkit'], stratagems: ['resupply', 'napalm'],
+};
+try { Object.assign(choice, JSON.parse(localStorage.getItem('squad-defense-loadout') || '{}')); } catch { /* ignore */ }
+
+function randomSeed() { return Math.random().toString(36).slice(2, 8); }
+$('seed').value = randomSeed();
+$('reroll').onclick = () => { $('seed').value = randomSeed(); };
+
+function weaponText(id) {
+  const w = WEAPONS[id];
+  const ammo = w.infinite ? 'infinite ammo' : `${w.mag} mag`;
+  const bits = [`${w.dmg}${w.pellets > 1 ? `×${w.pellets}` : ''} dmg`, `${(TICK_RATE / w.rate).toFixed(1)}/s`, `range ${w.range}`, ammo];
+  if (w.splash) bits.push('explosive');
+  if (w.pierce) bits.push(`pierces ${w.pierce}`);
+  return bits.join(' · ');
+}
+
+function optionGrid(el, ids, label, desc, isOn, onClick) {
+  el.innerHTML = '';
+  for (const id of ids) {
+    const d = document.createElement('div');
+    d.className = 'opt' + (isOn(id) ? ' on' : '');
+    d.innerHTML = `<div class="t">${label(id)}</div><div class="d">${desc(id)}</div>`;
+    d.onclick = () => { onClick(id); renderMenu(); };
+    el.appendChild(d);
+  }
+}
+
+function toggle(list, id, max) {
+  const i = list.indexOf(id);
+  if (i >= 0) { if (list.length > 1) list.splice(i, 1); }
+  else { list.push(id); if (list.length > max) list.shift(); }
+}
+
+function renderMenu() {
+  const c = CLASSES[choice.cls];
+  if (!c.primary.includes(choice.primary)) choice.primary = c.primary[0];
+  if (!c.secondary.includes(choice.secondary)) choice.secondary = c.secondary[0];
+  optionGrid($('classes'), CLASS_IDS, (id) => `<span class="dot" style="background:${CLASSES[id].color}"></span>${CLASSES[id].name}`,
+    (id) => `${CLASSES[id].blurb}<br>${CLASSES[id].perkText}`, (id) => id === choice.cls, (id) => { choice.cls = id; });
+  optionGrid($('primary'), c.primary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.primary, (id) => { choice.primary = id; });
+  optionGrid($('secondary'), c.secondary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.secondary, (id) => { choice.secondary = id; });
+  const devText = { turret: 'Auto-fires at bugs in range. Blocks the path.', mine: 'Explodes when a bug steps close. Hurts squadmates too.', barricade: 'Blocks a tile. Bugs path around or smash through.', tar: 'Slows bugs walking through it.' };
+  optionGrid($('devices'), DEVICE_IDS, (id) => DEVICES[id].name, (id) => `${devText[id]} Cost ${DEVICES[id].cost} scrap.`, (id) => choice.devices.includes(id), (id) => toggle(choice.devices, id, LOADOUT_SLOTS.devices));
+  const itemText = { frag: 'Thrown at the cursor. Friendly fire applies.', medkit: 'Heals you and squadmates close by.', ammo: 'Refills ammo for you and squadmates close by.' };
+  optionGrid($('items'), ITEM_IDS, (id) => ITEMS[id].name, (id) => `${itemText[id]} ${ITEMS[id].charges} uses.`, (id) => choice.items.includes(id), (id) => toggle(choice.items, id, LOADOUT_SLOTS.items));
+  const stratText = { resupply: 'Pod heals, refills ammo and one charge of each item.', repair: 'Patches 12% of the base.', napalm: 'Big blast after a short delay. Mind your squad.', sentry_drop: 'Drops a heavy sentry for 40 s.' };
+  optionGrid($('strats'), STRATAGEM_IDS, (id) => STRATAGEMS[id].name,
+    (id) => `${stratText[id]} ${STRATAGEMS[id].kind === 'charge' ? `${STRATAGEMS[id].charges} charges.` : `Cooldown ${STRATAGEMS[id].cooldown / TICK_RATE} s.`}`,
+    (id) => choice.stratagems.includes(id), (id) => toggle(choice.stratagems, id, LOADOUT_SLOTS.stratagems));
+}
+renderMenu();
+
+// ---- Mission --------------------------------------------------------------------
+let state = null;
+let human = null;
+let prev = new Map();
+let acc = 0, last = 0, paused = false, running = false;
+let banner = { text: '', sub: '', until: 0 };
+let lastSeed = '', lastSize = 4;
+
+function fullList(list, ids, n) {
+  const out = list.filter((x) => ids.includes(x));
+  for (const id of ids) if (out.length < n && !out.includes(id)) out.push(id);
+  return out.slice(0, n);
+}
+
+function deploy(seed, size) {
+  choice.devices = fullList(choice.devices, DEVICE_IDS, LOADOUT_SLOTS.devices);
+  choice.items = fullList(choice.items, ITEM_IDS, LOADOUT_SLOTS.items);
+  choice.stratagems = fullList(choice.stratagems, STRATAGEM_IDS, LOADOUT_SLOTS.stratagems);
+  localStorage.setItem('squad-defense-loadout', JSON.stringify(choice));
+  lastSeed = seed; lastSize = size;
+  const players = buildSquad(seed, size, {
+    cls: choice.cls,
+    loadout: { primary: choice.primary, secondary: choice.secondary, devices: choice.devices.slice(), items: choice.items.slice(), stratagems: choice.stratagems.slice() },
+  });
+  state = createMission({ seed, players });
+  human = state.players[0];
+  prev = new Map();
+  acc = 0; last = performance.now(); paused = false; running = true;
+  $('menu').classList.add('hidden'); $('over').classList.add('hidden'); $('pause').classList.add('hidden');
+  $('hud').classList.remove('hidden');
+  showBanner('Build your defences', 'Bugs come from the pulsing hives. Enter to start the first wave early.', 6);
+  requestAnimationFrame(frame);
+}
+
+$('deploy').onclick = () => deploy($('seed').value.trim() || randomSeed(), Number($('size').value));
+$('again').onclick = () => deploy(lastSeed, lastSize);
+$('newMission').onclick = () => { $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('seed').value = randomSeed(); };
+$('resume').onclick = () => setPaused(false);
+$('quit').onclick = () => { running = false; $('pause').classList.add('hidden'); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); };
+
+function setPaused(v) {
+  paused = v;
+  $('pause').classList.toggle('hidden', !v);
+  last = performance.now();
+}
+
+function showBanner(text, sub = '', seconds = 3) { banner = { text, sub, until: performance.now() + seconds * 1000 }; }
+
+// ---- Input -----------------------------------------------------------------------
+const keys = new Set();
+const mouse = { sx: 0, sy: 0, down: false };
+let pending = {}; // edge-triggered actions waiting for the next tick
+
+addEventListener('keydown', (e) => {
+  if (!running) return;
+  const k = e.key.toLowerCase();
+  if (k === 'escape') { setPaused(!paused); return; }
+  if (e.repeat) { keys.add(e.code); return; }
+  keys.add(e.code);
+  const [wx, wy] = renderer.toWorld(mouse.sx, mouse.sy);
+  if (k === 'r') pending.reload = true;
+  else if (k === 'q') pending.swap = true;
+  else if (k === 'enter') pending.ready = true;
+  else if (k === '1' || k === '2') pending.device = { slot: Number(k) - 1, x: wx, y: wy };
+  else if (k === '3' || k === '4') pending.item = Number(k) - 3;
+  else if (k === 'z' || k === 'x') pending.strat = { slot: k === 'z' ? 0 : 1, x: wx, y: wy };
+  if (['Tab', 'Space'].includes(e.code)) e.preventDefault();
+});
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => { keys.clear(); mouse.down = false; });
+canvas.addEventListener('mousemove', (e) => { mouse.sx = e.clientX; mouse.sy = e.clientY; });
+canvas.addEventListener('mousedown', (e) => { if (e.button === 0) mouse.down = true; });
+addEventListener('mouseup', (e) => { if (e.button === 0) mouse.down = false; });
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+function humanInput() {
+  const [ax, ay] = renderer.toWorld(mouse.sx, mouse.sy);
+  const inp = {
+    mx: (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0),
+    my: (keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0),
+    run: keys.has('ShiftLeft') || keys.has('ShiftRight'),
+    ax, ay, fire: mouse.down,
+    ...pending,
+  };
+  pending = {};
+  return inp;
+}
+
+// ---- Loop ------------------------------------------------------------------------
+const STEP_MS = 1000 / TICK_RATE;
+
+function snapshot() {
+  prev = new Map();
+  for (const e of state.enemies) prev.set(e.id, [e.x, e.y]);
+  for (const s of state.shots) prev.set(s.id, [s.x, s.y]);
+  for (const p of state.players) prev.set(`p${p.id}`, [p.x, p.y]);
+}
+
+function frame(now) {
+  if (!running) return;
+  if (!paused) {
+    acc += Math.min(250, now - last);
+    last = now;
+    while (acc >= STEP_MS && !state.result) {
+      snapshot();
+      const inputs = makeInputs(state, { [human.id]: humanInput() });
+      step(state, inputs);
+      renderer.addEvents(state);
+      announce(state);
+      acc -= STEP_MS;
+    }
+  } else last = now;
+  const [mxw, myw] = renderer.toWorld(mouse.sx, mouse.sy);
+  const hovering = human.alive && Math.hypot(Math.floor(mxw) + 0.5 - human.x, Math.floor(myw) + 0.5 - human.y) <= 2.5;
+  const view = {
+    humanId: human.id,
+    mouse: { x: mxw, y: myw },
+    placeOk: hovering ? canPlace(state, human, human.loadout.devices[0], mxw, myw) === null || canPlace(state, human, human.loadout.devices[1], mxw, myw) === null : undefined,
+    showExtract: state.waveIndex >= state.waves.length,
+  };
+  renderer.draw(state, prev, state.result ? 1 : Math.min(1, acc / STEP_MS), view);
+  drawHud();
+  if (state.result) { gameOver(); return; }
+  requestAnimationFrame(frame);
+}
+
+function announce(s) {
+  for (const e of s.events) {
+    if (e.type === 'wave') {
+      const w = s.waves[e.wave - 1];
+      showBanner(`Wave ${e.wave} of ${s.waves.length}`, w.boss ? 'A Broodmother is coming.' : `${w.theme} wave`, 3);
+    } else if (e.type === 'cleared' && e.wave < s.waves.length) showBanner(`Wave ${e.wave} cleared`, '+25 scrap each, +1 reinforcement', 3);
+    else if (e.type === 'extract_open') showBanner('Extraction open', 'Get to the green landing zone. Someone has to stand in it to call the dropship.', 6);
+    else if (e.type === 'extract_called') showBanner('Dropship inbound', `Hold the zone for ${Math.round((e.at - s.tick) / TICK_RATE)} seconds. Only those inside get out.`, 4);
+    else if (e.type === 'player_down' && e.id === human.id) showBanner('You are down', s.reinforcements > 0 ? 'Reinforcing in a few seconds...' : 'No reinforcements left.', 3);
+  }
+}
+
+function fmtTime(ticks) {
+  const t = Math.max(0, Math.ceil(ticks / TICK_RATE));
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+}
+
+function drawHud() {
+  const s = state;
+  let phase;
+  if (s.phase === 'prep') phase = `Build phase <b>${fmtTime(s.phaseEndsAt - s.tick)}</b>`;
+  else if (s.phase === 'intermission') phase = `Next wave in <b>${fmtTime(s.phaseEndsAt - s.tick)}</b>`;
+  else if (s.phase === 'wave') phase = `Wave <b>${s.waveIndex}/${s.waves.length}</b> · ${s.enemies.length} bugs`;
+  else phase = s.extract.calledAt ? `Dropship in <b>${fmtTime(s.extract.arriveAt - s.tick)}</b>` : '<b>Reach the landing zone</b>';
+  $('top').innerHTML = `${phase}<span>Base <b>${Math.max(0, Math.round((100 * s.base.hp) / s.base.maxHp))}%</b></span><span>Reinforcements <b>${s.reinforcements}</b></span><span>Scrap <b>${human.scrap}</b></span>`;
+
+  $('squad').innerHTML = s.players.map((p) => {
+    const st = p.alive ? `${Math.round(p.hp)}/${p.maxHp}` : 'down';
+    return `<div class="row"><span><span class="dot" style="background:${CLASSES[p.cls].color}"></span> ${p.id === human.id ? '<b>You</b>' : CLASSES[p.cls].name}</span><span>${st}</span></div>`;
+  }).join('');
+
+  const g = human.guns[human.slot];
+  const w = WEAPONS[g.id];
+  const reload = g.reloadLeft > 0 ? `<div class="meter"><div style="width:${100 - (100 * g.reloadLeft) / w.reload}%;background:#ffe58a"></div></div>` : '';
+  const slots = [];
+  slots.push(`<div class="slot"><span class="k">Q</span>${w.name}<br><span class="n">${g.mag}/${w.mag} · ${w.infinite ? '∞' : g.reserve}</span>${reload}</div>`);
+  slots.push(`<div class="slot"><span class="k">⇧</span>Stamina<div class="meter"><div style="width:${human.stamina}%;background:${human.exhausted ? '#ff6b5a' : '#7fd0ff'}"></div></div></div>`);
+  human.loadout.devices.forEach((id, i) => {
+    const cost = deviceCost(human, id);
+    slots.push(`<div class="slot ${human.scrap < cost ? 'off' : ''}"><span class="k">${i + 1}</span>${DEVICES[id].name}<br><span class="n">${cost} scrap</span></div>`);
+  });
+  human.items.forEach((it, i) => slots.push(`<div class="slot ${it.charges ? '' : 'off'}"><span class="k">${i + 3}</span>${ITEMS[it.id].name}<br><span class="n">${it.charges} left</span></div>`));
+  human.strats.forEach((st, i) => {
+    const def = STRATAGEMS[st.id];
+    const cd = st.readyAt - s.tick;
+    let status = cd > 0 ? fmtTime(cd) : 'ready';
+    if (st.charges !== null) status = `${st.charges} left${cd > 0 && st.charges ? ` · ${fmtTime(cd)}` : ''}`;
+    slots.push(`<div class="slot ${cd > 0 || st.charges === 0 ? 'off' : ''}"><span class="k">${i ? 'X' : 'Z'}</span>${def.name}<br><span class="n">${status}</span></div>`);
+  });
+  $('bottom').innerHTML = slots.join('');
+
+  const show = performance.now() < banner.until;
+  $('banner').innerHTML = show ? `${banner.text}<small>${banner.sub}</small>` : '';
+}
+
+function gameOver() {
+  running = false;
+  const s = state;
+  $('overTitle').textContent = s.result === 'win' ? 'Extracted' : 'Mission failed';
+  $('overSub').textContent = `${s.endReason}. Seed ${s.seed}, ${s.players.length} players, ${fmtTime(s.tick)} played, base at ${Math.round((100 * s.base.hp) / s.base.maxHp)}%.`;
+  const rows = s.players.map((p) => `<tr><td><span class="dot" style="background:${CLASSES[p.cls].color}"></span> ${p.id === human.id ? 'You' : 'Bot'} · ${CLASSES[p.cls].name}</td><td>${WEAPONS[p.loadout.primary].name}</td><td>${p.stats.kills}</td><td>${Math.round(p.stats.damage + p.stats.deviceDamage)}</td><td>${Math.round(p.stats.teamDamage)}</td><td>${p.stats.deaths}</td><td>${p.extracted ? 'yes' : ''}</td></tr>`);
+  $('overStats').innerHTML = `<tr><th>Player</th><th>Main weapon</th><th>Kills</th><th>Damage</th><th>Team damage</th><th>Deaths</th><th>Extracted</th></tr>${rows.join('')}`;
+  $('over').classList.remove('hidden');
+  $('hud').classList.add('hidden');
+}

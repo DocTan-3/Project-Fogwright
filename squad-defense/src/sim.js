@@ -1,0 +1,904 @@
+// The mission simulation. Pure and deterministic: step(state, inputs) advances one fixed tick
+// using only the state, the inputs and the seeded RNG stored in the state. No rendering, no DOM,
+// no clocks, no Math.random. Every player (human or bot) acts only through the same input object,
+// so the same code can later run on an authoritative server that receives inputs over the network.
+//
+// Input (all fields optional):
+//   { mx, my,            move direction, each -1..1
+//     run,               hold to sprint (uses stamina)
+//     ax, ay,            aim point in world tiles
+//     fire,              hold to shoot
+//     swap, reload,      edge-triggered buttons
+//     ready,             skip the rest of the build/intermission timer
+//     item,              backup item slot to use (0 or 1)
+//     device: { slot, x, y },  place a device from loadout slot at a world point
+//     strat:  { slot, x, y } } call a stratagem from loadout slot at a world point
+
+import { makeRng, rand, randInt, randPick } from './rng.js';
+import {
+  CLASSES, DEVICES, DEVICE_IDS, ELITE, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, RULES, STRATAGEMS,
+  STRATAGEM_IDS, TICK_RATE, WEAPONS, headcountScale,
+} from './config.js';
+import { generateMap, isRock } from './map.js';
+import { generateWaves } from './waves.js';
+import { computeFlow, flowStep } from './pathing.js';
+
+const MAX_TICKS = TICK_RATE * 60 * 30;
+
+// ---- Setup -------------------------------------------------------------------
+
+export function validateLoadout(cls, lo) {
+  const c = CLASSES[cls];
+  if (!c) throw new Error(`unknown class ${cls}`);
+  const out = {
+    primary: lo?.primary ?? c.primary[0],
+    secondary: lo?.secondary ?? c.secondary[0],
+    devices: (lo?.devices ?? DEVICE_IDS.slice(0, LOADOUT_SLOTS.devices)).slice(),
+    items: (lo?.items ?? ITEM_IDS.slice(0, LOADOUT_SLOTS.items)).slice(),
+    stratagems: (lo?.stratagems ?? STRATAGEM_IDS.slice(0, LOADOUT_SLOTS.stratagems)).slice(),
+  };
+  if (!c.primary.includes(out.primary)) throw new Error(`${cls} cannot carry ${out.primary}`);
+  if (!c.secondary.includes(out.secondary)) throw new Error(`${cls} cannot carry ${out.secondary}`);
+  const check = (list, ids, n, what) => {
+    if (list.length !== n || new Set(list).size !== n || !list.every((x) => ids.includes(x))) throw new Error(`bad ${what}: ${list}`);
+  };
+  check(out.devices, DEVICE_IDS, LOADOUT_SLOTS.devices, 'devices');
+  check(out.items, ITEM_IDS, LOADOUT_SLOTS.items, 'items');
+  check(out.stratagems, STRATAGEM_IDS, LOADOUT_SLOTS.stratagems, 'stratagems');
+  return out;
+}
+
+function pickN(r, ids, n) {
+  const pool = ids.slice();
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(pool.splice(randInt(r, pool.length), 1)[0]);
+  return out;
+}
+
+export function randomLoadout(r, cls) {
+  const c = CLASSES[cls];
+  return {
+    primary: randPick(r, c.primary),
+    secondary: randPick(r, c.secondary),
+    devices: pickN(r, DEVICE_IDS, LOADOUT_SLOTS.devices),
+    items: pickN(r, ITEM_IDS, LOADOUT_SLOTS.items),
+    stratagems: pickN(r, STRATAGEM_IDS, LOADOUT_SLOTS.stratagems),
+  };
+}
+
+// opts: { seed, players: [{ cls, loadout?, bot?, name? }], difficulty?, waves? }
+export function createMission(opts) {
+  const seed = String(opts.seed ?? 1);
+  const map = generateMap(seed);
+  const n = opts.players.length;
+  if (n < 1 || n > RULES.maxPlayerCap) throw new Error(`player count ${n} out of range`);
+  const scale = headcountScale(n);
+  const waves = generateWaves(seed, n, map.spawns.length, { difficulty: opts.difficulty, waves: opts.waves });
+  const baseHp = Math.round(RULES.baseHp * scale.baseHp);
+  const state = {
+    version: 1,
+    seed,
+    tick: 0,
+    rng: makeRng(`sim:${seed}`),
+    map,
+    waves,
+    base: { x: map.base.x, y: map.base.y, hp: baseHp, maxHp: baseHp },
+    players: [],
+    enemies: [],
+    shots: [],
+    devices: [],
+    calls: [],
+    events: [],
+    phase: 'prep', // prep -> wave -> intermission -> wave ... -> extract
+    phaseEndsAt: RULES.prepTicks,
+    reinforcements: RULES.reinforcements(n),
+    extract: { x: map.extract.x, y: map.extract.y, r: RULES.extractRadius, calledAt: 0, arriveAt: 0, nextTrickle: 0 },
+    extracted: 0,
+    waveIndex: 0,
+    waveStart: 0,
+    spawnCursor: 0,
+    result: null,
+    nextId: 1,
+    _flow: null,
+    _blocked: null,
+    _dirty: true,
+  };
+  opts.players.forEach((p, i) => {
+    const lo = validateLoadout(p.cls, p.loadout);
+    const pos = spawnPoint(state, i);
+    const perk = CLASSES[p.cls].perk || {};
+    const maxHp = perk.maxHp ?? RULES.playerHp;
+    state.players.push({
+      id: i + 1,
+      name: p.name ?? `P${i + 1}`,
+      cls: p.cls,
+      bot: !!p.bot,
+      loadout: lo,
+      x: pos.x, y: pos.y, fx: 1, fy: 0,
+      hp: maxHp, maxHp, alive: true, downAt: 0, extracted: false,
+      stamina: RULES.stamina, restAt: 0, exhausted: false, running: false,
+      slot: 0,
+      guns: [lo.primary, lo.secondary].map((id) => ({ id, mag: WEAPONS[id].mag, reserve: WEAPONS[id].reserve, cd: 0, reloadLeft: 0 })),
+      items: lo.items.map((id) => ({ id, charges: itemMax(p.cls, id), max: itemMax(p.cls, id) })),
+      strats: lo.stratagems.map((id) => ({ id, readyAt: 0, charges: STRATAGEMS[id].kind === 'charge' ? STRATAGEMS[id].charges : null })),
+      itemCd: 0,
+      scrap: RULES.startScrap,
+      stats: { kills: 0, damage: 0, deviceDamage: 0, teamDamage: 0, deaths: 0, devicesPlaced: 0, itemsUsed: 0, stratsUsed: 0, shots: 0 },
+    });
+  });
+  return state;
+}
+
+// Start and respawn spots: the 16 tiles in the ring two tiles out from the base edge (no trig).
+const RING = [];
+for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 3) RING.push([dx, dy]);
+
+export function perkOf(p) { return CLASSES[p.cls].perk || {}; }
+
+function itemMax(cls, id) {
+  return ITEMS[id].charges + (id === 'frag' ? (CLASSES[cls].perk?.extraFrag ?? 0) : 0);
+}
+
+export function deviceCost(p, type) {
+  return Math.round(DEVICES[type].cost * (perkOf(p).deviceCostMult ?? 1));
+}
+
+function spawnPoint(state, i) {
+  const [dx, dy] = RING[(i * 7) % RING.length];
+  return { x: state.base.x + dx, y: state.base.y + dy };
+}
+
+// ---- Derived caches (not part of the serialized state) --------------------------
+
+function refreshCaches(state) {
+  if (!state._dirty && state._flow) return;
+  const blocked = new Map();
+  for (const d of state.devices) if (DEVICES[d.type].blocks) blocked.set(d.ty * state.map.w + d.tx, d);
+  state._blocked = blocked;
+  state._flow = computeFlow(state.map, blocked);
+  state._dirty = false;
+}
+
+export function flowField(state) {
+  refreshCaches(state);
+  return state._flow;
+}
+
+export function inBase(state, x, y, pad = 0) {
+  const h = RULES.baseHalf + pad;
+  return Math.abs(x - state.base.x) < h && Math.abs(y - state.base.y) < h;
+}
+
+export function baseDist(state, x, y) {
+  const dx = Math.max(Math.abs(x - state.base.x) - RULES.baseHalf, 0);
+  const dy = Math.max(Math.abs(y - state.base.y) - RULES.baseHalf, 0);
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+function solidForPlayer(state, x, y, r) {
+  for (const [ox, oy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) {
+    const px = x + ox, py = y + oy;
+    const tx = Math.floor(px), ty = Math.floor(py);
+    if (isRock(state.map, tx, ty)) return true;
+    if (state._blocked.has(ty * state.map.w + tx)) return true;
+    if (inBase(state, px, py)) return true;
+  }
+  return false;
+}
+
+function moveWithCollision(state, ent, dx, dy, r, solid) {
+  if (dx && !solid(state, ent.x + dx, ent.y, r)) ent.x += dx;
+  if (dy && !solid(state, ent.x, ent.y + dy, r)) ent.y += dy;
+}
+
+function solidForEnemy(state, x, y, r) {
+  const rr = Math.min(r, 0.3);
+  for (const [ox, oy] of [[-rr, -rr], [rr, -rr], [-rr, rr], [rr, rr]]) {
+    if (isRock(state.map, Math.floor(x + ox), Math.floor(y + oy))) return true;
+  }
+  return false;
+}
+
+// true when no rock tile lies on the straight line between a and b (sampled every half tile)
+export function lineOfSight(state, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const n = Math.ceil(Math.sqrt(dx * dx + dy * dy) / 0.5);
+  for (let i = 1; i < n; i++) {
+    if (isRock(state.map, Math.floor(a.x + (dx * i) / n), Math.floor(a.y + (dy * i) / n))) return false;
+  }
+  return true;
+}
+
+function norm(x, y) {
+  const l = Math.sqrt(x * x + y * y);
+  return l > 1e-9 ? { x: x / l, y: y / l, l } : { x: 0, y: 0, l: 0 };
+}
+
+// ---- Step -------------------------------------------------------------------------
+
+export function step(state, inputs = {}) {
+  if (state.result) return state;
+  state.events = [];
+  state.tick++;
+  refreshCaches(state);
+  updateWaves(state);
+  for (const p of state.players) updatePlayer(state, p, inputs[p.id] || {});
+  if (state.tick % TICK_RATE === 0) medicAura(state);
+  updateCalls(state);
+  refreshCaches(state);
+  updateDevices(state);
+  for (const e of state.enemies) updateEnemy(state, e);
+  updateShots(state);
+  cleanup(state);
+  if (state.result) return state;
+  if (state.base.hp <= 0) { state.base.hp = 0; endMission(state, 'lose', 'base destroyed'); }
+  else if (state.reinforcements <= 0 && state.players.every((p) => !p.alive)) endMission(state, 'lose', 'squad wiped out');
+  else if (state.tick >= MAX_TICKS) endMission(state, 'lose', 'timeout');
+  return state;
+}
+
+function endMission(state, result, reason) {
+  state.result = result;
+  state.endReason = reason;
+  state.events.push({ type: 'end', result, reason });
+}
+
+function updateWaves(state) {
+  const t = state.tick;
+  if ((state.phase === 'prep' || state.phase === 'intermission') && t >= state.phaseEndsAt) {
+    state.waveIndex++;
+    state.phase = 'wave';
+    state.waveStart = t;
+    state.spawnCursor = 0;
+    state.events.push({ type: 'wave', wave: state.waveIndex });
+  }
+  if (state.phase === 'extract') { updateExtraction(state); return; }
+  if (state.phase !== 'wave') return;
+  const wave = state.waves[state.waveIndex - 1];
+  while (state.spawnCursor < wave.spawns.length && wave.spawns[state.spawnCursor].at <= t - state.waveStart) {
+    const s = wave.spawns[state.spawnCursor++];
+    spawnEnemy(state, s.type, state.map.spawns[s.spawn], wave.hpMult, s.elite);
+  }
+  if (state.spawnCursor >= wave.spawns.length && state.enemies.length === 0) {
+    for (const p of state.players) p.scrap += RULES.waveClearScrap;
+    state.reinforcements += RULES.reinforceWaveBonus;
+    state.events.push({ type: 'cleared', wave: state.waveIndex });
+    if (state.waveIndex >= state.waves.length) {
+      state.phase = 'extract';
+      state.events.push({ type: 'extract_open', x: state.extract.x, y: state.extract.y });
+    } else {
+      state.phase = 'intermission';
+      state.phaseEndsAt = t + RULES.intermissionTicks;
+    }
+  }
+}
+
+// Extraction: someone steps into the landing zone to call the dropship; bugs keep coming until
+// it lands. Everyone alive inside the zone when it lands is extracted; one is enough to win.
+function updateExtraction(state) {
+  const ex = state.extract;
+  const t = state.tick;
+  const inZone = (p) => p.alive && dist2(p, ex) <= ex.r * ex.r;
+  if (!ex.calledAt && state.players.some(inZone)) {
+    ex.calledAt = t; ex.arriveAt = t + RULES.extractTicks;
+    state.events.push({ type: 'extract_called', at: ex.arriveAt });
+  }
+  // endless trickle from every spawn, scaled to headcount
+  const every = Math.max(2, Math.round(RULES.extractTrickle * 4 / state.players.length));
+  if (t >= ex.nextTrickle) {
+    ex.nextTrickle = t + every;
+    const wave = state.waves[state.waves.length - 1];
+    const type = rand(state.rng) < 0.6 ? 'skitter' : rand(state.rng) < 0.7 ? 'warrior' : 'spitter';
+    spawnEnemy(state, type, state.map.spawns[randInt(state.rng, state.map.spawns.length)], wave.hpMult, false);
+  }
+  if (ex.calledAt && t >= ex.arriveAt) {
+    for (const p of state.players) if (inZone(p)) { p.extracted = true; state.extracted++; }
+    endMission(state, state.extracted > 0 ? 'win' : 'lose', state.extracted > 0 ? `${state.extracted} extracted` : 'nobody made the dropship');
+  }
+}
+
+export function enemyRadius(e) { return e.r; }
+
+function spawnEnemy(state, type, at, hpMult, elite = false) {
+  const def = ENEMIES[type];
+  const r = state.rng;
+  const hp = Math.round(def.hp * hpMult * (elite ? ELITE.hp : 1));
+  let x = at.x + (rand(r) - 0.5) * 1.4, y = at.y + (rand(r) - 0.5) * 1.4;
+  if (solidForEnemy(state, x, y, def.radius)) { x = at.x; y = at.y; }
+  state.enemies.push({
+    id: state.nextId++, type, x, y, elite,
+    r: def.radius * (elite ? ELITE.radius : 1),
+    dmg: Math.round(def.dmg * (elite ? ELITE.dmg : 1)),
+    scrap: def.scrap * (elite ? ELITE.scrap : 1),
+    broodAt: def.brood ? state.tick + def.brood.every : 0,
+    ox: (rand(r) - 0.5) * 0.5, oy: (rand(r) - 0.5) * 0.5,
+    hp, maxHp: hp, cd: randInt(r, def.rate), dead: false,
+  });
+}
+
+// ---- Players -------------------------------------------------------------------------
+
+function updatePlayer(state, p, inp) {
+  const t = state.tick;
+  if (!p.alive) {
+    if (t >= p.downAt + RULES.reinforceDelay && state.reinforcements > 0) reinforce(state, p);
+    return;
+  }
+  if (p.itemCd > 0) p.itemCd--;
+  // move
+  const m = norm(clamp(inp.mx ?? 0, -1, 1), clamp(inp.my ?? 0, -1, 1));
+  if (p.exhausted && p.stamina >= RULES.exhaustedUntil) p.exhausted = false;
+  p.running = !!inp.run && m.l > 0 && !p.exhausted && p.stamina > 0;
+  const sp = (RULES.playerSpeed / TICK_RATE) * (p.running ? RULES.runSpeedMult : 1);
+  if (m.l > 0) moveWithCollision(state, p, m.x * sp, m.y * sp, RULES.playerRadius, solidForPlayer);
+  if (p.running) exert(state, p, RULES.runDrain / TICK_RATE);
+  else if (state.tick >= p.restAt) p.stamina = Math.min(RULES.stamina, p.stamina + RULES.staminaRegen / TICK_RATE);
+  // aim
+  if (inp.ax !== undefined && inp.ay !== undefined) {
+    const a = norm(inp.ax - p.x, inp.ay - p.y);
+    if (a.l > 0.05) { p.fx = a.x; p.fy = a.y; }
+  }
+  // weapons
+  if (inp.swap) {
+    p.guns[p.slot].reloadLeft = 0;
+    p.slot = 1 - p.slot;
+  }
+  const g = p.guns[p.slot];
+  const w = WEAPONS[g.id];
+  if (g.cd > 0) g.cd--;
+  if (inp.reload) startReload(p, g, w);
+  if (g.reloadLeft > 0) {
+    g.reloadLeft--;
+    if (g.reloadLeft === 0) finishReload(g, w);
+  } else if (inp.fire && g.cd === 0) {
+    if (g.mag > 0) fireWeapon(state, p, g, w, inp);
+    else startReload(p, g, w);
+  }
+  if (inp.ready && (state.phase === 'prep' || state.phase === 'intermission')) state.phaseEndsAt = Math.min(state.phaseEndsAt, t + 1);
+  if (inp.item === 0 || inp.item === 1) useItem(state, p, inp.item, inp);
+  if (inp.device) placeDevice(state, p, inp.device.slot, inp.device.x, inp.device.y);
+  if (inp.strat) callStratagem(state, p, inp.strat.slot, inp.strat.x, inp.strat.y);
+}
+
+// Combat Medic perk: once a second, squadmates near a living medic regain health (no stacking).
+function medicAura(state) {
+  for (const q of state.players) {
+    if (!q.alive || q.hp >= q.maxHp) continue;
+    let regen = 0;
+    for (const m of state.players) {
+      const perk = perkOf(m);
+      if (m.alive && perk.auraRegen && dist2(m, q) <= perk.auraRadius ** 2) regen = Math.max(regen, perk.auraRegen);
+    }
+    if (regen) q.hp = Math.min(q.maxHp, q.hp + regen);
+  }
+}
+
+// Reinforcement: spend one squad reinforcement and drop the player in a pod next to a living
+// squadmate (or at the base). The pod landing hurts bugs underneath it.
+function reinforce(state, p) {
+  state.reinforcements--;
+  const anchor = state.players.find((q) => q.alive) || null;
+  let x, y;
+  if (anchor) {
+    const spot = freeTileNear(state, anchor.x + 1, anchor.y);
+    x = spot ? spot.tx + 0.5 : anchor.x; y = spot ? spot.ty + 0.5 : anchor.y;
+  } else {
+    const pos = spawnPoint(state, p.id - 1 + state.tick);
+    x = pos.x; y = pos.y;
+  }
+  p.x = x; p.y = y;
+  if (solidForPlayer(state, p.x, p.y, RULES.playerRadius)) { p.x = state.base.x; p.y = state.base.y + RULES.baseHalf + 0.6; }
+  p.hp = p.maxHp; p.alive = true;
+  for (const g of p.guns) { g.reloadLeft = 0; refillGun(g); }
+  explode(state, p.x, p.y, 1.2, 80, p.id, 'pod', false);
+  state.events.push({ type: 'reinforce', id: p.id, x: p.x, y: p.y });
+}
+
+function refillGun(g) {
+  const w = WEAPONS[g.id];
+  g.mag = w.mag;
+  if (!w.infinite) g.reserve = Math.max(g.reserve, Math.floor(w.reserve / 2));
+}
+
+function exert(state, p, amount) {
+  p.stamina = Math.max(0, p.stamina - amount);
+  p.restAt = state.tick + RULES.staminaRegenDelay;
+  if (p.stamina === 0) p.exhausted = true;
+}
+
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+function startReload(p, g, w) {
+  if (g.reloadLeft > 0 || g.mag >= w.mag) return;
+  if (!w.infinite && g.reserve <= 0) return;
+  g.reloadLeft = Math.max(1, Math.round(w.reload * (perkOf(p).reloadMult ?? 1)));
+}
+
+function finishReload(g, w) {
+  if (w.infinite) { g.mag = w.mag; return; }
+  const need = w.mag - g.mag;
+  const take = Math.min(need, g.reserve);
+  g.mag += take; g.reserve -= take;
+}
+
+function fireWeapon(state, p, g, w, inp) {
+  g.mag--;
+  g.cd = w.rate;
+  p.stats.shots++;
+  // launchers detonate at the aim point (or at max range)
+  let life = Math.ceil(w.range / (w.speed / TICK_RATE));
+  if (w.splash && inp.ax !== undefined) {
+    const d = Math.sqrt((inp.ax - p.x) ** 2 + (inp.ay - p.y) ** 2);
+    life = Math.max(1, Math.min(life, Math.ceil(d / (w.speed / TICK_RATE))));
+  }
+  for (let i = 0; i < w.pellets; i++) {
+    const s = (rand(state.rng) - 0.5) * 2 * w.spread;
+    const d = norm(p.fx - p.fy * s, p.fy + p.fx * s);
+    const v = w.speed / TICK_RATE;
+    state.shots.push({
+      id: state.nextId++, team: 'p', owner: p.id, src: 'gun', kind: g.id,
+      x: p.x + p.fx * 0.4, y: p.y + p.fy * 0.4, vx: d.x * v, vy: d.y * v,
+      life, dmg: w.dmg, pierce: w.pierce, splash: w.splash, hit: [], dead: false,
+    });
+  }
+  state.events.push({ type: 'shot', id: p.id, kind: g.id });
+}
+
+function useItem(state, p, slot, inp) {
+  const it = p.items[slot];
+  if (!it || it.charges <= 0 || p.itemCd > 0) return;
+  const def = ITEMS[it.id];
+  if (it.id === 'frag') {
+    const tx = inp.ax ?? p.x + p.fx * 5, ty = inp.ay ?? p.y + p.fy * 5;
+    const d = norm(tx - p.x, ty - p.y);
+    const dist = Math.min(d.l, def.range);
+    const v = 12 / TICK_RATE;
+    state.shots.push({
+      id: state.nextId++, team: 'p', owner: p.id, src: 'item', kind: 'frag',
+      x: p.x, y: p.y, vx: d.x * v, vy: d.y * v, life: Math.max(1, Math.ceil(dist / v)),
+      dmg: def.dmg, pierce: 0, splash: def.splash, hit: [], dead: false, noHit: true,
+    });
+    exert(state, p, RULES.exertion.throw);
+  } else if (it.id === 'medkit') {
+    for (const q of state.players) {
+      if (q.alive && dist2(q, p) <= def.radius ** 2) q.hp = Math.min(q.maxHp, q.hp + Math.round(def.heal * (perkOf(p).medkitMult ?? 1)));
+    }
+    state.events.push({ type: 'heal', x: p.x, y: p.y, r: def.radius });
+  } else if (it.id === 'ammo') {
+    for (const q of state.players) if (q.alive && dist2(q, p) <= def.radius ** 2) refillAmmo(q);
+    state.events.push({ type: 'ammo', x: p.x, y: p.y, r: def.radius });
+  }
+  it.charges--;
+  p.itemCd = TICK_RATE;
+  p.stats.itemsUsed++;
+}
+
+function refillAmmo(q) {
+  for (const g of q.guns) {
+    const w = WEAPONS[g.id];
+    if (!w.infinite) g.reserve = w.reserve;
+  }
+}
+
+function dist2(a, b) { return (a.x - b.x) ** 2 + (a.y - b.y) ** 2; }
+
+// Returns a reason string when the spot is not allowed, or null when it is.
+export function canPlace(state, p, type, x, y) {
+  const def = DEVICES[type];
+  if (!def || def.callOnly) return 'unknown device';
+  if (!p.loadout.devices.includes(type)) return 'not in loadout';
+  if (p.scrap < deviceCost(p, type)) return 'not enough scrap';
+  const tx = Math.floor(x), ty = Math.floor(y);
+  const cx = tx + 0.5, cy = ty + 0.5;
+  if (dist2(p, { x: cx, y: cy }) > RULES.placeRange ** 2) return 'too far';
+  if (isRock(state.map, tx, ty)) return 'blocked';
+  if (inBase(state, cx, cy, 0.6)) return 'too close to base';
+  if (state.devices.some((d) => d.tx === tx && d.ty === ty)) return 'occupied';
+  if (state.devices.filter((d) => d.owner === p.id && !DEVICES[d.type].callOnly).length >= RULES.maxDevicesPerPlayer) return 'device limit';
+  if (def.blocks && state.players.some((q) => q.alive && Math.abs(q.x - cx) < 0.5 + RULES.playerRadius && Math.abs(q.y - cy) < 0.5 + RULES.playerRadius)) return 'someone is standing there';
+  return null;
+}
+
+function placeDevice(state, p, slot, x, y) {
+  const type = p.loadout.devices[slot];
+  if (!type || canPlace(state, p, type, x, y)) return;
+  const def = DEVICES[type];
+  p.scrap -= deviceCost(p, type);
+  exert(state, p, RULES.exertion.place);
+  addDevice(state, type, Math.floor(x), Math.floor(y), p.id);
+  p.stats.devicesPlaced++;
+}
+
+function addDevice(state, type, tx, ty, owner, expiresAt = 0) {
+  const def = DEVICES[type];
+  const perk = state.players[owner - 1] ? perkOf(state.players[owner - 1]) : {};
+  const hp = Math.round(def.hp * (type === 'tar' ? 1 : perk.deviceHpMult ?? 1));
+  const range = def.range ? def.range + (perk.turretRangeBonus ?? 0) : 0;
+  state.devices.push({ id: state.nextId++, type, tx, ty, x: tx + 0.5, y: ty + 0.5, hp, maxHp: hp, range, owner, cd: 0, fx: 1, fy: 0, expiresAt, dead: false });
+  if (def.blocks) state._dirty = true;
+  state.events.push({ type: 'place', device: type, x: tx + 0.5, y: ty + 0.5 });
+}
+
+function callStratagem(state, p, slot, x, y) {
+  const s = p.strats[slot];
+  if (!s || s.readyAt > state.tick || s.charges === 0) return;
+  const def = STRATAGEMS[s.id];
+  if (s.charges !== null) s.charges--;
+  const d = norm(x - p.x, y - p.y);
+  const reach = Math.min(d.l, def.range);
+  const tx = p.x + d.x * reach, ty = p.y + d.y * reach;
+  s.readyAt = state.tick + def.cooldown;
+  state.calls.push({ id: state.nextId++, type: s.id, at: state.tick + def.delay, x: tx, y: ty, owner: p.id, done: false });
+  p.stats.stratsUsed++;
+  state.events.push({ type: 'call', strat: s.id, x: tx, y: ty });
+}
+
+function updateCalls(state) {
+  for (const c of state.calls) {
+    if (c.done || c.at > state.tick) continue;
+    c.done = true;
+    const def = STRATAGEMS[c.type];
+    if (c.type === 'napalm') explode(state, c.x, c.y, def.splash, def.dmg, c.owner, 'strat');
+    else if (c.type === 'resupply') {
+      for (const q of state.players) {
+        if (!q.alive || dist2(q, c) > def.radius ** 2) continue;
+        q.hp = Math.min(q.maxHp, q.hp + def.heal);
+        refillAmmo(q);
+        for (const it of q.items) it.charges = Math.min(it.max, it.charges + 1);
+      }
+      state.events.push({ type: 'resupply', x: c.x, y: c.y, r: def.radius });
+    } else if (c.type === 'repair') {
+      state.base.hp = Math.min(state.base.maxHp, state.base.hp + Math.round(state.base.maxHp * def.healPct));
+      state.events.push({ type: 'repair', x: state.base.x, y: state.base.y });
+    } else if (c.type === 'sentry_drop') {
+      const spot = freeTileNear(state, c.x, c.y);
+      if (spot) addDevice(state, 'heavy_sentry', spot.tx, spot.ty, c.owner, state.tick + def.life);
+    }
+  }
+  state.calls = state.calls.filter((c) => !c.done);
+}
+
+function freeTileNear(state, x, y) {
+  const fx = Math.floor(x), fy = Math.floor(y);
+  for (let r = 0; r < 4; r++) {
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      const tx = fx + dx, ty = fy + dy;
+      if (isRock(state.map, tx, ty) || inBase(state, tx + 0.5, ty + 0.5, 0.6)) continue;
+      if (state.devices.some((d) => d.tx === tx && d.ty === ty)) continue;
+      if (state.players.some((q) => q.alive && Math.abs(q.x - tx - 0.5) < 0.9 && Math.abs(q.y - ty - 0.5) < 0.9)) continue;
+      return { tx, ty };
+    }
+  }
+  return null;
+}
+
+// ---- Devices --------------------------------------------------------------------------
+
+function updateDevices(state) {
+  for (const d of state.devices) {
+    if (d.dead) continue;
+    const def = DEVICES[d.type];
+    if (d.expiresAt && state.tick >= d.expiresAt) { killDevice(state, d); continue; }
+    if (d.type === 'turret' || d.type === 'heavy_sentry') {
+      if (d.cd > 0) { d.cd--; continue; }
+      const target = nearestEnemy(state, d.x, d.y, d.range);
+      if (!target) continue;
+      const a = norm(target.x - d.x, target.y - d.y);
+      d.fx = a.x; d.fy = a.y;
+      const s = (rand(state.rng) - 0.5) * 2 * def.spread;
+      const dir = norm(a.x - a.y * s, a.y + a.x * s);
+      const v = def.speed / TICK_RATE;
+      state.shots.push({
+        id: state.nextId++, team: 'p', owner: d.owner, src: 'device', kind: d.type,
+        x: d.x + dir.x * 0.5, y: d.y + dir.y * 0.5, vx: dir.x * v, vy: dir.y * v,
+        life: Math.ceil((d.range + 1) / v), dmg: def.dmg, pierce: 0, splash: 0, hit: [], dead: false,
+      });
+      d.cd = def.rate;
+    } else if (d.type === 'mine') {
+      const e = nearestEnemy(state, d.x, d.y, def.trigger + 0.7);
+      if (e && Math.sqrt(dist2(e, d)) <= def.trigger + e.r) {
+        explode(state, d.x, d.y, def.splash, def.dmg, d.owner, 'device');
+        killDevice(state, d);
+      }
+    }
+  }
+}
+
+function nearestEnemy(state, x, y, range) {
+  let best = null, bd = range * range;
+  for (const e of state.enemies) {
+    if (e.dead) continue;
+    const d = (e.x - x) ** 2 + (e.y - y) ** 2;
+    if (d <= bd) { bd = d; best = e; }
+  }
+  return best;
+}
+
+function killDevice(state, d) {
+  if (d.dead) return;
+  d.dead = true;
+  if (DEVICES[d.type].blocks) state._dirty = true;
+  state.events.push({ type: 'device_lost', device: d.type, x: d.x, y: d.y });
+}
+
+function damageDevice(state, d, dmg) {
+  if (d.dead || d.type === 'tar') return;
+  d.hp -= dmg;
+  if (d.hp <= 0) killDevice(state, d);
+}
+
+// ---- Enemies ---------------------------------------------------------------------------
+
+function updateEnemy(state, e) {
+  if (e.dead) return;
+  const def = ENEMIES[e.type];
+  if (e.cd > 0) e.cd--;
+  let speed = def.speed / TICK_RATE;
+  for (const d of state.devices) {
+    if (d.type === 'tar' && !d.dead && dist2(d, e) <= DEVICES.tar.radius ** 2) { speed *= 1 - DEVICES.tar.slow; break; }
+  }
+  const reach = e.r + 0.45;
+  // watchdog: a bug that neither moved nor attacked for 2 seconds is stuck on a corner;
+  // it ignores targets for a few seconds and just follows the flow field
+  if (state.tick - (e.chkT ?? 0) >= TICK_RATE * 2) {
+    if (e.chkT !== undefined && (e.lastHit ?? -1) < e.chkT && Math.abs(e.x - e.chkX) + Math.abs(e.y - e.chkY) < 0.3) e.calmUntil = state.tick + TICK_RATE * 4;
+    e.chkT = state.tick; e.chkX = e.x; e.chkY = e.y;
+  }
+  if (def.brood && state.tick >= e.broodAt) {
+    e.broodAt = state.tick + def.brood.every;
+    for (let i = 0; i < def.brood.count; i++) spawnEnemy(state, def.brood.type, e, 1, false);
+  }
+
+  // 1. base in reach: attack it
+  if (baseDist(state, e.x, e.y) <= reach) {
+    e.lastHit = state.tick;
+    if (e.cd === 0) { state.base.hp -= e.dmg; e.cd = def.rate; state.events.push({ type: 'base_hit', x: e.x, y: e.y }); }
+    return;
+  }
+
+  // 2. pick a target other than the base
+  let target = null; // { kind: 'player'|'device', ref }
+  const focused = !(e.calmUntil > state.tick); // stuck enemies ignore targets for a while and just walk
+  if (!focused) { /* follow the flow field below */ } else if (def.role === 'ranged') {
+    let bd = def.range ** 2;
+    for (const p of state.players) if (p.alive) { const d = dist2(p, e); if (d < bd && lineOfSight(state, e, p)) { bd = d; target = { kind: 'player', ref: p }; } }
+    for (const d of state.devices) if (!d.dead && d.type !== 'tar' && d.type !== 'mine') { const dd = dist2(d, e); if (dd < bd && lineOfSight(state, e, d)) { bd = dd; target = { kind: 'device', ref: d }; } }
+    const toBase = baseDist(state, e.x, e.y);
+    if (toBase <= def.range - 1 && (!target || toBase ** 2 < bd) && lineOfSight(state, e, state.base)) target = { kind: 'base', ref: state.base };
+    if (target) {
+      if (e.cd === 0) spit(state, e, def, target.ref);
+      return; // stands and shoots
+    }
+  } else if (def.role === 'heavy' || def.role === 'boss') {
+    let bd = (def.role === 'boss' ? 5 : 4) ** 2;
+    for (const d of state.devices) if (!d.dead && d.type !== 'tar') { const dd = dist2(d, e); if (dd < bd && lineOfSight(state, e, d)) { bd = dd; target = { kind: 'device', ref: d }; } }
+  } else {
+    const aggro = def.role === 'melee' ? 3 : 1.4;
+    let bd = aggro * aggro;
+    for (const p of state.players) if (p.alive) { const d = dist2(p, e); if (d < bd && lineOfSight(state, e, p)) { bd = d; target = { kind: 'player', ref: p }; } }
+  }
+
+  if (target) {
+    const d = norm(target.ref.x - e.x, target.ref.y - e.y);
+    const hitReach = reach + (target.kind === 'device' ? 0.3 : 0);
+    if (d.l <= hitReach) { melee(state, e, def, target); return; }
+    const ox = e.x, oy = e.y;
+    moveWithCollision(state, e, d.x * speed, d.y * speed, e.r, solidForEnemy);
+    if (Math.abs(e.x - ox) + Math.abs(e.y - oy) < speed * 0.3) frustrate(state, e, 1);
+    return;
+  }
+
+  // 3. follow the flow field; smash blocking devices in the way
+  const s = flowStep(state.map, state._flow, e.x, e.y);
+  if (!s) {
+    const d = norm(state.base.x - e.x, state.base.y - e.y);
+    moveWithCollision(state, e, d.x * speed, d.y * speed, e.r, solidForEnemy);
+    return;
+  }
+  const blocker = state._blocked.get(s.ty * state.map.w + s.tx);
+  if (blocker && !blocker.dead) {
+    const d = norm(blocker.x - e.x, blocker.y - e.y);
+    if (d.l <= reach + 0.55) { melee(state, e, def, { kind: 'device', ref: blocker }); return; }
+    moveWithCollision(state, e, d.x * speed, d.y * speed, e.r, solidForEnemy);
+    return;
+  }
+  const ox = e.x, oy = e.y;
+  const d = norm(s.x + e.ox - e.x, s.y + e.oy - e.y);
+  moveWithCollision(state, e, d.x * speed, d.y * speed, e.r, solidForEnemy);
+  if (Math.abs(e.x - ox) + Math.abs(e.y - oy) < speed * 0.5) {
+    // the lane offset pushed us into a rock corner: head for the tile centre instead
+    const c = norm(s.x - e.x, s.y - e.y);
+    moveWithCollision(state, e, c.x * speed, c.y * speed, e.r, solidForEnemy);
+  }
+}
+
+function frustrate(state, e, amount) {
+  e.stuck = (e.stuck || 0) + amount;
+  if (e.stuck >= 40) { e.stuck = 0; e.calmUntil = state.tick + TICK_RATE * 4; }
+}
+
+function melee(state, e, def, target) {
+  e.lastHit = state.tick;
+  if (e.cd > 0) return;
+  e.cd = def.rate;
+  if (target.kind === 'player') damagePlayer(state, target.ref, e.dmg);
+  else if (target.kind === 'device') damageDevice(state, target.ref, e.dmg * (def.deviceMult ?? 1));
+}
+
+function spit(state, e, def, ref) {
+  e.lastHit = state.tick;
+  e.cd = def.rate;
+  const d = norm(ref.x - e.x, ref.y - e.y);
+  const v = def.shotSpeed / TICK_RATE;
+  state.shots.push({
+    id: state.nextId++, team: 'e', owner: e.id, src: 'enemy', kind: 'spit',
+    x: e.x, y: e.y, vx: d.x * v, vy: d.y * v, life: Math.ceil((def.range + 1.5) / v),
+    dmg: e.dmg, pierce: 0, splash: 0, hit: [], dead: false,
+  });
+}
+
+function friendlyHit(state, p, dmg, ownerId) {
+  const owner = state.players[ownerId - 1];
+  if (owner && owner !== p) owner.stats.teamDamage += Math.min(dmg, p.hp);
+  damagePlayer(state, p, dmg);
+}
+
+function damagePlayer(state, p, dmg) {
+  if (!p.alive) return;
+  p.hp -= dmg;
+  if (p.hp <= 0) {
+    p.hp = 0; p.alive = false; p.downAt = state.tick;
+    p.stats.deaths++;
+    state.events.push({ type: 'player_down', id: p.id, x: p.x, y: p.y });
+  }
+}
+
+function damageEnemy(state, e, dmg, ownerId, src) {
+  if (e.dead) return;
+  const dealt = Math.min(e.hp, dmg);
+  e.hp -= dmg;
+  const owner = state.players[ownerId - 1];
+  if (owner) {
+    if (src === 'device') owner.stats.deviceDamage += dealt; else owner.stats.damage += dealt;
+  }
+  if (e.hp <= 0) {
+    e.dead = true;
+    if (owner) { owner.stats.kills++; owner.scrap += e.scrap; }
+    state.events.push({ type: 'kill', enemy: e.type, x: e.x, y: e.y });
+  }
+}
+
+// Explosions hurt every bug in range, and (friendly fire) every player in range too.
+function explode(state, x, y, radius, dmg, ownerId, src, hurtsPlayers = true) {
+  for (const e of state.enemies) {
+    if (e.dead) continue;
+    const rr = radius + e.r;
+    if ((e.x - x) ** 2 + (e.y - y) ** 2 <= rr * rr) damageEnemy(state, e, dmg, ownerId, src);
+  }
+  const ff = RULES.friendlyFire.explosions;
+  if (hurtsPlayers && ff > 0) {
+    const rr = radius + RULES.playerRadius;
+    for (const p of state.players) {
+      if (p.alive && (p.x - x) ** 2 + (p.y - y) ** 2 <= rr * rr) friendlyHit(state, p, Math.round(dmg * ff), ownerId);
+    }
+  }
+  state.events.push({ type: 'boom', x, y, r: radius });
+}
+
+// ---- Shots ------------------------------------------------------------------------------
+
+function updateShots(state) {
+  for (const s of state.shots) {
+    if (s.dead) continue;
+    const x0 = s.x, y0 = s.y, x1 = x0 + s.vx, y1 = y0 + s.vy;
+    // rocks stop shots (sampled every half tile)
+    const len = Math.sqrt(s.vx * s.vx + s.vy * s.vy);
+    const n = Math.max(1, Math.ceil(len / 0.5));
+    let tWall = 2;
+    for (let i = 1; i <= n; i++) {
+      const tt = i / n;
+      if (isRock(state.map, Math.floor(x0 + s.vx * tt), Math.floor(y0 + s.vy * tt))) { tWall = tt; break; }
+    }
+    if (s.team === 'p') {
+      if (!s.noHit) {
+        const hits = [];
+        for (const e of state.enemies) {
+          if (e.dead || s.hit.includes(e.id)) continue;
+          const t = segCircle(x0, y0, s.vx, s.vy, e.x, e.y, e.r);
+          if (t !== null && t < tWall) hits.push([t, e, false]);
+        }
+        // friendly fire: player weapons (not sentries) also hit squadmates in the line of fire
+        if (s.src !== 'device' && RULES.friendlyFire.bullets > 0) {
+          for (const q of state.players) {
+            if (!q.alive || q.id === s.owner || (s.hitP && s.hitP.includes(q.id))) continue;
+            const t = segCircle(x0, y0, s.vx, s.vy, q.x, q.y, RULES.playerRadius);
+            if (t !== null && t < tWall) hits.push([t, q, true]);
+          }
+        }
+        hits.sort((a, b) => a[0] - b[0] || a[1].id - b[1].id || Number(a[2]) - Number(b[2]));
+        for (const [t, e, isPlayer] of hits) {
+          if (s.splash) {
+            explode(state, x0 + s.vx * t, y0 + s.vy * t, s.splash, s.dmg, s.owner, s.src);
+            s.dead = true;
+            break;
+          }
+          if (isPlayer) {
+            friendlyHit(state, e, Math.round(s.dmg * RULES.friendlyFire.bullets), s.owner);
+            (s.hitP || (s.hitP = [])).push(e.id);
+          } else {
+            damageEnemy(state, e, s.dmg, s.owner, s.src);
+            s.hit.push(e.id);
+          }
+          if (s.hit.length + (s.hitP ? s.hitP.length : 0) > s.pierce) { s.dead = true; s.x = x0 + s.vx * t; s.y = y0 + s.vy * t; break; }
+        }
+      }
+    } else {
+      let best = null, bt = tWall;
+      for (const p of state.players) {
+        if (!p.alive) continue;
+        const t = segCircle(x0, y0, s.vx, s.vy, p.x, p.y, RULES.playerRadius);
+        if (t !== null && t < bt) { bt = t; best = { kind: 'player', ref: p }; }
+      }
+      for (const d of state.devices) {
+        if (d.dead || d.type === 'tar' || d.type === 'mine') continue;
+        const t = segCircle(x0, y0, s.vx, s.vy, d.x, d.y, 0.5);
+        if (t !== null && t < bt) { bt = t; best = { kind: 'device', ref: d }; }
+      }
+      if (best) {
+        if (best.kind === 'player') damagePlayer(state, best.ref, s.dmg); else damageDevice(state, best.ref, s.dmg);
+        s.dead = true;
+      } else if (inBase(state, x1, y1)) {
+        state.base.hp -= s.dmg;
+        state.events.push({ type: 'base_hit', x: x1, y: y1 });
+        s.dead = true;
+      }
+    }
+    if (s.dead) continue;
+    if (tWall <= 1) {
+      s.dead = true;
+      if (s.team === 'e') { const shooter = state.enemies.find((x) => x.id === s.owner); if (shooter) frustrate(state, shooter, 14); }
+      if (s.splash) explode(state, x0 + s.vx * tWall, y0 + s.vy * tWall, s.splash, s.dmg, s.owner, s.src);
+      continue;
+    }
+    s.x = x1; s.y = y1;
+    if (--s.life <= 0) {
+      s.dead = true;
+      if (s.splash) explode(state, s.x, s.y, s.splash, s.dmg, s.owner, s.src);
+    }
+  }
+}
+
+// first t in [0,1] where the segment from (x,y) moving by (vx,vy) touches the circle, or null
+function segCircle(x, y, vx, vy, cx, cy, r) {
+  const fx = x - cx, fy = y - cy;
+  const a = vx * vx + vy * vy;
+  const c = fx * fx + fy * fy - r * r;
+  if (c <= 0) return 0;
+  const b = 2 * (fx * vx + fy * vy);
+  const disc = b * b - 4 * a * c;
+  if (disc < 0 || a === 0) return null;
+  const t = (-b - Math.sqrt(disc)) / (2 * a);
+  return t >= 0 && t <= 1 ? t : null;
+}
+
+function cleanup(state) {
+  state.enemies = state.enemies.filter((e) => !e.dead);
+  state.shots = state.shots.filter((s) => !s.dead);
+  const before = state.devices.length;
+  state.devices = state.devices.filter((d) => !d.dead);
+  if (state.devices.length !== before) state._dirty = true;
+}
+
+// ---- Serialization helpers ------------------------------------------------------------------
+
+export function serialize(state) {
+  return JSON.stringify(state, (k, v) => (k.startsWith('_') ? undefined : v));
+}
+
+export function stateHash(state) {
+  const s = serialize({ ...state, events: undefined });
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
