@@ -131,6 +131,7 @@ export function analyseBody(mesh) {
   g.setAttribute('aHideCode', new THREE.BufferAttribute(Float32Array.from(code), 1));
   // Right side (rig -X): a cyber arm hides the right arm only.
   g.setAttribute('aHideR', new THREE.BufferAttribute(Float32Array.from(side, (x) => (x < 0 ? 1 : 0)), 1));
+  g.setAttribute('aHideL', new THREE.BufferAttribute(Float32Array.from(side, (x) => (x > 0 ? 1 : 0)), 1));
   // Positions in metres (bind pose) for distance tests.
   const m = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { m[i * 3] = pos.getX(i) * unit; m[i * 3 + 1] = pos.getY(i) * unit; m[i * 3 + 2] = pos.getZ(i) * unit; }

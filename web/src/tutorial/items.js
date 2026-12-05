@@ -1,11 +1,13 @@
 // The item list: every wearable or holdable thing the tutorial (and later the game) can hand out.
 // To plug a new item in, add one line to ITEMS (or call registerItem from the thread that made it).
-//   slot:   main | body | arm | belt   (one equipped item per slot)
+//   slot:   main | offhand | body | arm | armL | belt   (one equipped item per slot)
+//   arm = right cyber arm, armL = left cyber arm (a gun arm later; the right hand stays free for a weapon),
+//   offhand = shield and the like, a separate slot from both arms.
 //   apply(char, ctx) / remove(char, ctx) put it on or take it off the rigged character.
 // Weapons are already mounted on the hero (rigged.js LOOKS.hero.weapons); armour sets, the cyber arm and
 // the belt come from src/armour. When real tool-belt or armour models land, change that entry only.
-export const SLOT_NAMES = { main: 'Main hand', body: 'Body', arm: 'Arm', belt: 'Belt' };
-export const SLOT_ORDER = ['main', 'body', 'arm', 'belt'];
+export const SLOT_NAMES = { main: 'Main hand', offhand: 'Off hand', body: 'Body', arm: 'Right arm', armL: 'Left arm', belt: 'Belt' };
+export const SLOT_ORDER = ['main', 'offhand', 'body', 'arm', 'armL', 'belt'];
 
 const weapon = (id, name, icon, desc) => [id, {
   slot: 'main', name, icon, desc,
@@ -31,6 +33,10 @@ export const ITEMS = Object.fromEntries([
   ['arm_veteran', { slot: 'arm', name: 'Veteran iron arm', icon: '⚙', desc: 'A grimy iron right arm, bolted to the shoulder.',
     apply: (c) => c.userData.armour && c.userData.armour.setArm('veteran'),
     remove: (c) => c.userData.armour && c.userData.armour.setArm(null) }],
+  // Placeholder for the left cyber-arm slot (plain iron arm); real gun arms replace it once the concept art is in.
+  ['armL_socket', { slot: 'armL', name: 'Left arm socket (placeholder)', icon: '⚙', desc: 'A plain iron left arm: the slot a steampunk gun arm will use.',
+    apply: (c) => c.userData.armour && c.userData.armour.setArmL('socket'),
+    remove: (c) => c.userData.armour && c.userData.armour.setArmL(null) }],
   // The tool belt: today the armour work's plain belt with pouches. The real model (2 consumable
   // sockets, tool and ammo pouches, warp pouch) replaces this entry when it exists.
   ['belt_tool', { slot: 'belt', name: 'Tool belt', icon: '◎', desc: 'Two sockets for consumables (keys 1 and 2).',

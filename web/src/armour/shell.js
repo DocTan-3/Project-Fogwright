@@ -29,19 +29,20 @@ export function patchBody(bodyMesh) {
   const m = bodyMesh.material;
   if (m.userData.hide) return m.userData.hide;
   const prev = m.onBeforeCompile;
-  const uHide = { value: 0 }, uHideR = { value: 0 };
+  const uHide = { value: 0 }, uHideR = { value: 0 }, uHideL = { value: 0 };
   uHide.r = uHideR; // bits hidden on the right side only (a cyber arm)
+  uHide.l = uHideL; // ... and on the left side only (a left cyber arm)
   m.onBeforeCompile = (sh, r) => {
     prev.call(m, sh, r);
-    sh.uniforms.uHide = uHide; sh.uniforms.uHideR = uHideR;
+    sh.uniforms.uHide = uHide; sh.uniforms.uHideR = uHideR; sh.uniforms.uHideL = uHideL;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aHideCode; attribute float aHideR; uniform int uHide; uniform int uHideR; varying float vHidden;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nint hc = int(aHideCode + 0.5);\nvHidden = float(((uHide >> hc) & 1) | (((uHideR >> hc) & 1) * int(aHideR + 0.5)));');
+      .replace('#include <common>', '#include <common>\nattribute float aHideCode; attribute float aHideR; attribute float aHideL; uniform int uHide; uniform int uHideR; uniform int uHideL; varying float vHidden;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nint hc = int(aHideCode + 0.5);\nvHidden = float(((uHide >> hc) & 1) | (((uHideR >> hc) & 1) * int(aHideR + 0.5)) | (((uHideL >> hc) & 1) * int(aHideL + 0.5)));');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vHidden;')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vHidden > 0.5) discard;');
   };
-  m.customProgramCacheKey = () => 'armour-body-r';
+  m.customProgramCacheKey = () => 'armour-body-rl';
   m.needsUpdate = true;
   m.userData.hide = uHide;
   return uHide;

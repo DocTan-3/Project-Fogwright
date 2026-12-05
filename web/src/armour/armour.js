@@ -9,7 +9,9 @@ import { rigidMat } from './paint.js';
 import { makePosture } from './posture.js';
 import { addMockCyber } from './cyber.js';
 import { addCyberArm } from './cyberarm.js';
+import { addLeftArm, mountPoints } from './armL.js';
 import { RG, HC } from './body.js';
+const ARM_BITS = [HC.UPPERARM, HC.FORE_UP, HC.FORE_LO, HC.HAND, HC.FINGERS].reduce((a, c) => a | (1 << c), 0); // body regions a cyber arm replaces
 import { addDetails } from './details.js';
 
 export function makeArmoured(char, assets = null) {
@@ -49,7 +51,7 @@ export function makeArmoured(char, assets = null) {
   }
 
   const pouchPlace = { angle: 0.38, lift: 0.025, size: [0.075, 0.085, 0.045] };
-  const state = { helmet: null, chest: null, gloves: null, legs: null, boots: null, belt: true, cyber: false, arm: null };
+  const state = { helmet: null, chest: null, gloves: null, legs: null, boots: null, belt: true, cyber: false, arm: null, armL: null };
   let built = [];
   const rigid = [];
   let mock = null;
@@ -73,8 +75,11 @@ export function makeArmoured(char, assets = null) {
     hide.value = mask;
     // A cyber arm replaces the whole right arm: the flesh arm is hidden on that side and any
     // sleeve or glove triangles there go (the arm's shoulder socket covers the cut).
-    hide.r.value = state.arm ? [HC.UPPERARM, HC.FORE_UP, HC.FORE_LO, HC.HAND, HC.FINGERS].reduce((a, c) => a | (1 << c), 0) : 0;
-    if (state.arm) for (const m of built) dropRightArm(m);
+    hide.r.value = state.arm ? ARM_BITS : 0;
+    // A left cyber arm (a gun arm later) replaces the left arm the same way, independent of the right one.
+    hide.l.value = state.armL ? ARM_BITS : 0;
+    if (state.arm) for (const m of built) dropArm(m, -1);
+    if (state.armL) for (const m of built) dropArm(m, 1);
     const helm = state.helmet && PIECES[state.helmet].helmet;
     for (const h of parts.hair) h.visible = !(helm && helm.hideHair);
     for (const h of parts.beard) h.visible = !(helm && helm.hideFace);
@@ -88,13 +93,15 @@ export function makeArmoured(char, assets = null) {
     if (helm && helm.nasal) addNasal(outer);
     addDetails({ THREE, B, bones, attach, bu, clearance, outer, state });
     if (state.arm) addCyberArm(state.arm, { THREE, B, body, bones, attach, bu, outer });
+    if (state.armL) addLeftArm(state.armL, { THREE, B, body, bones, attach, bu, outer });
     mock = state.cyber ? addMockCyber({ THREE, B, body, bones, attach, clearance, bu, outer, belt: state.belt }) : null;
     char.updateMatrixWorld(true);
   };
 
-  function dropRightArm(m) {
+  // Triangles of one arm (side -1 = right, +1 = left) on a clothing piece.
+  function dropArm(m, sd) {
     const src = m.userData.src, g = m.geometry, idx = g.index.array, keep = [];
-    const gone = (v) => { const b = src[v]; return B.side[b] < 0 && (B.region[b] === RG.UPPERARM || B.region[b] === RG.FOREARM || B.region[b] === RG.HAND); };
+    const gone = (v) => { const b = src[v]; return Math.sign(B.side[b]) === sd && (B.region[b] === RG.UPPERARM || B.region[b] === RG.FOREARM || B.region[b] === RG.HAND); };
     for (let f = 0; f < idx.length; f += 3) if (!gone(idx[f]) && !gone(idx[f + 1]) && !gone(idx[f + 2])) keep.push(idx[f], idx[f + 1], idx[f + 2]);
     g.setIndex(keep);
   }
@@ -215,6 +222,10 @@ export function makeArmoured(char, assets = null) {
     applyStance, posture,
     setCyber(on) { state.cyber = on; rebuild(); },
     setArm(style) { state.arm = style; rebuild(); },
+    // Left cyber arm slot (separate from the right arm and from any off-hand item). Styles live in armL.js.
+    setArmL(style) { state.armL = style; rebuild(); },
+    // Bones and bind points a left (or right) cyber arm hangs off: shoulder, elbow, wrist, palm, forearm axis.
+    mountPoints(side = 'l') { return mountPoints(side, { THREE, B, body, bones }); },
     state, B, body, pouchPlace, get shells() { return built; }, get rigid() { return rigid; },
     equip(slot, tier) { state[slot] = tier; rebuild(); },
     setAll(tier) { for (const s of SLOTS) state[s] = tier && tier !== 'none' ? tier : null; rebuild(); },
