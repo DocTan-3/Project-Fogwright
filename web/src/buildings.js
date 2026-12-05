@@ -62,7 +62,7 @@ export function stoneBlock(w, h, d, seed = 1, mat = M.stone) {
 }
 
 // Triangular gable infill (stone or boards).
-function gable(span, rise, thick, mat, uv = 2) {
+export function gable(span, rise, thick, mat, uv = 2) {
   const s = new THREE.Shape();
   s.moveTo(-span / 2, 0); s.lineTo(span / 2, 0); s.lineTo(0, rise); s.closePath();
   let geo = new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false });

@@ -136,7 +136,8 @@ export function makeOccluderFade(buildings) {
 
 // Push a point out of any footprint it walked into (oriented rectangles), and keep it out of the sea
 // (the pier deck is walkable).
-const PIER = { x: 10.2, z: 10.6, ry: 0.34, w: 2.0, len: 14 };
+export const PIER = { x: 10.2, z: 10.6, ry: 0.34, w: 2.0, len: 14 };
+export const setPier = (p) => Object.assign(PIER, p);
 function onPier(p) {
   const c = Math.cos(PIER.ry), s = Math.sin(PIER.ry), dx = p.x - PIER.x, dz = p.z - PIER.z;
   const lx = dx * c - dz * s, lz = dx * s + dz * c;

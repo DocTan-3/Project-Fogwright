@@ -1,6 +1,7 @@
 // Fogwright three.js test scene: a grim painted corner of Farhallow.
 import * as THREE from 'three';
-import { buildTerrain, heightAt } from './terrain.js';
+import { buildTerrain, heightAt, useFull } from './terrain.js';
+import { buildFarhallow } from './world.js';
 import { buildVillage, collide, walkY, makeOccluderFade } from './village.js';
 import { grass, sea, groundFog, smoke } from './effects.js';
 import { loadCharacterAssets, buildRigged, LOOKS } from './rigged.js';
@@ -47,9 +48,10 @@ Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, n
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target);
 
+const FULL = params.has('full'); useFull(FULL);
 const ground = buildTerrain(quality);
 scene.add(ground);
-const { solids, smokes, buildings } = buildVillage(scene);
+const { solids, smokes, buildings } = FULL ? buildFarhallow(scene) : buildVillage(scene);
 const fadeOccluders = makeOccluderFade(buildings);
 const water = sea(); scene.add(water);
 const grassMesh = grass(Q.grass, solids.map((s) => ({ x: s.x, z: s.z, w: s.w + 0.6, d: s.d + 0.6 }))); scene.add(grassMesh);
@@ -262,6 +264,8 @@ window.fw = {
   pose(n, t) { posed = true; player.userData.pose(n, t); },
   weapon(w) { player.userData.setWeapon(w); },
   // Scripted input for recordings (?manual steps time by hand).
+  bird(x, z, h = 150, fov = 40) { const c = new THREE.PerspectiveCamera(fov, innerWidth / innerHeight, 1, 600); c.position.set(x, h, z + 0.01); c.up.set(0, 0, -1); c.lookAt(x, 0, z); const d = scene.fog.density; scene.fog.density = 0.0015; renderer.render(scene, c); scene.fog.density = d; },
+  tp(x, z) { player.position.set(x, heightAt(x, z), z); },
   tutTick(n, dt = 1 / 30) { for (let i = 0; i < n; i++) tut.update(dt, dt, camRig.cam); },
   step(n = 1, dt = 1 / 30) { for (let i = 0; i < n; i++) frame(dt); },
   cursor(x, z) { combat.setCursor(new THREE.Vector3(x, heightAt(x, z), z)); },
