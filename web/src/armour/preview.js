@@ -65,6 +65,7 @@ function spawn(tierAll, x = 0, ry = 0, s = sex) {
 function setClip(e, name, t) {
   const clip = A.clips[name]; if (!clip) return;
   if (e.action) e.action.stop();
+  e.arm.posture.forClip(name);
   e.action = e.mixer.clipAction(clip); e.action.reset().play();
   if (t !== undefined) { e.action.time = t * clip.duration; e.action.paused = true; }
   e.mixer.update(0); e.arm.applyStance();
@@ -97,6 +98,8 @@ function drawUI() {
   }
   const belt = document.createElement('div'); belt.className = 'row';
   button(belt, main.arm.state.belt ? 'Belt: on' : 'Belt: off', () => { main.arm.setBelt(!main.arm.state.belt); drawUI(); }, main.arm.state.belt);
+  button(belt, main.arm.posture.on ? 'Posture: upright' : 'Posture: clip', () => window.fw.posture(!main.arm.posture.on), main.arm.posture.on);
+  button(belt, main.arm.state.cyber ? 'Cyber mock: on' : 'Cyber mock: off', () => window.fw.cyber(!main.arm.state.cyber), main.arm.state.cyber);
   button(belt, sex === 'm' ? 'Body: male' : 'Body: female', () => { sex = sex === 'm' ? 'f' : 'm'; respawn(); });
   ui.appendChild(belt);
   const poses = document.createElement('div'); poses.className = 'row';
@@ -115,11 +118,11 @@ function drawUI() {
   const out = document.createElement('pre'); out.id = 'out'; ui.appendChild(out);
 }
 function respawn() {
-  const st = { ...main.arm.state };
+  const st = { ...main.arm.state }; const pon = main.arm.posture.on;
   scene.remove(main.c); chars.splice(chars.indexOf(main), 1);
   main = spawn(null);
   for (const s of SLOTS) main.arm.state[s] = st[s];
-  main.arm.state.belt = st.belt; main.arm.rebuild();
+  main.arm.state.belt = st.belt; main.arm.state.cyber = st.cyber; main.arm.posture.on = pon; main.arm.rebuild();
   setClip(main, clipName); drawUI();
 }
 drawUI();
@@ -152,12 +155,26 @@ window.fw = {
   equip: (s, t) => { main.arm.equip(s, t); drawUI(); },
   belt: (on) => { main.arm.setBelt(on); drawUI(); },
   clip: (name, t) => { clipName = name; for (const e of chars) setClip(e, name, t); },
+  // Side by side: clip posture (left) and upright (right), same armour, cyber mock on.
+  compare(tier = null, gap = 1.3, cyber = true) {
+    for (const e of chars) scene.remove(e.c);
+    chars.length = 0;
+    [false, true].forEach((up, k) => {
+      const e = spawn(tier, (k - 0.5) * gap); e.arm.posture.on = up;
+      if (cyber) e.arm.setCyber(true);
+      setClip(e, clipName); if (k === 0) main = e;
+    });
+    document.getElementById('ui').style.display = 'none';
+  },
   lineup(tiers = [null, 'light', 'medium', 'heavy'], gap = 1.1) {
     for (const e of chars) scene.remove(e.c);
     chars.length = 0;
     tiers.forEach((t, k) => { const e = spawn(t, (k - (tiers.length - 1) / 2) * gap); setClip(e, clipName); if (k === 0) main = e; });
     document.getElementById('ui').style.display = 'none';
   },
+  // Upright posture and the rough cyber mock-up, on every character shown.
+  posture(on) { for (const e of chars) { e.arm.posture.on = on; e.arm.posture.forClip(clipName); } drawUI(); },
+  cyber(on) { for (const e of chars) e.arm.setCyber(on); drawUI(); },
   hideUI() { document.getElementById('ui').style.display = 'none'; },
   turn(a) { for (const e of chars) e.c.rotation.y = a; },
   render() { placeCam(); renderer.render(scene, cam); },

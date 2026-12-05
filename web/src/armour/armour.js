@@ -6,6 +6,8 @@ import { analyseBody } from './body.js';
 import { patchBody, buildShell, cullCovered, LAYER } from './shell.js';
 import { PIECES, BELT, SLOTS } from './sets.js';
 import { rigidMat } from './paint.js';
+import { makePosture } from './posture.js';
+import { addMockCyber } from './cyber.js';
 
 export function makeArmoured(char, assets = null) {
   const bones = char.userData.bones;
@@ -44,9 +46,10 @@ export function makeArmoured(char, assets = null) {
   }
 
   const pouchPlace = { angle: 0.38, lift: 0.025, size: [0.075, 0.085, 0.045] };
-  const state = { helmet: null, chest: null, gloves: null, legs: null, boots: null, belt: true };
+  const state = { helmet: null, chest: null, gloves: null, legs: null, boots: null, belt: true, cyber: false };
   let built = [];
   const rigid = [];
+  let mock = null;
 
   let rebuild = function () {
     sortParts();
@@ -72,8 +75,11 @@ export function makeArmoured(char, assets = null) {
     if (eyes) eyes.visible = !(helm && helm.hideFace);
     const dressed = equipped.some((p) => p.slot !== 'belt');
     for (const g of baseGear) g.visible = !dressed && !state.belt;
+    // The back arms take the back: the scabbard goes.
+    for (const c of bones.spine_03.children) if (!c.isBone && c.geometry && c.geometry.type === 'BoxGeometry') c.visible = !state.cyber;
     if (state.belt) addBeltBits(outer);
     if (helm && helm.nasal) addNasal(outer);
+    mock = state.cyber ? addMockCyber({ THREE, B, body, bones, attach, clearance, bu, outer, belt: state.belt }) : null;
     char.updateMatrixWorld(true);
   };
 
@@ -119,7 +125,8 @@ export function makeArmoured(char, assets = null) {
     // Two pouches (the belt-tool sockets) at the back of the hips, riding high on the belt so
     // the thighs and tassets swing clear under them.
     const P = pouchPlace;
-    for (const s of [-1, 1]) {
+    // With the cyber mock the belt-tool sockets carry their own tools instead of these pouches.
+    for (const s of state.cyber ? [] : [-1, 1]) {
       const d = v3(s * Math.sin(P.angle), 0, -Math.cos(P.angle));
       const r = clearance(d.x, d.z, y - P.size[1] + P.lift, y + 0.03, outer);
       const g = new THREE.Group();
@@ -153,13 +160,19 @@ export function makeArmoured(char, assets = null) {
     const b = (s) => (state[s] ? BULK[state[s]] : 0);
     spread.arm = THREE.MathUtils.degToRad(7) * Math.max(b('chest'), b('gloves'));
     spread.leg = THREE.MathUtils.degToRad(3.5) * Math.max(b('legs'), b('chest'));
+    // Upright posture: heavy armour leans a little into its weight.
+    posture.lean = THREE.MathUtils.degToRad(6) * (state.chest === 'heavy' ? 1 : 0);
   }
   const _pq = new THREE.Quaternion(), _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
-  function tilt(bone, angle) {
+  function untilt(bone) {
     // If the animation did not rewrite this bone since last frame (paused clip), undo our last tilt.
     const u = bone.userData;
     if (u.postTilt && bone.quaternion.equals(u.postTilt)) bone.quaternion.copy(u.preTilt);
-    if (!angle) { u.postTilt = null; return; }
+    u.postTilt = null;
+  }
+  function tilt(bone, angle) {
+    const u = bone.userData;
+    if (!angle) return;
     u.preTilt = (u.preTilt || new THREE.Quaternion()).copy(bone.quaternion);
     bone.parent.updateWorldMatrix(true, false);
     bone.parent.getWorldQuaternion(_pq);
@@ -168,17 +181,24 @@ export function makeArmoured(char, assets = null) {
     bone.quaternion.premultiply(_q.setFromAxisAngle(_ax, angle));
     u.postTilt = (u.postTilt || new THREE.Quaternion()).copy(bone.quaternion);
   }
+  const posture = makePosture(char, bones);
+  const LIMBS = [bones.upperarm_l, bones.upperarm_r, bones.thigh_l, bones.thigh_r];
   function applyStance() {
+    // Undo last frame's changes in reverse order, then posture, then the bulk spread.
+    for (const b of LIMBS) untilt(b);
+    posture.apply();
     // Left limbs sit on +X of the rig; rolling about forward moves them outward.
     tilt(bones.upperarm_l, spread.arm); tilt(bones.upperarm_r, -spread.arm);
     tilt(bones.thigh_l, spread.leg); tilt(bones.thigh_r, -spread.leg);
+    if (mock) { char.updateMatrixWorld(true); mock.update(); }
   }
   const rebuild0 = rebuild;
   rebuild = () => { rebuild0(); setSpread(); };
 
   rebuild();
   return {
-    applyStance,
+    applyStance, posture,
+    setCyber(on) { state.cyber = on; rebuild(); },
     state, B, body, pouchPlace, get shells() { return built; }, get rigid() { return rigid; },
     equip(slot, tier) { state[slot] = tier; rebuild(); },
     setAll(tier) { for (const s of SLOTS) state[s] = tier; rebuild(); },

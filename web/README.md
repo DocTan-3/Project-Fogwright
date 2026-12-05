@@ -29,6 +29,7 @@ three.js r187 is vendored in `vendor/` (MIT, see `vendor/THREE-LICENSE`); no bui
 
 Open `web/armour.html`. Equip a piece per slot (helmet, chest, gloves, legs, boots) in light, medium or heavy, try poses, turn the model, and run the clip check.
 Console: `fw.setAll('heavy')`, `fw.equip('gloves', 'light')`, `fw.clip('Jog_Fwd_Loop', 0.25)`, `fw.lineup()`, `fw.clipCheck()`.
+Posture test: `fw.posture(true)` (upright), `fw.cyber(true)` (rough cyber parts), `fw.compare('medium')` (clip posture left, upright right).
 
 How it works: each piece is cut from the body mesh itself (the regions it covers), pushed out along the skin and skinned to the same bones, so it bends exactly like the body. The body region under it is hidden in the shader (the piece replaces it). Overlapping pieces stack in a fixed order (legs, boots, chest, gloves, helmet, belt), each kept further out than what is under it, and inner parts fully covered by an outer piece are dropped. Plate pieces are relaxed into smooth shells so they do not show the muscles. Bulky armour spreads the arms and legs a few degrees so limbs do not sink into each other.
 
@@ -38,6 +39,8 @@ How it works: each piece is cut from the body mesh itself (the regions it covers
 | `src/armour/shell.js` | Builds a skinned shell per piece, layering, smoothing, hides covered body |
 | `src/armour/sets.js` | The light, medium and heavy pieces and the belt |
 | `src/armour/paint.js` | Painted armour shader: quilting, leather, studs, plate lames, mail, wraps, straps, visor |
+| `src/armour/posture.js` | Upright posture layer after the clip: level hips, straight spine (small lean for heavy armour), head keeps its gaze, idle knees partly straightened |
+| `src/armour/cyber.js` | Rough cyber mock-up for the posture test: piston leg, belt sockets and warp pouch, two back arms (placeholders) |
 | `src/armour/armour.js` | Equip per slot on a rigged character, hair/face hiding, belt buckle and pouches, bulk stance |
 | `src/armour/clipcheck.js` | Automatic clipping check over idle, run, swings, block and roll |
 | `src/armour/preview.js` | The preview page |
