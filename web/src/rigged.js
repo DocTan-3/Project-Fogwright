@@ -261,6 +261,10 @@ export function buildRigged(look = LOOKS.hero) {
   let idleName = look.idle || IDLE[look.weapon] || 'Idle_Loop';
   let drawing = false;
   const xbState = { kick: 0, reload: 0, reloadDur: 1 };
+  // Hips turn by `yaw` (world Y) and the spine turns back, so legs and chest can face different ways.
+  const qy = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
+  const turn = (bone, yaw) => { bone.getWorldQuaternion(qa); bone.parent.getWorldQuaternion(qb); qy.setFromAxisAngle(Y, yaw); bone.quaternion.copy(qb.invert().multiply(qy.multiply(qa))); bone.updateMatrixWorld(true); };
+  const twistHips = (yaw) => { turn(bones.pelvis, yaw); turn(bones.spine_01, -yaw * 0.85); turn(bones.spine_03, -yaw * 0.15); };
   const moveName = look.move || 'Jog_Fwd_Loop';
   const layer = { up: { a: null, name: '' }, lo: { a: null, name: '' } };
   const set = (part, name, once, speed, fade, syncTo) => {
@@ -306,6 +310,7 @@ export function buildRigged(look = LOOKS.hero) {
       moving = nowMoving;
       if (flashT > 0) { flashT -= dt; const k = Math.max(0, flashT / 0.15); for (const m of flashMats) m.emissive.setRGB(k * 0.45, k * 0.35, k * 0.3); }
       mixer.update(dt);
+      if (Math.abs(root.userData.legYaw || 0) > 0.01) twistHips(root.userData.legYaw);
       if (held.bow && weapon === 'bow') updateBow(held.bow, bones.hand_r, drawing, dt);
       if (held.crossbow && weapon === 'crossbow') {
         xbState.kick = Math.max(0, xbState.kick - dt * 6); xbState.reload = xbState.reload > 0 ? xbState.reload + dt / xbState.reloadDur : 0; if (xbState.reload >= 1) xbState.reload = 0;

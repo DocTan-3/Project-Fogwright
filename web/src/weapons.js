@@ -101,7 +101,7 @@ export const HOLDS = {
   } },
   // Carried at the right hip like Jayce's cannon, pointing where the character faces; the
   // hands are pinned to its grips by IK each frame (see holdCrossbow).
-  crossbow: { make: makeCrossbow, hand: 'r', bone: 'pelvis', pose: ['KK_Ranged_2H_Hold', 0], fit(bones, scene, scale) {
+  crossbow: { make: makeCrossbow, hand: 'r', bone: 'spine_01', pose: ['KK_Ranged_2H_Hold', 0], fit(bones, scene, scale) {
     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(scene.getWorldQuaternion(new THREE.Quaternion())).setY(0);
     if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, 1); fwd.normalize();
     const up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3().crossVectors(fwd, up);

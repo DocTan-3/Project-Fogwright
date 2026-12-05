@@ -132,7 +132,8 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
 
   // ---------- player skills ----------
   function aimDir() { return yawTo(P.obj.position, cursor); }
-  function face(ry) { P.obj.rotation.y = ry; P.castRy = ry; }
+  // Facing: the body turns quickly toward ry (main.js eases it); standing still it snaps.
+  function face(ry) { P.castRy = ry; P.track = false; if (!P.moving) P.obj.rotation.y = ry; }
   function lock(t) { P.lockT = Math.max(P.lockT, t); }
   // Casting: no other skill for a moment, but the player keeps running (upper-body animation).
   function busy(t) { P.castT = Math.max(P.castT, t); }
@@ -173,7 +174,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
   }
   function basic() {
     if (P.dead || P.lockT > 0.05 || P.castT > 0.05) return;
-    if (weapon.ranged) { const ry = target && target.alive ? yawTo(P.obj.position, target.obj.position) : aimDir(); face(ry); return shoot(ry); }
+    if (weapon.ranged) { const ry = target && target.alive ? yawTo(P.obj.position, target.obj.position) : aimDir(); face(ry); P.track = true; return shoot(ry); }
     const ry = target && target.alive ? yawTo(P.obj.position, target.obj.position) : aimDir(); face(ry); busy(0.55 / weapon.anim);
     if (now - chainT > weapon.interval + 1) chain = 0;
     const [clip, sp, hitAt, tilt] = SWINGS[chain % 3]; chain++; chainT = now;
@@ -453,6 +454,8 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
     get locked() { return P.lockT > 0 || P.dead || P.blocking; },
     get dashing() { return dashes.length > 0; },
     get casting() { return P.castT > 0; },
+    get castYaw() { return P.castRy; },
+    set moving(v) { P.moving = v; },
     state() { return { hp: P.hp, max: P.max, energy: P.energy, stamina: P.stamina, cds, skills: SKILLS, enemies: alive().length, blocking: P.blocking, target: target ? target.kind : null, auto: autoOn, tgt: target && target.alive ? { kind: target.kind, name: NAMES[target.kind], hp: target.hp, max: target.max, obj: target.obj } : null }; },
     spawnWave: wave,
     spawnDummy,
@@ -480,7 +483,8 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
       for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
       now += dt;
       for (const k in cds) cds[k] = Math.max(0, cds[k] - dt);
-      P.lockT = Math.max(0, P.lockT - dt); P.castT = Math.max(0, P.castT - dt); P.invulnT = Math.max(0, P.invulnT - dt);
+      P.lockT = Math.max(0, P.lockT - dt); P.castT = Math.max(0, P.castT - dt);
+      if (P.castT > 0 && P.track && target && target.alive) P.castRy = yawTo(P.obj.position, target.obj.position); // keep the shot on a moving target P.invulnT = Math.max(0, P.invulnT - dt);
       P.energy = Math.min(100, P.energy + 3 * dt);
       P.staminaIdle += dt; if (!P.blocking && P.staminaIdle > 0.8) P.stamina = Math.min(100, P.stamina + 30 * dt);
       if (target && !target.alive) { target = null; autoOn = false; }

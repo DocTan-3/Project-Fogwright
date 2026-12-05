@@ -66,7 +66,7 @@ const camRig = makeCamera();
 camRig.zoom = Number(params.get('zoom')) || 30;
 camRig.jump(player.position);
 
-let goal = null, focus = null, posed = false, manualMove = false;
+let goal = null, focus = null, posed = false, manualMove = false, legYaw = 0;
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.33, 20), new THREE.MeshBasicMaterial({ color: 0xd8b070, transparent: true, opacity: 0.8, depthWrite: false }));
 marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
 
@@ -131,7 +131,7 @@ let time = 0;
 const manual = params.has('manual');
 function frame(fixed) {
   clock.update(); const dt = fixed ?? Math.min(clock.getDelta(), 0.05); time += dt;
-  let speed = 0;
+  let speed = 0, moveYaw = null;
   if (bot) bot(dt);
   if (showcase) showcase.update(dt);
   if (combat.wantMove && !manualMove) goal = combat.wantMove;
@@ -145,14 +145,22 @@ function frame(fixed) {
       d.normalize(); const step = Math.min(len, SPEED * dt);
       player.position.x += d.x * step; player.position.z += d.z * step;
       const want = Math.atan2(d.x, d.z);
-      // While a swing or cast is out, keep facing the target (Albion style); turn back after.
-      if (!combat.casting) {
-        let diff = want - player.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-        player.rotation.y += diff * Math.min(1, dt * 12);
-      }
+      moveYaw = want;
       speed = SPEED;
     }
   }
+  // Facing: while a swing, shot or cast is out, turn quickly onto the target and keep tracking it;
+  // otherwise face the way you run. Running while attacking, the hips twist so the legs keep
+  // running the way you move while the chest stays on the target.
+  combat.moving = moveYaw !== null;
+  const faceYaw = combat.casting ? combat.castYaw : moveYaw;
+  if (faceYaw !== null) { const diff = Math.atan2(Math.sin(faceYaw - player.rotation.y), Math.cos(faceYaw - player.rotation.y)); player.rotation.y += diff * Math.min(1, dt * (combat.casting ? 16 : 12)); }
+  let wantLeg = 0;
+  if (combat.casting && moveYaw !== null) {
+    const d = Math.atan2(Math.sin(moveYaw - player.rotation.y), Math.cos(moveYaw - player.rotation.y));
+    wantLeg = Math.abs(d) > 2.2 ? 0 : THREE.MathUtils.clamp(d, -1.2, 1.2); // running away from the target: no twist (backpedal reads better than a broken hip)
+  }
+  legYaw += (wantLeg - legYaw) * Math.min(1, dt * 10); player.userData.legYaw = legYaw;
   collide(player.position, solids);
   player.position.y = walkY(player.position);
   if (!posed) player.userData.animate(dt, speed);
