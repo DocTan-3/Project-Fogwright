@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { cloth, rust, greyWood } from './textures.js';
-import { mountWeapons, updateBow, holdTwoHand } from './weapons.js';
+import { mountWeapons, updateBow, holdTwoHand, holdPistolReload } from './weapons.js';
 
 const BASE = new URL('../assets/chars/', import.meta.url).href;
 const HAIRS = ['Hair_SimpleParted', 'Hair_Buzzed', 'Hair_Long', 'Hair_Buns'];
@@ -261,6 +261,7 @@ export function buildRigged(look = LOOKS.hero) {
   let idleName = look.idle || IDLE[look.weapon] || 'Idle_Loop';
   let drawing = false;
   const xbState = { kick: 0, reload: 0, reloadDur: 1 };
+  let pistolT = 0, pistolDur = 4;
   const edited = new Map();
   const postBones = ['pelvis', 'spine_01', 'spine_03', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r'].map((n) => bones[n]).filter(Boolean);
   // Hips turn by `yaw` (world Y) and the spine turns back, so legs and chest can face different ways.
@@ -320,6 +321,7 @@ export function buildRigged(look = LOOKS.hero) {
       for (const b of postBones) edited.set(b, b.quaternion.clone());
       if (Math.abs(root.userData.legYaw || 0) > 0.01) twistHips(root.userData.legYaw);
       if (held.bow && weapon === 'bow') updateBow(held.bow, bones.hand_r, drawing, dt);
+      if (held.pistol) { if (pistolT > 0) { pistolT += dt / pistolDur; if (pistolT >= 1) pistolT = 0; } holdPistolReload(held.pistol, bones, scene, weapon === 'pistol' ? pistolT : 0); }
       if (held[weapon] && held[weapon].userData.rear) { // two-handed: crossbow, rifle, blunderbuss
         xbState.kick = Math.max(0, xbState.kick - dt * 6); xbState.reload = xbState.reload > 0 ? xbState.reload + dt / xbState.reloadDur : 0; if (xbState.reload >= 1) xbState.reload = 0;
         holdTwoHand(held[weapon], bones, scene, xbState);
@@ -335,6 +337,7 @@ export function buildRigged(look = LOOKS.hero) {
     get weapon() { return weapon; },
     set drawing(v) { drawing = v; },
     kick() { xbState.kick = 1; },
+    flintReload(dur) { pistolT = 0.001; pistolDur = dur; },
     reload(dur) { xbState.reload = 0.001; xbState.reloadDur = dur; },
     weaponObj(w = weapon) { return held[w]; },
     die() { if (dead) return; start('Death01', 1, true); dead = true; },

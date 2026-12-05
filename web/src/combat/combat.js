@@ -36,7 +36,8 @@ export const WEAPONS = {
   // Ranged: the shot flies to the target. Bow: draw then loose. Crossbow: big hit, slow reload.
   bow: { name: 'Ash bow', ranged: true, interval: 1.5, anim: 1.6, reach: 11, dmg: 14, speed: 30 },
   // Guns: a shot, smoke, then a reload every time (single-shot flintlocks).
-  pistol: { name: 'Flintlock pistol', ranged: true, gun: true, interval: 2.0, anim: 1.0, reach: 9, dmg: 26 },
+  // Flintlock pistol: one ball, a steady aim, then a slow ramrod reload (shots: later pepperboxes hold more).
+  pistol: { name: 'Flintlock pistol', ranged: true, gun: true, shots: 1, aim: 0.6, reload: 4, interval: 5.1, anim: 1.0, reach: 9, dmg: 58 },
   rifle: { name: 'Flintlock rifle', ranged: true, gun: true, hold: true, interval: 3.2, anim: 1.0, reach: 16, dmg: 48 },
   blunderbuss: { name: 'Blunderbuss', ranged: true, gun: true, hold: true, spread: 50, interval: 2.6, anim: 1.0, reach: 6.5, dmg: 26 },
   crossbow: { name: 'Heavy crossbow', ranged: true, hold: true, interval: 2.4, anim: 1.0, reach: 13, dmg: 30, speed: 42 },
@@ -181,8 +182,8 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
     const ud = P.obj.userData, obj = ud.weaponObj(), dir = fwd(ry);
     const muzzle = () => obj.localToWorld(obj.userData.muzzle.clone());
     const chestOf = (e) => e.obj.position.clone().add(V(0, e.kind === 'wrought' ? 1.9 : 1.2, 0));
-    const fireAt = 0.08;
-    if (weapon === WEAPONS.pistol) { ud.play('Pistol_Shoot', 1.3); busy(0.45); }
+    const fireAt = weapon.aim || 0.08;
+    if (weapon === WEAPONS.pistol) { ud.play('Pistol_Aim_Neutral', 1); busy(fireAt + 0.35); later(fireAt, () => ud.play('Pistol_Shoot', 1.3)); }
     else { busy(0.4); }
     later(fireAt, () => {
       const m = muzzle();
@@ -200,7 +201,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
       if (ud.kick) ud.kick();
     });
     // Reload after every shot: the pistol re-primes in hand; long guns ram a new charge down the muzzle.
-    later(0.55, () => { if (weapon === WEAPONS.pistol) ud.play('Pistol_Reload', 1.25); else ud.reload(weapon === WEAPONS.rifle ? 2.0 : 1.5); });
+    later(fireAt + 0.45, () => { if (weapon === WEAPONS.pistol) ud.flintReload(weapon.reload); else ud.reload(weapon === WEAPONS.rifle ? 2.0 : 1.5); });
   }
   function basic() {
     if (P.dead || P.lockT > 0.05 || P.castT > 0.05) return;

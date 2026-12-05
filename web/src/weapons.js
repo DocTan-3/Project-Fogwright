@@ -145,8 +145,8 @@ export const HOLDS = {
   blunderbuss: { make: makeBlunderbuss, hand: 'r', bone: 'root', pose: ['KK_Ranged_2H_Hold', 0], fit(bones, scene, scale) {
     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(scene.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
     const up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3().crossVectors(fwd, up);
-    const pos = wp(bones.pelvis).addScaledVector(right, 0.17 * scale / 0.95).addScaledVector(fwd, -0.15 * scale / 0.95).addScaledVector(up, 0.24 * scale / 0.95);
-    return { pos, quat: basis(up, fwd.clone().addScaledVector(up, 0.1)) };
+    const pos = wp(bones.pelvis).addScaledVector(right, 0.16 * scale / 0.95).addScaledVector(fwd, -0.34 * scale / 0.95).addScaledVector(up, 0.26 * scale / 0.95); // grips land where the crossbow's do; the butt tucks under the arm
+    return { pos, quat: basis(up, fwd.clone().addScaledVector(up, 0.08)) };
   } },
   // Carried at the right hip like Jayce's cannon, pointing where the character faces; the
   // hands are pinned to its grips by IK each frame (see holdCrossbow).
@@ -219,4 +219,40 @@ export function holdTwoHand(xb, bones, scene, state) {
   pole.copy(sh('l')).addScaledVector(rt, -0.3).addScaledVector(up, -0.5);
   twoBoneIK(bones.upperarm_l, bones.lowerarm_l, bones.hand_l, w2, pole);
   alignHand(bones.hand_l, bones.index_01_l, bones.pinky_01_l, bones.middle_01_l, fw, rt);
+}
+
+// Flintlock pistol reload (no magazine): muzzle up in front of the chest, the left hand rams
+// powder and ball down the barrel with the ramrod, then the pistol comes back down.
+let rod = null;
+export function holdPistolReload(pistol, bones, scene, t) {
+  if (!rod) { rod = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.3, 4), mats().iron); rod.castShadow = true; }
+  if (rod.parent !== scene.parent) scene.parent.add(rod);
+  rod.visible = t > 0 && t < 1;
+  if (!rod.visible) return;
+  const ease = Math.min(1, t / 0.12, (1 - t) / 0.12);              // raise and lower
+  fw.set(0, 0, 1).applyQuaternion(scene.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
+  rt.crossVectors(fw, up).normalize();
+  const chest = bones.spine_03.getWorldPosition(new THREE.Vector3());
+  const handR = bones.hand_r.getWorldPosition(new THREE.Vector3());
+  const hold = chest.clone().addScaledVector(fw, 0.32).addScaledVector(rt, 0.06).addScaledVector(up, -0.12);
+  w1.copy(handR).lerp(hold, ease);
+  pole.copy(bones.upperarm_r.getWorldPosition(new THREE.Vector3())).addScaledVector(rt, 0.4).addScaledVector(up, -0.4);
+  twoBoneIK(bones.upperarm_r, bones.lowerarm_r, bones.hand_r, w1, pole);
+  if (ease > 0.5) alignHand(bones.hand_r, bones.index_01_r, bones.pinky_01_r, bones.middle_01_r, rt.clone().negate(), up); // barrel up
+  pistol.updateMatrixWorld(true);
+  const muzzle = pistol.localToWorld(pistol.userData.muzzle.clone());
+  // Left hand: three ram strokes in the middle of the reload.
+  const k = THREE.MathUtils.clamp((t - 0.25) / 0.55, 0, 1), stroke = k > 0 && k < 1 ? Math.abs(Math.sin(k * Math.PI * 3)) : 1;
+  w2.copy(muzzle).addScaledVector(up, 0.1 + stroke * 0.16);
+  const handL = bones.hand_l.getWorldPosition(new THREE.Vector3());
+  w2.lerp(handL, 1 - ease);
+  pole.copy(bones.upperarm_l.getWorldPosition(new THREE.Vector3())).addScaledVector(rt, -0.4).addScaledVector(up, -0.4);
+  twoBoneIK(bones.upperarm_l, bones.lowerarm_l, bones.hand_l, w2, pole);
+  alignHand(bones.hand_l, bones.index_01_l, bones.pinky_01_l, bones.middle_01_l, up, fw);
+  // Ramrod: from the left fist down into the muzzle.
+  const top = bones.hand_l.getWorldPosition(new THREE.Vector3()).addScaledVector(up, 0.03);
+  const bottom = muzzle.clone().addScaledVector(up, -0.06);
+  rod.position.copy(top).lerp(bottom, 0.5);
+  rod.scale.set(1, top.distanceTo(bottom) / 0.3, 1);
+  rod.quaternion.setFromUnitVectors(up, top.clone().sub(bottom).normalize());
 }
