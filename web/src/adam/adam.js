@@ -20,8 +20,16 @@ export function addAdam(ctx) {
     hose: rigidMat(0x6b2a22, 'cloth'), black: rigidMat(0x121110, 'cloth'), leather: rigidMat(0x3a281a, 'cloth'),
     tag: rigidMat(0x8c8266, 'cloth'), glass: new THREE.MeshLambertMaterial({ color: 0x4a3818 }),
   };
+  // Rounded box (width x, height y, depth z): bevelled edges so plates read as worked iron, not crates.
+  const RB = (w, h, d) => {
+    const b = Math.min(w, h, d) * 0.3, cw = Math.max(w - 2 * b, 0.0004), ch = Math.max(h - 2 * b, 0.0004), r = Math.min(cw, ch) * 0.35, sh = new THREE.Shape();
+    sh.moveTo(-cw / 2 + r, -ch / 2); sh.lineTo(cw / 2 - r, -ch / 2); sh.quadraticCurveTo(cw / 2, -ch / 2, cw / 2, -ch / 2 + r); sh.lineTo(cw / 2, ch / 2 - r);
+    sh.quadraticCurveTo(cw / 2, ch / 2, cw / 2 - r, ch / 2); sh.lineTo(-cw / 2 + r, ch / 2); sh.quadraticCurveTo(-cw / 2, ch / 2, -cw / 2, ch / 2 - r); sh.lineTo(-cw / 2, -ch / 2 + r); sh.quadraticCurveTo(-cw / 2, -ch / 2, -cw / 2 + r, -ch / 2);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(d - 2 * b, 0.0004), bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 3 });
+    g.translate(0, 0, -(Math.max(d - 2 * b, 0.0004)) / 2); return g;
+  };
   const dbl = (m) => { m.side = THREE.DoubleSide; return m; };
-  dbl(M.iron); dbl(M.brass); dbl(M.bronze); dbl(M.ironD);
+  dbl(M.iron); dbl(M.ironL); dbl(M.brassL); dbl(M.brass); dbl(M.bronze); dbl(M.ironD);
   const jm = (n) => B.jm[ctx.body.skeleton.bones.indexOf(bones[n])].clone();
 
   // A group on a bone whose children are placed in bind-pose metres.
@@ -108,22 +116,22 @@ export function addAdam(ctx) {
     rivets(T, M.brassL, list, 0.0058);
   }
   // Vertical seam plate down the back and a spine ridge.
-  { const zb = tor(1.2, 0.07); put(T, new THREE.BoxGeometry(0.05, 0.44, 0.012), M.ironD, V(0, 1.2, zb.cz - zb.zb), Y); }
+  { const zb = tor(1.2, 0.07); put(T, RB(0.05, 0.44, 0.012), M.ironD, V(0, 1.2, zb.cz - zb.zb), Y); }
 
   // Furnace door where the heart was: round iron door, brass rim, grille slots, bolts, hinge and a latch bar. Shut and dark.
   { const fy = 1.2, fz = front(fy, 0.062), c = V(0, fy, fz);
     put(T, new THREE.CylinderGeometry(0.092, 0.1, 0.03, 28), M.ironD, c.clone().add(V(0, 0, -0.004)), Z);          // seat sunk into the plating
     ring(T, 0.095, 0.011, M.brass, c.clone().add(V(0, 0, 0.014)), Z);
     put(T, new THREE.CylinderGeometry(0.082, 0.082, 0.014, 28), M.iron, c.clone().add(V(0, 0, 0.012)), Z);           // the door
-    for (let i = -2; i <= 2; i++) put(T, new THREE.BoxGeometry(0.1, 0.006, 0.009), M.black, c.clone().add(V(0, i * 0.02 + 0.01, 0.021)), Z);   // grille slots
-    put(T, new THREE.BoxGeometry(0.02, 0.014, 0.1), M.ironL, c.clone().add(V(0.055, -0.005, 0.026)), Z);               // latch bar
+    for (let i = -2; i <= 2; i++) put(T, RB(0.1, 0.006, 0.009), M.black, c.clone().add(V(0, i * 0.02 + 0.01, 0.021)), Z);   // grille slots
+    put(T, RB(0.02, 0.014, 0.1), M.ironL, c.clone().add(V(0.055, -0.005, 0.026)), Z);               // latch bar
     for (const dy of [-0.05, 0, 0.05]) put(T, new THREE.CylinderGeometry(0.0095, 0.0095, 0.03, 8), M.brassL, c.clone().add(V(-0.082, dy, 0.016)), Y);  // hinge knuckles
     rivetRing(T, M.brassL, c.clone().add(V(0, 0, 0.022)), 0.073, 8, Z, 0.2, 0.0065);
     // pressure gauge above the door, brass case, dark dial
     const gc = c.clone().add(V(0.0, 0.135, -0.0)); gc.z = front(gc.y, 0.062) + 0.002;
     put(T, new THREE.CylinderGeometry(0.03, 0.03, 0.02, 20), M.brass, gc, Z); ring(T, 0.03, 0.006, M.brassL, gc.clone().add(V(0, 0, 0.01)), Z);
     put(T, new THREE.CylinderGeometry(0.023, 0.023, 0.006, 20), M.black, gc.clone().add(V(0, 0, 0.012)), Z);
-    put(T, new THREE.BoxGeometry(0.003, 0.02, 0.003), M.tag, gc.clone().add(V(0.004, 0.006, 0.017)), Y);
+    put(T, RB(0.003, 0.02, 0.003), M.tag, gc.clone().add(V(0.004, 0.006, 0.017)), Y);
   }
   // Grafted ribs: three iron arches over the upper chest, riveted to the bands.
   for (const [y, w] of [[1.37, 0.1], [1.33, 0.115]]) { const c = V(0, y, front(y, 0.07) - 0.004); ring(T, w, 0.008, M.ironL, c, Z).scale.set(1, 0.5, 1); }
@@ -135,35 +143,72 @@ export function addAdam(ctx) {
     rivetRing(NK, M.brassL, c.clone().add(V(0, -0.012, 0)), 0.114, 16, Y, 0.1);
     for (const sd of [-1, 1]) put(NK, new THREE.CylinderGeometry(0.03, 0.03, 0.05, 12), M.brass, c.clone().add(V(sd * 0.115, -0.01, -0.01)), X.clone().multiplyScalar(sd)); }
 
+  // Chest detail: riveted pectoral plates, tally bars (one per war), a valve wheel and steam pipes up the sides.
+  for (let k = 0; k < 14; k++) { const x = -0.2 + (k % 5) * 0.0105 + Math.floor(k / 5) * 0.066, y = 1.23, z = front(y, 0.066) + 0.004; if (Math.abs(x) < 0.15) put(T, RB(0.0042, 0.026, 0.005), M.tag, V(x, y, z), Y); }
+  { const y = 1.1, c = V(0.13, y, front(y, 0.07) + 0.012); ring(T, 0.026, 0.0055, M.ironL, c, Z); for (let k = 0; k < 4; k++) put(T, RB(0.05, 0.007, 0.007), M.ironL, c, Z).rotation.z = (k * Math.PI) / 4 + 0.2; put(T, new THREE.CylinderGeometry(0.007, 0.007, 0.03, 8), M.brass, c.clone().add(V(0, 0, -0.01)), Z); }
+  { const sx = (y, x, g) => { const t = tor(y, g), q = Math.min(Math.abs(x) / t.rx, 0.98); return V(x, y, t.cz + t.zf * Math.sqrt(1 - q * q)); };
+    for (const sd of [-1, 1]) tube(T, [1.02, 1.12, 1.22, 1.32, 1.4].map((y, k) => sx(y, sd * (0.15 + 0.012 * k), 0.07).add(V(0, 0, 0.012))), 0.0085, M.ironL, 24); }
+  // Nape guard: overlapping iron lames from the gorget up to the skull, so no bare neck shows.
+  { const nc = jm('neck_01'); let rn = 0, cnt = 0; for (let i = 0; i < B.n; i++) if (B.region[i] === RG.NECK) { rn += Math.hypot(B.m[i * 3], B.m[i * 3 + 2] - nc.z); cnt++; } rn = cnt ? rn / cnt : 0.05;
+    for (let k = 0; k < 6; k++) { const y = nc.y - 0.002 + k * 0.021, r = rn + 0.026 - k * 0.002;
+      put(NK, new THREE.CylinderGeometry(r, r + 0.005, 0.03, 20, 1, true), k % 2 ? M.iron : M.ironD, V(0, y, nc.z), Y); ring(NK, r + 0.004, 0.0035, M.brassL, V(0, y - 0.013, nc.z), Y);
+      if (k % 2 === 0) rivetRing(NK, M.brassL, V(0, y, nc.z), r + 0.006, 12, Y, k, 0.0035); } }
   // The belly belt: a wide iron belt ring with a plated buckle, hip plates and a short skirt of riveted leather straps.
   const P = group('pelvis', 'belt');
   { const y = 0.955, s = tor(y, 0.07);
     loft(P, [tor(y - 0.035, 0.055), tor(y - 0.02, 0.078), tor(y + 0.02, 0.078), tor(y + 0.035, 0.055)], M.ironD);
-    put(P, new THREE.BoxGeometry(0.1, 0.016, 0.075), M.brass, V(0, y, front(y, 0.082)), Z); put(P, new THREE.BoxGeometry(0.055, 0.012, 0.04), M.ironD, V(0, y, front(y, 0.09)), Z);
-    for (const sd of [-1, 1]) { const p = tor(y - 0.12, 0.09); put(P, new THREE.BoxGeometry(0.014, 0.19, 0.12), M.iron, V(sd * (p.rx + 0.006), y - 0.11, p.cz), Y).rotation.z = sd * 0.1; }
+    put(P, RB(0.1, 0.016, 0.075), M.brass, V(0, y, front(y, 0.082)), Z); put(P, RB(0.055, 0.012, 0.04), M.ironD, V(0, y, front(y, 0.09)), Z);
+    for (const sd of [-1, 1]) { const p = tor(y - 0.12, 0.09); put(P, RB(0.014, 0.19, 0.12), M.iron, V(sd * (p.rx + 0.006), y - 0.11, p.cz), Y).rotation.z = sd * 0.1; }
     const list = [];
-    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, sn = Math.sin(a), c = Math.cos(a), t = tor(y - 0.14, 0.1); const strap = put(P, new THREE.BoxGeometry(0.055, 0.17, 0.008), M.leather, V(sn * (t.rx + 0.005), y - 0.15, t.cz + c * (c > 0 ? t.zf : t.zb)), Y); strap.rotation.y = Math.atan2(sn, c); strap.rotation.order = 'YXZ'; list.push([V(sn * (t.rx + 0.009), y - 0.09, t.cz + c * (c > 0 ? t.zf : t.zb)), V(sn, 0, c)]); }
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, sn = Math.sin(a), c = Math.cos(a), t = tor(y - 0.14, 0.1); const strap = put(P, RB(0.055, 0.17, 0.008), M.leather, V(sn * (t.rx + 0.005), y - 0.15, t.cz + c * (c > 0 ? t.zf : t.zb)), Y); strap.rotation.y = Math.atan2(sn, c); strap.rotation.order = 'YXZ'; list.push([V(sn * (t.rx + 0.009), y - 0.09, t.cz + c * (c > 0 ? t.zf : t.zb)), V(sn, 0, c)]); }
     rivets(P, M.brassL, list, 0.005); }
 
-  // ================================ back: boiler, stack, hoses ================================
-  const BK = group('spine_03', 'boiler');
-  { const zb = tor(1.2, 0.07), cz = zb.cz - zb.zb - 0.1;
-    cyl(BK, 0.115, 0.115, 0.44, M.bronze, V(0, 0.98, cz), Y, 24);
-    for (const [dy, r] of [[0.0, 0.1], [0.44, 0.1]]) put(BK, new THREE.SphereGeometry(r + 0.015, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.bronze, V(0, 0.98 + dy, cz), dy ? Y : Y.clone().negate());
-    for (const dy of [0.04, 0.15, 0.29, 0.4]) { ring(BK, 0.118, 0.011, M.ironD, V(0, 0.98 + dy, cz), Y); rivetRing(BK, M.brassL, V(0, 0.98 + dy, cz), 0.125, 14, Y, dy * 20, 0.0055); }
-    // straps from the boiler round to the chest bands
-    for (const y of [1.06, 1.34]) for (const sd of [-1, 1]) { const t = tor(y, 0.07); put(BK, new THREE.BoxGeometry(0.012, 0.2, 0.045), M.leather, V(sd * (t.rx * 0.95), y, t.cz - t.zb * 0.55), Z); }
-    // gauge and a valve wheel on the boiler's side
-    put(BK, new THREE.CylinderGeometry(0.03, 0.03, 0.02, 20), M.brass, V(0.12, 1.2, cz), X); put(BK, new THREE.CylinderGeometry(0.022, 0.022, 0.006, 20), M.black, V(0.132, 1.2, cz), X);
-    ring(BK, 0.04, 0.007, M.ironL, V(-0.115, 1.26, cz), X); cyl(BK, 0.006, 0.006, 0.05, M.ironL, V(-0.115, 1.26, cz).add(V(-0.025, 0, 0)), X);
-    // stack: a pipe up from the boiler's shoulder, flared and capped, a little soot above it
-    const sx = 0.13;
-    cyl(BK, 0.034, 0.034, 0.42, M.ironD, V(sx, 1.36, cz - 0.01), Y, 14); ring(BK, 0.04, 0.012, M.brass, V(sx, 1.56, cz - 0.01), Y);
-    put(BK, new THREE.CylinderGeometry(0.055, 0.038, 0.06, 14, 1, true), M.ironD, V(sx, 1.78, cz - 0.01), Y); ring(BK, 0.055, 0.008, M.brassL, V(sx, 1.81, cz - 0.01), Y);
-    put(BK, new THREE.CylinderGeometry(0.046, 0.046, 0.004, 14), M.black, V(sx, 1.795, cz - 0.01), Y);
-    // a second, short vent, and two hoses wrapping to the furnace sides
-    cyl(BK, 0.022, 0.022, 0.2, M.iron, V(-sx, 1.36, cz - 0.01), Y, 12); ring(BK, 0.026, 0.008, M.brassL, V(-sx, 1.54, cz - 0.01), Y);
-    for (const sd of [-1, 1]) { const t = tor(1.12, 0.075); corrugated(BK, [V(sd * 0.1, 1.08, cz + 0.1), V(sd * (t.rx + 0.01), 1.1, t.cz - t.zb * 0.25), V(sd * (t.rx + 0.02), 1.14, t.cz + t.zf * 0.25), V(sd * (t.rx * 0.5), 1.2, front(1.2, 0.07))], 0.014, M.hose, M.ironD, 12); } }
+  // ================================ back: frame, exhaust stacks and a mechanical back arm ================================
+  const BK = group('spine_03', 'back arm');
+  const zbk = tor(1.25, 0.07), bz = zbk.cz - zbk.zb, cz = bz - 0.03;
+  { // frame: a plate bolted across the shoulder blades on two straps round the chest bands, with a pivot boss for the arm
+    put(BK, RB(0.26, 0.34, 0.034), M.ironD, V(0, 1.3, bz - 0.014), Z);
+    put(BK, RB(0.2, 0.26, 0.012), M.iron, V(0, 1.3, bz - 0.036), Z);
+    for (const [x, y] of [[-0.1, 1.15], [0.1, 1.15], [-0.1, 1.45], [0.1, 1.45], [0, 1.3]]) put(BK, new THREE.CylinderGeometry(0.011, 0.011, 0.012, 6), M.brassL, V(x, y, bz - 0.046), Z);
+    for (const y of [1.06, 1.34]) for (const sd of [-1, 1]) { const t = tor(y, 0.07); put(BK, RB(0.012, 0.2, 0.045), M.leather, V(sd * (t.rx * 0.95), y, t.cz - t.zb * 0.55), Z); }
+    ring(BK, 0.13, 0.008, M.brass, V(0, 1.3, bz - 0.03), Z); ring(BK, 0.095, 0.006, M.brassL, V(0, 1.3, bz - 0.04), Z);
+    // two exhaust stacks on the right of the plate, from the furnace hoses: flared, capped, sooty
+    for (const [x, top] of [[-0.11, 1.74], [-0.15, 1.62]]) { const y0 = 1.34;
+      cyl(BK, 0.026, 0.026, top - y0, M.ironD, V(x, y0, bz - 0.06), Y, 14); ring(BK, 0.031, 0.009, M.brass, V(x, y0 + (top - y0) * 0.5, bz - 0.06), Y); rivetRing(BK, M.brassL, V(x, y0 + (top - y0) * 0.5, bz - 0.06), 0.034, 10, Y, 0, 0.004);
+      put(BK, new THREE.CylinderGeometry(0.044, 0.028, 0.05, 14, 1, true), M.ironD, V(x, top + 0.02, bz - 0.06), Y); ring(BK, 0.044, 0.007, M.brassL, V(x, top + 0.045, bz - 0.06), Y); put(BK, new THREE.CylinderGeometry(0.036, 0.036, 0.004, 14), M.black, V(x, top + 0.035, bz - 0.06), Y);
+      put(BK, RB(0.05, 0.02, 0.05), M.brass, V(x, y0, bz - 0.05), Y); }
+    for (const sd of [-1, 1]) { const t = tor(1.12, 0.075); corrugated(BK, [V(sd * 0.1, 1.2, bz - 0.04), V(sd * (t.rx + 0.01), 1.16, t.cz - t.zb * 0.25), V(sd * (t.rx + 0.02), 1.15, t.cz + t.zf * 0.25), V(sd * (t.rx * 0.5), 1.2, front(1.2, 0.07))], 0.014, M.hose, M.ironD, 12); }
+    // --- the back arm: over the left shoulder, a utility arm (grab, carry, repair). One upper segment, one elbow, one forearm.
+    const S0 = V(0.1, 1.33, bz - 0.08), E0 = V(0.21, 1.66, bz - 0.13), W0 = V(0.26, 1.74, bz + 0.17);
+    const d1 = E0.clone().sub(S0).normalize(), d2 = W0.clone().sub(E0).normalize(), nrm = d1.clone().cross(d2).normalize();
+    const gear = (c, R, n, teeth, mat, thick = 0.02) => { put(BK, new THREE.CylinderGeometry(R, R, thick, 24), mat, c, n); for (let i = 0; i < teeth; i++) { const a = (i / teeth) * Math.PI * 2, x = Math.abs(n.y) < 0.9 ? Y.clone().cross(n).normalize() : X.clone(), z = n.clone().cross(x), dd = x.clone().multiplyScalar(Math.cos(a)).addScaledVector(z, Math.sin(a)); put(BK, RB(0.012, thick, 0.02), mat, c.clone().addScaledVector(dd, R + 0.004), n, dd); } };
+    const seg = (a, b, r0, r1, mat) => cyl(BK, r0, r1, a.distanceTo(b), mat, a, b.clone().sub(a), 18);
+    const at = (a, b, t, ...x) => { const p = a.clone().lerp(b, t); for (let i = 0; i < x.length; i += 2) p.addScaledVector(x[i], x[i + 1]); return p; };
+    // shoulder pivot: a boss through the plate and a big toothed gear
+    cyl(BK, 0.05, 0.05, 0.05, M.ironD, S0.clone().add(V(0, 0, 0.0)), Z, 18); gear(S0.clone().add(V(0, 0, -0.045)), 0.062, Z, 14, M.brass, 0.022); put(BK, new THREE.CylinderGeometry(0.02, 0.02, 0.03, 10), M.ironD, S0.clone().add(V(0, 0, -0.06)), Z);
+    // upper segment: tapered barrel, banded, with a hydraulic piston along its side
+    seg(S0, E0, 0.056, 0.046, M.bronze);
+    for (const t of [0.12, 0.4, 0.7, 0.92]) { const c = at(S0, E0, t), r = sinc(0.056, 0.046, t) + 0.006; ring(BK, r, 0.008, t === 0.4 ? M.brass : M.ironD, c, d1); rivetRing(BK, M.brassL, c, r + 0.004, 10, d1, t * 9, 0.0042); }
+    { const side = nrm.clone(), a0 = at(S0, E0, 0.1, side, 0.07), a1 = at(S0, E0, 0.88, side, 0.07);
+      cyl(BK, 0.017, 0.017, a0.distanceTo(a1) * 0.5, M.ironD, a0, d1, 12); cyl(BK, 0.008, 0.008, a0.distanceTo(a1) * 0.85, M.ironL, a0.clone().addScaledVector(d1, a0.distanceTo(a1) * 0.1), d1, 10); ring(BK, 0.02, 0.006, M.brass, a0.clone().addScaledVector(d1, a0.distanceTo(a1) * 0.5), d1);
+      for (const p of [a0, a1]) put(BK, RB(0.03, 0.03, 0.03), M.brass, p, d1); }
+    // elbow: a drum across the joint (axis = the bend's normal), toothed gear and cheek plates
+    cyl(BK, 0.055, 0.055, 0.12, M.ironD, E0.clone().addScaledVector(nrm, -0.06), nrm, 20); gear(E0.clone().addScaledVector(nrm, 0.075), 0.065, nrm, 14, M.brass, 0.018); put(BK, new THREE.CylinderGeometry(0.02, 0.02, 0.02, 10), M.ironD, E0.clone().addScaledVector(nrm, 0.09), nrm);
+    ring(BK, 0.058, 0.007, M.brassL, E0.clone().addScaledVector(nrm, -0.062), nrm);
+    // forearm: tapered, banded, arcing forward over the shoulder; a red hose from the shoulder boss along both segments
+    seg(E0, W0, 0.046, 0.036, M.bronze);
+    for (const t of [0.12, 0.45, 0.78]) { const c = at(E0, W0, t), r = sinc(0.046, 0.036, t) + 0.006; ring(BK, r, 0.007, t === 0.45 ? M.brass : M.ironD, c, d2); rivetRing(BK, M.brassL, c, r + 0.004, 10, d2, t * 7, 0.004); }
+    tube(BK, [S0.clone().add(V(0, 0.03, -0.05)), at(S0, E0, 0.5, nrm, -0.075), E0.clone().addScaledVector(nrm, -0.08).add(V(0, -0.02, 0)), at(E0, W0, 0.5, nrm, -0.065), at(E0, W0, 0.93, nrm, -0.04)], 0.0095, M.hose, 40);
+    // the claw: a wrist collar, a palm block, three two-link fingers curling in round a held thing, a pad
+    const hp = W0.clone(); ring(BK, 0.04, 0.009, M.brass, hp, d2); put(BK, RB(0.085, 0.05, 0.085), M.ironD, hp.clone().addScaledVector(d2, 0.03), d2);
+    put(BK, new THREE.SphereGeometry(0.036, 12, 8), M.iron, hp.clone().addScaledVector(d2, 0.05), d2);
+    const px = nrm.clone(), py = d2.clone().cross(px).normalize();
+    for (let i = 0; i < 3; i++) { const an = (i / 3) * Math.PI * 2 + 0.5, o = px.clone().multiplyScalar(Math.cos(an)).addScaledVector(py, Math.sin(an));
+      const p0 = hp.clone().addScaledVector(d2, 0.07).addScaledVector(o, 0.034), p1 = p0.clone().addScaledVector(d2, 0.065).addScaledVector(o, 0.022), dir2 = d2.clone().multiplyScalar(0.55).addScaledVector(o, -0.83).normalize(), p2 = p1.clone().addScaledVector(dir2, 0.06), dir3 = d2.clone().multiplyScalar(-0.1).addScaledVector(o, -0.99).normalize(), p3 = p2.clone().addScaledVector(dir3, 0.025);
+      for (const p of [p0, p1, p2]) put(BK, new THREE.SphereGeometry(0.0125, 8, 6), M.brassL, p, Y);
+      cyl(BK, 0.0115, 0.0105, p0.distanceTo(p1), M.iron, p0, p1.clone().sub(p0), 8); cyl(BK, 0.0105, 0.008, p1.distanceTo(p2), M.ironD, p1, p2.clone().sub(p1), 8); put(BK, new THREE.ConeGeometry(0.008, 0.03, 6), M.ironL, p2.clone().addScaledVector(dir3, 0.013), dir3);
+      cyl(BK, 0.005, 0.005, 0.03, M.brass, p0.clone().addScaledVector(py, -0.015), py, 6); }
+  }
 
   // ================================ the iron face ================================
   // Plates are cut from the real head mesh (triangles inside a zone, pushed out along the skin) so they sit on any head.
@@ -189,18 +234,28 @@ export function addAdam(ctx) {
       const m = tagMesh(new THREE.Mesh(g, mat), 'iron face'); H.add(m); return m;
     };
     const TAU = Math.PI * 2, eyeY = hc.y + 0.02, lowY = hc.y - 0.05, topY = hc.y + hs.y / 2 - 0.004;
-    const OPEN = [-1.85, -0.14];                                                                  // the right eye's window (angles)
-    shell(bY + 0.012, topY, 0, TAU, 0.011, M.iron, { cap: true, rows: 6 });                      // cranium cap
-    shell(bY - 0.014, bY + 0.014, 0, TAU, 0.02, M.ironD, { rows: 2 });                           // brow band, all round
-    shell(cY - 0.008, lowY, 0, TAU, 0.016, M.iron, { rows: 4 });                                  // jaw and mouth guard
-    shell(lowY - 0.002, bY - 0.012, OPEN[1], OPEN[0] + TAU, 0.014, M.iron, { rows: 4, seg: 40 });  // left side closes over the eye and round the back
-    shell(lowY, lowY + 0.016, OPEN[0], OPEN[1], 0.019, M.ironD, { rows: 2, seg: 12 });              // right cheek bar
-    // grille over the mouth: black vertical slots in a brass-edged frame
-    { const g0 = lowY - 0.004, g1 = cY + 0.018;
-      shell(g0 - 0.007, g0, -0.62, 0.62, 0.021, M.brass, { rows: 1, seg: 14 }); shell(g1, g1 + 0.007, -0.62, 0.62, 0.021, M.brass, { rows: 1, seg: 14 });
-      for (let i = -4; i <= 4; i++) { const a = i * 0.14, y = (g0 + g1) / 2, p = surf(y, a, 0.0215); put(H, new THREE.BoxGeometry(0.0072, g0 - g1 - 0.012, 0.005), M.black, p, V(0, 1, 0)).rotation.y = a; } }
-    // nose bridge strip
-    { const p = surf(hc.y - 0.005, 0, 0.022); put(H, new THREE.BoxGeometry(0.02, 0.075, 0.008), M.ironD, p, Y); }
+    const RUST = dbl(rigidMat(0x74685a, 'cloth')), RUSTD = dbl(rigidMat(0x544a42, 'cloth'));                                   // worn, rust-streaked plate (the 'metal' paint map carries the rust)
+    // A real face, partly replaced by fitted plates (Doc Tan's refs): the forehead, nose, brow and the right eye stay human.
+    shell(bY + 0.016, topY, 0.95, TAU - 0.95, 0.011, RUST, { cap: true, rows: 6, seg: 40 });             // skull plate: the crown and the back and sides of the head
+    shell(bY - 0.05, bY + 0.016, 0.95, TAU - 0.95, 0.014, RUSTD, { rows: 3, seg: 40 });                  // temple band under it
+    shell(bY - 0.05, bY + 0.016, 0.95, 1.12, 0.017, M.brass, { rows: 2, seg: 4 }); shell(bY - 0.05, bY + 0.016, TAU - 1.12, TAU - 0.95, 0.017, M.brass, { rows: 2, seg: 4 });   // brass seams where plate meets skin
+    shell(cY - 0.045, bY - 0.05, 1.6, TAU - 1.6, 0.013, RUSTD, { rows: 6, seg: 40 });                    // rear of the head down to the jaw, so no bare nape
+    shell(cY - 0.008, lowY + 0.004, -1.75, 1.75, 0.016, RUST, { rows: 4, seg: 44 });                     // jaw and mouth plate, ear to ear, under the nose
+    shell(lowY + 0.004, lowY + 0.012, -1.75, 1.75, 0.019, M.brass, { rows: 1, seg: 44 });                  // its brass top edge
+    shell(lowY, bY - 0.02, 0.1, 1.62, 0.016, RUST, { rows: 5, seg: 24 });                               // left cheek and eye plate (the lens sits in it)
+    shell(lowY - 0.002, lowY + 0.02, -1.62, -0.55, 0.017, RUSTD, { rows: 2, seg: 14 });                 // right cheekbone bar, under the human eye
+    // plate detail: rivets along every edge, dark seam lines between panels, braided cables from the jaw up the temples
+    { const rl = (y, a0, a1, n, g, r = 0.0042) => rivets(H, M.brassL, Array.from({ length: n }, (_, i) => { const a = sinc(a0, a1, i / (n - 1)), p = surf(y, a, g); return [p, V(Math.sin(a), 0, Math.cos(a))]; }), r);
+      rl(lowY - 0.002, -1.62, 1.62, 17, 0.0185); rl(cY + 0.004, -1.5, 1.5, 14, 0.0175); rl(bY + 0.01, 1.05, TAU - 1.05, 22, 0.0125); rl(bY - 0.042, 1.05, TAU - 1.05, 22, 0.0155); rl(bY - 0.012, 0.2, 1.55, 8, 0.0175); rl(lowY + 0.014, 0.2, 1.55, 8, 0.0175);
+      rl(cY - 0.03, 1.7, TAU - 1.7, 16, 0.0145);
+      for (const [y0, y1, a0, a1, g] of [[topY - 0.045, topY - 0.041, 0.95, TAU - 0.95, 0.0125], [bY - 0.01, bY - 0.006, 0.95, TAU - 0.95, 0.0125], [bY - 0.05, topY, Math.PI - 0.012, Math.PI + 0.012, 0.0125], [bY - 0.05, topY, 1.55, 1.57, 0.0135], [bY - 0.05, topY, TAU - 1.57, TAU - 1.55, 0.0135], [cY - 0.045, bY - 0.05, Math.PI - 0.012, Math.PI + 0.012, 0.0145]]) shell(y0, y1, a0, a1, g, M.black, { rows: 1, seg: 6 });
+      for (const sd of [-1, 1]) { const pts = [[lowY - 0.02, 1.6], [lowY + 0.03, 1.72], [bY - 0.03, 1.5], [bY + 0.03, 1.2], [topY - 0.03, 0.98]].map(([y, a]) => surf(y, sd * a + (sd < 0 ? TAU : 0), 0.018)); tube(H, pts, 0.0048, M.ironL, 20); } }
+    // grille over the mouth, set into the jaw plate
+    { const g0 = lowY - 0.01, g1 = cY + 0.018;
+      for (let i = -4; i <= 4; i++) { const a = i * 0.13, y = (g0 + g1) / 2, p = surf(y, a, 0.0165); put(H, RB(0.0072, g0 - g1 - 0.006, 0.005), M.black, p, V(0, 1, 0)).rotation.y = a; }
+      shell(g1 - 0.004, g1 + 0.003, -0.62, 0.62, 0.0185, M.brass, { rows: 1, seg: 14 }); }
+    // neck: plate bands run from the jaw plate down into the gorget (ref: the plate runs into a collar)
+    { const nc2 = jm('neck_01'); for (const sd of [-1, 1]) { const p = surf(cY - 0.02, sd * 0.55, 0.018); put(H, RB(0.016, 0.06, 0.008), M.brassL, p, V(0, 1, 0)).rotation.y = sd * 0.55; } }
     // the lantern lens over the left eye: brass ring, dull amber glass
     { const a = 0.36, c = surf(eyeY, a, 0.018), n = V(Math.sin(a), 0, Math.cos(a));
       put(H, new THREE.CylinderGeometry(0.029, 0.032, 0.018, 22), M.brass, c, n); ring(H, 0.029, 0.0065, M.brassL, c.clone().addScaledVector(n, 0.01), n);
@@ -208,22 +263,22 @@ export function addAdam(ctx) {
       put(H, new THREE.SphereGeometry(0.022, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), M.glass, c.clone().addScaledVector(n, 0.011), n).scale.set(1, 0.5, 1);
       rivetRing(H, M.brassL, c.clone().addScaledVector(n, 0.011), 0.032, 8, n, 0.3, 0.0036); }
     // broken crown: an iron band round the cranium with spikes, some snapped
-    { const cy = bY + 0.05, rr = R0(cy).reduce((a, b) => a + b, 0) / NB + 0.024;
+    { const cy = bY + 0.034, rr = R0(cy).reduce((a, b) => a + b, 0) / NB + 0.024;
       ring(H, rr, 0.0085, M.brass, V(0, cy, hc.z), Y);
       const hs2 = [0.07, 0.0, 0.055, 0.04, 0.0, 0.065, 0.025];
       hs2.forEach((h, i) => { const a = (i / hs2.length) * Math.PI * 2 + 0.2, x = Math.sin(a) * rr, z = hc.z + Math.cos(a) * rr;
         const hh = h || 0.012, sp = put(H, new THREE.ConeGeometry(0.0125, hh, 6), h ? M.brass : M.ironD, V(x, cy + hh / 2, z), Y); sp.rotation.set(Math.cos(a) * 0.12, 0, -Math.sin(a) * 0.12); if (!h) sp.rotation.z += 0.5; });
       // Merrith's bridge mark on the brow: a small arch on two piers
-      const mc = surf(bY + 0.034, 0, 0.016);
+      const mc = surf(bY - 0.002, 0, 0.007);
       put(H, new THREE.TorusGeometry(0.013, 0.0026, 5, 14, Math.PI), M.brassL, mc.clone().add(V(0, -0.004, 0)), Y).rotation.set(0, 0, 0);
-      for (const sd of [-1, 1]) put(H, new THREE.BoxGeometry(0.0045, 0.01, 0.004), M.brassL, mc.clone().add(V(sd * 0.013, -0.009, 0)), Y);
-      put(H, new THREE.BoxGeometry(0.036, 0.004, 0.004), M.brassL, mc.clone().add(V(0, -0.014, 0)), Y);
+      for (const sd of [-1, 1]) put(H, RB(0.0045, 0.01, 0.004), M.brassL, mc.clone().add(V(sd * 0.013, -0.009, 0)), Y);
+      put(H, RB(0.036, 0.004, 0.004), M.brassL, mc.clone().add(V(0, -0.014, 0)), Y);
       // votive tags on cords from the crown: small tin and paper plates
       [[-0.98, 0.07, 1], [-0.55, 0.05, 2], [0.65, 0.065, 3], [1.05, 0.045, 4], [2.45, 0.06, 5], [-2.4, 0.05, 6]].forEach(([a, len, k]) => {
         const top = V(Math.sin(a) * (rr + 0.004), cy - 0.006, hc.z + Math.cos(a) * (rr + 0.004));
         put(H, new THREE.CylinderGeometry(0.0013, 0.0013, len, 4), M.leather, top.clone().add(V(0, -len / 2, 0)), Y);
-        const tg = put(H, new THREE.BoxGeometry(0.02, 0.028, 0.0035), k % 2 ? M.tag : M.ironL, top.clone().add(V(0, -len - 0.012, 0)), Y); tg.rotation.set(0, a, 0);
-        put(H, new THREE.BoxGeometry(0.01, 0.003, 0.004), M.black, top.clone().add(V(Math.sin(a) * 0.002, -len - 0.008, Math.cos(a) * 0.002)), Y).rotation.y = a; }); }
+        const tg = put(H, RB(0.02, 0.028, 0.0035), k % 2 ? M.tag : M.ironL, top.clone().add(V(0, -len - 0.012, 0)), Y); tg.rotation.set(0, a, 0);
+        put(H, RB(0.01, 0.003, 0.004), M.black, top.clone().add(V(Math.sin(a) * 0.002, -len - 0.008, Math.cos(a) * 0.002)), Y).rotation.y = a; }); }
   }
 
   // ================================ colossus arms ================================
@@ -258,7 +313,7 @@ export function addAdam(ctx) {
       for (const t of [0.3, 0.62]) { ring(UA, sinc(r0, r1, t) + 0.008, 0.013, M.ironD, pu(Lu * t), au); rivetRing(UA, M.brassL, pu(Lu * t), sinc(r0, r1, t) + 0.014, 14, au, t * 9, 0.0055); }
       ring(UA, r1 + 0.007, 0.013, M.brass, pu(Lu * 0.94), au);
       // a plate down the front, riveted
-      put(UA, new THREE.BoxGeometry(0.012, Lu * 0.55, 0.085), M.ironD, pu(Lu * 0.45, fr, r0 + 0.008), au, fr);
+      put(UA, RB(0.012, Lu * 0.55, 0.085), M.ironD, pu(Lu * 0.45, fr, r0 + 0.008), au, fr);
       // red hoses from the port down the inside to the elbow, with brass fittings
       for (const dz of [-0.035, 0.035]) { const cc = [pu(0.02, up, -(r0 + 0.012), fr, dz), pu(Lu * 0.45, up, -(r0 + 0.026), fr, dz * 1.3), pu(Lu * 0.93, up, -(r1 + 0.012), fr, dz * 0.8)]; tube(UA, cc, 0.0135, M.hose, 24); for (const p of [cc[0], cc[2]]) put(UA, new THREE.CylinderGeometry(0.02, 0.02, 0.02, 10), M.brassL, p, au); } }
     // --- elbow: a hinge drum across the joint (vertical axis in the bind pose), brass caps, bolts and cheek plates
@@ -266,32 +321,46 @@ export function addAdam(ctx) {
     { put(EL, new THREE.CylinderGeometry(0.098, 0.098, 0.2, 24), M.ironD, el, up);
       for (const d of [-1, 1]) { put(EL, new THREE.CylinderGeometry(0.082, 0.082, 0.014, 20), M.brass, el.clone().addScaledVector(up, d * 0.104), up); ring(EL, 0.084, 0.008, M.brassL, el.clone().addScaledVector(up, d * 0.112), up); put(EL, new THREE.CylinderGeometry(0.02, 0.02, 0.012, 8), M.ironD, el.clone().addScaledVector(up, d * 0.116), up); }
       rivetRing(EL, M.brassL, el.clone().addScaledVector(up, 0.112), 0.07, 8, up, 0.2, 0.0065); rivetRing(EL, M.brassL, el.clone().addScaledVector(up, -0.112), 0.07, 8, up, 0.5, 0.0065);
-      for (const d of [-1, 1]) put(EL, new THREE.BoxGeometry(0.012, 0.1, 0.16), M.iron, el.clone().addScaledVector(up, d * 0.095).addScaledVector(au, -0.07), au, up); }
+      for (const d of [-1, 1]) put(EL, RB(0.012, 0.1, 0.16), M.iron, el.clone().addScaledVector(up, d * 0.095).addScaledVector(au, -0.07), au, up); }
     // --- forearm: a huge tapered casing, plated, with a brass wrist collar
     { const r0 = 0.1, r1 = 0.118;
       cyl(EL, r0, r1, Lf * 0.98, M.bronze, pf(0.0), af, 24);
       for (const t of [0.12, 0.5, 0.88]) { ring(EL, sinc(r0, r1, t) + 0.008, 0.013, t === 0.88 ? M.brass : M.ironD, pf(Lf * t), af); rivetRing(EL, M.brassL, pf(Lf * t), sinc(r0, r1, t) + 0.014, 14, af, t * 7, 0.0055); }
-      put(EL, new THREE.BoxGeometry(0.012, Lf * 0.5, 0.09), M.ironD, pf(Lf * 0.5, up, sinc(r0, r1, 0.5) + 0.008), af, up);          // plate on the outside of the forearm
-      put(EL, new THREE.BoxGeometry(0.012, Lf * 0.5, 0.09), M.ironD, pf(Lf * 0.5, up, -(sinc(r0, r1, 0.5) + 0.008)), af, up);
+      put(EL, RB(0.012, Lf * 0.5, 0.09), M.ironD, pf(Lf * 0.5, up, sinc(r0, r1, 0.5) + 0.008), af, up);          // plate on the outside of the forearm
+      put(EL, RB(0.012, Lf * 0.5, 0.09), M.ironD, pf(Lf * 0.5, up, -(sinc(r0, r1, 0.5) + 0.008)), af, up);
       // red hose with fittings, along the front
       const hh = [pf(Lf * 0.1, fr, r0 + 0.014), pf(Lf * 0.5, fr, sinc(r0, r1, 0.5) + 0.028, up, 0.02), pf(Lf * 0.92, fr, r1 + 0.014)]; tube(EL, hh, 0.012, M.hose, 20);
       for (const p of [hh[0], hh[2]]) put(EL, new THREE.CylinderGeometry(0.018, 0.018, 0.018, 10), M.brassL, p, af); }
+    // --- extra plating: lames on the upper arm, riveted columns, a perforated vent on the forearm, lames hanging off the pauldron
+    for (let k = 0; k < 3; k++) put(UA, RB(0.014, Lu * 0.17, 0.12 - k * 0.006), M.iron, pu(Lu * (0.22 + 0.19 * k), up, 0.088 - k * 0.003), au, up);
+    rivets(UA, M.brassL, Array.from({ length: 7 }, (_, k) => [pu(Lu * (0.1 + 0.12 * k), fr, 0.094), fr]), 0.0058);
+    rivets(EL, M.brassL, Array.from({ length: 7 }, (_, k) => [pf(Lf * (0.1 + 0.12 * k), fr, 0.112), fr]), 0.0058);
+    { const vc = pf(Lf * 0.5, up, 0.118); put(EL, new THREE.CylinderGeometry(0.052, 0.052, 0.014, 22), M.brass, vc, up); ring(EL, 0.052, 0.006, M.brassL, vc.clone().addScaledVector(up, 0.006), up);
+      const vx = af.clone().cross(up).normalize(), vy = up.clone().cross(vx).normalize();
+      for (const [rr, n] of [[0, 1], [0.025, 6], [0.045, 10]]) for (let q = 0; q < n; q++) { const a2 = (q / n) * Math.PI * 2; put(EL, new THREE.CylinderGeometry(0.0058, 0.0058, 0.004, 8), M.black, vc.clone().addScaledVector(up, 0.0075).addScaledVector(vx, Math.cos(a2) * rr).addScaledVector(vy, Math.sin(a2) * rr), up); } }
+    { const dir = au.clone().multiplyScalar(0.45).addScaledVector(up, 0.9).normalize(), c = sh.clone().addScaledVector(au, -0.005).addScaledVector(up, -0.02);
+      for (const [k, rr] of [[1, 0.148], [2, 0.14]]) put(PD, new THREE.CylinderGeometry(rr, rr - 0.006, 0.03, 26, 1, true), k % 2 ? M.ironD : M.iron, c.clone().addScaledVector(dir, -0.03 * k + 0.012), dir); }
     // --- brass-capped fist, hanging low: a gauntlet cuff past the wrist, the back of the hand, four finger blocks curled under, a thumb and a brass knuckle cap
     // blocks are (across the palm, along the arm, through the palm) in the arm's own frame
     const FS = group('hand_' + S, 'colossus arm');
     { const hb = (t, dy = 0, dz = 0) => wr.clone().addScaledVector(af, t).addScaledVector(up, dy).addScaledVector(fr, dz);
-      const blk = (dz, len, th, mat, pos) => put(FS, new THREE.BoxGeometry(th, len, dz), mat, pos, af, up);
+      const blk = (dz, len, th, mat, pos) => put(FS, RB(th, len, dz), mat, pos, af, up);
       cyl(FS, 0.118, 0.122, 0.1, M.bronze, hb(-0.01), af, 24); ring(FS, 0.122, 0.012, M.brass, hb(0.0), af); ring(FS, 0.124, 0.012, M.ironD, hb(0.09), af);
       rivetRing(FS, M.brassL, hb(0.045), 0.124, 14, af, 0.2, 0.0055);
       const h0 = 0.1;                                                                                 // the hand starts here, below the cuff
-      blk(0.17, 0.15, 0.13, M.iron, hb(h0 + 0.075, 0.0));                                              // back of the hand
-      blk(0.19, 0.075, 0.085, M.iron, hb(h0 + 0.19, 0.022));                                            // fingers, folded over the top
-      blk(0.19, 0.06, 0.07, M.iron, hb(h0 + 0.195, -0.035));                                            // and under into the palm
-      for (let i = -1; i <= 1; i++) put(FS, new THREE.BoxGeometry(0.0045, 0.082, 0.012), M.black, hb(h0 + 0.19, 0.068, i * 0.0475), af, up);  // seams between the fingers
-      blk(0.2, 0.03, 0.06, M.brass, hb(h0 + 0.238, 0.01));                                              // brass knuckle cap across the fingertips
-      rivets(FS, M.brassL, [-0.075, -0.025, 0.025, 0.075].map((dz) => [hb(h0 + 0.238, 0.042, dz), up]), 0.0062);
-      blk(0.045, 0.1, 0.05, M.iron, hb(h0 + 0.1, -0.02, 0.115)); blk(0.04, 0.05, 0.045, M.ironD, hb(h0 + 0.17, -0.02, 0.11));  // the thumb lies across the front of the fist
-      rivets(FS, M.brassL, [-0.06, 0.06].map((dz) => [hb(h0 + 0.03, 0.066, dz), up]), 0.0062); }
+      blk(0.17, 0.15, 0.125, M.iron, hb(h0 + 0.075, 0.0));                                              // back of the hand
+      const K = (t, dy, dz) => hb(h0 + t, dy, dz);
+      const link = (p, q, r0, r1, mat) => cyl(FS, r0, r1, p.distanceTo(q), mat, p, q.clone().sub(p), 10);
+      const knob = (p, r, mat = M.brassL) => put(FS, new THREE.SphereGeometry(r, 10, 7), mat, p, Y);
+      for (let i = 0; i < 4; i++) { const dz = (i - 1.5) * 0.043;                                       // four fingers: down the back of the hand, round the knuckle, curled under, tip tucked to the palm
+        const k0 = K(0.15, 0.042, dz), k1 = K(0.215, 0.045, dz), k2 = K(0.235, -0.002, dz), k3 = K(0.185, -0.03, dz);
+        knob(k0, 0.0225); link(k0, k1, 0.0205, 0.0195, M.iron); knob(k1, 0.021); link(k1, k2, 0.0195, 0.0185, M.ironD); knob(k2, 0.0195); link(k2, k3, 0.0185, 0.0165, M.iron); knob(k3, 0.0165, M.ironL);
+        put(FS, new THREE.CylinderGeometry(0.0065, 0.0065, 0.044, 8), M.brass, k1, new THREE.Vector3(0, 0, 1)); }
+      blk(0.19, 0.036, 0.034, M.brass, K(0.158, 0.066, 0));                                             // brass knuckle cap across the four knuckles
+      rivets(FS, M.brassL, [-0.075, -0.025, 0.025, 0.075].map((dz) => [K(0.158, 0.085, dz), up]), 0.0062);
+      { const t0 = K(0.07, -0.015, 0.088), t1 = K(0.135, -0.04, 0.105), t2 = K(0.2, -0.052, 0.085), t3 = K(0.235, -0.04, 0.052);       // the thumb lies across the front of the fingers
+        knob(t0, 0.025, M.iron); link(t0, t1, 0.024, 0.021, M.iron); knob(t1, 0.022); link(t1, t2, 0.021, 0.0185, M.ironD); knob(t2, 0.019); link(t2, t3, 0.0185, 0.016, M.iron); knob(t3, 0.016, M.ironL); }
+      rivets(FS, M.brassL, [-0.06, 0.06].map((dz) => [K(0.03, 0.064, dz), up]), 0.0062); }
   }
 
   // ================================ piston legs ================================
@@ -314,7 +383,8 @@ export function addAdam(ctx) {
       // front piston: housing, ram, brackets
       const f0 = th(0.04, Z, r0 + 0.026), f1 = th(Lt - 0.03, Z, r1 + 0.026);
       cyl(TH, 0.0185, 0.0185, Lt * 0.42, M.ironD, f0, V(0, -1, 0), 12); cyl(TH, 0.0095, 0.0095, Lt * 0.6, M.ironL, f0.clone().add(V(0, -Lt * 0.2, 0)), V(0, -1, 0), 10);
-      for (const p of [f0, f1]) put(TH, new THREE.BoxGeometry(0.05, 0.026, 0.03), M.brass, p.clone().add(V(0, 0, -0.013)), Y);
+      for (const p of [f0, f1]) put(TH, RB(0.05, 0.026, 0.03), M.brass, p.clone().add(V(0, 0, -0.013)), Y);
+      for (const t of [0.22, 0.52]) { const pl = put(TH, RB(0.016, Lt * 0.24, 0.08), M.iron, th(Lt * t, X.clone().multiplyScalar(sd), sinc(r0, r1, t) + 0.012), Y); rivets(TH, M.brassL, [-0.025, 0.025].map((dz) => [th(Lt * t, X.clone().multiplyScalar(sd), sinc(r0, r1, t) + 0.022).add(V(0, Lt * 0.09, dz)), X.clone().multiplyScalar(sd)]), 0.0052); }
       // rear coil spring
       { const pts = []; const N = 90; for (let i = 0; i <= N; i++) { const t = i / N, a = t * 14 * Math.PI * 2, c = th(0.05 + (Lt - 0.12) * t, Z, -(sinc(r0, r1, t) + 0.032)); pts.push(c.addScaledVector(X, Math.cos(a) * 0.016).addScaledVector(Z, Math.sin(a) * 0.016)); }
         tube(TH, pts, 0.0042, M.ironL, 260); } }
@@ -323,7 +393,7 @@ export function addAdam(ctx) {
     { put(KN, new THREE.CylinderGeometry(0.082, 0.082, 0.19, 22), M.ironD, kn, X);
       const out = X.clone().multiplyScalar(sd);
       put(KN, new THREE.CylinderGeometry(0.075, 0.075, 0.016, 22), M.brass, kn.clone().addScaledVector(out, 0.1), out);
-      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; put(KN, new THREE.BoxGeometry(0.016, 0.026, 0.024), M.brassL, kn.clone().addScaledVector(out, 0.1).add(V(0, Math.sin(a) * 0.082, Math.cos(a) * 0.082)), out).rotation.x = -a; }
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; put(KN, RB(0.016, 0.026, 0.024), M.brassL, kn.clone().addScaledVector(out, 0.1).add(V(0, Math.sin(a) * 0.082, Math.cos(a) * 0.082)), out).rotation.x = -a; }
       put(KN, new THREE.CylinderGeometry(0.022, 0.022, 0.02, 10), M.ironD, kn.clone().addScaledVector(out, 0.112), out);
       put(KN, new THREE.CylinderGeometry(0.075, 0.075, 0.014, 22), M.brass, kn.clone().addScaledVector(out, -0.1), out);
       rivetRing(KN, M.brassL, kn.clone().addScaledVector(out, 0.109), 0.052, 8, out, 0.2, 0.0055);
@@ -331,8 +401,11 @@ export function addAdam(ctx) {
       const r0 = 0.07, r1 = 0.058, top = 0.0;
       cyl(KN, r0, r1, Ls * 0.82, M.iron, sn(0.06), V(0, -1, 0), 20);
       for (const t of [0.14, 0.5, 0.82]) { ring(KN, sinc(r0, r1, t) + 0.007, 0.011, t === 0.5 ? M.brass : M.ironD, sn(Ls * t), V(0, 1, 0)); rivetRing(KN, M.brassL, sn(Ls * t), sinc(r0, r1, t) + 0.012, 12, Y, t * 5, 0.005); }
-      put(KN, new THREE.BoxGeometry(0.06, Ls * 0.55, 0.012), M.ironD, sn(Ls * 0.45, Z, r0 + 0.003), Y);
+      put(KN, RB(0.06, Ls * 0.55, 0.012), M.ironD, sn(Ls * 0.45, Z, r0 + 0.003), Y);
       cyl(KN, 0.014, 0.014, Ls * 0.7, M.hose, sn(Ls * 0.1, Z, -(r0 + 0.012)), V(0, -1, 0), 8);
+      // knee guard (a brass-rimmed iron cup over the front of the knee), thigh outer plates and shin fins
+      { const kc = kn.clone().add(V(0, 0.005, 0.075)); put(KN, new THREE.SphereGeometry(0.066, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.ironD, kc, Z); ring(KN, 0.066, 0.008, M.brass, kc, Z); rivetRing(KN, M.brassL, kc, 0.062, 9, Z, 0.2, 0.0048); }
+      for (const t of [0.2, 0.55]) put(KN, RB(0.014, Ls * 0.22, 0.07), M.iron, sn(Ls * t, X.clone().multiplyScalar(sd), 0.075 - t * 0.02), Y);
       // the ankle collar (the boots carry on from here)
       ring(KN, 0.062, 0.014, M.brass, sn(Ls * 0.86), V(0, 1, 0)); } }
   return {};
