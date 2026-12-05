@@ -50,7 +50,20 @@ function view(o = {}) {
   cam.position.set(f.x + Math.sin(a) * dist, f.y + (o.up ?? 0.25) * dist * 0.5, f.z + Math.cos(a) * dist); cam.lookAt(f);
   cam.fov = o.fov || 30; cam.updateProjectionMatrix();
 }
+// Orthographic views (no perspective): 'side' from the hero's right, 'front', 'top'. size = half-height in metres.
+const ocam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 40);
+function ortho(o = {}) {
+  const size = o.size ?? 0.45, a = innerWidth / innerHeight, f = new THREE.Vector3();
+  if (o.bone) ud.bones[o.bone].getWorldPosition(f); else if (o.obj) { const w = ud.weaponObj(); w.updateMatrixWorld(true); f.set(0, 0.03, o.zc ?? 0.4); w.localToWorld(f); } else ud.bones.pelvis.getWorldPosition(f);
+  if (o.dy) f.y += o.dy; if (o.dz) f.z += o.dz; if (o.dx) f.x += o.dx;
+  const ry = hero.rotation.y, dir = { side: [-1, 0, 0], left: [1, 0, 0], front: [0, 0, 1], back: [0, 0, -1], top: [0, 1, 0] }[o.view || 'side'];
+  const d = new THREE.Vector3(...dir); if (o.view !== 'top') d.applyAxisAngle(new THREE.Vector3(0, 1, 0), ry);
+  ocam.left = -size * a; ocam.right = size * a; ocam.top = size; ocam.bottom = -size; ocam.updateProjectionMatrix();
+  ocam.position.copy(f).addScaledVector(d, 6); ocam.up.set(0, 1, 0); if (o.view === 'top') ocam.up.set(0, 0, -1);
+  ocam.lookAt(f);
+}
 window.lab = {
+  oshot(weapon, o = {}) { pose(weapon, o); ortho(o); renderer.render(scene, ocam); return renderer.domElement.toDataURL('image/png'); },
   shot(weapon, o = {}) { pose(weapon, o); view(o); renderer.render(scene, cam); return renderer.domElement.toDataURL('image/png'); },
   pose, view, A, hero, scene, THREE,
   render() { renderer.render(scene, cam); },

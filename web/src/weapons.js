@@ -136,7 +136,7 @@ export function holdTwoHand(xb, bones, scene, state) {
   xb.localToWorld(w1.copy(u.rear).lerp(u.crank, k));
   pole.copy(sh('r')).addScaledVector(rt, 0.35).addScaledVector(fw, -0.3).addScaledVector(up, -0.4);
   twoBoneIK(bones.upperarm_r, bones.lowerarm_r, bones.hand_r, w1, pole);
-  if (u.live) { alignHand(bones.hand_r, bones.index_01_r, bones.pinky_01_r, bones.middle_01_r, up.clone().addScaledVector(fw, 0.3), rt.clone().negate()); palmTo(bones, 'r', w1, pole); }
+  { alignHand(bones.hand_r, bones.index_01_r, bones.pinky_01_r, bones.middle_01_r, up.clone().addScaledVector(fw, 0.3), rt.clone().negate()); palmTo(bones, 'r', w1, pole); }
   // Blend the hand smoothly between holding the grip and turning the crank.
   alignHand(bones.hand_r, bones.index_01_r, bones.pinky_01_r, bones.middle_01_r, up.clone().addScaledVector(fw, 0.3), rt.clone().negate());
   if (k > 0) {
@@ -149,7 +149,7 @@ export function holdTwoHand(xb, bones, scene, state) {
   pole.copy(sh('l')).addScaledVector(rt, -0.3).addScaledVector(up, -0.5);
   twoBoneIK(bones.upperarm_l, bones.lowerarm_l, bones.hand_l, w2, pole);
   alignHand(bones.hand_l, bones.index_01_l, bones.pinky_01_l, bones.middle_01_l, fw, rt);
-  if (u.live) { palmTo(bones, 'l', w2, pole); alignHand(bones.hand_l, bones.index_01_l, bones.pinky_01_l, bones.middle_01_l, fw, rt); }
+  { palmTo(bones, 'l', w2, pole); alignHand(bones.hand_l, bones.index_01_l, bones.pinky_01_l, bones.middle_01_l, fw, rt); }
   { curl(bones, 'l', 1.45, 0.8); curl(bones, 'r', k > 0 ? 1.45 * (1 - k) + 0.7 * k : 1.45, 0.8, k > 0 ? 1 : 0.3); }
   // Rifle: cheek on the stock, head rolled toward it so the eye sits behind the sights.
   if (u.cheek) { const hd = bones.Head, wq = hd.getWorldQuaternion(new THREE.Quaternion()), pq = hd.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
@@ -163,7 +163,7 @@ export function curl(bones, s, a = 1.1, thumb = 0.5, idx = 1) {
     const b = bones[`${f}_0${k}_${s}`]; if (!b) continue;
     b.quaternion.multiply(cq.setFromAxisAngle(zAx, sg * a * (k === 1 ? 0.8 : 1) * (f === 'index' ? idx : 1)));
   }
-  for (const k of [1, 2, 3]) { const b = bones[`thumb_0${k}_${s}`]; if (b) b.quaternion.multiply(cq.setFromAxisAngle(xAx, sg * thumb * (k === 1 ? (globalThis.THUMB1 ?? 0.6) : 1))); }
+  for (const k of [1, 2, 3]) { const b = bones[`thumb_0${k}_${s}`]; if (b) b.quaternion.multiply(cq.setFromAxisAngle(xAx, sg * (s === 'r' ? (globalThis.TS ?? -1) : 1) * thumb * (k === 1 ? (globalThis.THUMB1 ?? 0.6) : 1))); }
   bones['hand_' + s].updateMatrixWorld(true);
 }
 // Re-solve so the palm (not the wrist) lands on the grip point.

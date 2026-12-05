@@ -43,8 +43,8 @@ export function makeCrossbow() {
   const guard = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.005, 4, 10, Math.PI), m.iron); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, -0.02, -0.06); g.add(guard);
   const trig = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.045, 0.01), m.blackIron); trig.position.set(0, -0.04, -0.045); trig.rotation.x = 0.3; g.add(trig);
   // Pistol grip for the right hand (leather-wrapped), fore-grip for the left.
-  const pg = lathe([[0.001, -0.1], [0.022, -0.095], [0.026, -0.04], [0.022, 0.0], [0.001, 0.0]], m.darkWood, 7); pg.position.set(0, -0.045, -0.1); pg.rotation.x = -0.25; pg.scale.z = 1.3; g.add(pg);
-  const pgw = binding(-0.09, -0.01, 0.027, m.cord, 5, 0.002); pgw.position.set(0, -0.045, -0.1); pgw.rotation.x = -0.25; pgw.scale.z = 1.3; g.add(pgw);
+  const pg = lathe([[0.001, -0.1], [0.018, -0.095], [0.02, -0.04], [0.018, 0.0], [0.001, 0.0]], m.darkWood, 7); pg.position.set(0, -0.045, -0.1); pg.rotation.x = -0.25; pg.scale.z = 1.1; g.add(pg);
+  const pgw = binding(-0.09, -0.01, 0.021, m.cord, 5, 0.0018); pgw.position.set(0, -0.045, -0.1); pgw.rotation.x = -0.25; pgw.scale.z = 1.1; g.add(pgw);
   const fg = lathe([[0.001, -0.09], [0.026, -0.085], [0.028, -0.03], [0.026, 0.03], [0.028, 0.085], [0.001, 0.09]], m.leather, 7); fg.rotation.x = Math.PI / 2; fg.position.set(0, -0.06, 0.3); g.add(fg);
   // Small windlass the left/right hand turns when reloading: axle + bent handle at the crank point.
   const wl = new THREE.Group(); wl.add(rod(V(-0.035, 0, 0), V(0.05, 0, 0), 0.007, m.iron, 5)); wl.add(rod(V(0.05, 0, 0), V(0.05, 0.05, 0), 0.005, m.iron, 4)); wl.add(rod(V(0.05, 0.05, 0), V(0.05, 0.05, 0.035), 0.007, m.leather, 5));
