@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>War Game (working title) · 1v1 prototype</title>
+<style>
+  :root { --bg:#15171c; --panel:#1f232b; --line:#323844; --text:#e6e8ec; --dim:#9aa3b2; --you:#5b8cff; --bot:#ff6b5b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.35 system-ui, sans-serif; }
+  #app { display:flex; gap:16px; padding:12px; justify-content:center; align-items:flex-start; flex-wrap:wrap; }
+  #board { position:relative; }
+  canvas#field { display:block; image-rendering:pixelated; border:2px solid var(--line); border-radius:4px; max-height:calc(100vh - 80px); width:auto; cursor:crosshair; touch-action:none; }
+  #side { width:360px; display:flex; flex-direction:column; gap:10px; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:10px; }
+  h1 { font-size:16px; margin:0; letter-spacing:.5px; }
+  .bar { flex:1; height:12px; background:#0d0f13; border-radius:3px; overflow:hidden; }
+  .bar > div { height:100%; transition:width .3s; }
+  #b-you { background:var(--you); } #b-bot { background:var(--bot); }
+  .bt { width:62px; font-variant-numeric:tabular-nums; font-size:12px; color:var(--dim); }
+  #timer { font-variant-numeric:tabular-nums; font-weight:600; min-width:46px; text-align:right; }
+  #timer.warn { color:#ffb347; }
+  #hand { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .card { position:relative; text-align:left; background:#272c36; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:8px 8px 8px 34px; cursor:pointer; font:inherit; min-height:92px; }
+  .card:hover:not(:disabled) { border-color:#5a6475; }
+  .card.selected { border-color:#ffd35a; box-shadow:0 0 0 1px #ffd35a inset; }
+  .card.chosen { border-color:var(--you); background:#24304a; }
+  .card.used { opacity:.55; }
+  .card.poor { opacity:.4; }
+  .card:disabled { cursor:default; }
+  .card .cost { position:absolute; left:7px; top:7px; width:20px; height:20px; border-radius:50%; background:#ffd35a; color:#222; font-weight:700; display:grid; place-items:center; font-size:12px; }
+  .card .name { font-weight:600; }
+  .card .type { font-size:11px; text-transform:uppercase; letter-spacing:.6px; }
+  .card .stats { font-size:11px; color:var(--dim); }
+  .card .text { font-size:12px; color:#c4cad4; margin-top:2px; }
+  .card .tag { font-size:11px; color:#ffd35a; margin-top:2px; }
+  button.main { background:var(--you); color:#fff; border:0; border-radius:6px; padding:10px 14px; font:inherit; font-weight:600; cursor:pointer; }
+  button.main:disabled { background:#3a4150; color:#8a92a0; cursor:default; }
+  .speed button { background:#272c36; color:var(--dim); border:1px solid var(--line); border-radius:4px; padding:3px 8px; cursor:pointer; font:inherit; font-size:12px; }
+  .speed button.on { color:var(--text); border-color:var(--you); }
+  #hint { color:var(--dim); font-size:12px; }
+  #flash { color:#ffb347; font-size:12px; min-height:16px; }
+  #log { font-size:12px; color:var(--dim); display:flex; flex-direction:column; gap:3px; }
+  #seed { font-size:11px; color:#5f6878; }
+  .overlay { position:fixed; inset:0; background:rgba(10,11,14,.85); display:grid; place-items:center; z-index:5; }
+  .overlay[hidden] { display:none; }
+  .dialog { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:18px; max-width:820px; width:calc(100% - 24px); max-height:calc(100vh - 24px); overflow:auto; }
+  #deck-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:8px; margin:12px 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="board"><canvas id="field"></canvas></div>
+  <div id="side">
+    <div class="panel">
+      <div class="row"><h1>WAR GAME <span style="color:var(--dim);font-weight:400">· working title</span></h1><span style="flex:1"></span><span id="seed"></span></div>
+      <div class="row" style="margin-top:8px"><span class="bt" id="b-bot-t">Bot</span><div class="bar"><div id="b-bot"></div></div></div>
+      <div class="row" style="margin-top:4px"><span class="bt" id="b-you-t">You</span><div class="bar"><div id="b-you"></div></div></div>
+      <div class="row" style="margin-top:8px"><b id="round"></b><span style="flex:1"></span><span id="supply"></span><span id="timer"></span></div>
+    </div>
+    <div id="hand"></div>
+    <div class="row">
+      <button class="main" id="ready">Ready (Enter)</button>
+      <span style="flex:1"></span>
+      <span class="speed row">Speed <button data-speed="1">1×</button><button data-speed="2" class="on">2×</button><button data-speed="4">4×</button></span>
+    </div>
+    <div id="hint"></div>
+    <div id="flash"></div>
+    <div class="panel" id="log"></div>
+  </div>
+</div>
+
+<div class="overlay" id="deck" hidden>
+  <div class="dialog">
+    <div class="row"><h1>Pick 8 cards for your deck</h1><span style="flex:1"></span><span id="deck-count"></span></div>
+    <div style="color:var(--dim);font-size:13px;margin-top:6px">Each round you draw 4 and get supply to spend. Units you place stay on the field between rounds if they survive. Break through to the far edge to damage the enemy Bastion. Lowest Bastion after 10 rounds (or at 0) loses.</div>
+    <div id="deck-list"></div>
+    <button class="main" id="deck-start">Fight the bot</button>
+  </div>
+</div>
+
+<div class="overlay" id="over" hidden>
+  <div class="dialog" style="max-width:420px;text-align:center">
+    <h1 id="over-title" style="font-size:24px"></h1>
+    <p id="over-text" style="color:var(--dim)"></p>
+    <button class="main" id="again">Play again</button>
+  </div>
+</div>
+
+<script type="module" src="client/main.js"></script>
+</body>
+</html>

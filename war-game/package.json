@@ -1,0 +1,13 @@
+{
+  "name": "war-game",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Working-title card army autobattler prototype (1v1 vs bot)",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "sim": "node tools/simulate.mjs",
+    "serve": "python3 -m http.server 8000",
+    "build": "node tools/build-single.mjs"
+  }
+}
