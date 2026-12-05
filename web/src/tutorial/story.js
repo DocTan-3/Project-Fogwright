@@ -282,7 +282,7 @@ export function makeTutorial(ctx) {
     for (const p of route) { T.cutSpeed = 3.8; await moveTo(player.position, p, 3.8); }
     T.cutSpeed = 0; player.rotation.y += 0.0;
     show(npcs.maren, ship.deckSpots[0].x, ship.deckSpots[0].z); show(npcs.dunn, ship.deckSpots[1].x, ship.deckSpots[1].z); face(npcs.maren.obj, player.position); face(npcs.dunn.obj, player.position);
-    for (const n of [npcs.maren, npcs.dunn]) n.obj.position.y = 1.5;
+    for (const n of [npcs.maren, npcs.dunn]) { n.obj.position.y = 1.5; n.onShip = true; }
     ship.cast.on = true; T.focus = ship.g.position.clone(); ui.objective('');
     await wait(1.5);
     await say('Maren', "Cast off! Cast off, for the love of... Garr? Where's Garr?");
@@ -344,7 +344,7 @@ export function makeTutorial(ctx) {
       if (!n.visible) continue; let sp = 0;
 
       if (n.goal) {
-        const p = n.obj.position, onShip = p.y > 1.2;
+        const p = n.obj.position, onShip = !!n.onShip;
         if (nav && !onShip && n.pathFor !== n.goal) { n.pathFor = n.goal; n.path = nav.path(p, n.goal) || [{ x: n.goal.x, z: n.goal.z }]; n.stuckT = 0; n.lastP = p.clone(); }
         const tgt = (n.path && n.path.length && !onShip) ? n.path[0] : n.goal, last = !n.path || n.path.length <= 1 || onShip;
         const d = V(tgt.x - p.x, 0, tgt.z - p.z), L = d.length();
@@ -357,10 +357,10 @@ export function makeTutorial(ctx) {
           }
           n.obj.rotation.y = Math.atan2(d.x, d.z); sp = n.speed;
           // stuck: no progress for 1.5 s -> re-path once, then hop to the next waypoint
-          n.stuckT = (n.stuckT || 0) + dt; if (n.stuckT > 1.5) { n.stuckT = 0; if (n.lastP && Math.hypot(p.x - n.lastP.x, p.z - n.lastP.z) < 0.3) { n.pathFor = null; if (n.path && n.path.length > 1) { const w = n.path.shift(); p.x = w.x; p.z = w.z; } } n.lastP = p.clone(); }
+          n.stuckT = (n.stuckT || 0) + dt; if (n.stuckT > 1.5) { n.stuckT = 0; if (n.lastP && Math.hypot(p.x - n.lastP.x, p.z - n.lastP.z) < 0.3) { if (last && L < 1.6) { n.goal = null; n.path = null; n.pathFor = null; continue; } n.pathFor = null; if (n.path && n.path.length > 1) { const w = n.path.shift(); p.x = w.x; p.z = w.z; } } n.lastP = p.clone(); }
         }
       }
-      n.obj.position.y = n.obj.position.y > 1.2 ? n.obj.position.y : heightAt(n.obj.position.x, n.obj.position.z);
+      if (!n.onShip) n.obj.position.y = heightAt(n.obj.position.x, n.obj.position.z);
       n.obj.userData.animate(dt, sp);
       ui.place(n.label, n.obj.position, camera, 2.15);
     }

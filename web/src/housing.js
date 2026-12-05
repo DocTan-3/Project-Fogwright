@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { M } from './materials.js';
 import { box, place, rng, shadowed } from './util.js';
+import BT from './building_types.js';
 import { stoneBlock, thatchRoof, gable, windowUnit, doorUnit, chimney, lantern } from './buildings.js';
 
 const SPEC = {
@@ -27,7 +28,7 @@ export function house(type, w, d, seed = 1) {
     roof.group.position.y = H; g.add(roof.group);
     for (const sx of [-1, 1]) { const gb = gable(d + (h2 ? 0.3 : 0.05), roof.ridgeY - 0.05, 0.4, s.rich ? M.stoneWarm : M.stone, 2.2); gb.rotation.y = Math.PI / 2; gb.position.set(sx * (w / 2 - 0.2), H, 0); g.add(gb); }
     for (let i = 0; i < s.chim; i++) { const ch = chimney(H + roof.ridgeY + 0.7, seed + i * 3); ch.position.set((i ? -1 : 1) * (w / 2 - 0.7), 0, (i ? 0.3 : -0.3) * d / 4); g.add(ch); (g.userData.smoke ||= []).push(ch.position.clone().add(ch.userData.smokeTop)); }
-    const dx = (r() - 0.5) * w * 0.3; g.userData.doorX = dx;
+    const pd = BT[type] && BT[type].doors.find((q) => q[1] === 0 && q[4] === 'd'); const dx = pd ? Math.max(-w / 2 + 1, Math.min(w / 2 - 1, w / 2 - pd[0])) : (r() - 0.5) * w * 0.3; g.userData.doorX = dx;
     const dw = type === 'inn' ? 2.2 : s.rich ? 1.6 : 1.4, dh = type === 'inn' ? 2.5 : 2.2;
     const door = doorUnit(dw, dh, { mat: s.door }); door.position.set(dx, 0, d / 2 + (h2 ? 0.17 : 0.02)); g.add(door); (g.userData.doors ||= []).push({ leaf: door.userData.leaf, x: dx, z: d / 2 + 0.6, w: dw });
     // a plank hood over the door on two brackets, and a worn stone step

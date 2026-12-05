@@ -11,6 +11,7 @@ import { house } from './housing.js';
 import { setPier } from './village.js';
 import * as PL from './plan.js';
 import { buildForest, boundarySolids } from './forest.js';
+import { dress } from './dress.js';
 
 export function buildFarhallow(scene) {
   const solids = [], smokes = [], lights = [], buildings = [], byName = {};
@@ -26,7 +27,7 @@ export function buildFarhallow(scene) {
     for (const f of g.userData.footprint) solids.push({ x: x + f.x * c + f.z * s, z: z - f.x * s + f.z * c, w: f.w, d: f.d, ry });
     for (const sp of g.userData.smoke || []) smokes.push(sp.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), ry).add(g.position));
     const ao = contactShadow(w * 1.5 + 3, d * 1.5 + 3); ao.position.set(x, y + 0.03, z); ao.rotation.z = ry; scene.add(ao);
-    byName[name] = { g, x, z, ry, w, d, a };
+    byName[name] = { g, x, z, ry, w, d, a, type };
     if (w >= 5) buildings.push(g);
   }
   solids.push(...boundarySolids());
@@ -72,6 +73,8 @@ export function buildFarhallow(scene) {
     pier: { x: PL.PIER.a[0], z: PL.PIER.a[1], ry: 0, len: PL.PIER.len }, shipTo: at(87.5, 100), wroughtFlee: at(66, 70),
     bellRun: { hew: door("Net-mender's cottage", 2), maren: door('The Gull & Lantern', 1.5), dunn: door('Smithy', 2) },
   };
+  // doodads last: everything else is placed, so each prop can be checked against it
+  const dressed = dress(scene, byName, solids, null); window.__fwDress = dressed;
   // doors swing open when anyone stands near them
   const doors = [];
   for (const b of Object.values(byName)) for (const dd of b.g.userData.doors || []) { const c = Math.cos(b.ry), s = Math.sin(b.ry); doors.push({ leaf: dd.leaf, x: b.x + dd.x * c + dd.z * s, z: b.z - dd.x * s + dd.z * c, k: 0 }); }
