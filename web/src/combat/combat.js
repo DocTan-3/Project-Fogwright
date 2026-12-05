@@ -131,7 +131,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
   function kill(e) {
     e.alive = false; emit('kill', { e }); cancelAttack(e); e.obj.userData.die(); e.bar.remove();
     later(1.3, () => { vfx.fogDeath(e.obj.position, e.kind === 'wrought'); e.sinking = true; });
-    later(2.6, () => { scene.remove(e.obj); enemies.splice(enemies.indexOf(e), 1); });
+    later(2.6, () => { scene.remove(e.obj); const i = enemies.indexOf(e); if (i >= 0) enemies.splice(i, 1); });
   }
   function respawn() {
     scene.remove(P.obj);
@@ -364,7 +364,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
     const obj = o.obj || buildRigged(look); obj.position.set(x, heightAt(x, z), z); obj.rotation.y = yawTo(obj.position, P.obj.position);
     scene.add(obj);
     const hp = o.hp || (kind === 'wrought' ? 560 : 95);
-    const e = { obj, kind, name: o.name, alive: true, hp, max: hp, radius: kind === 'wrought' ? 0.9 : 0.45,
+    const e = { obj, kind, name: o.name, alive: true, hp, max: hp, radius: kind === 'wrought' ? 1.4 : 0.45,
       speed: o.speed || (kind === 'wrought' ? 1.7 : 2.1 + Math.random() * 0.4), stunT: 0, cdT: 1 + Math.random(), atk: null, threat: !!o.threat, bar: makeBar(kind, o.name), next: kind === 'dog' ? 'claw' : 'slam' };
     enemies.push(e); return e;
   }
@@ -510,7 +510,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
     dummyAttack(e, type, delay = 0.6) { e.next = type; e.cdT = delay; },
     reset() { Object.assign(P, { hp: P.max, energy: 100, stamina: 100, lockT: 0, castT: 0, blocking: false, healT: 0 }); for (const k in cds) cds[k] = 0; target = null; autoOn = false; aimStop(); },
     setHp(f) { P.hp = P.max * f; },
-    clearEnemies() { for (const e of enemies) { cancelAttack(e); scene.remove(e.obj); e.bar.remove(); } enemies.length = 0; },
+    clearEnemies() { for (const e of enemies) { e.alive = false; cancelAttack(e); scene.remove(e.obj); e.bar.remove(); } enemies.length = 0; },
     // For the demo autopilot: where enemies are and whether an incoming hit would land.
     scan() {
       const p = P.obj.position;

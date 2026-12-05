@@ -112,11 +112,16 @@ export function makeOccluderFade(buildings) {
     });
     const st = { mats, k: 1 }; state.set(b, st); return st;
   }
-  return function update(camera, target, dt) {
-    const dir = target.clone().sub(camera.position); const dist = dir.length();
-    ray.set(camera.position, dir.normalize()); ray.far = dist - 0.6;
-    const hitSet = new Set();
-    for (const b of buildings) if (ray.intersectObject(b, true).length) hitSet.add(b);
+  let frameN = 0, hitSet = new Set();
+  return function update(camera, target, dt, force = false) {
+    // The ray test against every building is the costly part: redo it every 4th frame only.
+    if (force) dt = 1;
+    if (force || frameN++ % 4 === 0) {
+      const dir = target.clone().sub(camera.position); const dist = dir.length();
+      ray.set(camera.position, dir.normalize()); ray.far = dist - 0.6;
+      hitSet = new Set();
+      for (const b of buildings) if (ray.intersectObject(b, true).length) hitSet.add(b);
+    }
     for (const b of buildings) {
       let st = state.get(b);
       const want = hitSet.has(b) ? 0.22 : 1;

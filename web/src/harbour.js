@@ -29,7 +29,7 @@ export function pier(len = 14) {
   // Moored rowing boat, right way up.
   const boat = upturnedBoat(3.6); boat.rotation.z = Math.PI; boat.scale.set(0.8, 0.7, 1); boat.position.set(-2.0, 0.1, len - 4); boat.rotation.y = 0.08; g.add(boat);
   const line = box(0.02, 0.02, 1.4, M.rope); line.position.set(-1.3, 0.45, len - 5.2); line.rotation.y = 0.8; g.add(line);
-  g.userData.deckY = deckY; g.userData.len = len; g.userData.w = w;
+  g.userData.deckY = deckY; g.userData.len = len; g.userData.w = w; g.userData.walkable = true;
   return shadowed(g);
 }
 

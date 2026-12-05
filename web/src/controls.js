@@ -6,12 +6,13 @@ import * as THREE from 'three';
 export const SKILL_ROWS = [['1', '2', '3', '4', '5', '6', '7', '8', '9'], ['q', 'w', 'e', 'r', 'a', 's', 'd', 'f']];
 export const SKILL_KEYS = SKILL_ROWS.flat();
 
-export function makeControls({ dom, camRig, ground, onMove, onCursor, onLeftClick, onSkillDown, onSkillUp, onSpace }) {
+export function makeControls({ dom, camRig, ground, walkables = [], onMove, onCursor, onLeftClick, onSkillDown, onSkillUp, onSpace }) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   function groundPoint(x, y) {
     ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
     ray.setFromCamera(ndc, camRig.cam);
-    const hit = ray.intersectObject(ground, false)[0];
+    // The pier deck stands above the terrain under it: hit the deck first, or clicks land on the seabed.
+    const hit = ray.intersectObjects([ground, ...walkables], true)[0];
     return hit ? hit.point : null;
   }
   dom.addEventListener('contextmenu', (e) => e.preventDefault());

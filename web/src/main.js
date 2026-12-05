@@ -13,6 +13,7 @@ import { makeShowcase } from './combat/showcase.js';
 import { makeDummy } from './combat/dummy.js';
 import { makeTouch } from './touch.js';
 import { makeTutorial } from './tutorial/story.js';
+import { makeWrought, makeHound } from './tutorial/set.js';
 
 const params = new URLSearchParams(location.search);
 const play = params.has('play') || !!window.FW_PLAY;
@@ -104,11 +105,12 @@ function setMoodK(k) {
   lamp.intensity = k * 14; sun.intensity = L(a.sun, b.sun, k); sun.color.copy(a.sc).lerp(b.sc, k); hemi.intensity = L(a.hemi, b.hemi, k);
   const fc = a.fog.clone().lerp(b.fog, k); scene.background = fc; scene.fog.color = fc; scene.fog.density = L(a.dens, b.dens, k);
 }
-let tut = null;
+let tut = null, lastFocus = null, snapFade = 0;
 const lamp = new THREE.PointLight(0xffc888, 0, 14, 1.5); scene.add(lamp); // the hero's own glow once the Fog is in
 const goalTo = (p) => { goal = p ? p.clone() : null; manualMove = !!p; };
+const walkables = []; scene.traverse((o) => { if (o.userData.walkable) walkables.push(o); });
 makeControls({
-  dom: renderer.domElement, camRig, ground,
+  dom: renderer.domElement, camRig, ground, walkables,
   onMove: (p, click) => {
     if (tut) { if (tut.cutscene) return; if (click) tut.cancel(); }
     // Melee: moving cancels the auto-attack. Ranged: keep firing on the move (kiting).
@@ -141,7 +143,8 @@ addEventListener('resize', () => {
 
 const SPEED = 3.6;
 if (play) {
-  tut = makeTutorial({ scene, player, combat, solids, hud, camera: camRig.cam, setGoal: goalTo, setMood: setMoodK });
+  tut = makeTutorial({ scene, player, combat, solids, hud, buildings, camera: camRig.cam, setGoal: goalTo, setMood: setMoodK });
+  renderer.compile(scene, camRig.cam);
   tut.start(Number(params.get('beat')) || 0);
 }
 let bot = null;
@@ -205,7 +208,8 @@ function frame(fixed) {
   combat.update(dt);
   if (touchUI) touchUI.update(combat.state());
   camRig.follow(focus || (tut && tut.focus) || (showcase ? showcase.focus() : player.position), dt);
-  fadeOccluders(camRig.cam, (tut && tut.focus ? tut.focus.clone() : player.position.clone()).add(new THREE.Vector3(0, tut && tut.focus ? 0.5 : 1.2, 0)), dt);
+  const fcs = tut && tut.focus || null; if (fcs !== lastFocus) { lastFocus = fcs; snapFade = 3; }
+  fadeOccluders(camRig.cam, (fcs ? fcs.clone() : player.position.clone()).add(new THREE.Vector3(0, fcs ? 0.5 : 1.2, 0)), dt, snapFade-- > 0);
   const sh = combat.vfx.shakeOffset(dt); if (sh) camRig.cam.position.add(sh);
   if (fixed === undefined || fixed.render !== false) renderer.render(scene, camRig.cam);
   if (!manual) requestAnimationFrame(() => frame());
@@ -227,6 +231,7 @@ window.fw = {
   face(a) { player.rotation.y = a; },
   // Evening: the sun sinks, the Fog thickens, lamps carry the scene.
   tut: () => tut, setMoodK,
+  spawn(k, x, z) { return combat.spawn(k, x, z, { obj: k === 'wrought' ? makeWrought() : k === 'dog' ? makeHound() : undefined, threat: false }); },
   setMood(m) {
     const eve = m === 'evening';
     sun.intensity = eve ? 0.9 : 3.6; sun.color.set(eve ? 0xd08050 : 0xffd6a0);

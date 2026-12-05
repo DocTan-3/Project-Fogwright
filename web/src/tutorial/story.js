@@ -7,14 +7,14 @@ import { buildRigged, LOOKS } from '../rigged.js';
 import { heightAt } from '../terrain.js';
 import { makeLoadout } from './items.js';
 import { makeUi } from './ui.js';
-import { makeGate, makeShip, makeFire, makeHound, bell } from './set.js';
+import { makeGate, makeShip, makeFire, makeHound, makeWrought, bell } from './set.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const BEATS = ['calm', 'bell', 'weapon', 'hounds', 'neighbour', 'gate', 'ship'];
 
 export function makeTutorial(ctx) {
-  const { scene, player, combat, solids, camera, hud, setGoal } = ctx;
+  const { scene, player, combat, solids, camera, hud, setGoal, buildings = [] } = ctx;
   const loadout = makeLoadout();
   const T = { timeScale: 1, speed: 3.4, cutscene: false, cutSpeed: 0, focus: null, beat: '', loadout };
   const ui = makeUi({ loadout, onEquipChange: (id, on) => { syncGate(); } });
@@ -41,7 +41,7 @@ export function makeTutorial(ctx) {
     npcs[id] = n; return n;
   }
   function walk(n, x, z, speed = 2.2) { n.goal = V(x, 0, z); n.speed = speed; return until(() => !n.goal); }
-  function face(a, b) { a.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); }
+  function face(a, b) { a.rotation.y = Math.atan2(b.x - a.position.x, b.z - a.position.z); }
   function hide(n) { n.visible = false; n.obj.visible = false; n.label.style.display = 'none'; }
   function show(n, x, z) { n.visible = true; n.obj.visible = true; if (x !== undefined) n.obj.position.set(x, heightAt(x, z), z); }
   // An interactable: a person or object you click, walk to, and use. Resolves when used.
@@ -80,14 +80,20 @@ export function makeTutorial(ctx) {
   const setSkills = (...keys) => { combat.gate.skills = new Set(keys); paintLocks(); };
   function allLocked() { Object.assign(combat.gate, { basic: false, block: false, dodge: false }); setSkills(); }
 
+  const HEW_TURNED = { ...LOOKS.fisher, skin: '#8a8a86', coat: '#4a4844', trim: '#3a3836', hairColor: '#4a4a48', idle: 'Zombie_Idle_Loop', move: 'Zombie_Walk_Fwd_Loop' };
   // ---------- set pieces ----------
   const gate = makeGate(scene, solids);
   const ship = makeShip(scene);
-  const fires = [];
-  const lightFire = (pos, size = 1, light = true) => { const f = makeFire(scene, pos, { size, light }); fires.push(f); return f; };
+  // Everything that could add a light, a material or a model mid-game is built now, parked below the
+  // ground, so nothing hitches (or recompiles shaders) when the Fog, fires and monsters arrive.
+  const park = (o) => { o.position.set(0, -60, 0); scene.add(o); return o; };
+  const fires = Array.from({ length: 4 }, () => { const l = new THREE.PointLight(0xff8030, 0, 16, 1.6); scene.add(l); return makeFire(scene, V(0, -60, 0), { light: l }); });
+  const lightFire = (pos, size = 1) => { const f = fires.find((q) => !q.on); if (f) f.ignite(pos, size); return f; };
+  const roofTop = (x, z) => { let best = null, bd = 1e9; for (const b of buildings) { const d = Math.hypot(b.position.x - x, b.position.z - z); if (d < bd) { bd = d; best = b; } } if (!best) return V(x, heightAt(x, z) + 4, z); const bb = new THREE.Box3().setFromObject(best); return V(best.position.x, bb.max.y - 0.5, best.position.z); };
+  let hewObj = park(buildRigged(HEW_TURNED)), wroughtObj = park(makeWrought()), houndSpare = [park(makeHound()), park(makeHound()), park(makeHound())];
   let mood = 0, moodTo = 0, moodRate = 0.1;
   const jug = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.32, 8), new THREE.MeshLambertMaterial({ color: 0x6a4a2a })); jug.castShadow = true;
-  const jugOnCrate = jug.clone(); jugOnCrate.position.set(2.7, heightAt(2.7, -1.5) + 0.35, -1.5); scene.add(jugOnCrate);
+  const jugOnCrate = jug.clone(); jugOnCrate.position.set(1.4, heightAt(1.4, -1.9) + 0.62, -1.9); scene.add(jugOnCrate);
   const carry = (on) => { const h = player.userData.bones.hand_l; if (on) { jug.position.set(0, 0.06, 0.02); jug.scale.setScalar(1.3); h.add(jug); } else h.remove(jug); };
   const cam = { shake: (a, t) => combat.vfx.shake(a, t) };
 
@@ -99,7 +105,6 @@ export function makeTutorial(ctx) {
     npc('garr', 'Warden Garr', { ...LOOKS.smith, hair: 'Hair_Buzzed', hairColor: '#7a6a50', skin: '#b08868', height: 1.04, weapon: 'sword', weapons: ['sword'], armour: 'medium' }, -2.4, -13, 0);
     hide(npcs.garr);
   };
-  const HEW_TURNED = { ...LOOKS.fisher, skin: '#8a8a86', coat: '#4a4844', trim: '#3a3836', hairColor: '#4a4a48', idle: 'Zombie_Idle_Loop', move: 'Zombie_Walk_Fwd_Loop' };
 
   // ---------- fights that restart from a checkpoint if you fall ----------
   const alive = () => combat.enemies.filter((e) => e.alive);
@@ -184,7 +189,7 @@ export function makeTutorial(ctx) {
         lesson(struck('charge'), 'Dodge', 'Unblockable lunges and slams show a purple or orange shape. Step out, or press F to roll through it. Press F now.', 'F', 'f'),
       ];
       void lessons;
-      const hound = (x, z, name = 'Fog hound') => { const o = makeHound(); combat.spawn('dog', x, z, { obj: o, name, hp: 70, speed: 3.0, threat: true }); };
+      const hound = (x, z, name = 'Fog hound') => { const o = houndSpare.pop() || makeHound(); combat.spawn('dog', x, z, { obj: o, name, hp: 70, speed: 3.0, threat: true }); };
       await fight(() => hound(-10, -8), V(2.2, 0, 0.8));
       ui.objective('Another one! Use a skill: press Q, aim, left-click'); setSkills('q', 'w');
       ui.tip('Skills', 'Press Q and a blue shape shows where it will land. Left-click to fire it. W is a lunge. They cost energy, which basic attacks refill.', 'Q  W');
@@ -201,7 +206,7 @@ export function makeTutorial(ctx) {
       await say('Warden Garr', "Hew. Look at me. Don't come any closer. Your eyes...");
       await wait(1.0); T.focus = null;
       const p = hew.obj.position.clone(); hide(hew);
-      await fight(() => { combat.spawn('greyed', p.x, p.z, { look: HEW_TURNED, name: 'Hew', hp: 110, threat: true }); }, V(2.2, 0, 0.8));
+      await fight(() => { const o = hewObj; hewObj = null; combat.spawn('greyed', p.x, p.z, { look: HEW_TURNED, obj: o || undefined, name: 'Hew', hp: 110, threat: true }); }, V(2.2, 0, 0.8));
       await say('Warden Garr', "...Hew was a good man. He'd have wanted it quick. Gods keep him.");
     },
     async gate() {
@@ -210,9 +215,9 @@ export function makeTutorial(ctx) {
       await say('Warden Garr', "That sound... the gate!");
       T.cutscene = true; T.cutSpeed = 0; setGoal(null); T.focus = gate.pos.clone().setY(2);
       await wait(1.2); gate.knockBrazier(); cam.shake(0.3, 0.4); await wait(0.8);
-      const w = combat.spawn('wrought', gate.pos.x, gate.pos.z - 4, { threat: false }); w.obj.visible = true;
+      const w = combat.spawn('wrought', gate.pos.x, gate.pos.z - 4, { obj: wroughtObj, threat: false }); wroughtObj = null; w.obj.visible = true;
       for (let i = 0; i < 3; i++) { cam.shake(0.45, 0.3); await wait(0.5); }
-      gate.burst(); cam.shake(0.9, 0.7); combat.vfx.dust(gate.pos.clone(), 4); lightFire(gate.brazierAt.clone().add(V(-0.7, -1.0, 0)), 1.0);
+      gate.burst(); cam.shake(0.9, 0.7); combat.vfx.dust(gate.pos.clone(), 4); lightFire(gate.brazierAt.clone().add(V(-0.7, -1.2, 0)), 0.9);
       w.obj.userData.play('Punch_Cross', 0.8); await wait(1.0);
       ui.tip('The Wrought', 'Some things you do not fight. Its blows are huge and unblockable. Run, and do not stop.', '');
       await say('Warden Garr', "Wrought. Gods, a Wrought. Nothing we have will stop that. Run to the pier. The last ship is loading. Go! I'll keep its attention.");
@@ -220,7 +225,7 @@ export function makeTutorial(ctx) {
       // Garr runs at it and is thrown aside.
       walk(npcs.garr, gate.pos.x + 0.5, gate.pos.z + 5, 5).then(async () => { w.obj.userData.play('Punch_Cross', 0.9); await wait(0.5); npcs.garr.obj.userData.play('Hit_Knockback', 1.0); await wait(1.4); npcs.garr.obj.userData.die(); });
       ui.objective('Run to the last ship at the end of the pier. Do not fight!'); T.speed = 5.0;
-      await wait(4); lightFire(V(-11.2, heightAt(-11.2, 0.5) + 3.6, 0.5), 1.5); await wait(5); lightFire(V(4.5, heightAt(4.5, 12.6) + 3.2, 12.6), 1.4);
+      await wait(4); lightFire(roofTop(-11.5, 0.5), 1.6); await wait(5); lightFire(roofTop(4.5, 12.6), 1.5); await wait(4); lightFire(roofTop(11.5, 1.5), 1.4);
     },
     async ship() {
       T.beat = 'ship'; ui.objective('Reach the ship!');
@@ -237,7 +242,7 @@ export function makeTutorial(ctx) {
       respawned = false; combat.respawnAt = V(2.2, 0, 0.8);
       const r = await Promise.race([until(() => flat(player.position, ship.boardAt) < 2.4).then(() => 'ok'), until(() => respawned).then(() => 'died')]);
       if (r === 'ok') break;
-      combat.clearEnemies(); const w = combat.spawn('wrought', gate.pos.x, gate.pos.z + 3, { threat: true });
+      combat.clearEnemies(); combat.spawn('wrought', gate.pos.x, gate.pos.z + 3, { obj: makeWrought(), threat: true });
       ui.tip('Run', 'The pier is south-east, past the smokehouse. Keep right-clicking ahead of you and do not stop.', '');
     }
     // Board: walk up the plank, cast off.
