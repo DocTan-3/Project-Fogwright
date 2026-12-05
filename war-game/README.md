@@ -14,7 +14,7 @@ python3 -m http.server 8000        # or: npm run serve
 # open http://localhost:8000/
 ```
 
-`file://` won't work because the page uses ES modules.
+`file://` won't work because the page uses ES modules. To get one self-contained file that opens anywhere (also how the shared in-app version is made), run `npm run build`; it writes `dist/war-game.html`.
 
 - `?seed=123` fixes the match seed, so the same deck and moves replay the same match.
 - `?auto` lets the bot plan for you too, which is handy for watching battles.
@@ -62,6 +62,7 @@ These numbers say as much about the scripted bot as about the cards. A better bo
 | `src/botmatch.js` | Plays a whole bot-vs-bot match (used by the runner and the tests). |
 | `index.html`, `client/` | The browser client: canvas renderer, code-drawn pixel sprites, input. It never changes the rules. |
 | `tools/simulate.mjs` | Headless balance runner. |
+| `tools/build-single.mjs` | Bundles the client and rules into one HTML file in `dist/` (not committed). |
 | `test/` | Simulation tests. |
 
 ## How the simulation is built for a server later
