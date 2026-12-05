@@ -57,7 +57,7 @@ export const HOLDS = {
     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(scene.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
     const up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3().crossVectors(fwd, up);
     // Butt plate (gun z 0.12) pressed into the front of the right shoulder, cheek over the stock.
-    const pos = wp(bones.upperarm_r).addScaledVector(right, 0.05 * scale).addScaledVector(fwd, (0.07 - 0.12) * scale).addScaledVector(up, -0.03 * scale);
+    const pos = wp(bones.upperarm_r).addScaledVector(right, 0.05 * scale).addScaledVector(fwd, (0.07 - 0.12) * scale).addScaledVector(up, 0.02 * scale);
     return { pos, quat: basis(up, fwd) };
   } },
   // Blunderbuss: braced at the hip like the crossbow.
@@ -150,15 +150,18 @@ export function holdTwoHand(xb, bones, scene, state) {
   twoBoneIK(bones.upperarm_l, bones.lowerarm_l, bones.hand_l, w2, pole);
   alignHand(bones.hand_l, bones.index_01_l, bones.pinky_01_l, bones.middle_01_l, fw, rt);
   if (u.live) { palmTo(bones, 'l', w2, pole); alignHand(bones.hand_l, bones.index_01_l, bones.pinky_01_l, bones.middle_01_l, fw, rt); }
-  { curl(bones, 'l', 1.45, 0.8); curl(bones, 'r', k > 0 ? 1.45 * (1 - k) + 0.7 * k : 1.45, 0.8); }
+  { curl(bones, 'l', 1.45, 0.8); curl(bones, 'r', k > 0 ? 1.45 * (1 - k) + 0.7 * k : 1.45, 0.8, k > 0 ? 1 : 0.3); }
+  // Rifle: cheek on the stock, head rolled toward it so the eye sits behind the sights.
+  if (u.cheek) { const hd = bones.Head, wq = hd.getWorldQuaternion(new THREE.Quaternion()), pq = hd.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+    hd.quaternion.copy(pq.multiply(new THREE.Quaternion().setFromAxisAngle(fw, 0.26).multiply(wq))); hd.updateMatrixWorld(true); }
 }
 // Close the fingers round a grip (amount in radians per joint). Sign mirrors per side.
 const zAx = new THREE.Vector3(0, 0, 1), xAx = new THREE.Vector3(1, 0, 0), cq = new THREE.Quaternion();
-export function curl(bones, s, a = 1.1, thumb = 0.5) {
+export function curl(bones, s, a = 1.1, thumb = 0.5, idx = 1) {
   const sg = (s === 'l' ? 1 : -1) * (globalThis.CURLSIGN || 1);
   for (const f of ['index', 'middle', 'ring', 'pinky']) for (const k of [1, 2, 3]) {
     const b = bones[`${f}_0${k}_${s}`]; if (!b) continue;
-    b.quaternion.multiply(cq.setFromAxisAngle(zAx, sg * a * (k === 1 ? 0.8 : 1)));
+    b.quaternion.multiply(cq.setFromAxisAngle(zAx, sg * a * (k === 1 ? 0.8 : 1) * (f === 'index' ? idx : 1)));
   }
   for (const k of [1, 2, 3]) { const b = bones[`thumb_0${k}_${s}`]; if (b) b.quaternion.multiply(cq.setFromAxisAngle(xAx, sg * thumb * (k === 1 ? (globalThis.THUMB1 ?? 0.6) : 1))); }
   bones['hand_' + s].updateMatrixWorld(true);

@@ -73,7 +73,7 @@ export function makeLongGun({ len = 1.25, barrelLen = 0.95, bell = false, foreAt
   g.userData = { muzzle: V(0, by, len + (bell ? 0.13 : 0)), rear: V(0, -0.03, 0.36), front: V(0, 0.018, 0.36 + (len - 0.42) * foreAt), crank: V(0.03, 0.06, len - 0.05), base: null, ramrod: rr };
   return shadow(g);
 }
-export const makeRifle = () => makeLongGun({ len: 1.35, barrelLen: 1.0, foreAt: 0.3, rifle: true });
+export const makeRifle = () => { const g = makeLongGun({ len: 1.35, barrelLen: 1.0, foreAt: 0.3, rifle: true }); g.userData.cheek = true; return g; };
 export const makeBlunderbuss = () => makeLongGun({ len: 0.95, barrelLen: 0.55, bell: true });
 
 // Flintlock pistol: grip down from the origin (in the fist), barrel along +Z. Curved butt with an iron cap.
