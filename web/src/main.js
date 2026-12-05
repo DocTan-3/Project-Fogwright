@@ -15,7 +15,7 @@ import { makeTouch } from './touch.js';
 import { makeTutorial } from './tutorial/story.js';
 
 const params = new URLSearchParams(location.search);
-const play = params.has('play');
+const play = params.has('play') || !!window.FW_PLAY;
 const quality = params.get('q') === 'phone' ? 'phone' : 'desktop';
 const Q = quality === 'phone'
   ? { pr: 1, shadow: 1024, grass: 2500, fog: 14 }
