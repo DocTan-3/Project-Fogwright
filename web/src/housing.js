@@ -27,7 +27,7 @@ export function house(type, w, d, seed = 1) {
     roof.group.position.y = H; g.add(roof.group);
     for (const sx of [-1, 1]) { const gb = gable(d + (h2 ? 0.3 : 0.05), roof.ridgeY - 0.05, 0.4, s.rich ? M.stoneWarm : M.stone, 2.2); gb.rotation.y = Math.PI / 2; gb.position.set(sx * (w / 2 - 0.2), H, 0); g.add(gb); }
     for (let i = 0; i < s.chim; i++) { const ch = chimney(H + roof.ridgeY + 0.7, seed + i * 3); ch.position.set((i ? -1 : 1) * (w / 2 - 0.7), 0, (i ? 0.3 : -0.3) * d / 4); g.add(ch); (g.userData.smoke ||= []).push(ch.position.clone().add(ch.userData.smokeTop)); }
-    const dx = (r() - 0.5) * w * 0.3, door = doorUnit(1.4, 2.2, { mat: s.door }); door.position.set(dx, 0, d / 2 + (h2 ? 0.17 : 0.02)); g.add(door);
+    const dx = (r() - 0.5) * w * 0.3; g.userData.doorX = dx; const door = doorUnit(1.4, 2.2, { mat: s.door }); door.position.set(dx, 0, d / 2 + (h2 ? 0.17 : 0.02)); g.add(door);
     for (let st = 0; st < s.storeys; st++) for (let i = 0; i < s.win; i++) {
       const x = -w / 2 + (i + 0.5) * w / s.win; if (st === 0 && Math.abs(x - dx) < 1.3) continue;
       const wu = windowUnit(0.7, 0.75, { lit: (st * s.win + i) % 2 === 0 && (st * s.win + i) / 2 < s.lit, shutter: s.rich ? M.shutterGreen : M.shutterRed, askew: !s.rich && r() < 0.3, seed: seed + i + st * 9 });

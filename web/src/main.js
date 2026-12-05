@@ -49,9 +49,10 @@ sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target);
 
 const FULL = params.has('full'); useFull(FULL);
+window.__fwQuality = quality;
 const ground = buildTerrain(quality);
 scene.add(ground);
-const { solids, smokes, buildings } = FULL ? buildFarhallow(scene) : buildVillage(scene);
+const { solids, smokes, buildings, anchors } = FULL ? buildFarhallow(scene) : buildVillage(scene);
 const fadeOccluders = makeOccluderFade(buildings);
 const water = sea(); scene.add(water);
 const grassMesh = grass(Q.grass, solids.map((s) => ({ x: s.x, z: s.z, w: s.w + 0.6, d: s.d + 0.6 }))); scene.add(grassMesh);
@@ -67,7 +68,7 @@ if (play && player.userData.armour) player.userData.armour.setBelt(false);
 const villagers = [
   ['fisher', 9.6, 9.4, 2.6], ['keeper', 1.2, -2.2, 0.2], ['smith', -9.6, 3.8, 0.9],
 ].slice(0, play ? 0 : 3).map(([look, x, z, ry]) => { const v = buildRigged(LOOKS[look]); v.position.set(x, heightAt(x, z), z); v.rotation.y = ry; scene.add(v); return v; });
-player.position.set(-0.8, heightAt(-0.8, 0.6), 0.6);
+player.position.set(-0.8, heightAt(-0.8, 0.6), 0.6); if (FULL && anchors) player.position.set(anchors.start.x, heightAt(anchors.start.x, anchors.start.z), anchors.start.z);
 scene.add(player);
 
 const camRig = makeCamera();
@@ -110,14 +111,24 @@ function setMoodK(k) {
 const perf = { n: 0, sum: 0, level: 0 };
 let tut = null, lastFocus = null, snapFade = 0;
 const lamp = new THREE.PointLight(0xffc888, 0, 14, 1.5); scene.add(lamp); // the hero's own glow once the Fog is in
-const goalTo = (p) => { goal = p ? p.clone() : null; manualMove = !!p; };
+let route = null, routeEnd = null;
+// Click-to-move walks around buildings: the nav grid (built from collision) gives a route; straight when the way is clear.
+function routeTo(p) {
+  if (!tut || !tut.nav) { route = null; goal = p.clone(); return; }
+  if (!routeEnd || Math.hypot(routeEnd.x - p.x, routeEnd.z - p.z) > 0.3 || !route) {
+    routeEnd = p.clone(); const r = tut.nav.path(player.position, p); route = r && r.length > 1 ? r.map((q) => new THREE.Vector3(q.x, 0, q.z)) : null;
+    if (r && r.length === 1) { route = null; }
+  }
+  goal = route ? route[0].clone() : p.clone();
+}
+const goalTo = (p) => { if (p) { manualMove = true; routeTo(p); } else { goal = null; route = null; routeEnd = null; manualMove = false; } };
 const walkables = []; scene.traverse((o) => { if (o.userData.walkable) walkables.push(o); });
 makeControls({
   dom: renderer.domElement, camRig, ground, walkables,
   onMove: (p, click) => {
     if (tut) { if (tut.cutscene) return; if (click) tut.cancel(); }
     // Melee: moving cancels the auto-attack. Ranged: keep firing on the move (kiting).
-    focus = null; goal = p.clone(); manualMove = true; if (!combat.weapon.ranged) combat.stopAuto();
+    focus = null; manualMove = true; if (click) routeTo(p); else { route = null; routeEnd = null; goal = p.clone(); } if (!combat.weapon.ranged) combat.stopAuto();
     if (click) { combat.aimStop(); marker.position.copy(p).y += 0.05; marker.visible = true; marker.userData.t = 0; }
   },
   onCursor: (p) => combat.setCursor(p),
@@ -146,7 +157,7 @@ addEventListener('resize', () => {
 
 const SPEED = 3.6;
 if (play) {
-  tut = makeTutorial({ scene, player, combat, solids, collide, hud, buildings, camera: camRig.cam, setGoal: goalTo, setMood: setMoodK });
+  tut = makeTutorial({ scene, player, combat, solids, collide, anchors: FULL ? anchors : null, hud, buildings, camera: camRig.cam, setGoal: goalTo, setMood: setMoodK });
   renderer.compile(scene, camRig.cam);
   tut.start(Number(params.get('beat')) || 0);
 }
@@ -168,7 +179,8 @@ function frame(fixed) {
   if (goal) {
     const d = new THREE.Vector3(goal.x - player.position.x, 0, goal.z - player.position.z);
     const len = d.length();
-    if (len < 0.12) { goal = null; manualMove = false; }
+    if (route && len < 0.35 && route.length > 1) { route.shift(); goal = route[0].clone(); }
+    else if (len < 0.12) { goal = null; manualMove = false; route = null; routeEnd = null; }
     else {
       d.normalize(); const step = Math.min(len, (tut ? tut.speed : SPEED) * dt);
       player.position.x += d.x * step; player.position.z += d.z * step;
@@ -271,7 +283,7 @@ window.fw = {
   cursor(x, z) { combat.setCursor(new THREE.Vector3(x, heightAt(x, z), z)); },
   aim(k) { combat.aimStart(k); },
   confirm() { combat.confirm(); },
-  go(x, z) { goal = new THREE.Vector3(x, heightAt(x, z), z); },
+  go(x, z) { routeTo(new THREE.Vector3(x, heightAt(x, z), z)); },
   wave() { combat.spawnWave(); },
   bot(on = true) { bot = on ? makeBot(combat, player, (g) => { goal = g; }) : null; },
   state() { return combat.state(); },

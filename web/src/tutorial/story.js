@@ -83,9 +83,16 @@ export function makeTutorial(ctx) {
 
   const HEW_TURNED = { ...LOOKS.fisher, skin: '#8a8a86', coat: '#4a4844', trim: '#3a3836', hairColor: '#4a4a48', idle: 'Zombie_Idle_Loop', move: 'Zombie_Walk_Fwd_Loop' };
   // ---------- set pieces ----------
-  const gate = makeGate(scene, solids);
-  const ship = makeShip(scene);
-  const nav = ctx.collide ? makeNav({ solids, collide: ctx.collide }) : null;
+  const CORNER = { gather: V(2.2, 0, 0.8), maren: V(1.2, 0, -2.4), jug: V(1.4, 0, -1.9), jugY: 0.62, lamp: V(8, 0, 6), dunn: V(-9.2, 0, 3.6),
+    dunnRoutine: [V(-9.2, 0, 3.6), V(0.2, 0, 10.1), V(10.5, 0, 7.2), V(2.2, 0, 12.6)], hew: V(9.4, 0, 9), hewMeet: V(4.2, 0, 3.4), hewFocus: V(6, 0, 4), hewAppear: V(11.6, 0, 8),
+    garrStart: V(-2.4, 0, -13), garrArrive: V(1.2, 0, -1.3), garrFace: V(9, 0, 6), hounds1: [V(-10, 0, -8)], hounds2: [V(-9, 0, -9), V(9, 0, -6)], respawn: V(2.2, 0, 0.8), start: V(2.2, 0, 0.8),
+    gate: V(-2.3, 0, -14.2), roofFires: [V(-11.5, 0, 0.5), V(4.5, 0, 12.6), V(11.5, 0, 1.5)], pier: { x: 10.2, z: 10.6, ry: 0.34, len: 14 },
+    bellRun: { hew: V(12.6, 0, 8.2), maren: V(0.6, 0, -3.2), dunn: V(-11, 0, 1.6) } };
+  const A = ctx.anchors ? { ...CORNER, hewAppear: ctx.anchors.hew.clone().add(V(2, 0, -1)), ...ctx.anchors } : CORNER;
+  T.A = A;
+  const gate = makeGate(scene, solids, A.full ? { x: A.gate.x, z: A.gate.z, full: true } : {});
+  const ship = makeShip(scene, A.pier);
+  const nav = ctx.collide ? makeNav({ solids, collide: ctx.collide, bounds: A.full ? { x0: -62, x1: 78, z0: -52, z1: 62 } : undefined }) : null;
   T.nav = nav; T.solids = solids;
   // Everything that could add a light, a material or a model mid-game is built now, parked below the
   // ground, so nothing hitches (or recompiles shaders) when the Fog, fires and monsters arrive.
@@ -96,19 +103,19 @@ export function makeTutorial(ctx) {
   let hewObj = park(buildRigged(HEW_TURNED)), wroughtObj = park(makeWrought()), houndSpare = [park(makeHound()), park(makeHound()), park(makeHound())];
   let mood = 0, moodTo = 0, moodRate = 0.1;
   const jug = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.32, 8), new THREE.MeshLambertMaterial({ color: 0x6a4a2a })); jug.castShadow = true;
-  const jugOnCrate = jug.clone(); jugOnCrate.position.set(1.4, heightAt(1.4, -1.9) + 0.62, -1.9); scene.add(jugOnCrate);
+  const jugOnCrate = jug.clone(); jugOnCrate.position.set(A.jug.x, heightAt(A.jug.x, A.jug.z) + A.jugY, A.jug.z); scene.add(jugOnCrate);
   const carry = (on) => { const h = player.userData.bones.hand_l; if (on) { jug.position.set(0, 0.06, 0.02); jug.scale.setScalar(1.3); h.add(jug); } else h.remove(jug); };
   const cam = { shake: (a, t) => combat.vfx.shake(a, t) };
 
   // ---------- people ----------
   const mkNpcs = () => {
-    npc('maren', 'Maren', LOOKS.keeper, 1.2, -2.4, 0.3);
-    npc('dunn', 'Dunn', LOOKS.smith, -9.2, 3.6, 1.2);
-    npc('hew', 'Hew', { ...LOOKS.fisher, move: 'Walk_Loop' }, 9.4, 9.0, 3.4);
-    npc('garr', 'Warden Garr', { ...LOOKS.smith, hair: 'Hair_Buzzed', hairColor: '#7a6a50', skin: '#b08868', height: 1.04, weapon: 'sword', weapons: ['sword'], armour: 'medium' }, -2.4, -13, 0);
+    npc('maren', 'Maren', LOOKS.keeper, A.maren.x, A.maren.z, 0.3);
+    npc('dunn', 'Dunn', LOOKS.smith, A.dunn.x, A.dunn.z, 1.2);
+    npc('hew', 'Hew', { ...LOOKS.fisher, move: 'Walk_Loop' }, A.hew.x, A.hew.z, 3.4);
+    npc('garr', 'Warden Garr', { ...LOOKS.smith, hair: 'Hair_Buzzed', hairColor: '#7a6a50', skin: '#b08868', height: 1.04, weapon: 'sword', weapons: ['sword'], armour: 'medium' }, A.garrStart.x, A.garrStart.z, 0);
     hide(npcs.garr);
     // Dunn works the village: smokehouse rack, nets, woodpile, back to his bench.
-    npcs.dunn.routine = [[-9.2, 3.6, 5], [0.2, 10.1, 6], [10.5, 7.2, 6], [2.2, 12.6, 5]]; npcs.dunn.ri = 0; npcs.dunn.rt = 2;
+    npcs.dunn.routine = A.dunnRoutine.map((p, i) => [p.x, p.z, 5 + (i % 2)]); npcs.dunn.ri = 0; npcs.dunn.rt = 2;
   };
 
   // ---------- fights that restart from a checkpoint if you fall ----------
@@ -155,7 +162,7 @@ export function makeTutorial(ctx) {
       await interact(jugOnCrate.position, 'Oil jug', { r: 1.4, y: 0.3 }); scene.remove(jugOnCrate); carry(true);
       ui.tip('Carrying', 'You can carry one thing at a time. Your hands are full until you set it down.', '');
       ui.objective('Fill the lamp at the lane corner');
-      await interact(V(8, heightAt(8, 6), 6), 'Street lamp', { r: 1.6, y: 2.0 }); carry(false); player.userData.play('Consume', 1.0); await wait(1.6);
+      await interact(V(A.lamp.x, heightAt(A.lamp.x, A.lamp.z), A.lamp.z), 'Street lamp', { r: 1.6, y: 2.0 }); carry(false); player.userData.play('Consume', 1.0); await wait(1.6);
       ui.tip('The lamp', 'Lamps are what keep the Fog off a street. You will carry a lantern of your own soon enough.', '');
       ui.objective("Hew wants a hand with his net, down by the shore");
       await interact(npcs.hew.obj.position, 'Hew', { npc: npcs.hew });
@@ -173,15 +180,15 @@ export function makeTutorial(ctx) {
       });
       ui.objective('The bell! Get to the square'); T.speed = 4.6;
       ui.tip('Danger', 'When the bell rings you move faster without being asked. Run to the well.', '');
-      walk(npcs.hew, 12.6, 8.2, 4.4).then(() => hide(npcs.hew));
-      walk(npcs.maren, 0.6, -3.2, 4.0).then(() => hide(npcs.maren));
-      walk(npcs.dunn, -11.0, 1.6, 4.0).then(() => hide(npcs.dunn));
-      await until(() => flat(player.position, V(2.2, 0, 0.8)) < 3);
+      walk(npcs.hew, A.bellRun.hew.x, A.bellRun.hew.z, 4.4).then(() => hide(npcs.hew));
+      walk(npcs.maren, A.bellRun.maren.x, A.bellRun.maren.z, 4.0).then(() => hide(npcs.maren));
+      walk(npcs.dunn, A.bellRun.dunn.x, A.bellRun.dunn.z, 4.0).then(() => hide(npcs.dunn));
+      await until(() => flat(player.position, A.gather) < 3);
     },
     async weapon() {
       T.beat = 'weapon'; ui.objective('');
-      const g = npcs.garr; show(g, -2.4, -13);
-      await walk(g, 1.2, -1.3, 4.6); face(g.obj, player.position);
+      const g = npcs.garr; show(g, A.garrStart.x, A.garrStart.z);
+      await walk(g, A.garrArrive.x, A.garrArrive.z, 4.6); face(g.obj, player.position);
       await say('Warden Garr', "Hollow-eyed things are coming off the shore, and the gate won't hold the night. You can't go out there with a fishing knife. Take these. They were the wardens' spares.");
       for (const id of ['sword', 'armour_light', 'belt_tool']) loadout.give(id);
       ctx.setBeltVisible && ctx.setBeltVisible(false);
@@ -207,25 +214,25 @@ export function makeTutorial(ctx) {
         if (struck('strike')() && combat.scan()[0].fill > 0.7) { last = k; ui.tip('Now!', 'Tap <b>D</b> as the red shape fills.', 'D'); }
         else if (struck('charge')() && combat.scan()[0].fill > 0.6) { last = k; ui.tip('Move!', 'Press <b>F</b> to roll, or walk out of the shape.', 'F'); } } })();
       const hound = (x, z, name = 'Fog hound') => { const o = houndSpare.pop() || makeHound(); combat.spawn('dog', x, z, { obj: o, name, hp: 70, speed: 3.0, threat: true }); };
-      await fight(() => hound(-10, -8), V(2.2, 0, 0.8));
+      await fight(() => hound(A.hounds1[0].x, A.hounds1[0].z), A.respawn);
       ui.objective('Another one! Use a skill: press Q, aim, left-click'); setSkills('q', 'w');
       ui.tip('Skills', 'Press Q and a blue shape shows where it will land. Left-click to fire it. W is a lunge. They cost energy, which basic attacks refill.', 'Q  W');
-      await fight(() => { hound(-9, -9, 'Fog hound'); hound(9, -6, 'Fog hound'); }, V(2.2, 0, 0.8));
+      await fight(() => { for (const p of A.hounds2) hound(p.x, p.z, 'Fog hound'); }, A.respawn);
       combat.reset(); ui.objective('');
     },
     async neighbour() {
-      T.beat = 'neighbour'; const g = npcs.garr; face(g.obj, V(9, 0, 6));
+      T.beat = 'neighbour'; const g = npcs.garr; face(g.obj, A.garrFace);
       await say('Warden Garr', "Quiet now. Someone's coming up from the shore.");
-      const hew = npcs.hew; show(hew, 11.6, 8.0); hew.goal = null;
+      const hew = npcs.hew; show(hew, A.hewAppear.x, A.hewAppear.z); hew.goal = null;
       await cut(async () => {
-        T.focus = V(6, 0, 4);
-        await walk(hew, 4.2, 3.4, 1.0); face(hew.obj, player.position);
+        T.focus = A.hewFocus.clone();
+        await walk(hew, A.hewMeet.x, A.hewMeet.z, 1.0); face(hew.obj, player.position);
         await say('Hew', "It bit me. Just a nip, on the arm. I shut the boat up and I ran. It doesn't hurt, which is... it doesn't hurt. Why is it so cold?");
         await say('Warden Garr', "Hew. Look at me. Don't come any closer. Your eyes...");
         await wait(1.0);
       });
       const p = hew.obj.position.clone(); hide(hew);
-      await fight(() => { const o = hewObj; hewObj = null; combat.spawn('greyed', p.x, p.z, { look: HEW_TURNED, obj: o || undefined, name: 'Hew', hp: 110, threat: true }); }, V(2.2, 0, 0.8));
+      await fight(() => { const o = hewObj; hewObj = null; combat.spawn('greyed', p.x, p.z, { look: HEW_TURNED, obj: o || undefined, name: 'Hew', hp: 110, threat: true }); }, A.respawn);
       await say('Warden Garr', "...Hew was a good man. He'd have wanted it quick. Gods keep him.");
     },
     async gate() {
@@ -247,7 +254,7 @@ export function makeTutorial(ctx) {
       // Garr runs at it and is thrown aside.
       walk(npcs.garr, gate.pos.x + 0.5, gate.pos.z + 5, 5).then(async () => { w.obj.userData.play('Punch_Cross', 0.9); await wait(0.5); npcs.garr.obj.userData.play('Hit_Knockback', 1.0); await wait(1.4); npcs.garr.obj.userData.die(); });
       ui.objective('Run to the last ship at the end of the pier. Do not fight!'); T.speed = 5.0;
-      await wait(4); lightFire(roofTop(-11.5, 0.5), 1.6); await wait(5); lightFire(roofTop(4.5, 12.6), 1.5); await wait(4); lightFire(roofTop(11.5, 1.5), 1.4);
+      await wait(4); lightFire(roofTop(A.roofFires[0].x, A.roofFires[0].z), 1.6); await wait(5); lightFire(roofTop(A.roofFires[1].x, A.roofFires[1].z), 1.5); await wait(4); lightFire(roofTop(A.roofFires[2].x, A.roofFires[2].z), 1.4);
     },
     async ship() {
       T.beat = 'ship'; ui.objective('Reach the ship!');
@@ -261,7 +268,7 @@ export function makeTutorial(ctx) {
   // Running from the Wrought: a fall wakes you in the square with the Wrought back at the gate.
   async function fightChase() {
     for (;;) {
-      respawned = false; combat.respawnAt = V(2.2, 0, 0.8);
+      respawned = false; combat.respawnAt = A.respawn.clone();
       const r = await Promise.race([until(() => flat(player.position, ship.boardAt) < 2.4).then(() => 'ok'), until(() => respawned).then(() => 'died')]);
       if (r === 'ok') break;
       combat.clearEnemies(); combat.spawn('wrought', gate.pos.x, gate.pos.z + 3, { obj: makeWrought(), threat: true });
@@ -296,8 +303,8 @@ export function makeTutorial(ctx) {
     mkNpcs(); allLocked();
     // Fast-forward state for starting at a later beat (testing).
     if (from >= 1) { for (const n of ['maren', 'dunn', 'hew']) hide(npcs[n]); scene.remove(jugOnCrate); }
-    if (from >= 2) { moodTo = mood = 1; ctx.setMood(1); T.speed = 4.6; player.position.set(2.2, heightAt(2.2, 0.8), 0.8); }
-    if (from >= 3) { for (const id of ['sword', 'armour_light', 'belt_tool']) { loadout.give(id); loadout.equip(id, player, ectx); } syncGate(); show(npcs.garr, 1.2, -1.3); }
+    if (from >= 2) { moodTo = mood = 1; ctx.setMood(1); T.speed = 4.6; player.position.set(A.start.x, heightAt(A.start.x, A.start.z), A.start.z); }
+    if (from >= 3) { for (const id of ['sword', 'armour_light', 'belt_tool']) { loadout.give(id); loadout.equip(id, player, ectx); } syncGate(); show(npcs.garr, A.garrArrive.x, A.garrArrive.z); }
     if (from === 0) { ctx.setBeltVisible && ctx.setBeltVisible(false); }
     if (from === 0 && !/[?&]nopath/.test(location.search)) {
       const PATHS = [

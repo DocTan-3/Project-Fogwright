@@ -28,14 +28,14 @@ export function makeFire(scene, pos, { size = 1, light = null } = {}) {
 }
 
 // ---------- the north gate: palisade, two leaves, brazier ----------
-export function makeGate(scene, solids) {
-  const g = new THREE.Group(); const X = -2.3, Z = -14.2, OPEN = 4;
+export function makeGate(scene, solids, o = {}) {
+  const g = new THREE.Group(); const X = o.x ?? -2.3, Z = o.z ?? -14.2, OPEN = 4, FULL = !!o.full;
   const stake = (x, h) => { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, h, 6), M.woodDark); s.position.set(x, h / 2 - 0.1, 0); s.castShadow = true; const tip = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.4, 6), M.woodDark); tip.position.y = h / 2 + 0.2; s.add(tip); return s; };
   const r = rng(77);
-  for (let x = -5.6; x <= 8.6; x += 0.34) { if (x > X - OPEN / 2 - 0.2 && x < X + OPEN / 2 + 0.2) continue; const s = stake(x, 3.2 + r() * 0.7); s.rotation.z = (r() - 0.5) * 0.05; g.add(s); }
+  for (let x = -5.6; x <= 8.6 && !FULL; x += 0.34) { if (x > X - OPEN / 2 - 0.2 && x < X + OPEN / 2 + 0.2) continue; const s = stake(x, 3.2 + r() * 0.7); s.rotation.z = (r() - 0.5) * 0.05; g.add(s); }
   for (const s of [-1, 1]) { const post = box(0.55, 5.2, 0.55, M.tarV); post.position.set(X + s * (OPEN / 2 + 0.3), 2.5, 0); g.add(post); }
   const lintel = box(OPEN + 1.8, 0.5, 0.6, M.tarV); lintel.position.set(X, 5.0, 0); g.add(lintel);
-  for (const y of [1.0, 3.6]) { const rail = box(14.2, 0.18, 0.2, M.woodDark); rail.position.set(1.5, y, 0.22); g.add(rail); }
+  for (const y of FULL ? [] : [1.0, 3.6]) { const rail = box(14.2, 0.18, 0.2, M.woodDark); rail.position.set(1.5, y, 0.22); g.add(rail); }
   const leaves = [];
   for (const s of [-1, 1]) {
     const piv = new THREE.Group(); piv.position.set(X + s * OPEN / 2, 0, 0);
@@ -54,7 +54,7 @@ export function makeGate(scene, solids) {
   // Left wall bit spans -5.6..(X-OPEN/2-0.2); right spans (X+OPEN/2+0.2)..8.6.
   sol.length = 0;
   const lx0 = -5.6, lx1 = X - OPEN / 2 - 0.2, rx0 = X + OPEN / 2 + 0.2, rx1 = 8.6;
-  sol.push({ x: (lx0 + lx1) / 2, z: Z, w: lx1 - lx0, d: 0.7, ry: 0 }, { x: (rx0 + rx1) / 2, z: Z, w: rx1 - rx0, d: 0.7, ry: 0 });
+  if (!FULL) sol.push({ x: (lx0 + lx1) / 2, z: Z, w: lx1 - lx0, d: 0.7, ry: 0 }, { x: (rx0 + rx1) / 2, z: Z, w: rx1 - rx0, d: 0.7, ry: 0 });
   const closed = { x: X, z: Z, w: OPEN, d: 0.6, ry: 0 };
   solids.push(...sol, closed);
   return {
@@ -72,7 +72,7 @@ export function makeGate(scene, solids) {
 }
 
 // ---------- the last ship, moored alongside the pier ----------
-export function makeShip(scene) {
+export function makeShip(scene, pier = { x: 10.2, z: 10.6, ry: 0.34, len: 14 }) {
   const g = new THREE.Group(); const L = 9, W = 3.8;
   const prof = new THREE.Shape(); prof.moveTo(-W / 2, 0); prof.lineTo(W / 2, 0); prof.lineTo(W / 2 * 1.08, 1.5); prof.lineTo(-W / 2 * 1.08, 1.5); prof.closePath();
   // Hull: tapered box built from a lofted loop of sections.
@@ -91,13 +91,13 @@ export function makeShip(scene) {
   const lamp = lantern({ arm: 0.4, intensity: 6, dist: 10 }); lamp.position.set(0, 3.2, L * 0.36); g.add(lamp);
   g.userData.lamp = lamp;
   // Placement: alongside the pier tip (pier at (10.2,10.6), yaw 0.34, 14 m long).
-  const ry = 0.34, c = Math.cos(ry), s = Math.sin(ry), lx = 3.0, lz = 7.6;
-  g.position.set(10.2 + lx * c + lz * s, -0.7, 10.6 - lx * s + lz * c); g.rotation.y = ry;
+  const ry = pier.ry, c = Math.cos(ry), s = Math.sin(ry), lx = 3.0, lz = pier.len - 6.4, PX = pier.x, PZ = pier.z;
+  g.position.set(PX + lx * c + lz * s, -0.7, PZ - lx * s + lz * c); g.rotation.y = ry;
   scene.add(g); g.updateMatrixWorld(true);
   // Gangplank: pier deck (0.55) to ship deck (1.45) across the gap.
   const plank = box(0.9, 0.08, 1.8, M.wood, { uv: 1 }); const pl = new THREE.Group(); pl.add(plank);
-  const px = 10.2 + 1.2 * c + 7.6 * s, pz = 10.6 - 1.2 * s + 7.6 * c; pl.position.set(px, 0.7, pz); pl.rotation.y = ry + Math.PI / 2; plank.rotation.x = 0; plank.rotation.z = 0.0; pl.rotation.z = 0; scene.add(pl);
-  return { g, plank: pl, boardAt: new THREE.Vector3(10.2 + 0.4 * c + 7.6 * s, 0.6, 10.6 - 0.4 * s + 7.6 * c), deckAt: g.localToWorld(new THREE.Vector3(0.7, 1.55, 1.0)), deckSpots: [g.localToWorld(new THREE.Vector3(-0.7, 1.55, 2.0)), g.localToWorld(new THREE.Vector3(0.9, 1.55, 2.3))],
+  const px = PX + 1.2 * c + lz * s, pz = PZ - 1.2 * s + lz * c; pl.position.set(px, 0.7, pz); pl.rotation.y = ry + Math.PI / 2; plank.rotation.x = 0; plank.rotation.z = 0.0; pl.rotation.z = 0; scene.add(pl);
+  return { g, plank: pl, boardAt: new THREE.Vector3(PX + 0.4 * c + lz * s, 0.6, PZ - 0.4 * s + lz * c), deckAt: g.localToWorld(new THREE.Vector3(0.7, 1.55, 1.0)), deckSpots: [g.localToWorld(new THREE.Vector3(-0.7, 1.55, 2.0)), g.localToWorld(new THREE.Vector3(0.9, 1.55, 2.3))],
     cast: { t: 0, on: false }, update(dt, time) { g.position.y = -0.7 + Math.sin(time * 1.1) * 0.03; g.rotation.z = Math.sin(time * 0.9) * 0.012; if (this.cast.on) { this.cast.t += dt; g.position.x += dt * 0.5; g.position.z += dt * 0.15; } } };
 }
 

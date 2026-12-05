@@ -16,8 +16,8 @@ export const ROADS = [
   { n: 'salt path', w: 1.8, p: pts([[84, 41.3], [95, 46], [101, 46.5]]) },
 ];
 export const SQUARE = { c: W(64, 50), r: 8.2 };
-export const PALISADE = [pts([[10, 8], [40, 6], [56, 4]]), pts([[68, 4], [92, 6], [114, 13], [121, 40]]), pts([[10, 8], [6, 40], [8, 70], [20, 92]])];
-export const GATE = { c: W(62, 4), half: 6 };
+export const PALISADE = [pts([[10, 8], [40, 6], [60, 4]]), pts([[64, 4], [92, 6], [114, 13], [121, 40]]), pts([[10, 8], [6, 40], [8, 70], [20, 92]])];
+export const GATE = { c: W(62, 4), half: 2 };
 export const FIELD = { x0: 14 - 64, z0: 14 - 50, x1: 37 - 64, z1: 34 - 50 };
 export const PLOTS = { x0: 16 - 64, z0: 38 - 50, x1: 30 - 64, z1: 46 - 50 };
 export const SEAWALL = pts([[80, 82], [92, 76], [100, 70], [106, 62]]);

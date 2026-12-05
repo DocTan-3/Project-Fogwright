@@ -3,15 +3,17 @@
 import * as THREE from 'three';
 import * as P from './props.js';
 import * as H from './harbour.js';
+import * as B from './buildings.js';
 import { M } from './materials.js';
 import { box, place } from './util.js';
 import { heightAt, contactShadow } from './terrain.js';
 import { house } from './housing.js';
 import { setPier } from './village.js';
 import * as PL from './plan.js';
+import { buildForest, boundarySolids } from './forest.js';
 
 export function buildFarhallow(scene) {
-  const solids = [], smokes = [], lights = [], buildings = [];
+  const solids = [], smokes = [], lights = [], buildings = [], byName = {};
   let seed = 1;
   for (const [type, px, py, a, w, d, name] of PL.BUILDINGS) {
     const [x, z] = PL.W(px, py), ry = -a + Math.PI;
@@ -24,8 +26,11 @@ export function buildFarhallow(scene) {
     for (const f of g.userData.footprint) solids.push({ x: x + f.x * c + f.z * s, z: z - f.x * s + f.z * c, w: f.w, d: f.d, ry });
     for (const sp of g.userData.smoke || []) smokes.push(sp.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), ry).add(g.position));
     const ao = contactShadow(w * 1.5 + 3, d * 1.5 + 3); ao.position.set(x, y + 0.03, z); ao.rotation.z = ry; scene.add(ao);
+    byName[name] = { g, x, z, ry, w, d, a };
     if (w >= 5) buildings.push(g);
   }
+  solids.push(...boundarySolids());
+  buildForest(scene, window.__fwQuality || 'desktop');
   // the well and the waystone in the square
   const well = P.wellAndWaystone(); well.position.set(0, heightAt(0, 0), 0); well.rotation.y = 0.3; scene.add(well);
   solids.push({ x: 0, z: 0, w: 2.4, d: 2.4, ry: 0 });
@@ -50,5 +55,29 @@ export function buildFarhallow(scene) {
   for (const run of [PL.SEAWALL, PL.BREAKWATER]) for (let i = 0; i < run.length - 1; i++) scene.add(H.breakwater(new THREE.Vector3(run[i][0], 0, run[i][1]), new THREE.Vector3(run[i + 1][0], 0, run[i + 1][1])));
   const lh = H.lighthouse(); lh.position.set(PL.LIGHTHOUSE[0], -0.1, PL.LIGHTHOUSE[1]); scene.add(lh); lights.push(...(lh.userData.lights || []));
   solids.push({ x: PL.LIGHTHOUSE[0], z: PL.LIGHTHOUSE[1], w: 3.6, d: 3.6, ry: 0 });
-  return { solids, smokes, lights, buildings };
+  // a point out in front of a building's door (out metres from the wall, side metres along it)
+  const door = (name, out = 2, side = 0) => { const b = byName[name], c = Math.cos(b.ry), s = Math.sin(b.ry), lx = (b.g.userData.doorX || 0) + side, lz = b.d / 2 + out; return new THREE.Vector3(b.x + lx * c + lz * s, 0, b.z - lx * s + lz * c); };
+  // crate by the inn door (the oil jug stands on it), a bench, and the lane-corner lamp
+  const crateAt = door('The Gull & Lantern', 1.3, 2.2); crateAt.y = heightAt(crateAt.x, crateAt.z);
+  const crate = P.crate(0.9, 3); crate.position.copy(crateAt); crate.rotation.y = byName['The Gull & Lantern'].ry; scene.add(crate); solids.push({ x: crateAt.x, z: crateAt.z, w: 1.0, d: 1.0, ry: 0 });
+  const lampAt = new THREE.Vector3(...PL.W(58.5, 44.5)); lampAt.z = lampAt.z; const lp = lampPost(); lp.position.set(lampAt.x, heightAt(lampAt.x, lampAt.z), lampAt.z); scene.add(lp); lights.push(lp.userData.light); solids.push({ x: lampAt.x, z: lampAt.z, w: 0.3, d: 0.3, ry: 0 });
+  const V = (x, z) => new THREE.Vector3(x, 0, z), at = (px, py) => new THREE.Vector3(...[PL.W(px, py)[0], 0, PL.W(px, py)[1]]);
+  const anchors = {
+    full: true, byName, door,
+    gather: at(66.5, 53), maren: door('The Gull & Lantern', 2.4, -1.2), jug: crateAt, jugY: 0.95, lamp: lampAt.clone().setY(0),
+    dunn: door('Smithy', 3, 0), dunnRoutine: [door('Smithy', 3), door('Smokehouse', 2.5), door('Salt house and fish store', 3), door('The Gull & Lantern', 5, 4)],
+    hew: at(84, 78), hewMeet: at(70, 56), hewFocus: at(68, 53), garrStart: door('Guard post', 1.8), garrArrive: at(66, 47), garrFace: at(74, 46),
+    hounds1: [V(-30, -14)], hounds2: [V(-28, -9), V(32, -16)], respawn: at(66.5, 53), start: at(66.5, 53),
+    gate: new THREE.Vector3(PL.GATE.c[0], 0, PL.GATE.c[1]), roofFires: [byName['The Gull & Lantern'], byName['Dunmore house'], byName['Smokehouse']].map((b) => new THREE.Vector3(b.x, 0, b.z)),
+    pier: { x: PL.PIER.a[0], z: PL.PIER.a[1], ry: 0, len: PL.PIER.len }, shipTo: at(87.5, 100), wroughtFlee: at(66, 70),
+    bellRun: { hew: door("Net-mender's cottage", 2), maren: door('The Gull & Lantern', 1.5), dunn: door('Smithy', 2) },
+  };
+  return { solids, smokes, lights, buildings, anchors };
+}
+
+function lampPost() {
+  const post = new THREE.Group();
+  const lp = B.lantern({ arm: 0.5, intensity: 5, dist: 8 });
+  const pm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.2, 0.16), M.woodDark); pm.position.y = 1.6; pm.castShadow = true; post.add(pm);
+  lp.position.y = 3.0; post.add(lp); post.userData.light = lp.userData.light; return post;
 }
