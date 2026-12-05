@@ -168,6 +168,12 @@ export function addAdam(ctx) {
     for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, sn = Math.sin(a), c = Math.cos(a), t = tor(y - 0.14, 0.1); const strap = put(P, RB(0.055, 0.17, 0.008), M.leather, V(sn * (t.rx + 0.005), y - 0.15, t.cz + c * (c > 0 ? t.zf : t.zb)), Y); strap.rotation.y = Math.atan2(sn, c); strap.rotation.order = 'YXZ'; list.push([V(sn * (t.rx + 0.009), y - 0.09, t.cz + c * (c > 0 ? t.zf : t.zb)), V(sn, 0, c)]); }
     rivets(P, M.brassL, list, 0.005); }
 
+  // Hanging keys and tools on the belt (front and hips), after the tool-belt reference.
+  { const y = 0.955;
+    for (let i = 0; i < 7; i++) { const sd = i % 2 ? 1 : -1, x = sd * (0.05 + 0.035 * (i >> 1)), L = 0.07 + 0.02 * (i % 3), p = V(x, y - 0.02 - L / 2, front(y, 0.098) + 0.012);
+      put(P, RB(0.012, L, 0.006), i % 3 ? M.ironL : M.brassL, p, Z); ring(P, 0.014, 0.004, M.iron, p.clone().add(V(0, L / 2, 0)), Z); put(P, RB(0.03, 0.012, 0.006), M.brassL, p.clone().add(V(0, -L / 2 + 0.006, 0)), Z); }
+    put(P, new THREE.CylinderGeometry(0.014, 0.014, 0.12, 8), M.brass, V(0.12, y - 0.09, front(y, 0.07) + 0.02), Y); }
+
   // ================================ back: frame, exhaust stacks and a mechanical back arm ================================
   const BK = group('spine_03', 'back arm');
   const zbk = tor(1.25, 0.07), bz = zbk.cz - zbk.zb, cz = bz - 0.03;
@@ -402,6 +408,10 @@ export function addAdam(ctx) {
       // rear coil spring
       { const pts = []; const N = 90; for (let i = 0; i <= N; i++) { const t = i / N, a = t * 14 * Math.PI * 2, c = th(0.05 + (Lt - 0.12) * t, Z, -(sinc(r0, r1, t) + 0.032)); pts.push(c.addScaledVector(X, Math.cos(a) * 0.016).addScaledVector(Z, Math.sin(a) * 0.016)); }
         tube(TH, pts, 0.0042, M.ironL, 260); } }
+    // big visible gear train on the outer thigh (clockwork look)
+    { const out = X.clone().multiplyScalar(sd), g1 = th(Lt * 0.4, out, 0.1), g2 = th(Lt * 0.72, out, 0.1, Z, 0.045);
+      gearAt(TH, g1, 0.06, out, 16, M.brass, 0.014); gearAt(TH, g2, 0.034, out, 10, M.brassL, 0.014); gearAt(TH, th(Lt * 0.2, out, 0.1, Z, -0.03), 0.028, out, 9, M.brassL, 0.014);
+      const r = th(Lt * 0.88, out, 0.095, Z, -0.02), r2 = th(Lt * 0.5, out, 0.095, Z, 0.07); cyl(TH, 0.007, 0.007, r.distanceTo(r2), M.ironL, r, r2.clone().sub(r), 6); }
     // --- knee: a brass drum across the joint (axis X) with a toothed gear on the outer face and cheek plates
     const KN = group('calf_' + S, 'piston leg');
     { put(KN, new THREE.CylinderGeometry(0.082, 0.082, 0.19, 22), M.ironD, kn, X);
@@ -427,6 +437,9 @@ export function addAdam(ctx) {
       // knee guard (a brass-rimmed iron cup over the front of the knee), thigh outer plates and shin fins
       { const kc = kn.clone().add(V(0, 0.005, 0.075)); put(KN, new THREE.SphereGeometry(0.066, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.ironD, kc, Z); ring(KN, 0.066, 0.008, M.brass, kc, Z); rivetRing(KN, M.brassL, kc, 0.062, 9, Z, 0.2, 0.0048); }
       for (const t of [0.2, 0.55]) put(KN, RB(0.014, Ls * 0.22, 0.07), M.iron, sn(Ls * t, X.clone().multiplyScalar(sd), 0.075 - t * 0.02), Y);
+      { const out = X.clone().multiplyScalar(sd);
+        gearAt(KN, sn(Ls * 0.3, out, 0.075), 0.036, out, 11, M.brass, 0.013); gearAt(KN, sn(Ls * 0.55, out, 0.075, Z, 0.03), 0.026, out, 8, M.brassL, 0.013); gearAt(KN, sn(Ls * 0.88, out, 0.07), 0.03, out, 9, M.brass, 0.013);
+        const q0 = sn(Ls * 0.12, out, 0.08, Z, 0.07), q1 = sn(Ls * 0.88, out, 0.08, Z, 0.05); cyl(KN, 0.0065, 0.0065, q0.distanceTo(q1), M.ironL, q0, q1.clone().sub(q0), 6); }
       // the ankle collar (the boots carry on from here)
       ring(KN, 0.062, 0.014, M.brass, sn(Ls * 0.86), V(0, 1, 0)); } }
   return {};
