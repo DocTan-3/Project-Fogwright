@@ -17,7 +17,12 @@ export function mountPoints(side, { THREE, B, body, bones }) {
 
 // Registry: style name -> builder(ctx). A gun arm adds its own entry here later.
 export const LEFT_ARMS = {
-  socket: (ctx) => {
+  socket: (ctx) => buildSocketArm(ctx, true),
+};
+
+// The shoulder end every left arm shares: collar ring, upper arm, elbow joint. withForearm adds the plain forearm and fist block.
+export function buildSocketArm(ctx, withForearm) {
+  {
     const { THREE, attach, bu } = ctx, M = mountPoints('l', ctx);
     const iron = rigidMat(0x56534d, 'cloth'), dark = rigidMat(0x403e3a, 'cloth'), brass = rigidMat(0xa88a4e);
     const Y = new THREE.Vector3(0, 1, 0);
@@ -27,9 +32,13 @@ export const LEFT_ARMS = {
     part(new THREE.TorusGeometry(0.052, 0.012, 6, 16), brass, M.bones.shoulder, shoulder, up);       // bolted collar ring at the shoulder
     tube(shoulder, elbow, 0.036, iron, M.bones.shoulder);                                          // upper arm
     part(new THREE.SphereGeometry(0.04, 10, 8), dark, M.bones.elbow, elbow, up);                     // elbow joint
-    tube(elbow, wrist, 0.034, iron, M.bones.elbow);                                                // forearm
-    part(new THREE.BoxGeometry(0.07, 0.09, 0.06), dark, M.bones.wrist, M.bind.palm, M.axis);          // plain fist block
-  },
-};
+    if (withForearm) {
+      tube(elbow, wrist, 0.034, iron, M.bones.elbow);                                                // forearm
+      part(new THREE.BoxGeometry(0.07, 0.09, 0.06), dark, M.bones.wrist, M.bind.palm, M.axis);          // plain fist block
+    }
+  }
+}
 
+import { GUN_ARMS } from './gunarms.js';
+Object.assign(LEFT_ARMS, GUN_ARMS);
 export function addLeftArm(style, ctx) { const b = LEFT_ARMS[style]; if (b) b(ctx); }

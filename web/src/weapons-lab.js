@@ -21,7 +21,7 @@ ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground)
 const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.05, 60);
 
 const A = await loadCharacterAssets();
-const hero = buildRigged({ ...LOOKS.hero });
+const hero = buildRigged({ ...LOOKS.hero, ...(new URLSearchParams(location.search).has('al') ? { armour: 'none' } : {}) });
 scene.add(hero);
 const ud = hero.userData;
 
@@ -29,6 +29,7 @@ const ud = hero.userData;
 function pose(weapon, o = {}) {
   ud.setWeapon(weapon);
   if (o.armour !== undefined) { ud.armour && ud.armour.setAll(o.armour); }
+  if (o.armL !== undefined && ud.armour) ud.armour.setArmL(o.armL || null);
   let t = 0; const step = (dt) => { ud.animate(dt, 0); t += dt; };
   for (let i = 0; i < 30; i++) step(1 / 30); // settle idle
   if (o.clip) ud.play(o.clip, o.speed || 1);
