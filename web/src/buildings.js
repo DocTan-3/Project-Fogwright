@@ -194,7 +194,7 @@ export function doorUnit(w = 1.4, h = 2.2, { mat = M.doorBlue, lintel = M.stoneW
   for (const yy of [0.35, h - 0.4]) hinge.add(place(box(w * 0.85, 0.07, 0.03, M.iron, { uv: 0.5 }), w * 0.43, yy, 0.05));
   hinge.add(place(box(0.06, 0.06, 0.06, M.iron), w - 0.18, h * 0.48, 0.06));
   hinge.rotation.y = -ajar;
-  g.add(hinge);
+  g.add(hinge); g.userData.leaf = hinge;
   return shadowed(g);
 }
 

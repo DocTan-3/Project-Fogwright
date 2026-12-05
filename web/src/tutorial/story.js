@@ -115,7 +115,7 @@ export function makeTutorial(ctx) {
     npc('garr', 'Warden Garr', { ...LOOKS.smith, hair: 'Hair_Buzzed', hairColor: '#7a6a50', skin: '#b08868', height: 1.04, weapon: 'sword', weapons: ['sword'], armour: 'medium' }, A.garrStart.x, A.garrStart.z, 0);
     hide(npcs.garr);
     // Dunn works the village: smokehouse rack, nets, woodpile, back to his bench.
-    npcs.dunn.routine = A.dunnRoutine.map((p, i) => [p.x, p.z, 5 + (i % 2)]); npcs.dunn.ri = 0; npcs.dunn.rt = 2;
+    npcs.dunn.routine = A.dunnRoutine.map((p, i) => [p.x, p.z, 5 + (i % 2), !!A.full && i % 2 === 0]); npcs.dunn.ri = 0; npcs.dunn.rt = 2;
   };
 
   // ---------- fights that restart from a checkpoint if you fall ----------
@@ -333,9 +333,16 @@ export function makeTutorial(ctx) {
     // mood: the Fog rolls in
     if (mood !== moodTo) { mood += Math.sign(moodTo - mood) * Math.min(Math.abs(moodTo - mood), real * moodRate); ctx.setMood(mood); }
     // NPCs walk and animate
+    for (const n of Object.values(npcs)) { // routines run even while an NPC is indoors
+      if (!n.routine) continue;
+      if (n.inside) { n.rt -= dt; if (n.rt <= 0) { n.inside = false; n.cur = null; show(n); n.rt = 1; } continue; }
+      if (!n.visible) continue;
+      if (n.cur && n.cur[3] && !n.goal && !n.arrived) { n.arrived = true; hide(n); n.inside = true; n.rt = n.cur[2]; n.arrived = false; continue; }
+      if (!n.goal) { n.rt -= dt; if (n.rt <= 0) { const r = n.routine[n.ri++ % n.routine.length]; n.cur = r; n.rt = r[2]; n.speed = 1.8; n.goal = V(r[0], 0, r[1]); } }
+    }
     for (const n of Object.values(npcs)) {
       if (!n.visible) continue; let sp = 0;
-      if (n.routine && !n.goal) { n.rt -= dt; if (n.rt <= 0) { const r = n.routine[n.ri++ % n.routine.length]; n.rt = r[2]; n.speed = 1.8; n.goal = V(r[0], 0, r[1]); } }
+
       if (n.goal) {
         const p = n.obj.position, onShip = p.y > 1.2;
         if (nav && !onShip && n.pathFor !== n.goal) { n.pathFor = n.goal; n.path = nav.path(p, n.goal) || [{ x: n.goal.x, z: n.goal.z }]; n.stuckT = 0; n.lastP = p.clone(); }

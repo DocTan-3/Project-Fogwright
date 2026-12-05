@@ -27,9 +27,30 @@ export function house(type, w, d, seed = 1) {
     roof.group.position.y = H; g.add(roof.group);
     for (const sx of [-1, 1]) { const gb = gable(d + (h2 ? 0.3 : 0.05), roof.ridgeY - 0.05, 0.4, s.rich ? M.stoneWarm : M.stone, 2.2); gb.rotation.y = Math.PI / 2; gb.position.set(sx * (w / 2 - 0.2), H, 0); g.add(gb); }
     for (let i = 0; i < s.chim; i++) { const ch = chimney(H + roof.ridgeY + 0.7, seed + i * 3); ch.position.set((i ? -1 : 1) * (w / 2 - 0.7), 0, (i ? 0.3 : -0.3) * d / 4); g.add(ch); (g.userData.smoke ||= []).push(ch.position.clone().add(ch.userData.smokeTop)); }
-    const dx = (r() - 0.5) * w * 0.3; g.userData.doorX = dx; const door = doorUnit(1.4, 2.2, { mat: s.door }); door.position.set(dx, 0, d / 2 + (h2 ? 0.17 : 0.02)); g.add(door);
+    const dx = (r() - 0.5) * w * 0.3; g.userData.doorX = dx;
+    const dw = type === 'inn' ? 2.2 : s.rich ? 1.6 : 1.4, dh = type === 'inn' ? 2.5 : 2.2;
+    const door = doorUnit(dw, dh, { mat: s.door }); door.position.set(dx, 0, d / 2 + (h2 ? 0.17 : 0.02)); g.add(door); (g.userData.doors ||= []).push({ leaf: door.userData.leaf, x: dx, z: d / 2 + 0.6, w: dw });
+    // a plank hood over the door on two brackets, and a worn stone step
+    const hood = box(dw + 1.0, 0.1, 1.1, M.woodDark, { uv: 1.4, jit: 0.02 }); hood.position.set(dx, dh + 0.55, d / 2 + (h2 ? 0.17 : 0.02) + 0.5); hood.rotation.x = 0.16; g.add(hood);
+    for (const sx of [-1, 1]) { const br = box(0.1, 0.1, 0.9, M.woodDark, { uv: 1 }); br.position.set(dx + sx * (dw / 2 + 0.3), dh + 0.2, d / 2 + (h2 ? 0.17 : 0.02) + 0.45); br.rotation.x = -0.5; g.add(br); }
+    g.add(place(box(dw + 0.6, 0.18, 0.7, M.stoneDark, { uv: 1.2, jit: 0.04, seg: 2 }), dx, 0.09, d / 2 + (h2 ? 0.17 : 0.02) + 0.55));
+    // half-timbering on the upper storey of the common houses
+    if (h2 && !s.rich) for (const sz of [1, -1]) {
+      const zf = sz * (d / 2 + 0.16 + (sz > 0 ? 0 : 0));
+      for (let x = -w / 2 + 0.3; x <= w / 2 - 0.2; x += 1.7) g.add(place(box(0.14, h2, 0.08, M.woodDark, { uv: 1 }), x, h1 + 0.3 + h2 / 2, zf + sz * 0.02));
+      for (const yy of [0.35, h2 * 0.55, h2 - 0.05]) g.add(place(box(w + 0.3, 0.12, 0.08, M.woodDark, { uv: 1 }), 0, h1 + 0.3 + yy, zf + sz * 0.02));
+    }
+    // dormers in the front roof slope of two-storey houses
+    if (h2) { const tn = Math.tan(THREE.MathUtils.degToRad(s.roof === 'shingle' ? 40 : 50)), nD = w > 11 ? 3 : w > 8 ? 2 : 1;
+      for (let i = 0; i < nD; i++) { const x = -w / 2 + (i + 0.5) * w / nD + (r() - 0.5) * 0.5, zz = d / 2 - 1.35, y0 = H + 1.35 * tn;
+        g.add(place(box(1.2, 1.1, 1.1, s.rich ? M.stoneWarm : M.tar, { uv: 1.4, jit: 0.02 }), x, y0 + 0.35, zz));
+        for (const sg of [-1, 1]) { const sl = box(0.85, 0.08, 1.15, M.thatchDark, { uv: 1 }); sl.rotation.z = -sg * 0.6; sl.position.set(x + sg * 0.34, y0 + 1.14, zz); g.add(sl); }
+        const dwin = windowUnit(0.55, 0.6, { lit: i === 1 && s.lit > 2, shutter: s.rich ? M.shutterGreen : M.shutterRed, seed: seed + 40 + i }); dwin.position.set(x, y0 + 0.3, zz + 0.57); g.add(dwin); } }
+    // a rear lean-to store on the bigger houses
+    if (w >= 10) { const ld = 2.2, lh = h1 * 0.7; g.add(place(box(w * 0.55, lh, ld, M.tarV, { uv: 1.4, jit: 0.03, seg: 2 }), (r() < 0.5 ? -1 : 1) * w * 0.12, lh / 2, -d / 2 - ld / 2 + 0.15));
+      const ls = box(w * 0.55 + 0.5, 0.1, ld + 0.7, M.thatchDark, { uv: 1.2, jit: 0.03 }); ls.rotation.x = -0.28; ls.position.set(g.children[g.children.length - 1].position.x, lh + 0.35, -d / 2 - ld / 2 + 0.2); g.add(ls); }
     for (let st = 0; st < s.storeys; st++) for (let i = 0; i < s.win; i++) {
-      const x = -w / 2 + (i + 0.5) * w / s.win; if (st === 0 && Math.abs(x - dx) < 1.3) continue;
+      const x = -w / 2 + (i + 0.5) * w / s.win; if (st === 0 && Math.abs(x - dx) < dw / 2 + 0.7) continue;
       const wu = windowUnit(0.7, 0.75, { lit: (st * s.win + i) % 2 === 0 && (st * s.win + i) / 2 < s.lit, shutter: s.rich ? M.shutterGreen : M.shutterRed, askew: !s.rich && r() < 0.3, seed: seed + i + st * 9 });
       wu.position.set(x, st ? h1 + 1.2 : 1.35, d / 2 + (st && h2 ? 0.18 : 0.03)); g.add(wu);
     }
@@ -47,7 +68,7 @@ export function house(type, w, d, seed = 1) {
     if (lift) for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1]]) g.add(place(box(0.45, lift, 0.45, M.stoneDark, { uv: 1 }), sx * (w / 2 - 0.5), lift / 2, sz * (d / 2 - 0.5)));
     const roof = thatchRoof({ L: w + 0.4, D: d, pitch: 42, oh: 0.5, seed: seed + 2, mat: M.thatchDark }); roof.group.position.y = lift + h; g.add(roof.group);
     for (const sx of [-1, 1]) { const gb = gable(d, roof.ridgeY - 0.05, 0.12, M.tarV, 1.4); gb.rotation.y = Math.PI / 2; gb.position.set(sx * (w / 2 - 0.08), lift + h, 0); g.add(gb); }
-    const dr = doorUnit(kind === 'store' ? 2.4 : 1.4, 2.2, { mat: M.woodDark, lintel: M.woodDark }); dr.position.set(0, lift, d / 2 + 0.02); g.add(dr);
+    const dr = doorUnit(kind === 'store' ? 2.4 : 1.4, 2.2, { mat: M.woodDark, lintel: M.woodDark }); dr.position.set(0, lift, d / 2 + 0.02); g.add(dr); (g.userData.doors ||= []).push({ leaf: dr.userData.leaf, x: 0, z: d / 2 + 0.6, w: 1.4 });
     if (lift) g.add(place(box(1.4, 0.1, 1.0, M.wood, { uv: 1 }), 0, lift * 0.5, d / 2 + 0.6));
   } else if (kind === 'smokehouse') {
     g.add(stoneBlock(w, 0.6, d, 55, M.stoneDark)); g.add(place(box(w - 0.1, 2.0, d - 0.1, M.tarV, { uv: 1.4, jit: 0.03, seg: 2 }), 0, 1.6, 0));

@@ -72,7 +72,11 @@ export function buildFarhallow(scene) {
     pier: { x: PL.PIER.a[0], z: PL.PIER.a[1], ry: 0, len: PL.PIER.len }, shipTo: at(87.5, 100), wroughtFlee: at(66, 70),
     bellRun: { hew: door("Net-mender's cottage", 2), maren: door('The Gull & Lantern', 1.5), dunn: door('Smithy', 2) },
   };
-  return { solids, smokes, lights, buildings, anchors };
+  // doors swing open when anyone stands near them
+  const doors = [];
+  for (const b of Object.values(byName)) for (const dd of b.g.userData.doors || []) { const c = Math.cos(b.ry), s = Math.sin(b.ry); doors.push({ leaf: dd.leaf, x: b.x + dd.x * c + dd.z * s, z: b.z - dd.x * s + dd.z * c, k: 0 }); }
+  const tick = (dt, actors) => { for (const d of doors) { let near = false; for (const p of actors) if (Math.abs(p.x - d.x) < 1.8 && Math.abs(p.z - d.z) < 1.8) { near = true; break; } d.k += ((near ? 1 : 0) - d.k) * Math.min(1, dt * 6); d.leaf.rotation.y = -d.k * 1.35; } };
+  return { solids, smokes, lights, buildings, anchors, tick };
 }
 
 function lampPost() {

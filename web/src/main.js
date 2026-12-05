@@ -52,7 +52,7 @@ const FULL = params.has('full') || (play && !params.has('corner')); useFull(FULL
 window.__fwQuality = quality;
 const ground = buildTerrain(quality);
 scene.add(ground);
-const { solids, smokes, buildings, anchors } = FULL ? buildFarhallow(scene) : buildVillage(scene);
+const { solids, smokes, buildings, anchors, tick: doorTick } = FULL ? buildFarhallow(scene) : buildVillage(scene);
 const fadeOccluders = makeOccluderFade(buildings);
 const water = sea(); scene.add(water);
 const grassMesh = grass(Q.grass, solids.map((s) => ({ x: s.x, z: s.z, w: s.w + 0.6, d: s.d + 0.6 }))); scene.add(grassMesh);
@@ -172,6 +172,7 @@ function frame(fixed) {
   if (bot) bot(dt);
   if (showcase) showcase.update(dt);
   if (tut) tut.update(dt, real, camRig.cam);
+  if (doorTick) doorTick(dt, [player.position, ...(tut ? Object.values(tut.npcs).filter((n) => n.visible).map((n) => n.obj.position) : [])]);
   if (combat.wantMove && !manualMove) goal = combat.wantMove;
   if (tut && tut.cutscene) { goal = null; speed = tut.cutSpeed; }
   if (stickMove) goal = player.position.clone().addScaledVector(stickMove, 1.5);
@@ -277,6 +278,7 @@ window.fw = {
   weapon(w) { player.userData.setWeapon(w); },
   // Scripted input for recordings (?manual steps time by hand).
   bird(x, z, h = 150, fov = 40) { const c = new THREE.PerspectiveCamera(fov, innerWidth / innerHeight, 1, 600); c.position.set(x, h, z + 0.01); c.up.set(0, 0, -1); c.lookAt(x, 0, z); const d = scene.fog.density; scene.fog.density = 0.0015; renderer.render(scene, c); scene.fog.density = d; },
+  look(x, y, z, az = 0, dist = 14, pitch = 28, fov = 38) { const c = new THREE.PerspectiveCamera(fov, innerWidth / innerHeight, 0.5, 400); const p = pitch * Math.PI / 180; c.position.set(x + Math.sin(az) * Math.cos(p) * dist, y + Math.sin(p) * dist, z + Math.cos(az) * Math.cos(p) * dist); c.lookAt(x, y + 1.5, z); renderer.render(scene, c); },
   tp(x, z) { player.position.set(x, heightAt(x, z), z); },
   tutTick(n, dt = 1 / 30) { for (let i = 0; i < n; i++) tut.update(dt, dt, camRig.cam); },
   step(n = 1, dt = 1 / 30) { for (let i = 0; i < n; i++) frame(dt); },
