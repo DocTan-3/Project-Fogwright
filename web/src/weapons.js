@@ -149,7 +149,8 @@ export function holdTwoHand(xb, bones, scene, state) {
   pole.copy(sh('l')).addScaledVector(rt, -0.3).addScaledVector(up, -0.5);
   twoBoneIK(bones.upperarm_l, bones.lowerarm_l, bones.hand_l, w2, pole);
   alignHand(bones.hand_l, bones.index_01_l, bones.pinky_01_l, bones.middle_01_l, fw, rt);
-  if (u.live) { palmTo(bones, 'l', w2, pole); alignHand(bones.hand_l, bones.index_01_l, bones.pinky_01_l, bones.middle_01_l, fw, rt); curl(bones, 'l'); curl(bones, 'r', k > 0 ? 1.1 * (1 - k) + 0.6 * k : 1.1); }
+  if (u.live) { palmTo(bones, 'l', w2, pole); alignHand(bones.hand_l, bones.index_01_l, bones.pinky_01_l, bones.middle_01_l, fw, rt); }
+  { curl(bones, 'l', 1.45, 0.8); curl(bones, 'r', k > 0 ? 1.45 * (1 - k) + 0.7 * k : 1.45, 0.8); }
 }
 // Close the fingers round a grip (amount in radians per joint). Sign mirrors per side.
 const zAx = new THREE.Vector3(0, 0, 1), cq = new THREE.Quaternion();

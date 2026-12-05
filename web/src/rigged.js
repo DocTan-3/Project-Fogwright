@@ -18,7 +18,7 @@ const BASE = new URL('../assets/chars/', import.meta.url).href;
 const HAIRS = ['Hair_SimpleParted', 'Hair_Buzzed', 'Hair_Long', 'Hair_Buns'];
 
 export const LOOKS = {
-  hero: { weapons: ['sword', 'bow', 'crossbow', 'pistol', 'rifle', 'blunderbuss'], skin: '#e0b89c', hair: 'Hair_Buns', hairColor: '#7a3c1e', beard: true, coat: '#4a5044', trim: '#7a3a2a', trousers: '#3a332c', boots: '#2a211b', pauldron: true, weapon: 'sword', height: 1.0 },
+  hero: { weapons: ['sword', 'bow', 'crossbow', 'pistol', 'rifle', 'blunderbuss'], skin: '#e0b89c', hair: 'Hair_SimpleParted', hairColor: '#7a3c1e', beard: true, coat: '#4a5044', trim: '#7a3a2a', trousers: '#3a332c', boots: '#2a211b', pauldron: true, weapon: 'sword', height: 1.0 },
   fisher: { skin: '#c89a7a', hair: 'Hair_Buzzed', hairColor: '#5a5650', beard: true, coat: '#56606a', trim: '#3a3a3a', trousers: '#4a4034', boots: '#2e2620', pauldron: false, weapon: 'none', height: 0.97 },
   keeper: { body: 'f', skin: '#f0cdb2', hair: 'Hair_Long', hairColor: '#2a1c14', beard: false, coat: '#6a3a30', trim: '#b09060', trousers: '#3a3430', boots: '#30241c', pauldron: false, weapon: 'none', height: 0.95 },
   greyed: { skin: '#8a8a86', hair: 'Hair_SimpleParted', hairColor: '#4a4a48', beard: false, coat: '#4a4844', trim: '#3a3836', trousers: '#36342f', boots: '#2a2826', pauldron: false, weapon: 'none', height: 0.98, idle: 'Zombie_Idle_Loop', move: 'Zombie_Walk_Fwd_Loop' },
@@ -82,30 +82,47 @@ function bodyMaterial(src, look, marks) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nflat varying float vBone; varying vec3 vBind;')
+      .replace('#include <common>', `#include <common>
+        varying vec4 vZA; varying vec3 vZB; varying vec3 vBind;
+        void zoneAcc(float bf, float w, inout vec4 zA, inout vec3 zB) {
+          int b = int(bf + 0.5);
+          bool hand = (b >= ${B.handL[0]} && b <= ${B.handL[1]}) || (b >= ${B.handR[0]} && b <= ${B.handR[1]});
+          if (b == 5 || b == 6) zB.y += w;
+          else if (hand) zA.x += w;
+          else if (b == ${B.foreL} || b == ${B.foreR}) zA.y += w;
+          else if (b == ${B.thighL} || b == ${B.thighR}) zA.z += w;
+          else if (b == ${B.calfL} || b == ${B.calfR}) zA.w += w;
+          else if (b >= 57) zB.x += w;
+        }`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        float wm = skinWeight.x; float jb = skinIndex.x;
-        if (skinWeight.y > wm) { wm = skinWeight.y; jb = skinIndex.y; }
-        if (skinWeight.z > wm) { wm = skinWeight.z; jb = skinIndex.z; }
-        if (skinWeight.w > wm) { wm = skinWeight.w; jb = skinIndex.w; }
-        vBone = jb; vBind = position;`);
+        vec4 zA = vec4(0.0); vec3 zB = vec3(0.0);
+        zoneAcc(skinIndex.x, skinWeight.x, zA, zB); zoneAcc(skinIndex.y, skinWeight.y, zA, zB);
+        zoneAcc(skinIndex.z, skinWeight.z, zA, zB); zoneAcc(skinIndex.w, skinWeight.w, zA, zB);
+        vZA = zA; vZB = zB; vBind = position;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        flat varying float vBone; varying vec3 vBind;
+        varying vec4 vZA; varying vec3 vZB; varying vec3 vBind;
         uniform vec3 uSkin, uCoat, uTrim, uTrousers, uBoots, uLeather; uniform sampler2D uCloth; uniform vec4 uMarks;`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         {
-          int b = int(vBone + 0.5);
+          // Zones come from smoothly interpolated skin weights (not one bone per triangle), so their edges run straight.
           float y = vBind.y;
+          float coatW = max(0.0, 1.0 - vZA.x - vZA.y - vZA.z - vZA.w - vZB.x - vZB.y);
+          float best = coatW; int zone = 0;
+          if (vZA.x > best) { best = vZA.x; zone = 1; }
+          if (vZA.y > best) { best = vZA.y; zone = 2; }
+          if (vZA.z > best) { best = vZA.z; zone = 3; }
+          if (vZA.w > best) { best = vZA.w; zone = 4; }
+          if (vZB.x > best) { best = vZB.x; zone = 5; }
+          if (vZB.y > best) { best = vZB.y; zone = 6; }
           vec3 c = vec3(-1.0);
-          bool hand = (b >= ${B.handL[0]} && b <= ${B.handL[1]}) || (b >= ${B.handR[0]} && b <= ${B.handR[1]});
-          if (b == 5 || b == 6) { if (b == 5 && y < uMarks.w) c = uTrim; }
-          else if (hand) {}
-          else if (b == ${B.foreL} || b == ${B.foreR}) c = uLeather;
-          else if (b == ${B.thighL} || b == ${B.thighR}) c = y > uMarks.x ? uCoat : uTrousers;
-          else if (b == ${B.calfL} || b == ${B.calfR}) c = y > uMarks.y ? uTrousers : uBoots;
-          else if (b >= 57) c = uBoots;
-          else c = (abs(y - uMarks.z) < 0.035 * uMarks.w) ? uLeather : uCoat;
+          if (zone == 6) { if (y < uMarks.w) c = uTrim; }
+          else if (zone == 1) {}
+          else if (zone == 2) c = uLeather;
+          else if (zone == 3) c = uTrousers;
+          else if (zone == 4) c = y > uMarks.y ? uTrousers : uBoots;
+          else if (zone == 5) c = uBoots;
+          else c = y < uMarks.z - 0.035 * uMarks.w ? uTrousers : ((abs(y - uMarks.z) < 0.035 * uMarks.w) ? uLeather : uCoat);
           if (c.r >= 0.0) {
             float t = texture2D(uCloth, vMapUv * 7.0).r;
             // Painted shading: darker toward the hem, worn lighter on raised areas.
@@ -131,15 +148,7 @@ function addGear(root, bones, look, fwd, H) {
   const leather = lam('#3b2b20', cloth(24));
   const coat = lam(look.coat, cloth(22));
   const s = H / 1.8;
-  // Coat tails: four panels hung from the hips, each following its thigh so legs don't poke through.
   const hip = wp('pelvis');
-  for (const side of [-1, 1]) for (const fb of [-1, 1]) {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * s, 0.22 * s, 0.38 * s, 6, 1, true, 0, Math.PI / 2), coat);
-    p.material = coat.clone(); p.material.side = THREE.DoubleSide;
-    p.rotation.y = (side > 0 ? 0 : Math.PI / 2) + (fb * fwd > 0 ? 0 : Math.PI) - Math.PI / 4 + Math.PI / 4;
-    const at = hip.clone(); at.y -= 0.17 * s;
-    attachAt(bones[side < 0 ? 'thigh_l' : 'thigh_r'], p, at);
-  }
   // Belt pouches (the two consumable sockets).
   for (const side of [-1, 1]) {
     const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.09 * s, 0.1 * s, 0.06 * s), leather);
@@ -237,7 +246,7 @@ export function buildRigged(look = LOOKS.hero) {
 
   // Mid-way proportions: bigger head and hands.
   bones.Head.scale.setScalar(1.14);
-  bones.hand_l.scale.setScalar(1.15); bones.hand_r.scale.setScalar(1.15);
+  bones.hand_l.scale.setScalar(1.38); bones.hand_r.scale.setScalar(1.38);
 
   // Which way does the face point (glTF should be +Z, but check)?
   root.updateMatrixWorld(true);

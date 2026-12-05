@@ -70,7 +70,7 @@ export function makeLongGun({ len = 1.25, barrelLen = 0.95, bell = false, foreAt
   const sp = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.03, 0.07), m.brass); sp.position.set(-0.0285, 0.0, 0.38); g.add(sp);
   g.add(trigger(m, 0.3, -0.032));
   const cap = lathe([[0.001, 0], [0.012, 0.004], [0.014, 0.03], [0.001, 0.04]], m.iron, 6); cap.rotation.x = Math.PI / 2; cap.position.set(0, by, len - 0.01); // end cap
-  g.userData = { muzzle: V(0, by, len + (bell ? 0.13 : 0)), rear: V(0, -0.03, 0.36), front: V(0, -0.02, 0.36 + (len - 0.42) * foreAt), crank: V(0.03, 0.06, len - 0.05), base: null, ramrod: rr };
+  g.userData = { muzzle: V(0, by, len + (bell ? 0.13 : 0)), rear: V(0, -0.03, 0.36), front: V(0, 0.018, 0.36 + (len - 0.42) * foreAt), crank: V(0.03, 0.06, len - 0.05), base: null, ramrod: rr };
   return shadow(g);
 }
 export const makeRifle = () => makeLongGun({ len: 1.35, barrelLen: 1.0, foreAt: 0.3, rifle: true });
