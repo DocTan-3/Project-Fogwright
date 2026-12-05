@@ -48,7 +48,7 @@ Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, n
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target);
 
-const FULL = params.has('full'); useFull(FULL);
+const FULL = params.has('full') || (play && !params.has('corner')); useFull(FULL);
 window.__fwQuality = quality;
 const ground = buildTerrain(quality);
 scene.add(ground);
@@ -239,7 +239,7 @@ function frame(fixed) {
       }
     }
   }
-  if (fixed === undefined || fixed.render !== false) renderer.render(scene, camRig.cam);
+  if (!window.__noRender && (fixed === undefined || fixed.render !== false)) renderer.render(scene, camRig.cam);
   if (!manual) requestAnimationFrame(() => frame());
 }
 // ?dummy: training-dummy showcase, one move at a time.
