@@ -30,7 +30,8 @@ let assets;
 export async function loadCharacterAssets() {
   if (assets) return assets;
   const loader = new GLTFLoader();
-  const get = (f) => loader.loadAsync(BASE + f);
+  // Hosted builds that cannot serve .glb ship the files as base64 in window.FW_PACK (see tools/pack-web.py).
+  const get = (f) => window.FW_PACK && window.FW_PACK[f] ? loader.parseAsync(Uint8Array.from(atob(window.FW_PACK[f]), (c) => c.charCodeAt(0)).buffer, BASE) : loader.loadAsync(BASE + f);
   const [body, bodyF, anims, brows, beard, ...hairs] = await Promise.all([
     get('body_m.glb'), get('body_f.glb'), get('anims.glb'), get('Eyebrows_Regular.glb'), get('Hair_Beard.glb'), ...HAIRS.map((h) => get(h + '.glb')),
   ]);
