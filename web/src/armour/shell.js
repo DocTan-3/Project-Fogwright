@@ -260,6 +260,16 @@ export function buildShell(bodyMesh, piece, outer) {
     }
     for (let k = 1; k + 1 < poly.length; k++) out.push(poly[0], poly[k], poly[k + 1]);
   }
+  // Open helmets: drop head triangles that face into the head (eye-socket and mouth linings), which otherwise show as black wedges.
+  if (piece.open && B.headC) {
+    const hc = B.headC, keep = [];
+    for (let k = 0; k < out.length; k += 3) {
+      let inward = 0;
+      for (let a = 0; a < 3; a++) { const v = V[out[k + a]]; if (v.p[1] > B.chinY + 0.02 && v.p[1] < B.browY + 0.03 && v.p[2] > hc.z && (v.p[0] - hc.x) * v.n[0] + (v.p[1] - hc.y) * v.n[1] + (v.p[2] - hc.z) * v.n[2] < 0) inward++; }
+      if (inward < 3) keep.push(out[k], out[k + 1], out[k + 2]);
+    }
+    out.length = 0; out.push(...keep);
+  }
   const cnt = V.length;
   const P = new Float32Array(cnt * 3), N = new Float32Array(cnt * 3), SI = new Uint16Array(cnt * 4), SW = new Float32Array(cnt * 4);
   const PAT = new Float32Array(cnt * 2), KA = new Float32Array(cnt), KB = new Float32Array(cnt), KF = new Float32Array(cnt), EDGE = new Float32Array(cnt), HGT = new Float32Array(cnt);
