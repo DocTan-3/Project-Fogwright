@@ -10,6 +10,7 @@ import { makePosture } from './posture.js';
 import { addMockCyber } from './cyber.js';
 import { addCyberArm } from './cyberarm.js';
 import { RG, HC } from './body.js';
+import { addDetails } from './details.js';
 
 export function makeArmoured(char, assets = null) {
   const bones = char.userData.bones;
@@ -85,6 +86,7 @@ export function makeArmoured(char, assets = null) {
     for (const c of bones.spine_03.children) if (!c.isBone && c.geometry && c.geometry.type === 'BoxGeometry') c.visible = !state.cyber;
     if (state.belt) addBeltBits(outer);
     if (helm && helm.nasal) addNasal(outer);
+    addDetails({ THREE, B, bones, attach, bu, clearance, outer, state });
     if (state.arm) addCyberArm(state.arm, { THREE, B, body, bones, attach, bu, outer });
     mock = state.cyber ? addMockCyber({ THREE, B, body, bones, attach, clearance, bu, outer, belt: state.belt }) : null;
     char.updateMatrixWorld(true);

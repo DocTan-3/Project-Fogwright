@@ -11,6 +11,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { cloth, rust, greyWood } from './textures.js';
 import { makeArmoured } from './armour/armour.js';
+import { makeScabbard } from './models/sword.js';
 import { mountWeapons, updateBow, holdTwoHand, holdPistolReload } from './weapons.js';
 
 const BASE = new URL('../assets/chars/', import.meta.url).href;
@@ -155,7 +156,7 @@ function addGear(root, bones, look, fwd, H) {
   }
   if (look.weapon === 'sword') {
     // Empty scabbard stays on the back.
-    const sheath = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.8, 0.035), leather); sheath.scale.setScalar(s); sheath.rotation.z = 0.6;
+    const sheath = makeScabbard(); sheath.scale.setScalar(s); sheath.rotation.z = 0.6;
     const at = wp('spine_03'); at.z -= fwd * 0.16 * s; at.y -= 0.05 * s;
     attachAt(bones.spine_03, sheath, at);
   } else {

@@ -159,6 +159,19 @@ export function rust(seed = 6) {
   return cache.set(key, toTex(c)).get(key);
 }
 
+// Worn steel: cool grey with long brushed streaks, dark pits and a few rust dabs. Tint at material level.
+export function steel(seed = 40) {
+  const key = 'steel' + seed;
+  if (cache.has(key)) return cache.get(key);
+  const S = 128, r = rng(seed), [c, g] = canvas(S);
+  g.fillStyle = hsl(210, 7, 58); g.fillRect(0, 0, S, S);
+  strokes(g, S, r, 260, 70, 1.2, (rr) => hsl(210, 6, 40 + rr() * 38, 0.4), Math.PI / 2, 0.04);
+  dabs(g, S, r, 40, 205, 8, 30, 10, 6, 0.3);
+  dabs(g, S, r, 22, 22, 45, 32, 14, 8, 0.4);
+  dabs(g, S, r, 30, 210, 5, 82, 6, 3, 0.35);
+  return cache.set(key, toTex(c)).get(key);
+}
+
 // Coarse cloth / leather, tinted at material level.
 export function cloth(seed = 8) {
   const key = 'cloth' + seed;
