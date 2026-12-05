@@ -213,10 +213,10 @@ function rig(o, W, K) {
   if (pose === 'walk' || pose === 'run') {
     const run = pose === 'run';
     const ph = t * TAU * (run ? 1.55 : 0.95);
-    const stride = run ? 17 : 10;
+    const stride = run ? 23 : 15;
     r.legs = {
-      R: [2 + Math.sin(ph) * stride, 9 + (run ? 1 : 0)],
-      L: [2 - Math.sin(ph) * stride, -9 - (run ? 1 : 0)],
+      R: [4 + Math.sin(ph) * stride, 11],
+      L: [4 - Math.sin(ph) * stride, -11],
       lift: [Math.max(0, Math.cos(ph)), Math.max(0, -Math.cos(ph))],
     };
     r.twist = -Math.sin(ph) * (run ? 0.09 : 0.045);
@@ -288,13 +288,14 @@ export function drawSoldier(ctx, x, y, size, opts = {}) {
   drawShadow(S);
   c.rotate(facing);
   // shoulder twist applies to the upper body only
-  drawLegs(S);
+  drawLegs(S, 'back');
   c.save();
   c.translate(R.lean, 0);
   c.rotate(R.twist);
   drawPack(S);
   if (R.slung) drawSlung(S);
   drawTorso(S);
+  c.save(); c.rotate(-R.twist); c.translate(-R.lean, 0); drawLegs(S, 'front'); c.restore();
   drawArmsAndWeapon(S);
   drawPauldrons(S);
   drawHelmet(S);
@@ -342,9 +343,12 @@ function boot(S, fx, fy, ang, lift = 0, knee = false) {
     c.fillStyle = alpha(pal.accent, 0.8); c.fillRect(fx + 1.4, fy - 2.8, 1.2, 5.6);
   }
 }
-function drawLegs(S) {
+// layer 'back' draws legs under the body; 'front' draws a foot stepping out ahead
+// of the chest on top of it, so strides read from straight above.
+function drawLegs(S, layer) {
   const { c, P, pal, R, K } = S;
   const Lg = R.legs; if (!Lg) return;
+  if (R.kneel && layer === 'front') return;
   const hipR = [-6 + R.lean * 0.5, 7 * K.body], hipL = [-6 + R.lean * 0.5, -7 * K.body];
   const legW = 5.4 * K.body;
   if (R.kneel) {
@@ -361,6 +365,7 @@ function drawLegs(S) {
   const lift = Lg.lift || [0, 0];
   for (const [hip, foot, lf] of [[hipR, Lg.R, lift[0]], [hipL, Lg.L, lift[1]]]) {
     const fwd = foot[0] - hip[0];
+    if ((layer === 'front') !== (foot[0] > 9)) continue;
     if (Math.abs(fwd) > 4) {
       P.part(() => capsule(c, hip[0], hip[1], foot[0], foot[1], legW, legW * 0.8), pal.fabricDark, (hip[0] + foot[0]) / 2, (hip[1] + foot[1]) / 2, 10, { rim: false });
       // knee pad partway down the leg on forward steps
@@ -560,7 +565,7 @@ function gloveAt(S, h, ang) {
 }
 function arm(S, sh, hand, side) {
   const { c, P, pal, opts } = S;
-  const a = 15.5, b = 15.5;
+  const a = 17, b = 17;
   const el = ik(sh, hand, a, b, side);
   const aw = 5.2, fw = 4.4;
   P.part(() => capsule(c, sh[0], sh[1], el[0], el[1], aw, fw + 0.4), pal.fabric, (sh[0] + el[0]) / 2, (sh[1] + el[1]) / 2, 10);
@@ -630,6 +635,9 @@ function drawArmsAndWeapon(S) {
     return;
   }
 
+  // aiming two-handed blades the stance: the left shoulder comes forward
+  if (W.hold === 'shoulder' || W.hold === 'hip') shL[0] = 5, shL[1] = -16.5 * b - br;
+  else if (W.hold === 'pistol') shL[0] = 3;
   const g = R.gun;
   let hGrip = toLocal(g, W.grip[0], W.grip[1]);
   let hFore = toLocal(g, W.fore[0], W.fore[1]);
@@ -1011,9 +1019,9 @@ function flame(S) {
     const k = ((t * 2.4 + i / N) % 1);
     const rnd = rng(i * 31 + Math.floor(t * 2.4 + i / N) * 7);
     const u = k * len + 2, wob = (rnd() - 0.5) * 6 * k + Math.sin(t * 18 + i) * k * 2;
-    const r = 2.5 + k * 11;
+    const r = 3 + k * 13;
     const col = k < 0.2 ? [255, 250, 210] : k < 0.55 ? [255, 170, 60] : [230, 70, 30];
-    const al = (1 - k) * (k < 0.08 ? k / 0.08 : 1) * 0.55;
+    const al = (1 - k * 0.8) * (k < 0.05 ? k / 0.05 : 1) * 0.9;
     const g = c.createRadialGradient(u, wob, 0, u, wob, r);
     g.addColorStop(0, `rgba(${col},${al})`); g.addColorStop(1, `rgba(${col},0)`);
     c.fillStyle = g; c.beginPath(); c.arc(u, wob, r, 0, TAU); c.fill();
