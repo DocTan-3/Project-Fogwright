@@ -100,6 +100,7 @@ function drawUI() {
   button(belt, main.arm.state.belt ? 'Belt: on' : 'Belt: off', () => { main.arm.setBelt(!main.arm.state.belt); drawUI(); }, main.arm.state.belt);
   button(belt, main.arm.posture.on ? 'Posture: upright' : 'Posture: clip', () => window.fw.posture(!main.arm.posture.on), main.arm.posture.on);
   button(belt, main.arm.state.cyber ? 'Cyber mock: on' : 'Cyber mock: off', () => window.fw.cyber(!main.arm.state.cyber), main.arm.state.cyber);
+  button(belt, main.arm.state.arm ? 'Cyber arm: veteran' : 'Cyber arm: off', () => window.fw.arm(main.arm.state.arm ? null : 'veteran'), !!main.arm.state.arm);
   button(belt, sex === 'm' ? 'Body: male' : 'Body: female', () => { sex = sex === 'm' ? 'f' : 'm'; respawn(); });
   ui.appendChild(belt);
   const poses = document.createElement('div'); poses.className = 'row';
@@ -122,7 +123,7 @@ function respawn() {
   scene.remove(main.c); chars.splice(chars.indexOf(main), 1);
   main = spawn(null);
   for (const s of SLOTS) main.arm.state[s] = st[s];
-  main.arm.state.belt = st.belt; main.arm.state.cyber = st.cyber; main.arm.posture.on = pon; main.arm.rebuild();
+  main.arm.state.belt = st.belt; main.arm.state.cyber = st.cyber; main.arm.state.arm = st.arm; main.arm.posture.on = pon; main.arm.rebuild();
   setClip(main, clipName); drawUI();
 }
 drawUI();
@@ -174,6 +175,7 @@ window.fw = {
   },
   // Upright posture and the rough cyber mock-up, on every character shown.
   posture(on) { for (const e of chars) { e.arm.posture.on = on; e.arm.posture.forClip(clipName); } drawUI(); },
+  arm(style) { for (const e of chars) e.arm.setArm(style); drawUI(); },
   cyber(on) { for (const e of chars) e.arm.setCyber(on); drawUI(); },
   hideUI() { document.getElementById('ui').style.display = 'none'; },
   turn(a) { for (const e of chars) e.c.rotation.y = a; },

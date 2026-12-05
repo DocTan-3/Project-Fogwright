@@ -8,6 +8,8 @@ import { PIECES, BELT, SLOTS } from './sets.js';
 import { rigidMat } from './paint.js';
 import { makePosture } from './posture.js';
 import { addMockCyber } from './cyber.js';
+import { addCyberArm } from './cyberarm.js';
+import { RG, HC } from './body.js';
 
 export function makeArmoured(char, assets = null) {
   const bones = char.userData.bones;
@@ -46,7 +48,7 @@ export function makeArmoured(char, assets = null) {
   }
 
   const pouchPlace = { angle: 0.38, lift: 0.025, size: [0.075, 0.085, 0.045] };
-  const state = { helmet: null, chest: null, gloves: null, legs: null, boots: null, belt: true, cyber: false };
+  const state = { helmet: null, chest: null, gloves: null, legs: null, boots: null, belt: true, cyber: false, arm: null };
   let built = [];
   const rigid = [];
   let mock = null;
@@ -68,6 +70,10 @@ export function makeArmoured(char, assets = null) {
     }
     for (let k = 0; k < built.length; k++) cullCovered(built[k], built.slice(k + 1).filter((o) => o.userData.piece.slot !== 'belt'), B);
     hide.value = mask;
+    // A cyber arm replaces the whole right arm: the flesh arm is hidden on that side and any
+    // sleeve or glove triangles there go (the arm's shoulder socket covers the cut).
+    hide.r.value = state.arm ? [HC.UPPERARM, HC.FORE_UP, HC.FORE_LO, HC.HAND, HC.FINGERS].reduce((a, c) => a | (1 << c), 0) : 0;
+    if (state.arm) for (const m of built) dropRightArm(m);
     const helm = state.helmet && PIECES[state.helmet].helmet;
     for (const h of parts.hair) h.visible = !(helm && helm.hideHair);
     for (const h of parts.beard) h.visible = !(helm && helm.hideFace);
@@ -79,10 +85,17 @@ export function makeArmoured(char, assets = null) {
     for (const c of bones.spine_03.children) if (!c.isBone && c.geometry && c.geometry.type === 'BoxGeometry') c.visible = !state.cyber;
     if (state.belt) addBeltBits(outer);
     if (helm && helm.nasal) addNasal(outer);
+    if (state.arm) addCyberArm(state.arm, { THREE, B, body, bones, attach, bu, outer });
     mock = state.cyber ? addMockCyber({ THREE, B, body, bones, attach, clearance, bu, outer, belt: state.belt }) : null;
     char.updateMatrixWorld(true);
   };
 
+  function dropRightArm(m) {
+    const src = m.userData.src, g = m.geometry, idx = g.index.array, keep = [];
+    const gone = (v) => { const b = src[v]; return B.side[b] < 0 && (B.region[b] === RG.UPPERARM || B.region[b] === RG.FOREARM || B.region[b] === RG.HAND); };
+    for (let f = 0; f < idx.length; f += 3) if (!gone(idx[f]) && !gone(idx[f + 1]) && !gone(idx[f + 2])) keep.push(idx[f], idx[f + 1], idx[f + 2]);
+    g.setIndex(keep);
+  }
   // Rigid parts are built in bind pose (the rig is in bind pose when these run at load, but to be
   // safe they are placed from the bind-space body data and then attached to their bone).
   function attach(bone, obj, bindPos) {
@@ -199,6 +212,7 @@ export function makeArmoured(char, assets = null) {
   return {
     applyStance, posture,
     setCyber(on) { state.cyber = on; rebuild(); },
+    setArm(style) { state.arm = style; rebuild(); },
     state, B, body, pouchPlace, get shells() { return built; }, get rigid() { return rigid; },
     equip(slot, tier) { state[slot] = tier; rebuild(); },
     setAll(tier) { for (const s of SLOTS) state[s] = tier; rebuild(); },

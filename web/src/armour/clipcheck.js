@@ -29,11 +29,12 @@ function collect(e, withArmour) {
   const arm = e.arm, B = arm.B, body = arm.body;
   const meshes = [];
   const mask = withArmour ? arm.state && bodyMask(arm) : 0;
+  const maskR = withArmour ? arm.body.material.userData.hide.r.value : 0;
   // Body: triangles that stay visible.
   {
     const idx = body.geometry.index.array, tris = [];
     for (let f = 0; f < idx.length; f += 3) {
-      let vis = 0; for (let k = 0; k < 3; k++) if (!((mask >> B.code[idx[f + k]]) & 1)) vis++;
+      let vis = 0; for (let k = 0; k < 3; k++) { const v = idx[f + k], c = B.code[v]; if (!((mask >> c) & 1) && !(B.side[v] < 0 && ((maskR >> c) & 1))) vis++; }
       if (vis >= 2) tris.push(idx[f], idx[f + 1], idx[f + 2]);
     }
     meshes.push({ kind: 'body', name: 'skin', mesh: body, tris, src: null });
