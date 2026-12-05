@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { cloth, rust, greyWood } from './textures.js';
+import { makeArmoured } from './armour/armour.js';
 import { mountWeapons, updateBow, holdTwoHand, holdPistolReload } from './weapons.js';
 
 const BASE = new URL('../assets/chars/', import.meta.url).href;
@@ -321,6 +322,8 @@ export function buildRigged(look = LOOKS.hero) {
       edited.clear();
       for (const b of postBones) edited.set(b, b.quaternion.clone());
       if (Math.abs(root.userData.legYaw || 0) > 0.01) twistHips(root.userData.legYaw);
+      // Armour stance (upright posture, bulk spread) before the weapon holds, so the hands still find the grips.
+      if (root.userData.armour) { root.userData.armour.posture.forClip(skill || loco); root.userData.armour.applyStance(); }
       if (held.bow && weapon === 'bow') updateBow(held.bow, bones.hand_r, drawing, dt);
       if (held.pistol) { if (pistolT > 0) { pistolT += dt / pistolDur; if (pistolT >= 1) pistolT = 0; } holdPistolReload(held.pistol, bones, scene, weapon === 'pistol' ? pistolT : 0); }
       if (held[weapon] && held[weapon].userData.rear) { // two-handed: crossbow, rifle, blunderbuss
@@ -346,5 +349,9 @@ export function buildRigged(look = LOOKS.hero) {
     get busy() { return busy > 0; },
     pose(name, t) { mixer.stopAllAction(); const a = mixer.clipAction(A.clips[name]); a.reset().play(); a.time = t; mixer.update(0); layer.up = { a: null, name: '' }; layer.lo = { a: null, name: '' }; },
   };
+  if (look.armour) { // modular armour from armour/ (tier light|medium|heavy), optional veteran iron arm
+    const arm = makeArmoured(root, A); arm.setAll(look.armour); if (look.cyberArm) arm.setArm(look.cyberArm);
+    root.userData.armour = arm;
+  }
   return root;
 }

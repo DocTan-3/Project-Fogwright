@@ -55,6 +55,7 @@ const smokeFx = smokes.map((p, i) => { const s = smoke(p, { dark: i === smokes.l
 
 // The player: one customised character on the shared rig, plus a few villagers in other looks.
 await loadCharacterAssets();
+if (params.has('armour')) { LOOKS.hero.armour = params.get('armour') || 'medium'; if (params.has('arm')) LOOKS.hero.cyberArm = params.get('arm') || 'veteran'; }
 const player = buildRigged(LOOKS.hero);
 const villagers = [
   ['fisher', 9.6, 9.4, 2.6], ['keeper', 1.2, -2.2, 0.2], ['smith', -9.6, 3.8, 0.9],
