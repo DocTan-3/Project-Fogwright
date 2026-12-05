@@ -456,11 +456,16 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
     let speed = 0;
     const reach = e.kind === 'wrought' ? (e.next === 'slam' ? 3.2 : 8) : e.kind === 'dog' && e.next === 'pounce' ? 4.2 : 1.7;
     if (e.threat && !P.dead) {
-      const want = yawTo(e.obj.position, p);
+      let want = yawTo(e.obj.position, p);
+      // No pathfinding: if a prop or wall blocks the straight line, swing round it for a moment.
+      if (e.detourT > 0) { e.detourT -= dt; want += e.detourDir * 1.2; }
       e.obj.rotation.y += angDiff(want, e.obj.rotation.y) * Math.min(1, dt * 8);
       if (d > reach * 0.85) {
         speed = e.speed * (e.blind > 0 ? 0.4 : 1);
+        const before = e.obj.position.clone();
         e.obj.position.addScaledVector(fwd(e.obj.rotation.y), speed * dt);
+        collide(e.obj.position, solids, e.radius);
+        if (flat(e.obj.position).distanceTo(flat(before)) < speed * dt * 0.4) { e.blockedT = (e.blockedT || 0) + dt; if (e.blockedT > 0.35 && !(e.detourT > 0)) { e.detourT = 1.0; e.detourDir = Math.random() < 0.5 ? 1 : -1; e.blockedT = 0; } } else e.blockedT = 0;
       } else if (e.cdT <= 0 && !e.blind && !ud.busy) startAttack(e);
       if (e.kind === 'wrought' && e.next === 'charge' && d < 3 && e.cdT <= 0 && !ud.busy) e.next = 'slam';
     }

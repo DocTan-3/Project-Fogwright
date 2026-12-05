@@ -252,7 +252,7 @@ export function makeTutorial(ctx) {
     const route = [ship.boardAt.clone(), V(ship.boardAt.x + 1.6, 1.0, ship.boardAt.z - 0.3), ship.deckAt.clone()];
     for (const p of route) { T.cutSpeed = 3.8; await moveTo(player.position, p, 3.8); }
     T.cutSpeed = 0; player.rotation.y += 0.0;
-    show(npcs.maren, ship.deckAt.x + 1.2, ship.deckAt.z + 0.6); show(npcs.dunn, ship.deckAt.x - 1.0, ship.deckAt.z + 1.4);
+    show(npcs.maren, ship.deckSpots[0].x, ship.deckSpots[0].z); show(npcs.dunn, ship.deckSpots[1].x, ship.deckSpots[1].z); face(npcs.maren.obj, player.position); face(npcs.dunn.obj, player.position);
     for (const n of [npcs.maren, npcs.dunn]) n.obj.position.y = 1.5;
     ship.cast.on = true; T.focus = ship.g.position.clone(); ui.objective('');
     await wait(1.5);

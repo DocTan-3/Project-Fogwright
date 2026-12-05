@@ -73,7 +73,7 @@ export function makeGate(scene, solids) {
 
 // ---------- the last ship, moored alongside the pier ----------
 export function makeShip(scene) {
-  const g = new THREE.Group(); const L = 9, W = 4.2;
+  const g = new THREE.Group(); const L = 9, W = 3.8;
   const prof = new THREE.Shape(); prof.moveTo(-W / 2, 0); prof.lineTo(W / 2, 0); prof.lineTo(W / 2 * 1.08, 1.5); prof.lineTo(-W / 2 * 1.08, 1.5); prof.closePath();
   // Hull: tapered box built from a lofted loop of sections.
   const geo = new THREE.BufferGeometry(); const pos = [], idx = []; const N = 14;
@@ -91,13 +91,13 @@ export function makeShip(scene) {
   const lamp = lantern({ arm: 0.4, intensity: 6, dist: 10 }); lamp.position.set(0, 3.2, L * 0.36); g.add(lamp);
   g.userData.lamp = lamp;
   // Placement: alongside the pier tip (pier at (10.2,10.6), yaw 0.34, 14 m long).
-  const ry = 0.34, c = Math.cos(ry), s = Math.sin(ry), lx = 3.1, lz = 7.6;
+  const ry = 0.34, c = Math.cos(ry), s = Math.sin(ry), lx = 3.0, lz = 7.6;
   g.position.set(10.2 + lx * c + lz * s, -0.15, 10.6 - lx * s + lz * c); g.rotation.y = ry;
-  scene.add(g);
+  scene.add(g); g.updateMatrixWorld(true);
   // Gangplank: pier deck (0.55) to ship deck (1.45) across the gap.
   const plank = box(0.9, 0.08, 2.6, M.wood, { uv: 1 }); const pl = new THREE.Group(); pl.add(plank);
   const px = 10.2 + 1.2 * c + 7.6 * s, pz = 10.6 - 1.2 * s + 7.6 * c; pl.position.set(px, 1.0, pz); pl.rotation.y = ry + Math.PI / 2; plank.rotation.x = 0; plank.rotation.z = 0.0; pl.rotation.z = 0; scene.add(pl);
-  return { g, plank: pl, boardAt: new THREE.Vector3(10.2 + 0.4 * c + 7.6 * s, 0.6, 10.6 - 0.4 * s + 7.6 * c), deckAt: new THREE.Vector3(g.position.x - 0.2, 1.6, g.position.z - 1.2),
+  return { g, plank: pl, boardAt: new THREE.Vector3(10.2 + 0.4 * c + 7.6 * s, 0.6, 10.6 - 0.4 * s + 7.6 * c), deckAt: g.localToWorld(new THREE.Vector3(0.7, 1.55, 1.0)), deckSpots: [g.localToWorld(new THREE.Vector3(-0.7, 1.55, 2.0)), g.localToWorld(new THREE.Vector3(0.9, 1.55, 2.3))],
     cast: { t: 0, on: false }, update(dt, time) { g.position.y = -0.15 + Math.sin(time * 1.1) * 0.04; g.rotation.z = Math.sin(time * 0.9) * 0.012; if (this.cast.on) { this.cast.t += dt; g.position.x += dt * 0.5; g.position.z += dt * 0.15; } } };
 }
 

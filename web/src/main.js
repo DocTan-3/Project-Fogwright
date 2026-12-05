@@ -105,6 +105,7 @@ function setMoodK(k) {
   lamp.intensity = k * 14; sun.intensity = L(a.sun, b.sun, k); sun.color.copy(a.sc).lerp(b.sc, k); hemi.intensity = L(a.hemi, b.hemi, k);
   const fc = a.fog.clone().lerp(b.fog, k); scene.background = fc; scene.fog.color = fc; scene.fog.density = L(a.dens, b.dens, k);
 }
+const perf = { n: 0, sum: 0, level: 0 };
 let tut = null, lastFocus = null, snapFade = 0;
 const lamp = new THREE.PointLight(0xffc888, 0, 14, 1.5); scene.add(lamp); // the hero's own glow once the Fog is in
 const goalTo = (p) => { goal = p ? p.clone() : null; manualMove = !!p; };
@@ -211,6 +212,19 @@ function frame(fixed) {
   const fcs = tut && tut.focus || null; if (fcs !== lastFocus) { lastFocus = fcs; snapFade = 3; }
   fadeOccluders(camRig.cam, (fcs ? fcs.clone() : player.position.clone()).add(new THREE.Vector3(0, fcs ? 0.5 : 1.2, 0)), dt, snapFade-- > 0);
   const sh = combat.vfx.shakeOffset(dt); if (sh) camRig.cam.position.add(sh);
+  // Auto quality: if the machine struggles, drop the pixel ratio first, then the shadow map size.
+  if (fixed === undefined && !params.has('q')) {
+    perf.n++; perf.sum += real;
+    if (perf.n >= 90) {
+      const avg = perf.sum / perf.n; perf.n = 0; perf.sum = 0;
+      if (avg > 0.03 && perf.level < 2) {
+        perf.level++;
+        if (perf.level === 1 && renderer.getPixelRatio() > 1) renderer.setPixelRatio(1), renderer.setSize(innerWidth, innerHeight);
+        else { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+        console.log('auto quality level', perf.level, 'avg ms', (avg * 1000).toFixed(1));
+      }
+    }
+  }
   if (fixed === undefined || fixed.render !== false) renderer.render(scene, camRig.cam);
   if (!manual) requestAnimationFrame(() => frame());
 }
