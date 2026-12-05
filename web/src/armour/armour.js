@@ -11,8 +11,10 @@ import { addMockCyber } from './cyber.js';
 import { addCyberArm } from './cyberarm.js';
 import { addLeftArm, mountPoints } from './armL.js';
 import { RG, HC } from './body.js';
+const ADAM_BITS = [HC.TORSO, HC.HIPS, HC.THIGH, HC.CALF_UP, HC.CALF_LO].reduce((a, c) => a | (1 << c), 0); // body regions Adam's grafts replace
 const ARM_BITS = [HC.UPPERARM, HC.FORE_UP, HC.FORE_LO, HC.HAND, HC.FINGERS].reduce((a, c) => a | (1 << c), 0); // body regions a cyber arm replaces
 import { addDetails } from './details.js';
+import { addAdam } from '../adam/adam.js';
 
 export function makeArmoured(char, assets = null) {
   const bones = char.userData.bones;
@@ -51,7 +53,7 @@ export function makeArmoured(char, assets = null) {
   }
 
   const pouchPlace = { angle: 0.38, lift: 0.025, size: [0.075, 0.085, 0.045] };
-  const state = { helmet: null, chest: null, gloves: null, legs: null, boots: null, belt: true, cyber: false, arm: null, armL: null };
+  const state = { helmet: null, chest: null, gloves: null, legs: null, boots: null, belt: true, cyber: false, arm: null, armL: null, adam: false };
   let built = [];
   const rigid = [];
   let mock = null;
@@ -75,18 +77,20 @@ export function makeArmoured(char, assets = null) {
     hide.value = mask;
     // A cyber arm replaces the whole right arm: the flesh arm is hidden on that side and any
     // sleeve or glove triangles there go (the arm's shoulder socket covers the cut).
-    hide.r.value = state.arm ? ARM_BITS : 0;
+    hide.r.value = state.arm || state.adam ? ARM_BITS : 0;
     // A left cyber arm (a gun arm later) replaces the left arm the same way, independent of the right one.
-    hide.l.value = state.armL ? ARM_BITS : 0;
-    if (state.arm) for (const m of built) dropArm(m, -1);
-    if (state.armL) for (const m of built) dropArm(m, 1);
+    hide.l.value = state.armL || state.adam ? ARM_BITS : 0;
+    if (state.arm || state.adam) for (const m of built) dropArm(m, -1);
+    if (state.armL || state.adam) for (const m of built) dropArm(m, 1);
+    // Adam: the grafted torso, iron face, thighs and shins are rigid parts that replace the flesh under them.
+    if (state.adam) hide.value |= ADAM_BITS;
     const helm = state.helmet && PIECES[state.helmet].helmet;
     for (const h of parts.hair) h.visible = !(helm && helm.hideHair);
     for (const h of parts.beard) h.visible = !(helm && helm.hideFace);
     for (const h of parts.brows) h.visible = !(helm && helm.hideFace);
     if (eyes) eyes.visible = !(helm && helm.hideFace);
     const dressed = equipped.some((p) => p.slot !== 'belt');
-    for (const g of baseGear) g.visible = !dressed && !state.belt;
+    for (const g of baseGear) g.visible = !dressed && !state.belt && !state.adam;
     // The back arms take the back: the scabbard goes.
     for (const c of bones.spine_03.children) if (!c.isBone && c.geometry && c.geometry.type === 'BoxGeometry') c.visible = !state.cyber;
     if (state.belt) addBeltBits(outer);
@@ -94,6 +98,7 @@ export function makeArmoured(char, assets = null) {
     addDetails({ THREE, B, bones, attach, bu, clearance, outer, state });
     if (state.arm) addCyberArm(state.arm, { THREE, B, body, bones, attach, bu, outer });
     if (state.armL) addLeftArm(state.armL, { THREE, B, body, bones, attach, bu, outer });
+    if (state.adam) addAdam({ THREE, B, body, bones, attach, bu, clearance, outer, hide, parts, eyes });
     mock = state.cyber ? addMockCyber({ THREE, B, body, bones, attach, clearance, bu, outer, belt: state.belt }) : null;
     char.updateMatrixWorld(true);
   };
@@ -182,6 +187,7 @@ export function makeArmoured(char, assets = null) {
     const b = (s) => (state[s] ? BULK[state[s]] : 0);
     spread.arm = THREE.MathUtils.degToRad(7) * Math.max(b('chest'), b('gloves'));
     spread.leg = THREE.MathUtils.degToRad(3.5) * Math.max(b('legs'), b('chest'));
+    if (state.adam) { spread.arm = THREE.MathUtils.degToRad(11); spread.leg = THREE.MathUtils.degToRad(3); }
     // Upright posture: heavy armour leans a little into its weight.
     posture.lean = THREE.MathUtils.degToRad(6) * (state.chest === 'heavy' ? 1 : 0);
   }
@@ -221,6 +227,7 @@ export function makeArmoured(char, assets = null) {
   return {
     applyStance, posture,
     setCyber(on) { state.cyber = on; rebuild(); },
+    setAdam(on) { state.adam = on; if (on) { state.belt = false; for (const s of SLOTS) state[s] = null; state.arm = null; state.armL = null; state.cyber = false; state.boots = 'heavy'; } rebuild(); },
     setArm(style) { state.arm = style; rebuild(); },
     // Left cyber arm slot (separate from the right arm and from any off-hand item). Styles live in armL.js.
     setArmL(style) { state.armL = style; rebuild(); },
