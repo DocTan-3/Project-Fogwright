@@ -16,12 +16,14 @@
 
 import { makeRng, rand, randInt, randPick } from './rng.js';
 import {
-  CLASSES, DEVICES, DEVICE_IDS, ELITE, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, RULES, STRATAGEMS,
+  CLASSES, DEVICES, DEVICE_IDS, ELITE, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, STRATAGEMS,
   STRATAGEM_IDS, TICK_RATE, WEAPONS, headcountScale,
 } from './config.js';
-import { generateMap, isRock } from './map.js';
+import { FLOOR, WALL, generateMap, isRock } from './map.js';
+import { generateOpMap } from './opmap.js';
 import { generateWaves } from './waves.js';
-import { computeFlow, flowStep } from './pathing.js';
+import { computeFlow, computeFlowTo, flowStep } from './pathing.js';
+import { opFlowSources, setupOperation, updateOperation, onDeviceLost, onEnemyKilled } from './ops.js';
 
 const MAX_TICKS = TICK_RATE * 60 * 30;
 
@@ -66,33 +68,41 @@ export function randomLoadout(r, cls) {
   };
 }
 
-// opts: { seed, players: [{ cls, loadout?, bot?, name? }], difficulty?, waves? }
+// opts: { seed, mode?: 'defense' | 'op', players: [{ cls, loadout?, bot?, name?, personality?, squad? }],
+//         difficulty?, waves? }
+// 'defense' is milestone 1 (hold the base through waves, then extract). 'op' is an operation on a
+// big map: objectives, a spawn director, then extraction.
 export function createMission(opts) {
   const seed = String(opts.seed ?? 1);
-  const map = generateMap(seed);
+  const mode = opts.mode ?? 'defense';
+  const op = mode === 'op';
+  const map = op ? generateOpMap(seed) : generateMap(seed);
   const n = opts.players.length;
   if (n < 1 || n > RULES.maxPlayerCap) throw new Error(`player count ${n} out of range`);
   const scale = headcountScale(n);
-  const waves = generateWaves(seed, n, map.spawns.length, { difficulty: opts.difficulty, waves: opts.waves });
+  const waves = op ? [] : generateWaves(seed, n, map.spawns.length, { difficulty: opts.difficulty, waves: opts.waves });
   const baseHp = Math.round(RULES.baseHp * scale.baseHp);
   const state = {
-    version: 1,
+    version: 2,
+    mode,
     seed,
     tick: 0,
     rng: makeRng(`sim:${seed}`),
     map,
     waves,
-    base: { x: map.base.x, y: map.base.y, hp: baseHp, maxHp: baseHp },
+    base: op ? null : { x: map.base.x, y: map.base.y, hp: baseHp, maxHp: baseHp },
+    props: [], // fuel tanks and other breakables
+    wallHp: {}, // damage taken by destructible wall tiles, by tile index
     players: [],
     enemies: [],
     shots: [],
     devices: [],
     calls: [],
     events: [],
-    phase: 'prep', // prep -> wave -> intermission -> wave ... -> extract
-    phaseEndsAt: RULES.prepTicks,
+    phase: op ? 'op' : 'prep', // defense: prep -> wave -> intermission -> ... -> extract; op: op -> extract
+    phaseEndsAt: op ? 0 : RULES.prepTicks,
     reinforcements: RULES.reinforcements(n),
-    extract: { x: map.extract.x, y: map.extract.y, r: RULES.extractRadius, calledAt: 0, arriveAt: 0, nextTrickle: 0 },
+    extract: { x: map.extract.x, y: map.extract.y, r: op ? OPS.extract.radius : RULES.extractRadius, calledAt: 0, arriveAt: 0, nextTrickle: 0 },
     extracted: 0,
     waveIndex: 0,
     waveStart: 0,
@@ -103,9 +113,10 @@ export function createMission(opts) {
     _blocked: null,
     _dirty: true,
   };
+  if (op) setupOperation(state, opts);
   opts.players.forEach((p, i) => {
     const lo = validateLoadout(p.cls, p.loadout);
-    const pos = spawnPoint(state, i);
+    const pos = op ? dropPoint(state, i) : spawnPoint(state, i);
     const perk = CLASSES[p.cls].perk || {};
     const maxHp = perk.maxHp ?? RULES.playerHp;
     state.players.push({
@@ -113,6 +124,9 @@ export function createMission(opts) {
       name: p.name ?? `P${i + 1}`,
       cls: p.cls,
       bot: !!p.bot,
+      squad: p.squad ?? 1, // two squads on one map is a later option; everything keys on this
+      personality: p.personality ?? null,
+      carrying: false,
       loadout: lo,
       x: pos.x, y: pos.y, fx: 1, fy: 0,
       hp: maxHp, maxHp, alive: true, downAt: 0, extracted: false,
@@ -143,6 +157,14 @@ export function deviceCost(p, type) {
   return Math.round(DEVICES[type].cost * (perkOf(p).deviceCostMult ?? 1));
 }
 
+// Drop spots in operations: a loose cluster around the drop zone (no trig).
+export function dropPoint(state, i) {
+  const [dx, dy] = RING[(i * 7) % RING.length];
+  const c = state.map.drop;
+  const x = c.x + dx * 0.8, y = c.y + dy * 0.8;
+  return isRock(state.map, Math.floor(x), Math.floor(y)) ? { x: c.x, y: c.y } : { x, y };
+}
+
 function spawnPoint(state, i) {
   const [dx, dy] = RING[(i * 7) % RING.length];
   return { x: state.base.x + dx, y: state.base.y + dy };
@@ -150,12 +172,25 @@ function spawnPoint(state, i) {
 
 // ---- Derived caches (not part of the serialized state) --------------------------
 
+// Operations re-aim the bugs' flow field at the squad every half second.
+const OP_FLOW_EVERY = 10;
+
 function refreshCaches(state) {
-  if (!state._dirty && state._flow) return;
-  const blocked = new Map();
-  for (const d of state.devices) if (DEVICES[d.type].blocks) blocked.set(d.ty * state.map.w + d.tx, d);
-  state._blocked = blocked;
-  state._flow = computeFlow(state.map, blocked);
+  // In an operation the bugs path toward the squad, so the field is rebuilt every OP_FLOW_EVERY
+  // ticks from the squad's positions. Those source tiles live in the state (flowSrc, flowAt), so a
+  // resumed state rebuilds exactly the same field.
+  const opStale = state.mode === 'op' && state.tick - (state.flowAt ?? -99) >= OP_FLOW_EVERY;
+  if (!state._dirty && state._flow && !opStale) return;
+  if (state._dirty || !state._blocked) {
+    const blocked = new Map();
+    for (const d of state.devices) if (DEVICES[d.type].blocks) blocked.set(d.ty * state.map.w + d.tx, d);
+    state._blocked = blocked;
+    state._blockKey = {}; // new identity whenever blocking changes (bots cache navigation on it)
+  }
+  if (state.mode === 'op') {
+    if (opStale || !state.flowSrc) { state.flowSrc = opFlowSources(state); state.flowAt = state.tick; }
+    state._flow = computeFlowTo(state.map, state.flowSrc, state._blocked);
+  } else state._flow = computeFlow(state.map, state._blocked);
   state._dirty = false;
 }
 
@@ -165,11 +200,13 @@ export function flowField(state) {
 }
 
 export function inBase(state, x, y, pad = 0) {
+  if (!state.base) return false;
   const h = RULES.baseHalf + pad;
   return Math.abs(x - state.base.x) < h && Math.abs(y - state.base.y) < h;
 }
 
 export function baseDist(state, x, y) {
+  if (!state.base) return Infinity;
   const dx = Math.max(Math.abs(x - state.base.x) - RULES.baseHalf, 0);
   const dy = Math.max(Math.abs(y - state.base.y) - RULES.baseHalf, 0);
   return Math.sqrt(dx * dx + dy * dy);
@@ -231,19 +268,20 @@ export function step(state, inputs = {}) {
   updateShots(state);
   cleanup(state);
   if (state.result) return state;
-  if (state.base.hp <= 0) { state.base.hp = 0; endMission(state, 'lose', 'base destroyed'); }
+  if (state.base && state.base.hp <= 0) { state.base.hp = 0; endMission(state, 'lose', 'base destroyed'); }
   else if (state.reinforcements <= 0 && state.players.every((p) => !p.alive)) endMission(state, 'lose', 'squad wiped out');
   else if (state.tick >= MAX_TICKS) endMission(state, 'lose', 'timeout');
   return state;
 }
 
-function endMission(state, result, reason) {
+export function endMission(state, result, reason) {
   state.result = result;
   state.endReason = reason;
   state.events.push({ type: 'end', result, reason });
 }
 
 function updateWaves(state) {
+  if (state.mode === 'op') { updateOperation(state); return; }
   const t = state.tick;
   if ((state.phase === 'prep' || state.phase === 'intermission') && t >= state.phaseEndsAt) {
     state.waveIndex++;
@@ -299,7 +337,7 @@ function updateExtraction(state) {
 
 export function enemyRadius(e) { return e.r; }
 
-function spawnEnemy(state, type, at, hpMult, elite = false) {
+export function spawnEnemy(state, type, at, hpMult, elite = false) {
   const def = ENEMIES[type];
   const r = state.rng;
   const hp = Math.round(def.hp * hpMult * (elite ? ELITE.hp : 1));
@@ -311,6 +349,7 @@ function spawnEnemy(state, type, at, hpMult, elite = false) {
     dmg: Math.round(def.dmg * (elite ? ELITE.dmg : 1)),
     scrap: def.scrap * (elite ? ELITE.scrap : 1),
     broodAt: def.brood ? state.tick + def.brood.every : 0,
+    heading: 0, // bugs walking to the squad; set by the director for groups sent at an objective
     ox: (rand(r) - 0.5) * 0.5, oy: (rand(r) - 0.5) * 0.5,
     hp, maxHp: hp, cd: randInt(r, def.rate), dead: false,
   });
@@ -328,8 +367,8 @@ function updatePlayer(state, p, inp) {
   // move
   const m = norm(clamp(inp.mx ?? 0, -1, 1), clamp(inp.my ?? 0, -1, 1));
   if (p.exhausted && p.stamina >= RULES.exhaustedUntil) p.exhausted = false;
-  p.running = !!inp.run && m.l > 0 && !p.exhausted && p.stamina > 0;
-  const sp = (RULES.playerSpeed / TICK_RATE) * (p.running ? RULES.runSpeedMult : 1);
+  p.running = !!inp.run && m.l > 0 && !p.exhausted && p.stamina > 0 && !p.carrying;
+  const sp = (RULES.playerSpeed / TICK_RATE) * (p.running ? RULES.runSpeedMult : 1) * (p.carrying ? OPS.sample.speedMult : 1);
   if (m.l > 0) moveWithCollision(state, p, m.x * sp, m.y * sp, RULES.playerRadius, solidForPlayer);
   if (p.running) exert(state, p, RULES.runDrain / TICK_RATE);
   else if (state.tick >= p.restAt) p.stamina = Math.min(RULES.stamina, p.stamina + RULES.staminaRegen / TICK_RATE);
@@ -383,11 +422,14 @@ function reinforce(state, p) {
     const spot = freeTileNear(state, anchor.x + 1, anchor.y);
     x = spot ? spot.tx + 0.5 : anchor.x; y = spot ? spot.ty + 0.5 : anchor.y;
   } else {
-    const pos = spawnPoint(state, p.id - 1 + state.tick);
+    const pos = state.mode === 'op' ? dropPoint(state, p.id - 1 + state.tick) : spawnPoint(state, p.id - 1 + state.tick);
     x = pos.x; y = pos.y;
   }
   p.x = x; p.y = y;
-  if (solidForPlayer(state, p.x, p.y, RULES.playerRadius)) { p.x = state.base.x; p.y = state.base.y + RULES.baseHalf + 0.6; }
+  if (solidForPlayer(state, p.x, p.y, RULES.playerRadius)) {
+    const c = state.base ? { x: state.base.x, y: state.base.y + RULES.baseHalf + 0.6 } : state.map.drop;
+    p.x = c.x; p.y = c.y;
+  }
   p.hp = p.maxHp; p.alive = true;
   for (const g of p.guns) { g.reloadLeft = 0; refillGun(g); }
   explode(state, p.x, p.y, 1.2, 80, p.id, 'pod', false);
@@ -509,7 +551,7 @@ function placeDevice(state, p, slot, x, y) {
   p.stats.devicesPlaced++;
 }
 
-function addDevice(state, type, tx, ty, owner, expiresAt = 0) {
+export function addDevice(state, type, tx, ty, owner, expiresAt = 0) {
   const def = DEVICES[type];
   const perk = state.players[owner - 1] ? perkOf(state.players[owner - 1]) : {};
   const hp = Math.round(def.hp * (type === 'tar' ? 1 : perk.deviceHpMult ?? 1));
@@ -548,8 +590,14 @@ function updateCalls(state) {
       }
       state.events.push({ type: 'resupply', x: c.x, y: c.y, r: def.radius });
     } else if (c.type === 'repair') {
-      state.base.hp = Math.min(state.base.maxHp, state.base.hp + Math.round(state.base.maxHp * def.healPct));
-      state.events.push({ type: 'repair', x: state.base.x, y: state.base.y });
+      if (state.base) {
+        state.base.hp = Math.min(state.base.maxHp, state.base.hp + Math.round(state.base.maxHp * def.healPct));
+        state.events.push({ type: 'repair', x: state.base.x, y: state.base.y });
+      } else {
+        // operations: patch devices (terminal included) near the call
+        for (const d of state.devices) if (!d.dead && dist2(d, c) <= 25) d.hp = Math.min(d.maxHp, d.hp + Math.round(d.maxHp * 0.4));
+        state.events.push({ type: 'repair', x: c.x, y: c.y });
+      }
     } else if (c.type === 'sentry_drop') {
       const spot = freeTileNear(state, c.x, c.y);
       if (spot) addDevice(state, 'heavy_sentry', spot.tx, spot.ty, c.owner, state.tick + def.life);
@@ -620,6 +668,7 @@ function killDevice(state, d) {
   d.dead = true;
   if (DEVICES[d.type].blocks) state._dirty = true;
   state.events.push({ type: 'device_lost', device: d.type, x: d.x, y: d.y });
+  if (state.mode === 'op') onDeviceLost(state, d);
 }
 
 function damageDevice(state, d, dmg) {
@@ -634,6 +683,7 @@ function updateEnemy(state, e) {
   if (e.dead) return;
   const def = ENEMIES[e.type];
   if (e.cd > 0) e.cd--;
+  if (def.role === 'structure') { updateNest(state, e, def); return; }
   let speed = def.speed / TICK_RATE;
   for (const d of state.devices) {
     if (d.type === 'tar' && !d.dead && dist2(d, e) <= DEVICES.tar.radius ** 2) { speed *= 1 - DEVICES.tar.slow; break; }
@@ -651,7 +701,7 @@ function updateEnemy(state, e) {
   }
 
   // 1. base in reach: attack it
-  if (baseDist(state, e.x, e.y) <= reach) {
+  if (state.base && baseDist(state, e.x, e.y) <= reach) {
     e.lastHit = state.tick;
     if (e.cd === 0) { state.base.hp -= e.dmg; e.cd = def.rate; state.events.push({ type: 'base_hit', x: e.x, y: e.y }); }
     return;
@@ -692,7 +742,22 @@ function updateEnemy(state, e) {
   // 3. follow the flow field; smash blocking devices in the way
   const s = flowStep(state.map, state._flow, e.x, e.y);
   if (!s) {
-    const d = norm(state.base.x - e.x, state.base.y - e.y);
+    // at the end of the flow: walk straight at the base, or at the nearest player in operations
+    let goal = state.base;
+    if (!goal) { let bd = Infinity; for (const p of state.players) if (p.alive && dist2(p, e) < bd) { bd = dist2(p, e); goal = p; } }
+    if (!goal) return;
+    const d = norm(goal.x - e.x, goal.y - e.y);
+    moveWithCollision(state, e, d.x * speed, d.y * speed, e.r, solidForEnemy);
+    return;
+  }
+  if (state.map.tiles[s.ty * state.map.w + s.tx] === WALL) {
+    // a ruin wall is in the way: tear through it
+    const d = norm(s.x - e.x, s.y - e.y);
+    if (d.l <= reach + 0.6) {
+      e.lastHit = state.tick;
+      if (e.cd === 0) { e.cd = def.rate; damageWall(state, s.ty * state.map.w + s.tx, e.dmg * (def.deviceMult ?? 1)); }
+      return;
+    }
     moveWithCollision(state, e, d.x * speed, d.y * speed, e.r, solidForEnemy);
     return;
   }
@@ -711,6 +776,28 @@ function updateEnemy(state, e) {
     const c = norm(s.x - e.x, s.y - e.y);
     moveWithCollision(state, e, c.x * speed, c.y * speed, e.r, solidForEnemy);
   }
+}
+
+// Nests never move; while a squad member is near they keep spawning bugs.
+function updateNest(state, e, def) {
+  const b = def.brood;
+  if (state.tick < e.broodAt) return;
+  e.broodAt = state.tick + b.every;
+  if (!state.players.some((p) => p.alive && dist2(p, e) <= b.range * b.range)) return;
+  for (let i = 0; i < b.count; i++) spawnEnemy(state, b.types[randInt(state.rng, b.types.length)], e, 1, false);
+  state.events.push({ type: 'brood', x: e.x, y: e.y });
+}
+
+// Destructible wall tiles: damage accumulates; at zero the tile becomes open ground.
+export function damageWall(state, k, dmg) {
+  if (state.map.tiles[k] !== WALL) return;
+  const hp = (state.wallHp[k] ?? OPS.wallHp) - dmg;
+  if (hp > 0) { state.wallHp[k] = hp; return; }
+  delete state.wallHp[k];
+  state.map.tiles[k] = FLOOR;
+  state._dirty = true;
+  const x = k % state.map.w, y = (k - x) / state.map.w;
+  state.events.push({ type: 'wall_down', x: x + 0.5, y: y + 0.5 });
 }
 
 function frustrate(state, e, amount) {
@@ -738,6 +825,16 @@ function spit(state, e, def, ref) {
   });
 }
 
+// Fuel tanks: shoot or blast them and they explode, hurting bugs, squadmates and walls alike.
+function damageProp(state, t, dmg, ownerId) {
+  if (t.dead) return;
+  t.hp -= dmg;
+  if (t.hp > 0) return;
+  t.dead = true;
+  state.events.push({ type: 'tank_boom', x: t.x, y: t.y });
+  explode(state, t.x, t.y, OPS.tank.splash, OPS.tank.dmg, ownerId, 'prop');
+}
+
 function friendlyHit(state, p, dmg, ownerId) {
   const owner = state.players[ownerId - 1];
   if (owner && owner !== p) owner.stats.teamDamage += Math.min(dmg, p.hp);
@@ -754,8 +851,9 @@ function damagePlayer(state, p, dmg) {
   }
 }
 
-function damageEnemy(state, e, dmg, ownerId, src) {
+function damageEnemy(state, e, dmg, ownerId, src, explosive = false) {
   if (e.dead) return;
+  if (explosive && ENEMIES[e.type].explosiveMult) dmg *= ENEMIES[e.type].explosiveMult;
   const dealt = Math.min(e.hp, dmg);
   e.hp -= dmg;
   const owner = state.players[ownerId - 1];
@@ -766,15 +864,25 @@ function damageEnemy(state, e, dmg, ownerId, src) {
     e.dead = true;
     if (owner) { owner.stats.kills++; owner.scrap += e.scrap; }
     state.events.push({ type: 'kill', enemy: e.type, x: e.x, y: e.y });
+    if (state.mode === 'op') onEnemyKilled(state, e);
   }
 }
 
 // Explosions hurt every bug in range, and (friendly fire) every player in range too.
-function explode(state, x, y, radius, dmg, ownerId, src, hurtsPlayers = true) {
+export function explode(state, x, y, radius, dmg, ownerId, src, hurtsPlayers = true) {
   for (const e of state.enemies) {
     if (e.dead) continue;
     const rr = radius + e.r;
-    if ((e.x - x) ** 2 + (e.y - y) ** 2 <= rr * rr) damageEnemy(state, e, dmg, ownerId, src);
+    if ((e.x - x) ** 2 + (e.y - y) ** 2 <= rr * rr) damageEnemy(state, e, dmg, ownerId, src, true);
+  }
+  // blasts break walls and set off fuel tanks
+  if (state.mode === 'op') {
+    const { map } = state;
+    for (let ty = Math.floor(y - radius); ty <= Math.floor(y + radius); ty++) for (let tx = Math.floor(x - radius); tx <= Math.floor(x + radius); tx++) {
+      if (tx < 0 || ty < 0 || tx >= map.w || ty >= map.h) continue;
+      if ((tx + 0.5 - x) ** 2 + (ty + 0.5 - y) ** 2 <= radius * radius) damageWall(state, ty * map.w + tx, dmg);
+    }
+    for (const t of state.props) if (!t.dead && (t.x - x) ** 2 + (t.y - y) ** 2 <= (radius + t.r) ** 2) damageProp(state, t, dmg, ownerId);
   }
   const ff = RULES.friendlyFire.explosions;
   if (hurtsPlayers && ff > 0) {
@@ -795,10 +903,17 @@ function updateShots(state) {
     // rocks stop shots (sampled every half tile)
     const len = Math.sqrt(s.vx * s.vx + s.vy * s.vy);
     const n = Math.max(1, Math.ceil(len / 0.5));
-    let tWall = 2;
+    let tWall = 2, wallK = -1, prop = null;
     for (let i = 1; i <= n; i++) {
       const tt = i / n;
-      if (isRock(state.map, Math.floor(x0 + s.vx * tt), Math.floor(y0 + s.vy * tt))) { tWall = tt; break; }
+      const tx = Math.floor(x0 + s.vx * tt), ty = Math.floor(y0 + s.vy * tt);
+      if (isRock(state.map, tx, ty)) { tWall = tt; wallK = ty * state.map.w + tx; break; }
+    }
+    // fuel tanks stop shots too
+    for (const t of state.props) {
+      if (t.dead) continue;
+      const tt = segCircle(x0, y0, s.vx, s.vy, t.x, t.y, t.r);
+      if (tt !== null && tt < tWall) { tWall = tt; prop = t; wallK = -1; }
     }
     if (s.team === 'p') {
       if (!s.noHit) {
@@ -857,6 +972,10 @@ function updateShots(state) {
     if (s.dead) continue;
     if (tWall <= 1) {
       s.dead = true;
+      if (!s.splash && !s.noHit) {
+        if (prop) damageProp(state, prop, s.dmg, s.team === 'p' ? s.owner : 0);
+        else if (wallK >= 0 && state.mode === 'op') damageWall(state, wallK, s.dmg);
+      }
       if (s.team === 'e') { const shooter = state.enemies.find((x) => x.id === s.owner); if (shooter) frustrate(state, shooter, 14); }
       if (s.splash) explode(state, x0 + s.vx * tWall, y0 + s.vy * tWall, s.splash, s.dmg, s.owner, s.src);
       continue;
@@ -885,6 +1004,7 @@ function segCircle(x, y, vx, vy, cx, cy, r) {
 function cleanup(state) {
   state.enemies = state.enemies.filter((e) => !e.dead);
   state.shots = state.shots.filter((s) => !s.dead);
+  if (state.props.some((t) => t.dead)) state.props = state.props.filter((t) => !t.dead);
   const before = state.devices.length;
   state.devices = state.devices.filter((d) => !d.dead);
   if (state.devices.length !== before) state._dirty = true;

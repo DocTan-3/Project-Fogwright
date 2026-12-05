@@ -1,0 +1,184 @@
+// Big operation maps: seeded terrain heights with cliffs between levels (ramps to cross them),
+// rock outcrops, ruins of destructible walls, fuel tanks, a drop zone, an extraction zone and
+// objective sites. The grid underneath is what the rules, pathing, building and sight use; the
+// client draws it organically (see client/terrain.js).
+
+import { makeRng, rand, randInt, shuffled } from './rng.js';
+import { OBJECTIVE_TYPES, OPS } from './config.js';
+import { FLOOR, ROCK, WALL, carve, hashCell } from './map.js';
+
+// smooth value noise on a lattice (no trig), seeded
+function valueNoise(seedHash, x, y, cell) {
+  const gx = Math.floor(x / cell), gy = Math.floor(y / cell);
+  const fx = x / cell - gx, fy = y / cell - gy;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const v = (ix, iy) => hashCell(seedHash, ix, iy);
+  const a = v(gx, gy) + (v(gx + 1, gy) - v(gx, gy)) * sx;
+  const b = v(gx, gy + 1) + (v(gx + 1, gy + 1) - v(gx, gy + 1)) * sx;
+  return a + (b - a) * sy;
+}
+
+export function generateOpMap(seed, opts = {}) {
+  const w = opts.w ?? OPS.mapW;
+  const h = opts.h ?? OPS.mapH;
+  const r = makeRng(`opmap:${seed}`);
+  const sh = makeRng(`noise:${seed}`).s;
+  const N = w * h;
+  const tiles = new Array(N).fill(FLOOR);
+  const height = new Array(N).fill(0);
+
+  // 1. terrain levels from two octaves of noise
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const n = 0.65 * valueNoise(sh, x, y, 19) + 0.35 * valueNoise(sh ^ 0x5bd1e995, x, y, 7);
+    height[y * w + x] = n < 0.4 ? 0 : n < 0.58 ? 1 : n < 0.74 ? 2 : 3;
+  }
+
+  // 2. special places, spread out
+  const places = [];
+  const far = (x, y, d) => places.every((p) => Math.hypot(p.x - x, p.y - y) >= d);
+  const pick = (x0, x1, minDist) => {
+    for (let t = 0; t < 600; t++) {
+      const x = x0 + randInt(r, Math.max(1, x1 - x0)), y = 8 + randInt(r, h - 16);
+      if (far(x, y, minDist)) return { x, y };
+    }
+    return { x: x0, y: 8 + randInt(r, h - 16) };
+  };
+  const flip = rand(r) < 0.5; // drop on the left or the right
+  const drop = pick(flip ? w - 16 : 8, flip ? w - 8 : 16, 0); places.push(drop);
+  const extract = pick(flip ? 8 : w - 16, flip ? 16 : w - 8, 40); places.push(extract);
+  const types = shuffled(r, OBJECTIVE_TYPES).slice(0, OPS.objectives);
+  const objSites = types.map((type) => { const p = pick(22, w - 22, 22); places.push(p); return { type, ...p }; });
+
+  // 3. flatten the ground around each place to the level at its centre
+  for (const p of places) {
+    const lvl = height[p.y * w + p.x];
+    for (let y = p.y - 7; y <= p.y + 7; y++) for (let x = p.x - 7; x <= p.x + 7; x++) {
+      if (x < 0 || y < 0 || x >= w || y >= h) continue;
+      if ((x - p.x) ** 2 + (y - p.y) ** 2 <= 42) height[y * w + x] = lvl;
+    }
+  }
+
+  // 4. cliffs: a tile next to lower ground is a cliff face; some become ramps
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const k = y * w + x;
+    let lower = false;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < w && ny < h && height[ny * w + nx] < height[k]) lower = true;
+    }
+    if (lower && hashCell(sh ^ 0x1234567, x >> 2, y >> 2) > 0.16) tiles[k] = ROCK;
+  }
+
+  // 5. rock outcrops
+  const outcrops = Math.round(N / 180);
+  for (let c = 0; c < outcrops; c++) {
+    let x = 2 + randInt(r, w - 4), y = 2 + randInt(r, h - 4);
+    const size = 3 + randInt(r, 14);
+    for (let i = 0; i < size; i++) {
+      if (far(x, y, 7)) tiles[y * w + x] = ROCK;
+      const d = randInt(r, 4);
+      x = Math.min(w - 2, Math.max(1, x + (d === 0 ? 1 : d === 1 ? -1 : 0)));
+      y = Math.min(h - 2, Math.max(1, y + (d === 2 ? 1 : d === 3 ? -1 : 0)));
+    }
+  }
+
+  // 6. ruins: rectangles of destructible wall with gaps
+  const ruins = 10 + randInt(r, 6);
+  let built = 0;
+  for (let c = 0; c < 300 && built < ruins; c++) {
+    const rw = 5 + randInt(r, 6), rh = 4 + randInt(r, 5);
+    const x0 = 3 + randInt(r, w - rw - 6), y0 = 3 + randInt(r, h - rh - 6);
+    const lvl = height[y0 * w + x0];
+    let ok = far(x0 + rw / 2, y0 + rh / 2, 9);
+    for (let y = y0; y <= y0 + rh && ok; y++) for (let x = x0; x <= x0 + rw && ok; x++) if (tiles[y * w + x] !== FLOOR || height[y * w + x] !== lvl) ok = false;
+    if (!ok) continue;
+    const ring = [];
+    for (let x = x0; x <= x0 + rw; x++) { ring.push([x, y0]); ring.push([x, y0 + rh]); }
+    for (let y = y0 + 1; y < y0 + rh; y++) { ring.push([x0, y]); ring.push([x0 + rw, y]); }
+    const gaps = 2 + randInt(r, 2);
+    const skip = new Set();
+    for (let g = 0; g < gaps; g++) { const i = randInt(r, ring.length); skip.add(i); skip.add((i + 1) % ring.length); }
+    ring.forEach(([x, y], i) => { if (!skip.has(i) && rand(r) < 0.9) tiles[y * w + x] = WALL; });
+    built++;
+  }
+
+  // 7. border
+  for (let x = 0; x < w; x++) { tiles[x] = ROCK; tiles[(h - 1) * w + x] = ROCK; }
+  for (let y = 0; y < h; y++) { tiles[y * w] = ROCK; tiles[y * w + w - 1] = ROCK; }
+
+  // 8. clear the special places
+  for (const p of places) for (let y = p.y - 5; y <= p.y + 5; y++) for (let x = p.x - 5; x <= p.x + 5; x++) {
+    if (x > 0 && y > 0 && x < w - 1 && y < h - 1 && (x - p.x) ** 2 + (y - p.y) ** 2 <= 26) tiles[y * w + x] = FLOOR;
+  }
+
+  const map = { w, h, tiles, height, seed: String(seed), op: true };
+
+  // 9. connectivity: every place reachable from the drop zone without breaking walls
+  for (const p of places.slice(1)) if (!walkable(map, drop, p)) carve(map, r, p.x, p.y, drop.x, drop.y);
+  // every other open pocket either joins the main area (if big) or is filled in
+  let reach = flood(map, drop);
+  for (let k = 0; k < N; k++) {
+    if (tiles[k] !== FLOOR || reach[k]) continue;
+    const region = floodFrom(map, k);
+    if (region.length >= 40) {
+      const x = k % w, y = (k - x) / w;
+      carve(map, r, x, y, drop.x, drop.y);
+      reach = flood(map, drop);
+    } else for (const q of region) tiles[q] = ROCK;
+  }
+
+  // 10. fuel tanks on open ground
+  const tanks = [];
+  for (let t = 0; t < 800 && tanks.length < OPS.tank.count; t++) {
+    const x = 2 + randInt(r, w - 4), y = 2 + randInt(r, h - 4);
+    if (tiles[y * w + x] !== FLOOR || !reach[y * w + x] || !far(x, y, 8) || tanks.some((q) => Math.hypot(q.x - x, q.y - y) < 4)) continue;
+    tanks.push({ x: x + 0.5, y: y + 0.5 });
+  }
+
+  // 11. objective details
+  const objectives = objSites.map((o, i) => {
+    const base = { id: i + 1, type: o.type, x: o.x + 0.5, y: o.y + 0.5 };
+    if (o.type === 'nests') {
+      base.nests = [];
+      for (let t = 0; t < 200 && base.nests.length < OPS.nests; t++) {
+        const nx = o.x + randInt(r, 9) - 4, ny = o.y + randInt(r, 9) - 4;
+        if (tiles[ny * w + nx] !== FLOOR || base.nests.some((q) => Math.hypot(q.x - nx - 0.5, q.y - ny - 0.5) < 2.5)) continue;
+        base.nests.push({ x: nx + 0.5, y: ny + 0.5 });
+      }
+    }
+    return base;
+  });
+
+  map.drop = { x: drop.x + 0.5, y: drop.y + 0.5 };
+  map.extract = { x: extract.x + 0.5, y: extract.y + 0.5 };
+  map.objectives = objectives;
+  map.tanks = tanks;
+  return map;
+}
+
+function walkable(map, a, b) {
+  return !!flood(map, a)[b.y * map.w + b.x];
+}
+
+function flood(map, start) {
+  const seen = new Uint8Array(map.w * map.h);
+  for (const k of floodFrom(map, start.y * map.w + start.x)) seen[k] = 1;
+  return seen;
+}
+
+function floodFrom(map, k0) {
+  const { w, h, tiles } = map;
+  if (tiles[k0] !== FLOOR) return [];
+  const seen = new Set([k0]);
+  const q = [k0];
+  for (let i = 0; i < q.length; i++) {
+    const k = q[i], x = k % w, y = (k - x) / w;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const nk = ny * w + nx;
+      if (tiles[nk] === FLOOR && !seen.has(nk)) { seen.add(nk); q.push(nk); }
+    }
+  }
+  return q;
+}

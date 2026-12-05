@@ -3,40 +3,82 @@
 // win rates and contribution by class, weapon, device, item and stratagem, then flags options
 // that look dominant, weak or unused. Also checks how difficulty holds up as headcount grows.
 //
-//   node tools/balance.mjs [--missions 300] [--sizes 4,8,12] [--size-missions 40] [--out report.md]
+//   node tools/balance.mjs [--mode op|defense] [--missions 300] [--sizes 4,8,12] [--size-missions 40]
+//                          [--workers 4] [--out report.md]
+//
+// Missions run in parallel worker threads; each is still a pure function of its seed.
 
 import { writeFileSync } from 'node:fs';
-import { CLASSES, DEVICES, ITEMS, STRATAGEMS, TICK_RATE, WEAPONS } from '../src/config.js';
+import { availableParallelism } from 'node:os';
+import { Worker, isMainThread, parentPort } from 'node:worker_threads';
+import { CLASSES, DEVICES, ITEMS, OBJECTIVE_NAMES, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS } from '../src/config.js';
 import { buildSquad, runMission } from '../src/mission.js';
+
+// ---- worker: play one mission, send back a compact summary ------------------------
+function playOne(seed, size, mode) {
+  const s = runMission({ seed, mode, players: buildSquad(seed, size) });
+  return {
+    result: s.result, endReason: s.endReason, waveIndex: s.waveIndex, tick: s.tick, extracted: s.extracted,
+    heat: s.op ? s.op.heat : 0,
+    objectives: s.op ? s.op.objectives.map((o) => ({ type: o.type, done: o.done })) : [],
+    players: s.players.map((p) => ({ cls: p.cls, loadout: p.loadout, stats: p.stats, extracted: p.extracted, personality: p.personality, bot: p.bot })),
+  };
+}
+if (!isMainThread) {
+  parentPort.on('message', ({ id, seed, size, mode }) => parentPort.postMessage({ id, r: playOne(seed, size, mode) }));
+}
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, arr) => (a.startsWith('--') ? [...acc, [a.slice(2), arr[i + 1]]] : acc), []));
 const MISSIONS = Number(args.missions ?? 300);
 const SIZES = String(args.sizes ?? '4,8,12').split(',').map(Number);
 const SIZE_MISSIONS = Number(args['size-missions'] ?? 40);
-const PREFIX = args.prefix ?? 'bal';
+const MODE = args.mode ?? 'op';
+const PREFIX = args.prefix ?? (MODE === 'op' ? 'op' : 'bal');
+const WORKERS = Number(args.workers ?? Math.max(1, availableParallelism()));
 
 const pct = (x) => `${(100 * x).toFixed(0)}%`;
 const t0 = Date.now();
 
-function play(seed, size) {
-  const s = runMission({ seed, players: buildSquad(seed, size) });
-  const total = s.players.reduce((a, p) => a + p.stats.damage + p.stats.deviceDamage, 0) || 1;
-  return { s, total };
+async function playAll(jobs) {
+  const results = new Array(jobs.length);
+  const pool = Array.from({ length: Math.min(WORKERS, jobs.length) }, () => new Worker(new URL(import.meta.url)));
+  let next = 0;
+  await Promise.all(pool.map((w) => new Promise((resolve, reject) => {
+    const feed = () => {
+      if (next >= jobs.length) { w.terminate(); resolve(); return; }
+      const id = next++;
+      w.postMessage({ id, ...jobs[id], mode: MODE });
+    };
+    w.on('message', ({ id, r }) => { results[id] = r; feed(); });
+    w.on('error', reject);
+    feed();
+  })));
+  return results;
 }
+
+if (isMainThread) await main();
+
+async function main() {
+const mainRuns = await playAll(Array.from({ length: MISSIONS }, (_, i) => ({ seed: `${PREFIX}${i}`, size: 4 })));
+const sizeRuns = await playAll(SIZES.flatMap((size) => Array.from({ length: SIZE_MISSIONS }, (_, i) => ({ seed: `${PREFIX}-n${size}-${i}`, size }))));
 
 // ---- Main sample: 4-player squads (one of each class), random loadouts ------------
 const rows = [];
 let wins = 0;
 const reasons = {};
-for (let i = 0; i < MISSIONS; i++) {
-  const { s, total } = play(`${PREFIX}${i}`, 4);
+const objStats = {};
+let heatSum = 0, lenSum = 0;
+for (const s of mainRuns) {
+  const total = s.players.reduce((a, p) => a + p.stats.damage + p.stats.deviceDamage, 0) || 1;
+  heatSum += s.heat; lenSum += s.tick;
+  for (const o of s.objectives) { objStats[o.type] ??= { n: 0, done: 0 }; objStats[o.type].n++; if (o.done) objStats[o.type].done++; }
   if (s.result === 'win') wins++;
   const r = s.endReason.replace(/^\d+ extracted$/, 'extracted');
   reasons[r] = (reasons[r] || 0) + 1;
   for (const p of s.players) {
     rows.push({
       win: s.result === 'win', wave: s.waveIndex, cls: p.cls, lo: p.loadout, stats: p.stats,
-      share: (p.stats.damage + p.stats.deviceDamage) / total, extracted: p.extracted,
+      share: (p.stats.damage + p.stats.deviceDamage) / total, extracted: p.extracted, personality: p.personality,
     });
   }
 }
@@ -96,8 +138,15 @@ function table(title, g, nameFn, opts = {}) {
 
 const out = [];
 out.push(`# Balance report`, '');
+out.push(`Mode: **${MODE === 'op' ? 'Operation (procedural map, objectives, extraction)' : 'Hold the base (waves, then extraction)'}**.`, '');
 out.push(`${MISSIONS} all-bot missions, 4-player squads (one of each class), random loadouts, seeds \`${PREFIX}0\`..\`${PREFIX}${MISSIONS - 1}\`. Overall win rate **${pct(base)}**.`, '');
 out.push(`End reasons: ${Object.entries(reasons).map(([k, v]) => `${k} ${v}`).join(', ')}.`, '');
+out.push(`Average mission length ${(lenSum / MISSIONS / TICK_RATE / 60).toFixed(1)} min.${MODE === 'op' ? ` Average final threat level ${(heatSum / MISSIONS).toFixed(1)}.` : ''}`, '');
+if (MODE === 'op') {
+  out.push('| Objective | Times rolled | Completed |', '| --- | --- | --- |');
+  for (const [k, v] of Object.entries(objStats)) out.push(`| ${OBJECTIVE_NAMES[k]} | ${v.n} | ${pct(v.done / v.n)} |`);
+  out.push('');
+}
 out.push('<<FLAGS>>');
 out.push('Win rate is the mission win rate when that option is in the squad (bots play it, so it measures bot-played strength). Damage share is that player\'s part of the squad\'s total damage, devices included.', '');
 
@@ -108,6 +157,7 @@ for (const cls of Object.keys(CLASSES)) {
   const sec = new Map([...group((r) => (r.cls === cls ? [`${r.lo.secondary}`] : [])).entries()]);
   out.push(table(`${CLASSES[cls].name} secondary`, sec, (k) => WEAPONS[k].name, { shareSpread: true, gap: true }), '');
 }
+out.push(table('Bot personalities', group((r) => r.personality || []), (k) => PERSONALITIES[k].name, { winFlag: false }), '');
 out.push(table('Devices', group((r) => r.lo.devices), (k) => DEVICES[k].name, { gap: true }), '');
 out.push(table('Backup items', group((r) => r.lo.items), (k) => ITEMS[k].name), '');
 out.push(table('Stratagems', group((r) => r.lo.stratagems), (k) => STRATAGEMS[k].name, { gap: true }), '');
@@ -118,29 +168,31 @@ for (const r of rows) { used.items += r.stats.itemsUsed; used.strats += r.stats.
 out.push(`Per player per mission: ${(used.devices / rows.length).toFixed(1)} devices placed, ${(used.items / rows.length).toFixed(1)} items used, ${(used.strats / rows.length).toFixed(1)} stratagems called.`, '');
 
 // ---- Headcount scaling ---------------------------------------------------------------
-out.push('## Headcount scaling', '', '| Squad size | Missions | Win rate | Avg waves reached | Avg length | Avg extracted | ms per mission |', '| --- | --- | --- | --- | --- | --- | --- |');
+out.push('## Headcount scaling', '', `| Squad size | Missions | Win rate | ${MODE === 'op' ? 'Avg objectives done' : 'Avg waves reached'} | Avg length | Avg extracted |`, '| --- | --- | --- | --- | --- | --- |');
 const sizeWins = {};
 for (const size of SIZES) {
   let w = 0, waves = 0, len = 0, ext = 0;
-  const st = Date.now();
-  for (let i = 0; i < SIZE_MISSIONS; i++) {
-    const { s } = play(`${PREFIX}-n${size}-${i}`, size);
+  const runs = sizeRuns.filter((_, i) => SIZES[Math.floor(i / SIZE_MISSIONS)] === size);
+  for (const s of runs) {
     if (s.result === 'win') w++;
-    waves += s.waveIndex; len += s.tick; ext += s.extracted;
+    waves += MODE === 'op' ? s.objectives.filter((o) => o.done).length : s.waveIndex; len += s.tick; ext += s.extracted;
   }
   sizeWins[size] = w / SIZE_MISSIONS;
-  out.push(`| ${size} | ${SIZE_MISSIONS} | ${pct(w / SIZE_MISSIONS)} | ${(waves / SIZE_MISSIONS).toFixed(1)} | ${(len / SIZE_MISSIONS / TICK_RATE / 60).toFixed(1)} min | ${(ext / SIZE_MISSIONS).toFixed(1)} | ${((Date.now() - st) / SIZE_MISSIONS).toFixed(0)} |`);
+  out.push(`| ${size} | ${SIZE_MISSIONS} | ${pct(w / SIZE_MISSIONS)} | ${(waves / SIZE_MISSIONS).toFixed(1)} | ${(len / SIZE_MISSIONS / TICK_RATE / 60).toFixed(1)} min | ${(ext / SIZE_MISSIONS).toFixed(1)} |`);
 }
 out.push('');
 const sw = Object.values(sizeWins);
 if (Math.max(...sw) - Math.min(...sw) > 0.2) flags.push(`Difficulty does not hold across squad sizes: ${SIZES.map((n) => `${n} players ${pct(sizeWins[n])}`).join(', ')}.`);
-const timeouts = reasons.timeout || 0;
-if (timeouts) flags.push(`${timeouts} mission(s) hit the 30-minute timeout: bugs got stuck or a stalemate formed.`);
-if (base > 0.85) flags.push(`Overall win rate ${pct(base)} is high: missions may be too easy for bots.`);
-if (base < 0.35) flags.push(`Overall win rate ${pct(base)} is low: missions may be too hard for bots.`);
+const timeouts = (reasons.timeout || 0) + (MODE === 'op' ? reasons['out of time'] || 0 : 0);
+if (timeouts) flags.push(`${timeouts} mission(s) ran out of time: bugs got stuck, a stalemate formed, or the squad could not finish.`);
+// target is "impossible odds": bots should lose most missions, but not nearly all of them
+const [lo, hi] = MODE === 'op' ? [0.12, 0.45] : [0.25, 0.6];
+if (base > hi) flags.push(`Overall win rate ${pct(base)} is above the ${pct(hi)} target ceiling: missions may be too easy.`);
+if (base < lo) flags.push(`Overall win rate ${pct(base)} is below the ${pct(lo)} target floor: missions may be too hard.`);
 
 out.splice(out.indexOf('<<FLAGS>>'), 1, '## Flags', '', ...(flags.length ? flags.map((f) => `- ${f}`) : ['- Nothing flagged.']), '', '## Loadout tables', '');
 out.push(`_Run time ${((Date.now() - t0) / 1000).toFixed(0)} s._`);
 const md = out.join('\n');
 if (args.out) writeFileSync(args.out, md);
 console.log(md);
+}

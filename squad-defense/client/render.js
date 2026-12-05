@@ -1,37 +1,66 @@
 // Canvas renderer: reads the simulation state and draws flat shapes. Never changes the state.
 // `prev` holds last-tick positions by id so motion can be interpolated between 20 Hz ticks.
+// Defense maps fit the screen; operation maps scroll with a camera that follows you.
+// The darkness outside your squad's view cones is drawn here from the same rules as src/vision.js;
+// bugs outside the squad's sight are not drawn at all.
 
-import { CLASSES, DEVICES, RULES } from '../src/config.js';
+import { CLASSES, DEVICES, OPS, RULES, VISION, WEAPONS } from '../src/config.js';
+import { isRock } from '../src/map.js';
+import { visibleEnemyIds } from '../src/vision.js';
+import { buildMiniTerrain, buildTerrain } from './terrain.js';
 
 const COLORS = {
-  floor: '#1a1d18', grid: '#20241e', rock: '#3b4036', rockTop: '#4a5044',
-  base: '#2f6f8f', baseInner: '#8fd3ff', hive: '#6e2a2a',
   shot: '#ffe58a', spit: '#9cff57', extract: '#58f0a0',
-  skitter: '#d8b36a', warrior: '#e0524f', spitter: '#7bd64a', ravager: '#a8683a', broodmother: '#b04fd8',
-  elite: '#ffd34d',
+  skitter: '#d8b36a', warrior: '#e0524f', spitter: '#7bd64a', ravager: '#a8683a', broodmother: '#b04fd8', nest: '#8a3f6e',
+  elite: '#ffd34d', base: '#2f6f8f', baseInner: '#8fd3ff', hive: '#6e2a2a',
 };
+const TERRAIN_PX = 16;
 
-export function createRenderer(canvas) {
+export function createRenderer(canvas, mini) {
   const ctx = canvas.getContext('2d');
+  const mctx = mini ? mini.getContext('2d') : null;
   const fx = []; // short-lived visual effects from sim events
-  let scale = 20, ox = 0, oy = 0;
+  const fog = document.createElement('canvas');
+  const fctx = fog.getContext('2d');
+  let scale = 20, ox = 0, oy = 0, W = 0, H = 0;
+  let terrain = null, miniTerrain = null, terrainFor = null;
+  const cam = { x: 0, y: 0, ready: false };
 
-  function resize(state) {
+  function layout(state, focus) {
     const dpr = window.devicePixelRatio || 1;
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      fog.width = canvas.width; fog.height = canvas.height;
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const top = 48, bottom = 62; // keep the map clear of the HUD bars
-    scale = Math.min(w / state.map.w, (h - top - bottom) / state.map.h);
-    ox = (w - state.map.w * scale) / 2; oy = top + (h - top - bottom - state.map.h * scale) / 2;
+    fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const top = 48, bottom = 62;
+    if (state.mode === 'op') {
+      scale = Math.max(18, Math.min(40, Math.min(W, H - top - bottom) / 24));
+      const tx = focus ? focus.x : state.map.drop.x, ty = focus ? focus.y : state.map.drop.y;
+      if (!cam.ready) { cam.x = tx; cam.y = ty; cam.ready = true; }
+      cam.x += (tx - cam.x) * 0.18; cam.y += (ty - cam.y) * 0.18;
+      const halfW = W / 2 / scale, halfH = (H - top - bottom) / 2 / scale;
+      const cx = Math.max(halfW, Math.min(state.map.w - halfW, cam.x));
+      const cy = Math.max(halfH, Math.min(state.map.h - halfH, cam.y));
+      ox = W / 2 - cx * scale; oy = top + (H - top - bottom) / 2 - cy * scale;
+    } else {
+      scale = Math.min(W / state.map.w, (H - top - bottom) / state.map.h);
+      ox = (W - state.map.w * scale) / 2; oy = top + (H - top - bottom - state.map.h * scale) / 2;
+    }
   }
 
   const toScreen = (x, y) => [ox + x * scale, oy + y * scale];
   const toWorld = (sx, sy) => [(sx - ox) / scale, (sy - oy) / scale];
+  const onScreen = (x, y, pad = 2) => { const [sx, sy] = toScreen(x, y); return sx > -pad * scale && sy > -pad * scale && sx < W + pad * scale && sy < H + pad * scale; };
+
+  function reset() { cam.ready = false; fx.length = 0; terrainFor = null; }
 
   function addEvents(state) {
     for (const e of state.events) {
       if (e.type === 'boom') fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#ff9a3c' });
+      else if (e.type === 'tank_boom') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 3.2, t: 0, life: 20, color: '#ff5a2a' });
       else if (e.type === 'kill') fx.push({ kind: 'burst', x: e.x, y: e.y, t: 0, life: 10, color: COLORS[e.enemy] || '#fff' });
       else if (e.type === 'place') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.8, t: 0, life: 8, color: '#9fe' });
       else if (e.type === 'call') fx.push({ kind: 'beacon', x: e.x, y: e.y, t: 0, life: 40, color: e.strat === 'napalm' ? '#ff5a3c' : '#5ad1ff' });
@@ -39,124 +68,186 @@ export function createRenderer(canvas) {
       else if (e.type === 'heal' || e.type === 'resupply') fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#7dff9a' });
       else if (e.type === 'ammo') fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#ffe58a' });
       else if (e.type === 'player_down') fx.push({ kind: 'burst', x: e.x, y: e.y, t: 0, life: 16, color: '#fff' });
-      else if (e.type === 'device_lost') fx.push({ kind: 'burst', x: e.x, y: e.y, t: 0, life: 12, color: '#aaa' });
+      else if (e.type === 'device_lost' || e.type === 'wall_down') fx.push({ kind: 'burst', x: e.x, y: e.y, t: 0, life: 12, color: '#aaa' });
+      else if (e.type === 'breach_warn') fx.push({ kind: 'warn', x: e.x, y: e.y, t: 0, life: OPS.breachWarn + 10, color: '#ff4a3a' });
+      else if (e.type === 'breach') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 2.5, t: 0, life: 18, color: '#ff4a3a' });
     }
   }
 
   function draw(state, prev, alpha, view) {
-    resize(state);
+    if (terrainFor !== state.map) {
+      terrain = buildTerrain(state.map, TERRAIN_PX);
+      miniTerrain = buildMiniTerrain(state.map);
+      terrainFor = state.map;
+    }
+    const me = state.players.find((p) => p.id === view.humanId);
+    const lerpP = (p) => { const q = prev.get(`p${p.id}`); return q ? [q[0] + (p.x - q[0]) * alpha, q[1] + (p.y - q[1]) * alpha] : [p.x, p.y]; };
+    const live = me && me.alive ? me : state.players.find((p) => p.alive);
+    const focus = live ? { x: lerpP(live)[0], y: lerpP(live)[1] } : null;
+    layout(state, focus);
     const lerp = (ent) => {
       const p = prev.get(ent.id);
-      if (!p) return [ent.x, ent.y];
-      return [p[0] + (ent.x - p[0]) * alpha, p[1] + (ent.y - p[1]) * alpha];
+      return p ? [p[0] + (ent.x - p[0]) * alpha, p[1] + (ent.y - p[1]) * alpha] : [ent.x, ent.y];
     };
-    const W = canvas.clientWidth, H = canvas.clientHeight;
-    ctx.fillStyle = '#0d0f0c';
+    ctx.fillStyle = '#0b0d0a';
     ctx.fillRect(0, 0, W, H);
-    drawMap(state);
-    drawZones(state, view);
-    for (const d of state.devices) drawDevice(state, d);
-    for (const e of state.enemies) drawEnemy(e, lerp(e));
-    for (const p of state.players) drawPlayer(state, p, lerpPlayer(prev, p, alpha), view);
-    for (const s of state.shots) drawShot(s, lerp(s));
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(terrain, ox, oy, state.map.w * scale, state.map.h * scale);
+    drawWalls(state);
+    if (state.base) drawBase(state);
+    drawZones(state);
+    for (const t of state.props) if (onScreen(t.x, t.y)) drawTank(t);
+    for (const d of state.devices) if (onScreen(d.x, d.y)) drawDevice(d);
+    const seen = visibleEnemyIds(state, me ? me.squad : 1);
+    for (const e of state.enemies) if (seen.has(e.id) && onScreen(e.x, e.y)) drawEnemy(e, lerp(e));
+    for (const p of state.players) drawPlayer(p, lerpP(p), view);
+    for (const s of state.shots) if (onScreen(s.x, s.y)) drawShot(s, lerp(s));
     drawFx();
-    drawCursor(state, view);
+    drawFog(state, me, lerpP);
+    drawCursor(view);
+    if (mctx) drawMini(state, view, seen);
   }
 
-  function lerpPlayer(prev, p, alpha) {
-    const q = prev.get(`p${p.id}`);
-    if (!q) return [p.x, p.y];
-    return [q[0] + (p.x - q[0]) * alpha, q[1] + (p.y - q[1]) * alpha];
-  }
-
-  function drawMap(state) {
+  // ---- world ---------------------------------------------------------------------------
+  function drawWalls(state) {
     const { map } = state;
-    ctx.fillStyle = COLORS.floor;
-    ctx.fillRect(ox, oy, map.w * scale, map.h * scale);
-    ctx.strokeStyle = COLORS.grid; ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let x = 0; x <= map.w; x += 2) { ctx.moveTo(ox + x * scale, oy); ctx.lineTo(ox + x * scale, oy + map.h * scale); }
-    for (let y = 0; y <= map.h; y += 2) { ctx.moveTo(ox, oy + y * scale); ctx.lineTo(ox + map.w * scale, oy + y * scale); }
-    ctx.stroke();
-    for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
-      if (!map.tiles[y * map.w + x]) continue;
-      const [sx, sy] = toScreen(x, y);
-      ctx.fillStyle = COLORS.rock; ctx.fillRect(sx, sy, scale + 0.5, scale + 0.5);
-      if (y > 0 && !map.tiles[(y - 1) * map.w + x]) { ctx.fillStyle = COLORS.rockTop; ctx.fillRect(sx, sy, scale + 0.5, scale * 0.22); }
+    const [x0, y0] = toWorld(0, 0), [x1, y1] = toWorld(W, H);
+    for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(map.h - 1, Math.floor(y1)); y++) {
+      for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(map.w - 1, Math.floor(x1)); x++) {
+        if (map.tiles[y * map.w + x] !== 2) continue;
+        const [sx, sy] = toScreen(x, y);
+        const hp = state.wallHp[y * map.w + x];
+        ctx.fillStyle = '#3a3128'; ctx.fillRect(sx, sy + scale * 0.12, scale, scale * 0.88);
+        ctx.fillStyle = hp ? '#7a6550' : '#8d765d'; ctx.fillRect(sx + 1, sy, scale - 2, scale * 0.72);
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.fillRect(sx + scale * 0.48, sy, 1.5, scale * 0.72);
+      }
     }
-    // hives (spawn points)
-    const waveIdx = state.phase === 'wave' ? state.waveIndex - 1 : Math.min(state.waveIndex, state.waves.length - 1);
-    const active = new Set(state.waves[waveIdx].activeSpawns);
-    const pulse = 0.5 + 0.5 * Math.sin(state.tick / 4);
+  }
+
+  function drawBase(state) {
+    const b = state.base;
     state.map.spawns.forEach((s, i) => {
       const [sx, sy] = toScreen(s.x, s.y);
+      const waveIdx = state.phase === 'wave' ? state.waveIndex - 1 : Math.min(state.waveIndex, state.waves.length - 1);
+      const active = state.waves[waveIdx].activeSpawns.includes(i) && state.phase !== 'extract';
       ctx.fillStyle = COLORS.hive; circle(sx, sy, scale * 1.3); ctx.fill();
-      ctx.strokeStyle = active.has(i) && state.phase !== 'extract' ? `rgba(255,80,60,${0.4 + pulse * 0.6})` : '#3b1a1a';
+      ctx.strokeStyle = active ? `rgba(255,80,60,${0.5 + 0.5 * Math.sin(state.tick / 4)})` : '#3b1a1a';
       ctx.lineWidth = 3; circle(sx, sy, scale * 1.6); ctx.stroke();
     });
-    // base
-    const b = state.base;
     const [bx, by] = toScreen(b.x - RULES.baseHalf, b.y - RULES.baseHalf);
     const bs = RULES.baseHalf * 2 * scale;
+    ctx.fillStyle = '#16323f'; ctx.fillRect(bx + 3, by + 5, bs, bs);
     ctx.fillStyle = COLORS.base; ctx.fillRect(bx, by, bs, bs);
     ctx.fillStyle = COLORS.baseInner; ctx.fillRect(bx + bs * 0.3, by + bs * 0.3, bs * 0.4, bs * 0.4);
     ctx.strokeStyle = '#cfefff'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bs, bs);
     bar(bx, by - 8, bs, 5, b.hp / b.maxHp, '#5ad1ff');
   }
 
-  function drawZones(state, view) {
+  function zoneRing(x, y, r, color, progress, dashed = true) {
+    const [sx, sy] = toScreen(x, y);
+    if (dashed) ctx.setLineDash([6, 6]);
+    ctx.strokeStyle = color; ctx.lineWidth = 2;
+    circle(sx, sy, r * scale); ctx.stroke();
+    ctx.setLineDash([]);
+    if (progress > 0) {
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(sx, sy, r * scale + 4, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  function drawZones(state) {
     const ex = state.extract;
-    if (state.phase === 'extract' || (view.showExtract)) {
+    const exOpen = state.mode === 'op' ? true : state.phase === 'extract';
+    if (exOpen) {
+      const f = ex.calledAt ? Math.min(1, (state.tick - ex.calledAt) / (ex.arriveAt - ex.calledAt)) : 0;
+      zoneRing(ex.x, ex.y, ex.r, COLORS.extract, f);
       const [sx, sy] = toScreen(ex.x, ex.y);
-      ctx.setLineDash([6, 6]);
-      ctx.strokeStyle = COLORS.extract; ctx.lineWidth = 2;
-      circle(sx, sy, ex.r * scale); ctx.stroke();
-      ctx.setLineDash([]);
-      if (ex.calledAt) {
-        const f = Math.min(1, (state.tick - ex.calledAt) / (ex.arriveAt - ex.calledAt));
-        ctx.fillStyle = 'rgba(88,240,160,0.15)'; circle(sx, sy, ex.r * scale * f); ctx.fill();
+      ctx.fillStyle = 'rgba(88,240,160,0.08)'; circle(sx, sy, ex.r * scale); ctx.fill();
+      ctx.fillStyle = COLORS.extract; ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('EXTRACTION', sx, sy - ex.r * scale - 8);
+    }
+    if (state.op) for (const o of state.op.objectives) {
+      const col = o.done ? '#5a6a55' : '#ffd34d';
+      if (o.type === 'uplink') {
+        zoneRing(o.x, o.y, o.r, col, o.progress / o.need);
+        const [sx, sy] = toScreen(o.x, o.y);
+        ctx.fillStyle = col; poly(sx, sy, scale * 0.6, 3, -Math.PI / 2); ctx.fill();
+        ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx, sy - scale * 0.6); ctx.lineTo(sx, sy - scale * 1.6); ctx.stroke();
+      } else if (o.type === 'terminal') {
+        zoneRing(o.x, o.y, o.r, col, o.progress / o.need);
+      } else if (o.type === 'sample' && !o.done && !o.carrier) {
+        const [sx, sy] = toScreen(o.item.x, o.item.y);
+        const pulse = 0.6 + 0.4 * Math.sin(state.tick / 5);
+        ctx.fillStyle = `rgba(120,230,255,${pulse})`;
+        poly(sx, sy, scale * 0.35, 4, 0); ctx.fill();
+        ctx.strokeStyle = '#d8f8ff'; ctx.lineWidth = 1.5; ctx.stroke();
+      } else if (o.type === 'nests' && !o.done) {
+        zoneRing(o.x, o.y, 5.5, 'rgba(255,211,77,0.35)', 0);
       }
     }
     for (const d of state.devices) {
-      if (d.type !== 'tar') continue;
+      if (d.type !== 'tar' || !onScreen(d.x, d.y)) continue;
       const [sx, sy] = toScreen(d.x, d.y);
       ctx.fillStyle = 'rgba(70,30,90,0.55)'; circle(sx, sy, DEVICES.tar.radius * scale); ctx.fill();
     }
   }
 
-  function drawDevice(state, d) {
+  function drawTank(t) {
+    const [sx, sy] = toScreen(t.x, t.y);
+    const r = t.r * scale;
+    ctx.fillStyle = '#5a1f12'; circle(sx + 2, sy + 3, r); ctx.fill();
+    ctx.fillStyle = '#c4492a'; circle(sx, sy, r); ctx.fill();
+    ctx.fillStyle = '#f0c040'; ctx.fillRect(sx - r, sy - r * 0.18, r * 2, r * 0.36);
+    if (t.hp < OPS.tank.hp) bar(sx - r, sy - r - 5, r * 2, 3, t.hp / OPS.tank.hp, '#ff9a3c');
+  }
+
+  function drawDevice(d) {
     const [sx, sy] = toScreen(d.x, d.y);
     const s = scale;
     if (d.type === 'turret' || d.type === 'heavy_sentry') {
       const big = d.type === 'heavy_sentry';
-      ctx.fillStyle = big ? '#6c7a89' : '#8a96a3';
       const h = s * (big ? 0.48 : 0.38);
-      ctx.fillRect(sx - h, sy - h, h * 2, h * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(sx - h + 2, sy - h + 3, h * 2, h * 2);
+      ctx.fillStyle = big ? '#6c7a89' : '#8a96a3'; ctx.fillRect(sx - h, sy - h, h * 2, h * 2);
       ctx.strokeStyle = '#dfe7ee'; ctx.lineWidth = big ? 4 : 3;
       ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + d.fx * s * 0.7, sy + d.fy * s * 0.7); ctx.stroke();
+    } else if (d.type === 'terminal') {
+      ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(sx - s * 0.5 + 2, sy - s * 0.5 + 4, s, s);
+      ctx.fillStyle = '#4c5d73'; ctx.fillRect(sx - s * 0.5, sy - s * 0.5, s, s);
+      ctx.fillStyle = '#9fe0ff'; ctx.fillRect(sx - s * 0.32, sy - s * 0.34, s * 0.64, s * 0.36);
     } else if (d.type === 'mine') {
       ctx.fillStyle = '#ff9a3c';
       ctx.beginPath(); ctx.moveTo(sx, sy - s * 0.22); ctx.lineTo(sx + s * 0.22, sy); ctx.lineTo(sx, sy + s * 0.22); ctx.lineTo(sx - s * 0.22, sy); ctx.fill();
     } else if (d.type === 'barricade') {
-      ctx.fillStyle = '#7a5a3a'; ctx.fillRect(sx - s * 0.48, sy - s * 0.48, s * 0.96, s * 0.96);
+      ctx.fillStyle = '#4a3622'; ctx.fillRect(sx - s * 0.48, sy - s * 0.4, s * 0.96, s * 0.9);
+      ctx.fillStyle = '#7a5a3a'; ctx.fillRect(sx - s * 0.48, sy - s * 0.48, s * 0.96, s * 0.8);
       ctx.strokeStyle = '#b58a5a'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(sx - s * 0.4, sy - s * 0.4); ctx.lineTo(sx + s * 0.4, sy + s * 0.4); ctx.moveTo(sx + s * 0.4, sy - s * 0.4); ctx.lineTo(sx - s * 0.4, sy + s * 0.4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(sx - s * 0.4, sy - s * 0.4); ctx.lineTo(sx + s * 0.4, sy + s * 0.25); ctx.moveTo(sx + s * 0.4, sy - s * 0.4); ctx.lineTo(sx - s * 0.4, sy + s * 0.25); ctx.stroke();
     }
-    if (d.type !== 'tar' && d.type !== 'mine' && d.hp < d.maxHp) bar(sx - s * 0.45, sy - s * 0.65, s * 0.9, 3, d.hp / d.maxHp, '#ccc');
+    if (d.type !== 'tar' && d.type !== 'mine' && d.hp < d.maxHp) bar(sx - s * 0.45, sy - s * 0.7, s * 0.9, 3, d.hp / d.maxHp, d.type === 'terminal' ? '#9fe0ff' : '#ccc');
   }
 
   function drawEnemy(e, [x, y]) {
     const [sx, sy] = toScreen(x, y);
     const r = e.r * scale;
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; circle(sx + 2, sy + 3, r); ctx.fill();
     ctx.fillStyle = COLORS[e.type] || '#f0f';
-    const sides = { skitter: 3, warrior: 0, spitter: 4, ravager: 6, broodmother: 8 }[e.type] ?? 0;
-    if (sides === 0) circle(sx, sy, r); else poly(sx, sy, r, sides, e.id * 0.7);
-    ctx.fill();
+    if (e.type === 'nest') {
+      const k = 1 + 0.06 * Math.sin((performance.now() / 300) + e.id);
+      poly(sx, sy, r * 1.1 * k, 9, e.id); ctx.fill();
+      ctx.fillStyle = '#c05a96'; circle(sx, sy, r * 0.45 * k); ctx.fill();
+    } else {
+      const sides = { skitter: 3, warrior: 0, spitter: 4, ravager: 6, broodmother: 8 }[e.type] ?? 0;
+      if (sides === 0) circle(sx, sy, r); else poly(sx, sy, r, sides, e.id * 0.7);
+      ctx.fill();
+    }
     if (e.elite || e.type === 'broodmother') { ctx.strokeStyle = COLORS.elite; ctx.lineWidth = 2; ctx.stroke(); }
     if (e.hp < e.maxHp) bar(sx - r, sy - r - 5, r * 2, 3, e.hp / e.maxHp, '#ff6b5a');
   }
 
-  function drawPlayer(state, p, [x, y], view) {
+  function drawPlayer(p, [x, y], view) {
+    if (!onScreen(x, y)) return;
     const [sx, sy] = toScreen(x, y);
     const r = RULES.playerRadius * scale;
     const c = CLASSES[p.cls].color;
@@ -169,13 +260,15 @@ export function createRenderer(canvas) {
       ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
       circle(sx, sy, RULES.placeRange * scale); ctx.stroke();
     }
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; circle(sx + 2, sy + 3, r * 1.15); ctx.fill();
     ctx.fillStyle = c; circle(sx, sy, r * 1.15); ctx.fill();
     ctx.strokeStyle = p.id === view.humanId ? '#fff' : '#111'; ctx.lineWidth = 2; ctx.stroke();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(sx + p.fx * r * 0.6, sy + p.fy * r * 0.6); ctx.lineTo(sx + p.fx * r * 1.9, sy + p.fy * r * 1.9); ctx.stroke();
+    if (p.carrying) { ctx.fillStyle = '#9fefff'; poly(sx, sy - r * 2.4, r * 0.6, 4, 0); ctx.fill(); }
     bar(sx - r * 1.3, sy - r * 2.1, r * 2.6, 3, p.hp / p.maxHp, '#7dff9a');
-    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(p.id === view.humanId ? 'YOU' : CLASSES[p.cls].name, sx, sy + r * 2.9);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(p.id === view.humanId ? 'YOU' : p.name, sx, sy + r * 2.9);
   }
 
   function drawShot(s, [x, y]) {
@@ -196,8 +289,9 @@ export function createRenderer(canvas) {
       if (f.t > f.life) { fx.splice(i, 1); continue; }
       const k = f.t / f.life;
       const [sx, sy] = toScreen(f.x, f.y);
-      ctx.globalAlpha = 1 - k;
+      ctx.globalAlpha = f.kind === 'warn' ? 0.5 + 0.5 * Math.sin(f.t / 2) : 1 - k;
       if (f.kind === 'ring') { ctx.strokeStyle = f.color; ctx.lineWidth = 3; circle(sx, sy, f.r * scale * (0.4 + 0.6 * k)); ctx.stroke(); }
+      else if (f.kind === 'warn') { ctx.fillStyle = 'rgba(255,60,40,0.25)'; circle(sx, sy, 2.2 * scale); ctx.fill(); ctx.strokeStyle = f.color; ctx.lineWidth = 2; ctx.stroke(); }
       else if (f.kind === 'burst') {
         ctx.fillStyle = f.color;
         for (let j = 0; j < 6; j++) { const a = j * 1.047 + f.x; ctx.fillRect(sx + Math.cos(a) * k * scale * 0.8 - 1.5, sy + Math.sin(a) * k * scale * 0.8 - 1.5, 3, 3); }
@@ -210,7 +304,52 @@ export function createRenderer(canvas) {
     }
   }
 
-  function drawCursor(state, view) {
+  // ---- vision ------------------------------------------------------------------------------
+  // Darkness everywhere except what the squad sees: each member's cone (from the active weapon)
+  // and small all-around circle, ray-cast against solid tiles, plus sentry ranges.
+  function drawFog(state, me, lerpP) {
+    fctx.globalCompositeOperation = 'source-over';
+    fctx.clearRect(0, 0, W, H);
+    fctx.fillStyle = 'rgba(4,6,4,0.66)';
+    fctx.fillRect(0, 0, W, H);
+    fctx.globalCompositeOperation = 'destination-out';
+    fctx.fillStyle = '#000';
+    const squad = me ? me.squad : 1;
+    for (const p of state.players) {
+      if (!p.alive || p.squad !== squad) continue;
+      const [x, y] = lerpP(p);
+      const [range, cosHalf] = WEAPONS[p.guns[p.slot].id].view;
+      const a = Math.atan2(p.fy, p.fx), half = Math.acos(cosHalf);
+      cast(state, x, y, a - Math.PI, a + Math.PI, VISION.around, 40);
+      cast(state, x, y, a - half, a + half, range, 48);
+    }
+    for (const d of state.devices) if (d.range && onScreen(d.x, d.y, d.range)) cast(state, d.x, d.y, -Math.PI, Math.PI, d.range, 40);
+    fctx.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(fog, 0, 0);
+    ctx.restore();
+  }
+
+  function cast(state, x, y, a0, a1, range, rays) {
+    const [sx, sy] = toScreen(x, y);
+    fctx.beginPath();
+    fctx.moveTo(sx, sy);
+    for (let i = 0; i <= rays; i++) {
+      const a = a0 + ((a1 - a0) * i) / rays;
+      const dx = Math.cos(a), dy = Math.sin(a);
+      let d = 0.2;
+      while (d < range) {
+        if (isRock(state.map, Math.floor(x + dx * d), Math.floor(y + dy * d))) break;
+        d += 0.2;
+      }
+      d = Math.min(range, d + 0.35);
+      fctx.lineTo(sx + dx * d * scale, sy + dy * d * scale);
+    }
+    fctx.closePath();
+    fctx.fill();
+  }
+
+  function drawCursor(view) {
     if (!view.mouse) return;
     const [mx, my] = toScreen(view.mouse.x, view.mouse.y);
     const tx = Math.floor(view.mouse.x), ty = Math.floor(view.mouse.y);
@@ -226,6 +365,36 @@ export function createRenderer(canvas) {
     ctx.stroke();
   }
 
+  // ---- minimap ------------------------------------------------------------------------------
+  function drawMini(state, view, seen) {
+    const mw = mini.clientWidth, mh = mini.clientHeight;
+    if (!mw) return;
+    const dpr = window.devicePixelRatio || 1;
+    if (mini.width !== Math.round(mw * dpr)) { mini.width = Math.round(mw * dpr); mini.height = Math.round(mh * dpr); }
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const k = Math.min(mw / state.map.w, mh / state.map.h);
+    const mx = (x) => x * k, my = (y) => y * k;
+    mctx.imageSmoothingEnabled = false;
+    mctx.clearRect(0, 0, mw, mh);
+    mctx.drawImage(miniTerrain, 0, 0, state.map.w * k, state.map.h * k);
+    const dot = (x, y, r, color) => { mctx.fillStyle = color; mctx.beginPath(); mctx.arc(mx(x), my(y), r, 0, Math.PI * 2); mctx.fill(); };
+    if (state.op) {
+      for (const o of state.op.objectives) {
+        const at = o.type === 'sample' ? o.item : o;
+        dot(at.x, at.y, 4, o.done ? '#5a6a55' : '#ffd34d');
+      }
+      for (const b of state.op.breaches) dot(b.x, b.y, 4, '#ff4a3a');
+      dot(state.extract.x, state.extract.y, 4, COLORS.extract);
+    } else if (state.base) dot(state.base.x, state.base.y, 4, COLORS.baseInner);
+    for (const e of state.enemies) if (seen.has(e.id)) dot(e.x, e.y, e.type === 'nest' ? 3 : 1.3, '#ff6b5a');
+    for (const p of state.players) if (p.alive) dot(p.x, p.y, p.id === view.humanId ? 3 : 2, CLASSES[p.cls].color);
+    if (state.mode === 'op') {
+      const [x0, y0] = toWorld(0, 48), [x1, y1] = toWorld(W, H - 62);
+      mctx.strokeStyle = 'rgba(255,255,255,0.5)'; mctx.lineWidth = 1;
+      mctx.strokeRect(mx(x0), my(y0), (x1 - x0) * k, (y1 - y0) * k);
+    }
+  }
+
   function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, Math.max(0.5, r), 0, Math.PI * 2); }
   function poly(x, y, r, n, rot) {
     ctx.beginPath();
@@ -237,6 +406,5 @@ export function createRenderer(canvas) {
     ctx.fillStyle = color; ctx.fillRect(x, y, w * Math.max(0, Math.min(1, f)), h);
   }
 
-  return { draw, addEvents, toWorld, resize };
+  return { draw, addEvents, toWorld, reset };
 }
-

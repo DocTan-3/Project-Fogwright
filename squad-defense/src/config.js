@@ -46,9 +46,10 @@ export const RULES = {
 export function headcountScale(players) {
   const n = Math.max(1, players);
   return {
-    // bug count grows a bit slower than squad size: big squads trip over each other
-    // (friendly fire, crowded lanes), tuned with tools/balance.mjs
-    budget: n <= 4 ? n / 4 : 1 + 0.65 * ((n - 4) / 4),
+    // bug count grows a bit faster than squad size: since bots got careful about friendly fire,
+    // big squads focus fire well and need more pressure. Tuned with tools/balance.mjs
+    // up to 8 a bit faster than headcount; past 8 slower again, since bosses also multiply
+    budget: n <= 4 ? n / 4 : n <= 8 ? (n / 4) * (1 + 0.025 * (n - 4)) : 2.2 * (n / 8) ** 0.6,
     enemyHp: 1 + 0.02 * Math.max(0, n - 4), // a little tougher in big lobbies
     baseHp: (n / 4) ** 0.75, // more defenders, but not proportionally more base
   };
@@ -58,23 +59,25 @@ export function headcountScale(players) {
 // dmg per pellet, rate = ticks between shots, mag, reserve (infinite for sidearms),
 // reload ticks, range tiles, speed tiles/s, spread (sideways drift per tile), pellets,
 // pierce (extra enemies a shot passes through), splash radius.
+// view: [range in tiles, cosine of the cone's half-angle]: the active weapon sets your view cone
+// (long and narrow for rifles, short and wide for close weapons). Cosines keep trig out of the sim.
 export const WEAPONS = {
-  assault_rifle: { name: 'Assault Rifle', dmg: 15, rate: 3, mag: 30, reserve: 210, reload: sec(1.8), range: 14, speed: 40, spread: 0.04, pellets: 1, pierce: 0, splash: 0 },
-  battle_rifle: { name: 'Battle Rifle', dmg: 32, rate: 6, mag: 20, reserve: 140, reload: sec(2), range: 16, speed: 44, spread: 0.02, pellets: 1, pierce: 1, splash: 0 },
-  carbine: { name: 'Service Carbine', dmg: 13, rate: 3, mag: 30, reserve: 180, reload: sec(1.6), range: 13, speed: 40, spread: 0.05, pellets: 1, pierce: 0, splash: 0 },
-  marksman_rifle: { name: 'Marksman Rifle', dmg: 48, rate: 8, mag: 15, reserve: 90, reload: sec(2), range: 20, speed: 55, spread: 0.01, pellets: 1, pierce: 2, splash: 0 },
-  smg: { name: 'SMG', dmg: 10, rate: 2, mag: 40, reserve: 240, reload: sec(1.6), range: 10, speed: 36, spread: 0.08, pellets: 1, pierce: 0, splash: 0 },
-  shotgun: { name: 'Combat Shotgun', dmg: 13, rate: 14, mag: 8, reserve: 64, reload: sec(2.5), range: 7, speed: 32, spread: 0.22, pellets: 8, pierce: 0, splash: 0 },
-  lmg: { name: 'LMG', dmg: 13, rate: 2, mag: 100, reserve: 300, reload: sec(4), range: 13, speed: 38, spread: 0.08, pellets: 1, pierce: 0, splash: 0 },
-  flamer: { name: 'Flamethrower', dmg: 5, rate: 1, mag: 120, reserve: 360, reload: sec(3), range: 4.5, speed: 12, spread: 0.2, pellets: 2, pierce: 3, splash: 0 },
-  breaching_shotgun: { name: 'Breaching Shotgun', dmg: 16, rate: 18, mag: 2, reserve: 30, reload: sec(1.5), range: 5, speed: 30, spread: 0.3, pellets: 9, pierce: 0, splash: 0 },
-  sidearm: { name: 'Sidearm', dmg: 18, rate: 5, mag: 12, reserve: 0, infinite: true, reload: sec(1.2), range: 12, speed: 38, spread: 0.03, pellets: 1, pierce: 0, splash: 0 },
-  magnum: { name: 'Magnum', dmg: 50, rate: 12, mag: 6, reserve: 0, infinite: true, reload: sec(2), range: 14, speed: 44, spread: 0.01, pellets: 1, pierce: 1, splash: 0 },
-  machine_pistol: { name: 'Machine Pistol', dmg: 9, rate: 2, mag: 25, reserve: 0, infinite: true, reload: sec(1.5), range: 10, speed: 36, spread: 0.1, pellets: 1, pierce: 0, splash: 0 },
-  rocket: { name: 'Rocket Launcher', dmg: 110, rate: 30, mag: 1, reserve: 8, reload: sec(2.5), range: 18, speed: 18, spread: 0, pellets: 1, pierce: 0, splash: 2.0 },
-  grenade_launcher: { name: 'Grenade Launcher', dmg: 60, rate: 12, mag: 6, reserve: 24, reload: sec(3), range: 12, speed: 14, spread: 0.03, pellets: 1, pierce: 0, splash: 1.6 },
+  assault_rifle: { name: 'Assault Rifle', view: [15, 0.866], dmg: 15, rate: 3, mag: 30, reserve: 210, reload: sec(1.8), range: 14, speed: 40, spread: 0.04, pellets: 1, pierce: 0, splash: 0 },
+  battle_rifle: { name: 'Battle Rifle', view: [18, 0.906], dmg: 32, rate: 6, mag: 20, reserve: 140, reload: sec(2), range: 16, speed: 44, spread: 0.02, pellets: 1, pierce: 1, splash: 0 },
+  carbine: { name: 'Service Carbine', view: [15, 0.866], dmg: 13, rate: 3, mag: 30, reserve: 180, reload: sec(1.6), range: 13, speed: 40, spread: 0.05, pellets: 1, pierce: 0, splash: 0 },
+  marksman_rifle: { name: 'Marksman Rifle', view: [22, 0.966], dmg: 48, rate: 8, mag: 15, reserve: 90, reload: sec(2), range: 20, speed: 55, spread: 0.01, pellets: 1, pierce: 2, splash: 0 },
+  smg: { name: 'SMG', view: [10, 0.707], dmg: 10, rate: 2, mag: 40, reserve: 240, reload: sec(1.6), range: 10, speed: 36, spread: 0.08, pellets: 1, pierce: 0, splash: 0 },
+  shotgun: { name: 'Combat Shotgun', view: [9, 0.643], dmg: 13, rate: 14, mag: 8, reserve: 64, reload: sec(2.5), range: 7, speed: 32, spread: 0.22, pellets: 8, pierce: 0, splash: 0 },
+  lmg: { name: 'LMG', view: [14, 0.866], dmg: 13, rate: 2, mag: 100, reserve: 300, reload: sec(4), range: 13, speed: 38, spread: 0.08, pellets: 1, pierce: 0, splash: 0 },
+  flamer: { name: 'Flamethrower', view: [8, 0.574], dmg: 5, rate: 1, mag: 120, reserve: 360, reload: sec(3), range: 4.5, speed: 12, spread: 0.2, pellets: 2, pierce: 3, splash: 0 },
+  breaching_shotgun: { name: 'Breaching Shotgun', view: [8, 0.643], dmg: 16, rate: 18, mag: 2, reserve: 30, reload: sec(1.5), range: 5, speed: 30, spread: 0.3, pellets: 9, pierce: 0, splash: 0 },
+  sidearm: { name: 'Sidearm', view: [12, 0.819], dmg: 18, rate: 5, mag: 12, reserve: 0, infinite: true, reload: sec(1.2), range: 12, speed: 38, spread: 0.03, pellets: 1, pierce: 0, splash: 0 },
+  magnum: { name: 'Magnum', view: [14, 0.906], dmg: 50, rate: 12, mag: 6, reserve: 0, infinite: true, reload: sec(2), range: 14, speed: 44, spread: 0.01, pellets: 1, pierce: 1, splash: 0 },
+  machine_pistol: { name: 'Machine Pistol', view: [10, 0.707], dmg: 9, rate: 2, mag: 25, reserve: 0, infinite: true, reload: sec(1.5), range: 10, speed: 36, spread: 0.1, pellets: 1, pierce: 0, splash: 0 },
+  rocket: { name: 'Rocket Launcher', view: [18, 0.906], dmg: 110, rate: 30, mag: 1, reserve: 8, reload: sec(2.5), range: 18, speed: 18, spread: 0, pellets: 1, pierce: 0, splash: 2.0 },
+  grenade_launcher: { name: 'Grenade Launcher', view: [13, 0.819], dmg: 60, rate: 12, mag: 6, reserve: 24, reload: sec(3), range: 12, speed: 14, spread: 0.03, pellets: 1, pierce: 0, splash: 1.6 },
   // reserved for a later fifth class (Headhunter)
-  railgun: { name: 'Railgun', dmg: 150, rate: 30, mag: 5, reserve: 35, reload: sec(2.5), range: 24, speed: 80, spread: 0, pellets: 1, pierce: 6, splash: 0 },
+  railgun: { name: 'Railgun', view: [24, 0.974], dmg: 150, rate: 30, mag: 5, reserve: 35, reload: sec(2.5), range: 24, speed: 80, spread: 0, pellets: 1, pierce: 6, splash: 0 },
 };
 
 // ---- Classes -------------------------------------------------------------
@@ -108,6 +111,8 @@ export const DEVICES = {
   tar: { name: 'Tar Pit', cost: 20, hp: 9999, radius: 1.3, slow: 0.45, blocks: false },
   // only created by the Heavy Sentry stratagem
   heavy_sentry: { name: 'Heavy Sentry', cost: 0, hp: 400, range: 9, dmg: 20, rate: 2, speed: 40, spread: 0.06, blocks: true, callOnly: true },
+  // objective structure in operations: upload terminal the squad must defend
+  terminal: { name: 'Uplink Terminal', cost: 0, hp: 900, blocks: true, callOnly: true },
 };
 export const DEVICE_IDS = Object.keys(DEVICES).filter((id) => !DEVICES[id].callOnly);
 
@@ -139,9 +144,11 @@ export const ENEMIES = {
   warrior: { name: 'Warrior Bug', role: 'melee', hp: 80, speed: 1.8, radius: 0.42, dmg: 12, rate: 16, cost: 2, scrap: 2, firstWave: 1 },
   spitter: { name: 'Acid Spitter', role: 'ranged', hp: 60, speed: 1.6, radius: 0.4, dmg: 10, rate: 30, range: 6, shotSpeed: 10, cost: 3, scrap: 3, firstWave: 3 },
   ravager: { name: 'Ravager', role: 'heavy', hp: 420, speed: 1.1, radius: 0.7, dmg: 40, rate: 30, cost: 8, scrap: 8, firstWave: 4, deviceMult: 2 },
+  // nests are structures: they never move and spawn bugs while the squad is near; explosives hurt double
+  nest: { name: 'Bug Nest', role: 'structure', hp: 700, speed: 0, radius: 0.9, dmg: 0, rate: 1, cost: 0, scrap: 15, firstWave: 99, explosiveMult: 2, brood: { types: ['skitter', 'warrior', 'warrior', 'spitter'], count: 2, every: sec(7), range: 22 } },
   broodmother: { name: 'Broodmother', role: 'boss', hp: 1800, speed: 0.8, radius: 1.3, dmg: 60, rate: 30, cost: 0, scrap: 60, firstWave: 99, deviceMult: 2, brood: { type: 'skitter', count: 3, every: sec(6) } },
 };
-export const ENEMY_IDS = Object.keys(ENEMIES).filter((id) => ENEMIES[id].role !== 'boss');
+export const ENEMY_IDS = Object.keys(ENEMIES).filter((id) => ENEMIES[id].role !== 'boss' && ENEMIES[id].role !== 'structure');
 
 // Elite variants: any non-swarm bug can roll elite; tougher, bigger, worth more.
 export const ELITE = { hp: 2.5, dmg: 1.5, radius: 1.2, scrap: 3, chancePerWave: 0.025 };
@@ -153,7 +160,62 @@ export const WAVE_THEMES = {
   artillery: { skitter: 2, warrior: 2, spitter: 5, ravager: 1 },
 };
 
+// Impossible odds: the waves are meant to overwhelm a squad that only shoots. Winning takes
+// stratagems, building and teamwork. Bots win roughly a third of the time (tools/balance.mjs).
+export const WAVE_PRESSURE = 1.18;
+
 export function waveBudget(wave) {
   // wave is 1-based
-  return 20 + 12 * wave + 2 * wave * wave;
+  return (20 + 12 * wave + 2 * wave * wave) * WAVE_PRESSURE;
 }
+
+// ---- Vision ------------------------------------------------------------------------
+// Every player sees a small circle all around plus the cone of their active weapon (view above).
+// Squad vision is shared: anything one squadmate sees, the squad sees. Rock, cliffs and walls block
+// sight. Sentries see their own range. Bugs use their own simple senses, not cones.
+export const VISION = { around: 3.5, shared: true };
+
+// ---- Operations (big-map missions) -----------------------------------------------------
+export const OPS = {
+  mapW: 144,
+  mapH: 108,
+  timeLimit: sec(25 * 60),
+  objectives: 3, // picked from OBJECTIVE_TYPES by seed
+  nests: 3,
+  uplink: { radius: 3, need: sec(90) },
+  terminal: { radius: 2.2, need: sec(90), resetHpPct: 0.4 },
+  extract: { radius: 3, ticks: sec(45) },
+  sample: { speedMult: 0.85 },
+  tank: { hp: 50, radius: 0.45, dmg: 140, splash: 2.8, count: 26 },
+  wallHp: 160,
+  // spawn director: "heat" rises with time and with every objective the squad touches
+  heatEvery: sec(3 * 60),
+  heatMax: 10,
+  ambientEvery: sec(4),
+  ambientCap: (heat) => 10 + 4 * heat, // roaming bugs near the squad, per 4 players
+  ambientGroup: (heat) => 3 + Math.floor(heat / 2),
+  breachEvery: (heat) => Math.max(sec(15), sec(50) - sec(4) * heat),
+  defendBreachEvery: sec(11), // while holding the uplink, defending the terminal or extracting
+  breachBudget: (heat) => 8 + 4 * heat, // in bug cost units, per 4 players
+  breachWarn: sec(2),
+  despawnDist: 52,
+  reinforcePerObjective: 1,
+};
+export const OBJECTIVE_TYPES = ['nests', 'uplink', 'terminal', 'sample'];
+export const OBJECTIVE_NAMES = { nests: 'Destroy the bug nests', uplink: 'Hold the uplink', terminal: 'Upload from the terminal', sample: 'Retrieve the sample', extract: 'Extract' };
+
+// ---- Bot personalities ------------------------------------------------------------------
+// Each trait is 0..1. aggression: pushes toward bugs instead of kiting. cohesion: how close it
+// sticks to the squad. caution: how early it backs off and heals when hurt. builder: how eagerly it
+// spends scrap on devices. support: how readily it heals and resupplies others. calls: how
+// trigger-happy it is with stratagems. discipline: how careful it is about friendly fire.
+export const PERSONALITIES = {
+  steady: { name: 'Steady', aggression: 0.5, cohesion: 0.7, caution: 0.5, builder: 0.5, support: 0.5, calls: 0.5, discipline: 0.9 },
+  hothead: { name: 'Hothead', aggression: 0.95, cohesion: 0.3, caution: 0.1, builder: 0.2, support: 0.2, calls: 0.9, discipline: 0.4 },
+  careful: { name: 'Careful', aggression: 0.2, cohesion: 0.9, caution: 0.9, builder: 0.6, support: 0.6, calls: 0.3, discipline: 1 },
+  tinkerer: { name: 'Tinkerer', aggression: 0.35, cohesion: 0.6, caution: 0.6, builder: 1, support: 0.4, calls: 0.5, discipline: 0.85 },
+  guardian: { name: 'Guardian', aggression: 0.45, cohesion: 1, caution: 0.5, builder: 0.4, support: 1, calls: 0.5, discipline: 0.95 },
+  lone_wolf: { name: 'Lone Wolf', aggression: 0.75, cohesion: 0.1, caution: 0.35, builder: 0.3, support: 0.15, calls: 0.7, discipline: 0.7 },
+};
+export const PERSONALITY_IDS = Object.keys(PERSONALITIES);
+export const BOT_NAMES = ['Hawk', 'Moss', 'Rook', 'Juno', 'Vega', 'Pike', 'Cass', 'Bram', 'Nyx', 'Tarn', 'Iris', 'Odin', 'Wren', 'Kade', 'Lux', 'Sable', 'Flint', 'Echo', 'Rhea'];

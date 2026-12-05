@@ -2,9 +2,10 @@
 // Blocking devices (barricades, turrets) are passable at a high cost, so enemies path around
 // them when a detour is short and smash through them when it is not.
 
-import { isRock } from './map.js';
+import { WALL, isHard, isRock } from './map.js';
 
 export const BLOCKED_COST = 90; // extra cost to path through a blocking device
+export const WALL_COST = 70; // extra cost for bugs to path through a destructible wall
 const NB = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]];
 
 // Dijkstra over the tile grid from `sources` (tile indices). extra(k) is the added cost of
@@ -56,7 +57,7 @@ export function dijkstra(map, sources, extra) {
       const nx = x + dx, ny = y + dy;
       if (nx < 0 || ny < 0 || nx >= w || ny >= map.h) continue;
       const nk = ny * w + nx;
-      if (rock[nk]) continue;
+      if (rock[nk] === 1) continue; // rock and cliffs are impassable; walls cost extra(nk)
       if (dx && dy && (rock[y * w + nx] || rock[ny * w + x])) continue; // no corner cutting
       const nd = d + NB[j][2] + extra(nk);
       if (nd < dist[nk]) { dist[nk] = nd; push(nk, nd); }
@@ -69,7 +70,16 @@ export function computeFlow(map, blockedTiles) {
   const bx = Math.floor(map.base.x), by = Math.floor(map.base.y);
   const sources = [];
   for (let y = by - 1; y <= by + 1; y++) for (let x = bx - 1; x <= bx + 1; x++) sources.push(y * map.w + x);
-  return dijkstra(map, sources, (k) => (blockedTiles && blockedTiles.has(k) ? BLOCKED_COST : 0));
+  return dijkstra(map, sources, flowCost(map, blockedTiles));
+}
+
+// Flow field toward any set of tiles (players, objectives) for open-map operations.
+export function computeFlowTo(map, sources, blockedTiles) {
+  return dijkstra(map, sources, flowCost(map, blockedTiles));
+}
+
+function flowCost(map, blockedTiles) {
+  return (k) => (map.tiles[k] === WALL ? WALL_COST : 0) + (blockedTiles && blockedTiles.has(k) ? BLOCKED_COST : 0);
 }
 
 // Best neighbouring tile centre to walk to from (x, y). Returns null at the base or if stuck.
@@ -80,7 +90,7 @@ export function flowStep(map, dist, x, y) {
   let best = here, bx = -1, by = -1;
   for (const [dx, dy] of NB) {
     const nx = tx + dx, ny = ty + dy;
-    if (isRock(map, nx, ny)) continue;
+    if (isHard(map, nx, ny)) continue;
     if (dx && dy && (isRock(map, tx + dx, ty) || isRock(map, tx, ty + dy))) continue;
     const d = dist[ny * w + nx];
     if (d < best) { best = d; bx = nx; by = ny; }

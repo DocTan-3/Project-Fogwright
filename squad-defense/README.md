@@ -1,8 +1,9 @@
 # Squad Defense (working title)
 
-A top-down co-op horde defense game in plain shapes: a sci-fi bug war where a squad holds a base against escalating waves, then fights its way to a landing zone to extract. Inspired by Helldivers, SAS: Zombie Assault and Orcs Must Die. This folder is a new game, separate from Fogwright and from `war-game/`.
+A top-down co-op horde game in plain shapes: a sci-fi bug war where a squad drops onto a hostile planet against impossible odds, completes its objectives while the swarm escalates, and fights its way to the dropship. Inspired by Helldivers, SAS: Zombie Assault and Orcs Must Die. This folder is a new game, separate from Fogwright and from `war-game/`.
 
-**Milestone 1:** one defend-then-extract mission. You pick one of four classes and three bots fill the squad (or 8 or 12 players, all bots but you).
+- **Milestone 1:** one defend-then-extract mission ("Hold the base"). You pick one of four classes and bots fill the squad (4, 8 or 12 players).
+- **Milestone 2:** operations on a big scrolling procedural map with objectives, breakable and buildable parts, an escalating spawn director, weapon view cones with shared squad vision, bot personalities, and organic terrain with ledges. "Operation" is now the default mission; "Hold the base" is still there.
 
 ## Run it
 
@@ -12,15 +13,62 @@ No build step and no dependencies. Needs Node 20+ for the tests and tools.
 cd squad-defense
 npm run serve            # python3 -m http.server 8000, then open http://localhost:8000/
 npm test                 # simulation tests
-npm run balance          # headless balance runner (about 3 minutes), prints a Markdown report
+npm run balance          # headless balance runner, operations (about 6 minutes on 4 cores)
+npm run balance -- --mode defense   # the same for Hold the base (about 1 minute)
 npm run build            # one self-contained HTML file in dist/squad-defense.html
 ```
 
-`node tools/balance.mjs --missions 100 --sizes 4,12 --size-missions 20 --out BALANCE.md` runs a shorter pass. The last full report is in [BALANCE.md](BALANCE.md).
+`node tools/balance.mjs --missions 60 --sizes 4,12 --size-missions 20` runs a shorter pass. Missions run in parallel worker threads (`--workers N`). The last full reports are [BALANCE-op.md](BALANCE-op.md) (operations) and [BALANCE.md](BALANCE.md) (Hold the base).
 
 **Controls:** WASD move · Shift run (uses stamina) · mouse aim · left click fire · R reload · Q swap weapon · 1/2 place device at the cursor · 3/4 use backup item (grenades go to the cursor) · Z/X call stratagem at the cursor · Enter skip the build timer · Esc pause.
 
-## The mission
+## Operations (milestone 2)
+
+The squad drops at one edge of a 144 × 108 tile map generated from the seed. The camera follows you; the minimap (bottom right) shows objectives, breaches, the landing zone and what the squad can see.
+
+**Objectives.** Each operation rolls 3 of these 4, spread across the map. All of them must be done before the dropship can be called.
+
+| Objective | What you do |
+| --- | --- |
+| Destroy the bug nests | Kill 3 nests. Nests keep spawning bugs while they live and take double damage from explosives. |
+| Hold the uplink | Keep at least one player in the ring for 90 seconds in total. |
+| Upload from the terminal | Stand next to the terminal to start a 90-second upload, then keep it alive. Bugs target it. If it is destroyed, it reboots damaged and the upload restarts. |
+| Retrieve the sample | Pick it up and carry it to the landing zone. The carrier is slower and can't run; it drops if they go down. |
+
+Each completed objective gives +1 reinforcement and +40 scrap each, and raises the threat level.
+
+**The swarm director ("threat").** Threat starts at 1 and rises every 3 minutes, with each objective done, and when the dropship is called (max 10). Higher threat means more roaming bugs near the squad, bigger and more frequent **breaches** (bugs burst out of the ground near the squad, with a 2-second warning ring), tougher bug mixes, and Broodmothers from threat 6. Holding a point brings breaches every 11 seconds. Bugs far from every player despawn. The time limit is 25 minutes.
+
+**Terrain.** The ground is a heightmap from seeded noise in four levels. Where a level drops, the edge is a cliff: it blocks movement, shots and sight. Ramps (gaps in the cliff) let you cross. Ruins are destructible walls (explosives and bug claws break them; bugs path through them when that is shorter). Fuel tanks explode when shot or blasted and hurt everything nearby, squadmates included. You can still build devices anywhere on open ground. The renderer draws the grid as soft plateaus with a dark ledge face on the south side and lit rims; the rules still use the tile grid. `heightAt(map, x, y)` is the hook for high-ground rules later; none exist yet.
+
+**Vision.** Each player sees a small circle all around (3.5 tiles) plus a cone set by the weapon in hand, pointing where they aim. Rock, cliffs and walls block sight. Sentries see their own range. Vision is shared across the squad: you see what any squadmate sees. Bugs outside it are not drawn, and bots only target bugs the squad can see. Bugs use their own simple senses (they path toward the nearest players).
+
+| Weapon | View range | Cone |
+| --- | --- | --- |
+| Marksman Rifle | 22 | narrow (about 30°) |
+| Battle Rifle | 18 | about 50° |
+| Assault Rifle, Service Carbine, LMG | 14 to 15 | about 60° |
+| Sidearm, Grenade Launcher | 12 to 13 | about 70° |
+| SMG, shotguns, Flamethrower, Machine Pistol | 8 to 10 | wide (90° to 110°) |
+
+`visibleEnemyIds(state, squad)` in `src/vision.js` is a pure function of the state, so a server can send each squad only what it sees.
+
+### Bot personalities (for review)
+
+Each bot rolls one personality. They are data in `PERSONALITIES` (`src/config.js`): seven traits from 0 to 1, and the bot logic reads only the traits, so new personalities need no code.
+
+| Personality | Aggression | Cohesion | Caution | Builder | Support | Calls | Discipline | How it plays |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Steady | 0.5 | 0.7 | 0.5 | 0.5 | 0.5 | 0.5 | 0.9 | The baseline: stays near the squad, fights, builds and helps in balance. |
+| Hothead | 0.95 | 0.3 | 0.1 | 0.2 | 0.2 | 0.9 | 0.4 | Pushes into bugs, fights until nearly dead, calls stratagems early, shoots past squadmates. |
+| Careful | 0.2 | 0.9 | 0.9 | 0.6 | 0.6 | 0.3 | 1.0 | Kites at long range, falls back to heal early, never risks a friendly hit. |
+| Tinkerer | 0.35 | 0.6 | 0.6 | 1.0 | 0.4 | 0.5 | 0.85 | Spends every scrap on devices and rings objectives with them. |
+| Guardian | 0.45 | 1.0 | 0.5 | 0.4 | 1.0 | 0.5 | 0.95 | Sticks to the squad, heals and resupplies others first. |
+| Lone Wolf | 0.75 | 0.1 | 0.35 | 0.3 | 0.15 | 0.7 | 0.7 | Roams away from the squad and hunts on its own. |
+
+Traits: **aggression** (push in vs kite), **cohesion** (how close it stays to the squad), **caution** (health level at which it backs off to heal), **builder** (how eagerly it spends scrap on devices), **support** (how readily it heals and resupplies others), **calls** (how readily it uses stratagems), **discipline** (how much room it leaves around squadmates when shooting or throwing).
+
+## Hold the base (milestone 1)
 
 1. **Build phase** (20 s, Enter skips): spend scrap on devices. Pulsing hives show where the next wave comes from.
 2. **Eight waves** from a seed: a theme per wave (mixed, swarm, siege, artillery), one to three active hives, elite bugs from wave 2 on (gold outline), a Broodmother boss on the last wave and sometimes mid-mission. Kills earn scrap; each cleared wave gives +25 scrap and +1 reinforcement.
@@ -50,13 +98,16 @@ Everything else is classless; each player picks 2 of each:
 | --- | --- |
 | `src/config.js` | All tunable data: rules, classes, weapons, devices, items, stratagems, bugs, headcount scaling. |
 | `src/rng.js` | Seeded RNG whose state is plain data inside the mission state. |
-| `src/map.js` | Procedural map from a seed: rocks, base, three hives, landing zone, guaranteed paths. |
+| `src/map.js` | Hold-the-base map from a seed, plus shared tile helpers and the `heightAt` hook. |
+| `src/opmap.js` | Operation map: heightmap, cliffs and ramps, ruins, fuel tanks, drop and landing zones, objective sites, connectivity checks. |
+| `src/ops.js` | Operation rules: objectives, extraction, and the threat/spawn director. |
+| `src/vision.js` | View cones and shared squad vision, as a pure function of the state. |
 | `src/waves.js` | Wave plan from seed and headcount: themes, budgets, elites, bosses, spawn schedule. |
 | `src/pathing.js` | Dijkstra flow field toward the base (bugs) and toward any tile (bots). |
 | `src/sim.js` | The simulation: `createMission(opts)` and `step(state, inputs)`. |
 | `src/bots.js` | Bot squadmates. They return the same input object a human sends. |
 | `src/mission.js` | Squad builder (human plus bots) and a headless `runMission`. |
-| `client/` | Browser renderer (canvas shapes) and the menu/HUD/input loop. |
+| `client/` | Browser renderer (canvas shapes, camera, fog of vision, minimap), organic terrain drawing, and the menu/HUD/input loop. |
 | `tools/balance.mjs` | Headless balance runner. |
 | `tools/build-single.mjs` | Bundles everything into one HTML file. |
 
@@ -65,30 +116,50 @@ Everything else is classless; each player picks 2 of each:
 - The simulation is deterministic: fixed 20 Hz ticks, seeded RNG stored in the state, no `Math.random`, no clocks, no trig in game logic. The same seed and inputs give the same state hash (tested).
 - The state is plain JSON. A serialized state resumes identically (tested), so a server can snapshot, send or store it.
 - Rendering only reads the state. Every player, human or bot, acts through the same input object, so moving `step()` to an authoritative server means sending inputs up and states or deltas down.
-- Player count is a parameter: `RULES.defaultPlayerCap` is 12, `maxPlayerCap` is 20, bots fill empty slots, and `headcountScale()` scales bug count, bug health, base health and boss count. No networking yet.
+- Player count is a parameter: `RULES.defaultPlayerCap` is 12, `maxPlayerCap` is 20, bots fill empty slots, and `headcountScale()` / `opScale()` scale bug count, bug health, base health and boss count. No networking yet.
+- Every player carries a `squad` number and vision is per squad, so two squads on one map can come later without reshaping the state. Only one squad is built today.
 - Determinism holds within one JavaScript engine. Cross-engine lockstep would need fixed-point maths; an authoritative server avoids that need.
 
-## Balance runner, first results
+## Balance runner, milestone 2 results
 
-300 all-bot missions with random loadouts, plus 40 each at 4, 8 and 12 players. Bots win 53% at 4 players. The runner flagged:
+The target is "impossible odds": bots should lose most missions, but not nearly all of them.
 
-- **Vanguard:** Flamethrower squads win 61%, LMG squads 44%.
-- **Combat Medic:** Marksman Rifle 63% vs Service Carbine 43%. The Marksman Rifle also does a third of the squad's damage.
-- **Devices:** Sentry Turret 59% vs Barricade 44%. Bots place barricades badly, so this may be bot skill rather than the device.
-- **Headcount:** 55% at 4, 80% at 8, 60% at 12. Bug count scales a bit slower than squad size; 12-player squads crowd each other and shoot each other more.
-- Assault deals the most friendly-fire damage (about 110 per mission, mostly the grenade launcher).
+**Operations** ([BALANCE-op.md](BALANCE-op.md)): 200 four-player missions, plus 30 each at 4, 8 and 12 players.
+- Bots win **25%** at 4 players. Headcount holds steady: 23% at 4, 30% at 8, 27% at 12.
+- Most losses come at the very end: squads finish their objectives (94 to 99% of each type get done) and then die holding the landing zone (127 of 200 missions end with "nobody made the dropship").
+- Missions are short, at about **4.7 minutes**. See open question 1.
+- Classes are even on win rate. Assault and Combat Medic deal about 30% of squad damage each, Engineer and Vanguard about 20%.
+- Combat Medic: Marksman Rifle squads win 31% against 18% for the Service Carbine.
+- Personalities land between 21% (Lone Wolf) and 28% (Hothead).
 
-These are bot-played numbers, so they measure what bots do well. Full tables in [BALANCE.md](BALANCE.md).
+**Hold the base** ([BALANCE.md](BALANCE.md)): 200 four-player missions, plus 30 each at 4, 8 and 12 players.
+- Spawn pressure is up 18% over milestone 1. Bots win **26%** (down from 53%), and 13% / 33% / 20% at 4 / 8 / 12 players.
+- Battle Rifle beats Assault Rifle. Marksman Rifle squads win 38% against 12% for the Service Carbine. The Carbine looks weak in both modes.
+
+**Friendly fire fix.** Bots used to hold fire on a schedule and still shot squadmates often: about 400 team damage per player per mission in operations. Now every bot checks its line of fire every shot, and discipline sets how much room it leaves. Team damage fell to about 40, with Hotheads still the worst at 72.
+
+These are bot-played numbers, so they measure what bots do well.
 
 ## Open design questions
 
-1. **Classes:** the brief said classes only decide weapon families. The four named classes (Engineer, Combat Medic) seemed to want a small perk each, so each has one. Keep perks, grow them into class abilities, or remove them?
-2. **Base during extraction:** right now the base must still survive while you extract. Should extraction be its own fight, with the base no longer mattering?
-3. **Reinforcements:** pool is squad size + 2, +1 per cleared wave. Is that the right scarcity? Should downed players be revivable by squadmates as well?
-4. **Friendly fire strength:** full damage for bullets and explosions. Lower it for bullets only, or keep it full like Helldivers?
-5. **Scrap:** each player has their own scrap. A shared team pool would make building more of a team decision.
-6. **Stratagem slots:** any 2 of 4 right now. Should it be 1 utility + 1 strong, or more slots that unlock with progression?
-7. **Elites and bosses:** one boss type (Broodmother, spawns skitterlings). What other elites or bosses do you want, and should bosses have weak points?
-8. **Headhunter:** a fifth class was liked as a name. The Railgun is in the data, unassigned, ready for it.
-9. **Big lobbies:** at 12 to 20 players, should the map grow and the hives multiply, rather than just more bugs per wave?
-10. **Persistent loadouts and the personal ship hub** are later milestones. What unlocks between missions?
+Milestone 2:
+
+1. **Operation length:** bots finish an operation in about 5 minutes; Helldivers runs 15 to 40. Lengthen with more objectives per operation, optional side objectives, longer holds, or a bigger map? What length do you want?
+2. **Shared vision:** squad vision is shared (assumed, not confirmed). The other choice is that each player only sees their own cone, and the squad relies on callouts and the minimap.
+3. **Extraction is the killer:** most failed operations die at the landing zone. Is that the climax you want, or should the 45-second dropship wait be shorter?
+4. **Objective mix:** 3 of 4 types per operation, all required. Do you want optional objectives with rewards (scrap, samples for the ship hub)?
+5. **Two squads on one map:** players and vision already carry a squad number. When this comes, co-op on separate objectives, or competitive?
+6. **High ground:** the height hook exists. Should high ground add range, accuracy or vision later?
+7. **Bot personalities:** the six above. Add, cut or rename any? Should the human pick the bots' personalities, or should they stay random?
+8. **Carbine and Marksman Rifle:** Marksman squads win much more in both modes. Buff the Carbine or trim the Marksman's piercing?
+
+From milestone 1, still open:
+
+9. **Classes:** each class has a small perk. Keep them, grow them into class abilities, or remove them?
+10. **Reinforcements:** the pool is squad size + 2, +1 per cleared wave or objective. Should downed players also be revivable by squadmates?
+11. **Friendly fire strength:** full damage for bullets and explosions right now. Keep it full like Helldivers?
+12. **Scrap:** each player has their own. A shared team pool would make building more of a team decision.
+13. **Stratagem slots:** any 2 of 4. Make it 1 utility + 1 strong, or more slots unlocked through progression?
+14. **Elites and bosses:** one boss so far (the Broodmother). What else, and should bosses have weak points?
+15. **Headhunter:** the Railgun is in the data, ready for a fifth class.
+16. **Persistent loadouts and the personal ship hub** are later milestones. What unlocks between missions?

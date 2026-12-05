@@ -3,15 +3,18 @@
 // p.brain (plain data inside the state), so bot behaviour is part of the deterministic replay.
 
 import { rand, randInt } from './rng.js';
-import { ENEMIES, ITEMS, RULES, WEAPONS } from './config.js';
+import { ENEMIES, ITEMS, PERSONALITIES, RULES, WEAPONS } from './config.js';
 import { isRock } from './map.js';
 import { distanceTo, tracePath } from './pathing.js';
 import { baseDist, canPlace, deviceCost, flowField, inBase } from './sim.js';
+import { visibleEnemyIds } from './vision.js';
 
 export function botInput(state, p) {
   if (!p.alive) return {};
   const brain = p.brain || (p.brain = { lane: -1, post: null, build: null, buildUntil: 0, laneKey: '' });
-  updateLane(state, p, brain);
+  const P = traits(p);
+  const op = state.mode === 'op';
+  if (!op) updateLane(state, p, brain);
   const inp = { mx: 0, my: 0 };
   const g = p.guns[p.slot];
   const w = WEAPONS[g.id];
@@ -19,15 +22,16 @@ export function botInput(state, p) {
   const target = pickTarget(state, p, w);
   const near = nearestEnemyDist(state, p);
   const think = (state.tick + p.id) % 10 === 0;
+  const hurt = p.hp < p.maxHp * (0.2 + 0.4 * P.caution);
 
-  // --- combat (friendly fire is on: hold fire when a squadmate is in the way)
+  // --- combat (friendly fire is on: disciplined bots hold fire when a squadmate is in the way)
   let blockedShot = false;
   if (target) {
     inp.ax = target.x; inp.ay = target.y;
-    blockedShot = !clearShot(state, p, target, w);
+    // every bot checks its line of fire; discipline sets how much room it leaves around squadmates
+    blockedShot = !clearShot(state, p, target, w, P.discipline);
     inp.fire = !blockedShot;
-    const wantSwap = chooseWeapon(state, p, target);
-    if (wantSwap) inp.swap = true;
+    if (chooseWeapon(state, p, target)) inp.swap = true;
   } else if (g.mag < w.mag * 0.5 && g.reloadLeft === 0) {
     inp.reload = true;
   }
@@ -35,10 +39,78 @@ export function botInput(state, p) {
   if (p.slot === 1 && !WEAPONS[p.guns[1].id].infinite && !p.guns[1].mag && !p.guns[1].reserve) inp.swap = true;
 
   // --- support items and calls (every half second)
-  if (think) useSupport(state, p, inp, target);
+  if (think) useSupport(state, p, inp, target, P);
 
-  // --- building
-  if (!target && near > 8) planBuild(state, p, brain);
+  // --- where to be
+  let goal = op ? opGoal(state, p, brain, P) : defenseGoal(state, p, brain, target);
+  if (!target && near > 8 && !hurt) planBuild(state, p, brain, P);
+  if (brain.build && !(op && state.phase === 'extract')) {
+    if (state.tick > brain.buildUntil || canPlaceIgnoringRange(state, p, brain.build) !== null) brain.build = null;
+    else {
+      const b = brain.build;
+      const d = Math.hypot(b.tx + 0.5 - p.x, b.ty + 0.5 - p.y);
+      if (d <= RULES.placeRange - 0.3) {
+        inp.device = { slot: b.slot, x: b.tx + 0.5, y: b.ty + 0.5 };
+        brain.build = null;
+      } else goal = { x: b.tx + 0.5, y: b.ty + 0.5 };
+    }
+  }
+  // hurt and cautious: fall back to the squad (or the medic) and stay out of melee
+  if (hurt && P.caution > 0.4) {
+    const medic = state.players.find((q) => q.alive && q !== p && q.squad === p.squad && q.cls === 'medic');
+    const anchor = medic || squadAnchor(state, p);
+    if (anchor && anchor !== p) goal = { x: anchor.x, y: anchor.y };
+  }
+
+  // --- movement
+  const close = w.range <= 7;
+  const kiteAt = 0.8 + 2.4 * (1 - P.aggression);
+  const holdingZone = op && inHoldZone(state, p);
+  if (target && near < kiteAt && !close && !holdingZone) {
+    // back off, toward the squad (operations) or the base (defense)
+    const home = op ? squadAnchor(state, p) || p : state.base;
+    inp.mx = p.x - target.x + (home.x - p.x) * 0.3; inp.my = p.y - target.y + (home.y - p.y) * 0.3;
+  } else if (target && (close || P.aggression > 0.8) && dist(p, target) > w.range * (close ? 0.6 : 0.5) && !hurt && !holdingZone) {
+    inp.mx = target.x - p.x; inp.my = target.y - p.y;
+  } else if (blockedShot && !holdingZone) {
+    // step sideways to get a clear line
+    const sd = p.id % 2 ? 1 : -1;
+    inp.mx = -(target.y - p.y) * sd; inp.my = (target.x - p.x) * sd;
+  } else if (goal && (state.phase === 'extract' || holdingZone || !target || dist(p, goal) > 4 + 6 * (1 - P.cohesion))) {
+    if (dist(p, goal) > 0.6) { const wp = waypoint(state, p, goal); inp.mx = wp.x - p.x; inp.my = wp.y - p.y; }
+  }
+  // sprint to far goals and when backing off, keeping a stamina reserve
+  if (goal && dist(p, goal) > 6 && !target && p.stamina > 40) inp.run = true;
+  if (target && near < kiteAt && p.stamina > 10) inp.run = true;
+  const l = Math.hypot(inp.mx, inp.my);
+  if (l > 1) { inp.mx /= l; inp.my /= l; }
+  // nudge sideways when stuck against rock
+  if (l > 0 && brain.lastX !== undefined && Math.abs(brain.lastX - p.x) + Math.abs(brain.lastY - p.y) < 0.01) {
+    const sd = (state.tick >> 4) % 2 ? 1 : -1;
+    const mx = inp.mx;
+    inp.mx = mx - inp.my * sd; inp.my = inp.my + mx * sd;
+  }
+  brain.lastX = p.x; brain.lastY = p.y;
+  // with nothing to shoot, look where you walk, or scan away from the squad (cones matter now)
+  if (!target) {
+    if (l > 0.1) { inp.ax = p.x + inp.mx * 6; inp.ay = p.y + inp.my * 6; }
+    else {
+      const [sx, sy] = SCAN[((state.tick / 40) | 0) + p.id * 3 & 7];
+      const anchor = op ? squadAnchor(state, p) : state.base;
+      const ox = anchor && anchor !== p ? p.x - anchor.x : 0, oy = anchor && anchor !== p ? p.y - anchor.y : 0;
+      inp.ax = p.x + sx * 5 + ox; inp.ay = p.y + sy * 5 + oy;
+    }
+  }
+  return inp;
+}
+
+const SCAN = [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]];
+
+export function traits(p) {
+  return PERSONALITIES[p.personality] || PERSONALITIES.steady;
+}
+
+function defenseGoal(state, p, brain, target) {
   let goal = brain.post;
   // end of a wave: hunt down the last few bugs instead of waiting at the post
   const wave = state.waves[state.waveIndex - 1];
@@ -52,52 +124,68 @@ export function botInput(state, p) {
   if (threat && dist(p, threat) > 3) goal = { x: (threat.x + state.base.x) / 2, y: (threat.y + state.base.y) / 2 };
   if (state.phase === 'extract') {
     // everyone heads for the landing zone, spread around its centre
-    const ex = state.extract;
-    const a = ((p.id * 5) % 8) / 8;
-    goal = { x: ex.x + (a < 0.5 ? a * 2 - 0.5 : 0.5 - (a - 0.5) * 2) * 1.6, y: ex.y + ((p.id % 3) - 1) * 0.9 };
+    goal = zoneSpot(state.extract, p, 1.6);
     brain.build = null;
   }
-  if (brain.build) {
-    if (state.tick > brain.buildUntil || canPlaceIgnoringRange(state, p, brain.build) !== null) brain.build = null;
-    else {
-      const b = brain.build;
-      const d = Math.hypot(b.tx + 0.5 - p.x, b.ty + 0.5 - p.y);
-      if (d <= RULES.placeRange - 0.3) {
-        inp.device = { slot: b.slot, x: b.tx + 0.5, y: b.ty + 0.5 };
-        brain.build = null;
-      } else goal = { x: b.tx + 0.5, y: b.ty + 0.5 };
-    }
-  }
+  return goal;
+}
 
-  // --- movement
-  const close = w.range <= 7;
-  if (target && near < 2.4 && !close) {
-    // back off toward the base
-    const ax = p.x - target.x + (state.base.x - p.x) * 0.3, ay = p.y - target.y + (state.base.y - p.y) * 0.3;
-    inp.mx = ax; inp.my = ay;
-  } else if (target && close && dist(p, target) > w.range * 0.6) {
-    inp.mx = target.x - p.x; inp.my = target.y - p.y;
-  } else if (blockedShot) {
-    // step sideways to get a clear line
-    const s = p.id % 2 ? 1 : -1;
-    inp.mx = -(target.y - p.y) * s; inp.my = (target.x - p.x) * s;
-  } else if (goal && (state.phase === 'extract' || !(target && dist(p, goal) < 4))) {
-    if (dist(p, goal) > 0.6) { const wp = waypoint(state, p, goal); inp.mx = wp.x - p.x; inp.my = wp.y - p.y; }
+function zoneSpot(z, p, spread) {
+  const a = ((p.id * 5) % 8) / 8;
+  return { x: z.x + (a < 0.5 ? a * 2 - 0.5 : 0.5 - (a - 0.5) * 2) * spread, y: z.y + ((p.id % 3) - 1) * spread * 0.55 };
+}
+
+// ---- Operations -------------------------------------------------------------------------------
+
+// The squad follows the human if there is one; otherwise the lowest-numbered living bot leads.
+export function squadAnchor(state, p) {
+  const mates = state.players.filter((q) => q.alive && q.squad === p.squad);
+  return mates.find((q) => !q.bot) || mates[0] || null;
+}
+
+// What the squad is working on: the nearest unfinished objective, then extraction.
+export function squadObjective(state, from) {
+  const op = state.op;
+  let best = null, bd = Infinity;
+  for (const o of op.objectives) {
+    if (o.done) continue;
+    const at = o.type === 'sample' ? o.item : o;
+    if (o.type === 'sample' && o.carrier) continue; // someone has it: carry it out at the end
+    const d = dist(from, at);
+    if (d < bd) { bd = d; best = { o, x: at.x, y: at.y }; }
   }
-  // sprint to far goals and when backing off, keeping a stamina reserve
-  if (goal && dist(p, goal) > 6 && !target && p.stamina > 40) inp.run = true;
-  if (target && near < 2.4 && p.stamina > 10) inp.run = true;
-  const l = Math.hypot(inp.mx, inp.my);
-  if (l > 1) { inp.mx /= l; inp.my /= l; }
-  // nudge sideways when stuck against rock
-  if (l > 0 && brain.lastX !== undefined && Math.abs(brain.lastX - p.x) + Math.abs(brain.lastY - p.y) < 0.01) {
-    const s = (state.tick >> 4) % 2 ? 1 : -1;
-    const mx = inp.mx;
-    inp.mx = mx - inp.my * s; inp.my = inp.my + mx * s;
+  if (best) return best;
+  return { o: null, x: state.extract.x, y: state.extract.y, extract: true };
+}
+
+function inHoldZone(state, p) {
+  if (state.phase === 'extract') return dist(p, state.extract) <= state.extract.r;
+  for (const o of state.op.objectives) {
+    if (o.done || !(o.type === 'uplink' || (o.type === 'terminal' && o.status === 'upload'))) continue;
+    if (dist(p, o) <= (o.r ?? 2) + 2) return true;
   }
-  brain.lastX = p.x; brain.lastY = p.y;
-  if (!target && goal) { inp.ax = goal.x; inp.ay = goal.y; }
-  return inp;
+  return false;
+}
+
+function opGoal(state, p, brain, P) {
+  const anchor = squadAnchor(state, p);
+  // carrying the sample: take it to the landing zone
+  if (p.carrying) return zoneSpot(state.extract, p, 1.2);
+  if (state.phase === 'extract') return zoneSpot(state.extract, p, 1.8);
+  const lead = anchor || p;
+  const obj = squadObjective(state, lead);
+  const o = obj.o;
+  const holdZone = o && (o.type === 'uplink' || o.type === 'terminal');
+  const leaderAt = dist(lead, obj) < (holdZone ? (o.r ?? 2) + 3 : 8);
+  // the leader (a bot leading an all-bot squad) walks to the objective
+  if (lead === p && p.bot) return holdZone ? zoneSpot(o, p, 1.2) : obj.extract ? zoneSpot(state.extract, p, 1.6) : { x: obj.x, y: obj.y };
+  // followers: help at the objective once the leader is there; otherwise keep formation
+  if (leaderAt && (holdZone || obj.extract)) return holdZone ? zoneSpot(o, p, (o.r ?? 2) - 0.6) : zoneSpot(state.extract, p, 1.8);
+  if (leaderAt && o && o.type === 'sample' && !o.carrier && P.aggression >= 0.3) return { x: o.item.x, y: o.item.y };
+  const keep = 2.5 + 10 * (1 - P.cohesion);
+  if (dist(p, lead) <= keep) return null;
+  const [fx, fy] = SCAN[(p.id * 3) & 7];
+  return { x: lead.x + fx * 2, y: lead.y + fy * 2 };
 }
 
 function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
@@ -109,18 +197,19 @@ const blockMasks = new WeakMap();
 function waypoint(state, p, goal) {
   const { map } = state;
   const gx = Math.floor(goal.x), gy = Math.floor(goal.y);
+  flowField(state); // refreshes the blocking caches
   if (isRock(map, gx, gy) || wideLos(state, p, goal)) return goal;
-  const flow = flowField(state);
-  let byGoal = navCache.get(flow);
-  if (!byGoal) { byGoal = new Map(); navCache.set(flow, byGoal); }
+  const bk = state._blockKey;
+  let byGoal = navCache.get(bk);
+  if (!byGoal) { byGoal = new Map(); navCache.set(bk, byGoal); }
   const key = gy * map.w + gx;
   let field = byGoal.get(key);
   if (!field) {
-    let mask = blockMasks.get(flow);
+    let mask = blockMasks.get(bk);
     if (!mask) {
       mask = new Uint8Array(map.w * map.h);
-      for (let k = 0; k < mask.length; k++) mask[k] = state._blocked.has(k) || inBase(state, (k % map.w) + 0.5, Math.floor(k / map.w) + 0.5) ? 1 : 0;
-      blockMasks.set(flow, mask);
+      for (let k = 0; k < mask.length; k++) mask[k] = map.tiles[k] !== 0 || state._blocked.has(k) || inBase(state, (k % map.w) + 0.5, Math.floor(k / map.w) + 0.5) ? 1 : 0;
+      blockMasks.set(bk, mask);
     }
     field = distanceTo(map, gx, gy, (k) => mask[k] === 1);
     byGoal.set(key, field);
@@ -165,11 +254,12 @@ function updateLane(state, p, brain) {
 }
 
 // no squadmate near the line of fire (or, for explosives, near the impact point)
-function clearShot(state, p, target, w) {
+function clearShot(state, p, target, w, discipline = 1) {
+  const pad = 0.4 * discipline - 0.15; // a careless bot shoots past a squadmate's shoulder
   for (const q of state.players) {
     if (q === p || !q.alive) continue;
-    if (w.splash && dist(q, target) < w.splash + 0.8) return false;
-    if (distToSegment(q, p, target) < RULES.playerRadius + 0.25 + w.spread * dist(p, q) * 2 && dist(p, q) < dist(p, target) + 0.5) return false;
+    if (w.splash && dist(q, target) < w.splash + 0.8 * discipline) return false;
+    if (distToSegment(q, p, target) < RULES.playerRadius + pad + w.spread * dist(p, q) * 2 * discipline && dist(p, q) < dist(p, target) + 0.5) return false;
   }
   return true;
 }
@@ -211,13 +301,17 @@ function los(state, a, b) {
   return true;
 }
 
+// Bots only shoot what the squad can see (shared view cones), within range and line of fire.
 function pickTarget(state, p, w) {
   let best = null, bs = Infinity;
   const range = w.range + 0.5;
+  const seen = visibleEnemyIds(state, p.squad);
   for (const e of state.enemies) {
+    if (!seen.has(e.id)) continue;
     const d = dist(e, p);
     if (d > range) continue;
-    const score = d + baseDist(state, e.x, e.y) * 0.4 - (e.type === 'spitter' ? 1.5 : 0);
+    const role = ENEMIES[e.type].role;
+    const score = d + (state.base ? baseDist(state, e.x, e.y) * 0.4 : 0) - (role === 'ranged' ? 1.5 : 0) + (role === 'structure' ? 8 : 0);
     if (score < bs && los(state, p, e)) { bs = score; best = e; }
   }
   return best;
@@ -265,17 +359,22 @@ function bestCluster(state, p, maxRange, r) {
   return best ? { x: best.x, y: best.y, n: bn } : null;
 }
 
-function useSupport(state, p, inp, target) {
+const lowAmmo = (q, f) => { const g = q.guns[0], w = WEAPONS[g.id]; return !w.infinite && g.mag + g.reserve < (w.mag + w.reserve) * f; };
+
+function useSupport(state, p, inp, target, P) {
+  const mates = state.players.filter((q) => q.alive && q !== p && q.squad === p.squad);
   // items
   p.items.forEach((it, slot) => {
     if (inp.item !== undefined || it.charges <= 0 || p.itemCd > 0) return;
-    if (it.id === 'medkit' && (p.hp < p.maxHp * 0.45 || (p.cls === 'medic' && state.players.some((q) => q.alive && q.hp < q.maxHp * 0.4 && dist(q, p) < ITEMS.medkit.radius)))) inp.item = slot;
+    const selfHeal = p.hp < p.maxHp * (0.3 + 0.3 * P.caution);
+    const helpHeal = (p.cls === 'medic' || P.support > 0.7) && mates.some((q) => q.hp < q.maxHp * 0.4 && dist(q, p) < ITEMS.medkit.radius);
+    if (it.id === 'medkit' && (selfHeal || helpHeal)) inp.item = slot;
     else if (it.id === 'ammo') {
-      const g = p.guns[0], w = WEAPONS[g.id];
-      if (!w.infinite && g.mag + g.reserve < (w.mag + w.reserve) * 0.25) inp.item = slot;
+      if (lowAmmo(p, 0.25) || (P.support > 0.7 && mates.some((q) => lowAmmo(q, 0.25) && dist(q, p) < ITEMS.ammo.radius))) inp.item = slot;
     } else if (it.id === 'frag' && target) {
       const c = bestCluster(state, p, ITEMS.frag.range, ITEMS.frag.splash);
-      if (c && c.n >= 5 && dist(p, c) > 3 && state.players.every((q) => !q.alive || dist(q, c) > ITEMS.frag.splash + 1)) { inp.item = slot; inp.ax = c.x; inp.ay = c.y; inp.fire = false; }
+      const careless = P.discipline < 0.5;
+      if (c && c.n >= 5 && dist(p, c) > 3 && (careless || state.players.every((q) => !q.alive || dist(q, c) > ITEMS.frag.splash + 1))) { inp.item = slot; inp.ax = c.x; inp.ay = c.y; inp.fire = false; }
     }
   });
   // stratagems
@@ -284,16 +383,24 @@ function useSupport(state, p, inp, target) {
     if (s.id === 'napalm') {
       // limited charges: save them for big groups, bosses and late waves
       const c = bestCluster(state, p, 20, 3);
-      if (c && c.n >= (state.waveIndex >= 5 || state.phase === 'extract' ? 7 : 10) && state.players.every((q) => !q.alive || dist(q, c) > 4) && baseDist(state, c.x, c.y) > 2) inp.strat = { slot, x: c.x, y: c.y };
+      const late = state.waveIndex >= 5 || state.phase === 'extract' || (state.op && state.op.heat >= 4);
+      const need = Math.round((late ? 7 : 10) * (1.4 - 0.8 * P.calls));
+      const safe = c && (P.discipline < 0.5 || state.players.every((q) => !q.alive || dist(q, c) > 4));
+      if (c && c.n >= need && safe && baseDist(state, c.x, c.y) > 2) inp.strat = { slot, x: c.x, y: c.y };
     } else if (s.id === 'resupply') {
-      const g = p.guns[0], w = WEAPONS[g.id];
-      const lowAmmo = !w.infinite && g.mag + g.reserve < (w.mag + w.reserve) * 0.3;
       const lowItems = p.items.every((it) => it.charges === 0);
-      if (lowAmmo || (p.hp < p.maxHp * 0.5 && lowItems)) inp.strat = { slot, x: p.x, y: p.y };
+      const squadLow = P.support > 0.6 && mates.filter((q) => dist(q, p) < 4 && (lowAmmo(q, 0.3) || q.hp < q.maxHp * 0.5)).length >= 2;
+      if (lowAmmo(p, 0.3) || (p.hp < p.maxHp * 0.5 && lowItems) || squadLow) inp.strat = { slot, x: p.x, y: p.y };
     } else if (s.id === 'repair') {
-      if (state.base.hp < state.base.maxHp * 0.7) inp.strat = { slot, x: state.base.x, y: state.base.y };
+      if (state.base && state.base.hp < state.base.maxHp * 0.7) inp.strat = { slot, x: state.base.x, y: state.base.y };
+      else if (!state.base) {
+        const hurtDev = state.devices.find((d) => !d.dead && d.hp < d.maxHp * 0.5 && dist(d, p) < 10 && (d.type === 'terminal' || d.type === 'turret' || d.type === 'heavy_sentry'));
+        if (hurtDev) inp.strat = { slot, x: hurtDev.x, y: hurtDev.y };
+      }
     } else if (s.id === 'sentry_drop') {
-      if ((state.phase === 'wave' || state.phase === 'extract') && state.enemies.length >= (state.waveIndex >= 5 ? 12 : 20) && target) inp.strat = { slot, x: p.x + (target.x - p.x) * 0.3, y: p.y + (target.y - p.y) * 0.3 };
+      const busy = state.phase === 'wave' || state.phase === 'extract' || (state.op && state.enemies.length >= 10);
+      const crowd = Math.round((state.waveIndex >= 5 || (state.op && state.op.heat >= 4) ? 12 : 20) * (1.4 - 0.8 * P.calls));
+      if (busy && state.enemies.length >= crowd && target) inp.strat = { slot, x: p.x + (target.x - p.x) * 0.3, y: p.y + (target.y - p.y) * 0.3 };
     }
   });
 }
@@ -304,11 +411,14 @@ function canPlaceIgnoringRange(state, p, b) {
   return why === 'too far' ? null : why;
 }
 
-function planBuild(state, p, brain) {
-  if (brain.build || !brain.path || !brain.path.length) return;
+function planBuild(state, p, brain, P) {
+  if (brain.build) return;
   if ((state.tick + p.id * 3) % (p.cls === 'engineer' ? 10 : 20) !== 0) return;
+  if (rand(state.rng) > 0.3 + 0.7 * P.builder) return;
   const affordable = p.loadout.devices.map((t, slot) => ({ t, slot })).filter(({ t }) => deviceCost(p, t) <= p.scrap);
   if (!affordable.length) return;
+  if (state.mode === 'op') { planOpBuild(state, p, brain, affordable); return; }
+  if (!brain.path || !brain.path.length) return;
   // keep a little scrap for turrets if the bot carries them
   const pick = affordable[randInt(state.rng, affordable.length)];
   const path = brain.path;
@@ -331,6 +441,23 @@ function planBuild(state, p, brain) {
       brain.buildUntil = state.tick + 200;
       return;
     }
+  }
+}
+
+// Operations: build only where the squad is holding ground (uplink, terminal, landing zone),
+// in a ring around the spot.
+function planOpBuild(state, p, brain, affordable) {
+  let zone = null;
+  if (state.phase === 'extract' || (state.op.objectives.every((o) => o.done) && dist(p, state.extract) < 10)) zone = state.extract;
+  else for (const o of state.op.objectives) if (!o.done && (o.type === 'uplink' || o.type === 'terminal') && dist(p, o) < 9) zone = o;
+  if (!zone) return;
+  const pick = affordable[randInt(state.rng, affordable.length)];
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const [dx, dy] = SCAN[randInt(state.rng, 8)];
+    const r = (zone.r ?? 3) + 1 + randInt(state.rng, 3);
+    const tx = Math.floor(zone.x + dx * r), ty = Math.floor(zone.y + dy * r);
+    const b = { slot: pick.slot, tx, ty };
+    if (canPlaceIgnoringRange(state, p, b) === null) { brain.build = b; brain.buildUntil = state.tick + 160; return; }
   }
 }
 

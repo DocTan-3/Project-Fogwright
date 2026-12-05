@@ -24,7 +24,11 @@
   .meter > div { height: 100%; background: var(--accent); }
   #banner { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 700; text-shadow: 0 2px 8px #000; text-align: center; }
   #banner small { display: block; font-size: 14px; font-weight: 400; color: var(--dim); }
-  #help { position: absolute; top: 8px; left: 8px; max-width: 260px; font-size: 11px; color: var(--dim); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; }
+  #obj { position: absolute; top: 8px; left: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-width: 220px; font-size: 12px; }
+  #obj .done { color: var(--dim); text-decoration: line-through; }
+  #obj .meter { width: 100%; }
+  #mini { position: absolute; bottom: 64px; right: 8px; border: 1px solid var(--line); border-radius: 6px; background: #000; image-rendering: pixelated; }
+  #help { position: absolute; bottom: 64px; left: 8px; max-width: 220px; font-size: 11px; color: var(--dim); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; }
   .screen { position: fixed; inset: 0; overflow: auto; background: rgba(8, 10, 8, 0.94); display: flex; justify-content: center; align-items: flex-start; padding: 28px 16px; }
   .card { max-width: 980px; width: 100%; }
   h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: 0.5px; }
@@ -54,13 +58,15 @@
   <div id="squad"></div>
   <div id="banner"></div>
   <div id="bottom"></div>
+  <div id="obj"></div>
+  <canvas id="mini" width="224" height="168"></canvas>
   <div id="help">WASD move · Shift run · Mouse aim · Click fire · R reload · Q swap · 1/2 place device · 3/4 items · Z/X stratagems · Enter skip timer · Esc pause</div>
 </div>
 
 <div id="menu" class="screen">
   <div class="card">
-    <h1>Squad Defense <span style="color:var(--dim);font-weight:400;font-size:15px">working title · milestone 1</span></h1>
-    <p class="sub">Hold the base against the bug waves, then reach the landing zone and extract. Pick a class; bots fill the rest of the squad.</p>
+    <h1>Squad Defense <span style="color:var(--dim);font-weight:400;font-size:15px">working title · milestone 2</span></h1>
+    <p class="sub">Drop onto a hostile planet, complete every objective while the swarm escalates, then extract. Or hold the base through the waves. Pick a class; bots fill the rest of the squad.</p>
     <h2>Class</h2>
     <div class="grid" id="classes"></div>
     <h2>Main weapon</h2>
@@ -75,6 +81,7 @@
     <div class="grid" id="strats"></div>
     <h2>Mission</h2>
     <div class="row2">
+      <label>Mission <select id="mode"><option value="op">Operation (big map)</option><option value="defense">Hold the base</option></select></label>
       <label>Seed <input id="seed" size="12"></label>
       <button class="ghost" id="reroll" type="button">New seed</button>
       <label>Squad size <select id="size"><option>4</option><option>8</option><option>12</option></select></label>

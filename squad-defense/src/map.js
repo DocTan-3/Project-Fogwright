@@ -5,7 +5,8 @@ import { makeRng, rand, randInt, shuffled } from './rng.js';
 import { RULES } from './config.js';
 
 export const FLOOR = 0;
-export const ROCK = 1;
+export const ROCK = 1; // permanent: rock, cliff faces
+export const WALL = 2; // destructible: ruins, fences (hp kept in state.wallHp)
 
 export function generateMap(seed, opts = {}) {
   const w = opts.w ?? RULES.mapW;
@@ -78,9 +79,24 @@ function clearDisc(tiles, w, h, cx, cy, rad) {
   }
 }
 
+// Solid = blocks movement, shots and sight (rock, cliff or wall). Outside the map is solid.
 export function isRock(map, tx, ty) {
   if (tx < 0 || ty < 0 || tx >= map.w || ty >= map.h) return true;
+  return map.tiles[ty * map.w + tx] !== FLOOR;
+}
+
+// Hard = can never be broken (rock, cliff, outside the map). Walls are solid but not hard.
+export function isHard(map, tx, ty) {
+  if (tx < 0 || ty < 0 || tx >= map.w || ty >= map.h) return true;
   return map.tiles[ty * map.w + tx] === ROCK;
+}
+
+// Terrain height level of a tile (0 on maps without terrain). A hook for later high-ground rules.
+export function heightAt(map, x, y) {
+  if (!map.height) return 0;
+  const tx = Math.floor(x), ty = Math.floor(y);
+  if (tx < 0 || ty < 0 || tx >= map.w || ty >= map.h) return 0;
+  return map.height[ty * map.w + tx];
 }
 
 export function reachable(map, sx, sy, tx, ty) {
@@ -102,7 +118,7 @@ export function reachable(map, sx, sy, tx, ty) {
   return false;
 }
 
-function carve(map, r, x, y, tx, ty) {
+export function carve(map, r, x, y, tx, ty) {
   let guard = 0;
   while ((x !== tx || y !== ty) && guard++ < 1000) {
     map.tiles[y * map.w + x] = FLOOR;
@@ -110,4 +126,12 @@ function carve(map, r, x, y, tx, ty) {
     const goX = rand(r) < Math.abs(tx - x) / (Math.abs(tx - x) + Math.abs(ty - y));
     if (goX) x += Math.sign(tx - x); else y += Math.sign(ty - y);
   }
+}
+
+// Deterministic hash of a lattice cell to [0, 1), for noise and per-tile variation.
+export function hashCell(seed, ix, iy) {
+  let h = (seed ^ Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
 }

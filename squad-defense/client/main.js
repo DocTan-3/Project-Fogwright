@@ -2,8 +2,8 @@
 // The client only builds an input object for the human each tick; the simulation does the rest.
 
 import {
-  CLASSES, CLASS_IDS, DEVICES, DEVICE_IDS, ITEMS, ITEM_IDS, LOADOUT_SLOTS, STRATAGEMS, STRATAGEM_IDS,
-  TICK_RATE, WEAPONS,
+  CLASSES, CLASS_IDS, DEVICES, DEVICE_IDS, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OBJECTIVE_NAMES, OPS, PERSONALITIES,
+  STRATAGEMS, STRATAGEM_IDS, TICK_RATE, WEAPONS,
 } from '../src/config.js';
 import { canPlace, createMission, deviceCost, step } from '../src/sim.js';
 import { makeInputs } from '../src/bots.js';
@@ -12,7 +12,7 @@ import { createRenderer } from './render.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
-const renderer = createRenderer(canvas);
+const renderer = createRenderer(canvas, $('mini'));
 
 // ---- Loadout menu ---------------------------------------------------------------
 const choice = {
@@ -77,7 +77,8 @@ let human = null;
 let prev = new Map();
 let acc = 0, last = 0, paused = false, running = false;
 let banner = { text: '', sub: '', until: 0 };
-let lastSeed = '', lastSize = 4;
+let lastSeed = '', lastSize = 4, lastMode = 'op';
+let breachShownUntil = 0;
 
 function fullList(list, ids, n) {
   const out = list.filter((x) => ids.includes(x));
@@ -85,28 +86,32 @@ function fullList(list, ids, n) {
   return out.slice(0, n);
 }
 
-function deploy(seed, size) {
+function deploy(seed, size, mode) {
   choice.devices = fullList(choice.devices, DEVICE_IDS, LOADOUT_SLOTS.devices);
   choice.items = fullList(choice.items, ITEM_IDS, LOADOUT_SLOTS.items);
   choice.stratagems = fullList(choice.stratagems, STRATAGEM_IDS, LOADOUT_SLOTS.stratagems);
   try { localStorage.setItem('squad-defense-loadout', JSON.stringify(choice)); } catch { /* storage may be blocked */ }
-  lastSeed = seed; lastSize = size;
+  lastSeed = seed; lastSize = size; lastMode = mode;
   const players = buildSquad(seed, size, {
     cls: choice.cls,
     loadout: { primary: choice.primary, secondary: choice.secondary, devices: choice.devices.slice(), items: choice.items.slice(), stratagems: choice.stratagems.slice() },
   });
-  state = createMission({ seed, players });
+  state = createMission({ seed, mode, players });
+  renderer.reset();
+  $('obj').classList.toggle('hidden', mode !== 'op');
+  $('mini').classList.toggle('hidden', mode !== 'op');
   human = state.players[0];
   prev = new Map();
   acc = 0; last = performance.now(); paused = false; running = true;
   $('menu').classList.add('hidden'); $('over').classList.add('hidden'); $('pause').classList.add('hidden');
   $('hud').classList.remove('hidden');
-  showBanner('Build your defences', 'Bugs come from the pulsing hives. Enter to start the first wave early.', 6);
+  if (mode === 'op') showBanner('Boots on the ground', 'Finish every objective (top left), then reach the landing zone. The swarm only gets worse.', 7);
+  else showBanner('Build your defences', 'Bugs come from the pulsing hives. Enter to start the first wave early.', 6);
   requestAnimationFrame(frame);
 }
 
-$('deploy').onclick = () => deploy($('seed').value.trim() || randomSeed(), Number($('size').value));
-$('again').onclick = () => deploy(lastSeed, lastSize);
+$('deploy').onclick = () => deploy($('seed').value.trim() || randomSeed(), Number($('size').value), $('mode').value);
+$('again').onclick = () => deploy(lastSeed, lastSize, lastMode);
 $('newMission').onclick = () => { $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('seed').value = randomSeed(); };
 $('resume').onclick = () => setPaused(false);
 $('quit').onclick = () => { running = false; $('pause').classList.add('hidden'); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); };
@@ -189,7 +194,7 @@ function frame(now) {
     humanId: human.id,
     mouse: { x: mxw, y: myw },
     placeOk: hovering ? canPlace(state, human, human.loadout.devices[0], mxw, myw) === null || canPlace(state, human, human.loadout.devices[1], mxw, myw) === null : undefined,
-    showExtract: state.waveIndex >= state.waves.length,
+    showExtract: state.op ? true : state.waveIndex >= state.waves.length,
   };
   renderer.draw(state, prev, state.result ? 1 : Math.min(1, acc / STEP_MS), view);
   drawHud();
@@ -205,6 +210,13 @@ function announce(s) {
     } else if (e.type === 'cleared' && e.wave < s.waves.length) showBanner(`Wave ${e.wave} cleared`, '+25 scrap each, +1 reinforcement', 3);
     else if (e.type === 'extract_open') showBanner('Extraction open', 'Get to the green landing zone. Someone has to stand in it to call the dropship.', 6);
     else if (e.type === 'extract_called') showBanner('Dropship inbound', `Hold the zone for ${Math.round((e.at - s.tick) / TICK_RATE)} seconds. Only those inside get out.`, 4);
+    else if (e.type === 'objective_done') showBanner('Objective complete', `${OBJECTIVE_NAMES[e.kind]}. +1 reinforcement, +40 scrap. The swarm noticed.`, 4);
+    else if (e.type === 'upload_start') showBanner('Upload started', 'Keep the terminal alive. If it falls, the upload restarts.', 4);
+    else if (e.type === 'terminal_down') showBanner('Terminal destroyed', 'It reboots damaged. The upload starts over.', 4);
+    else if (e.type === 'sample_taken' && e.id === human.id) showBanner('You have the sample', 'It slows you and you cannot run. Get it to the landing zone.', 4);
+    else if (e.type === 'sample_dropped') showBanner('Sample dropped', 'Pick it back up.', 3);
+    else if (e.type === 'breach_warn') { if (!breachShownUntil || performance.now() > breachShownUntil) { breachShownUntil = performance.now() + 8000; showBanner('Bug breach!', 'The ground is opening near you.', 2); } }
+    else if (e.type === 'heat' && e.heat >= 4 && e.heat % 2 === 0) showBanner(`Threat level ${e.heat}`, e.heat >= 6 ? 'Broodmothers are on the move.' : 'Breaches come faster now.', 3);
     else if (e.type === 'player_down' && e.id === human.id) showBanner('You are down', s.reinforcements > 0 ? 'Reinforcing in a few seconds...' : 'No reinforcements left.', 3);
   }
 }
@@ -220,12 +232,16 @@ function drawHud() {
   if (s.phase === 'prep') phase = `Build phase <b>${fmtTime(s.phaseEndsAt - s.tick)}</b>`;
   else if (s.phase === 'intermission') phase = `Next wave in <b>${fmtTime(s.phaseEndsAt - s.tick)}</b>`;
   else if (s.phase === 'wave') phase = `Wave <b>${s.waveIndex}/${s.waves.length}</b> · ${s.enemies.length} bugs`;
+  else if (s.phase === 'op') phase = `Time left <b>${fmtTime(OPS.timeLimit - s.tick)}</b>`;
   else phase = s.extract.calledAt ? `Dropship in <b>${fmtTime(s.extract.arriveAt - s.tick)}</b>` : '<b>Reach the landing zone</b>';
-  $('top').innerHTML = `${phase}<span>Base <b>${Math.max(0, Math.round((100 * s.base.hp) / s.base.maxHp))}%</b></span><span>Reinforcements <b>${s.reinforcements}</b></span><span>Scrap <b>${human.scrap}</b></span>`;
+  const baseOrHeat = s.base ? `<span>Base <b>${Math.max(0, Math.round((100 * s.base.hp) / s.base.maxHp))}%</b></span>` : `<span>Threat <b>${s.op.heat}</b>/${OPS.heatMax}</span>`;
+  $('top').innerHTML = `${phase}${baseOrHeat}<span>Reinforcements <b>${s.reinforcements}</b></span><span>Scrap <b>${human.scrap}</b></span>`;
+  if (s.op) drawObjectives(s);
 
   $('squad').innerHTML = s.players.map((p) => {
     const st = p.alive ? `${Math.round(p.hp)}/${p.maxHp}` : 'down';
-    return `<div class="row"><span><span class="dot" style="background:${CLASSES[p.cls].color}"></span> ${p.id === human.id ? '<b>You</b>' : CLASSES[p.cls].name}</span><span>${st}</span></div>`;
+    const who = p.id === human.id ? `<b>You</b> · ${CLASSES[p.cls].name}` : `${p.name} · ${CLASSES[p.cls].name}${p.personality ? ` <span style="color:var(--dim)">(${PERSONALITIES[p.personality].name})</span>` : ''}`;
+    return `<div class="row"><span><span class="dot" style="background:${CLASSES[p.cls].color}"></span> ${who}</span><span>${p.carrying ? '◆ ' : ''}${st}</span></div>`;
   }).join('');
 
   const g = human.guns[human.slot];
@@ -252,12 +268,27 @@ function drawHud() {
   $('banner').innerHTML = show ? `${banner.text}<small>${banner.sub}</small>` : '';
 }
 
+function drawObjectives(s) {
+  const rows = s.op.objectives.map((o) => {
+    let detail = '';
+    if (o.type === 'nests') detail = `${o.progress}/${o.need} nests`;
+    else if (o.type === 'uplink' || o.type === 'terminal') detail = `${Math.floor((100 * o.progress) / o.need)}%${o.type === 'terminal' && o.status === 'idle' && !o.done ? ' · go to it' : ''}`;
+    else if (o.type === 'sample') detail = o.done ? '' : o.carrier ? 'carried' : 'on the ground';
+    const bar = !o.done && o.need > 1 ? `<div class="meter"><div style="width:${(100 * o.progress) / o.need}%"></div></div>` : '';
+    return `<div class="${o.done ? 'done' : ''}">${o.done ? '✓' : '○'} ${OBJECTIVE_NAMES[o.type]} <span style="color:var(--dim)">${detail}</span>${bar}</div>`;
+  });
+  const all = s.op.objectives.every((o) => o.done);
+  const ex = s.extract.calledAt ? `Dropship in ${fmtTime(s.extract.arriveAt - s.tick)}: stay in the zone` : all ? 'Go to the landing zone (green on the map)' : 'Landing zone locked until all objectives are done';
+  rows.push(`<div style="margin-top:4px;color:${all ? 'var(--accent)' : 'var(--dim)'}">${all ? '○' : '·'} ${ex}</div>`);
+  $('obj').innerHTML = `<div style="color:var(--dim);text-transform:uppercase;font-size:11px;letter-spacing:1px">Objectives</div>${rows.join('')}`;
+}
+
 function gameOver() {
   running = false;
   const s = state;
   $('overTitle').textContent = s.result === 'win' ? 'Extracted' : 'Mission failed';
-  $('overSub').textContent = `${s.endReason}. Seed ${s.seed}, ${s.players.length} players, ${fmtTime(s.tick)} played, base at ${Math.round((100 * s.base.hp) / s.base.maxHp)}%.`;
-  const rows = s.players.map((p) => `<tr><td><span class="dot" style="background:${CLASSES[p.cls].color}"></span> ${p.id === human.id ? 'You' : 'Bot'} · ${CLASSES[p.cls].name}</td><td>${WEAPONS[p.loadout.primary].name}</td><td>${p.stats.kills}</td><td>${Math.round(p.stats.damage + p.stats.deviceDamage)}</td><td>${Math.round(p.stats.teamDamage)}</td><td>${p.stats.deaths}</td><td>${p.extracted ? 'yes' : ''}</td></tr>`);
+  $('overSub').textContent = `${s.endReason}. Seed ${s.seed}, ${s.players.length} players, ${fmtTime(s.tick)} played${s.base ? `, base at ${Math.round((100 * s.base.hp) / s.base.maxHp)}%` : `, ${s.op.objectives.filter((o) => o.done).length}/${s.op.objectives.length} objectives`}.`;
+  const rows = s.players.map((p) => `<tr><td><span class="dot" style="background:${CLASSES[p.cls].color}"></span> ${p.id === human.id ? 'You' : `${p.name}${p.personality ? ` (${PERSONALITIES[p.personality].name})` : ''}`} · ${CLASSES[p.cls].name}</td><td>${WEAPONS[p.loadout.primary].name}</td><td>${p.stats.kills}</td><td>${Math.round(p.stats.damage + p.stats.deviceDamage)}</td><td>${Math.round(p.stats.teamDamage)}</td><td>${p.stats.deaths}</td><td>${p.extracted ? 'yes' : ''}</td></tr>`);
   $('overStats').innerHTML = `<tr><th>Player</th><th>Main weapon</th><th>Kills</th><th>Damage</th><th>Team damage</th><th>Deaths</th><th>Extracted</th></tr>${rows.join('')}`;
   $('over').classList.remove('hidden');
   $('hud').classList.add('hidden');
