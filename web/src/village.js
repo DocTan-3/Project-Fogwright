@@ -107,7 +107,7 @@ export function makeOccluderFade(buildings) {
   function prepare(b) {
     const mats = [];
     b.traverse((o) => {
-      if (!o.isMesh || o.material.transparent) return;
+      if (!o.isMesh || Array.isArray(o.material) || o.material.transparent) return;
       o.material = o.material.clone(); o.material.transparent = true; mats.push(o.material);
     });
     const st = { mats, k: 1 }; state.set(b, st); return st;

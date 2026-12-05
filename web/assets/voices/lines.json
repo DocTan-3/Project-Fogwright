@@ -1,0 +1,72 @@
+[
+ {
+  "id": "calm_01",
+  "speaker": "Maren",
+  "text": "There you are. The lamp at the lane corner is nearly dry, and the Fog doesn't wait for oil. Take the jug off the crate by the inn door and fill it."
+ },
+ {
+  "id": "calm_02",
+  "speaker": "Hew",
+  "text": "Ah, good, a pair of hands. The net is heavy with weed and I can't haul it alone. Pull when I call, not before."
+ },
+ {
+  "id": "calm_03",
+  "speaker": "Hew",
+  "text": "There. Dead weight and no fish. The sea's been quiet since noon. No gulls, no wind. I don't like it."
+ },
+ {
+  "id": "bell_01",
+  "speaker": "Hew",
+  "text": "That's the Lampwatch bell. That's the... the Fog bell! Get to the square. Go! I'll see the boats are drawn up!"
+ },
+ {
+  "id": "weapon_01",
+  "speaker": "Warden Garr",
+  "text": "Hollow-eyed things are coming off the shore, and the gate won't hold the night. You can't go out there with a fishing knife. Take these. They were the wardens' spares."
+ },
+ {
+  "id": "weapon_02",
+  "speaker": "Warden Garr",
+  "text": "Better. Now keep your feet. Whatever comes, keep moving and hit it first."
+ },
+ {
+  "id": "neighbour_01",
+  "speaker": "Warden Garr",
+  "text": "Quiet now. Someone's coming up from the shore."
+ },
+ {
+  "id": "neighbour_02",
+  "speaker": "Hew",
+  "text": "It bit me. Just a nip, on the arm. I shut the boat up and I ran. It doesn't hurt, which is... it doesn't hurt. Why is it so cold?"
+ },
+ {
+  "id": "neighbour_03",
+  "speaker": "Warden Garr",
+  "text": "Hew. Look at me. Don't come any closer. Your eyes..."
+ },
+ {
+  "id": "neighbour_04",
+  "speaker": "Warden Garr",
+  "text": "...Hew was a good man. He'd have wanted it quick. Gods keep him."
+ },
+ {
+  "id": "gate_01",
+  "speaker": "Warden Garr",
+  "text": "That sound... the gate!"
+ },
+ {
+  "id": "gate_02",
+  "speaker": "Warden Garr",
+  "text": "Wrought. Gods, a Wrought. Nothing we have will stop that. Run to the pier. The last ship is loading. Go! I'll keep its attention."
+ },
+ {
+  "id": "ship_01",
+  "speaker": "Maren",
+  "text": "Cast off! Cast off, for the love of... Garr? Where's Garr?"
+ },
+ {
+  "id": "ship_02",
+  "speaker": "Dunn",
+  "text": "Gone. Keep your head down, lass. Farhallow's lost. All we can do now is get across the water."
+ }
+]

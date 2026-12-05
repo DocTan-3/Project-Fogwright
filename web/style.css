@@ -103,3 +103,42 @@ body.touch #showcase { transform: translateX(-50%) scale(0.7); transform-origin:
 
 /* hint moved under the unit frames (the two-row bar needs the bottom) */
 #hint { top: 92px; bottom: auto; max-width: 300px; line-height: 1.4; }
+
+/* ---- tutorial ---- */
+#objective { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 3; padding: 6px 18px; font: 15px Georgia, serif; color: #f0e2c0; background: rgba(16,13,10,.72); border: 1px solid #5a4a32; border-radius: 3px; transition: opacity .4s; pointer-events: none; text-shadow: 0 1px 2px #000; }
+#objective::before { content: '◆ '; color: #d8b070; }
+#dialogue { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); width: min(620px, 90vw); z-index: 6; padding: 12px 18px 8px; background: rgba(14,11,8,.9); border: 2px solid #6a5636; border-radius: 4px; font-family: Georgia, serif; color: #e8dcc8; cursor: pointer; }
+#dialogue b { display: block; color: #e0b878; font-size: 14px; letter-spacing: .05em; margin-bottom: 4px; }
+#dialogue p { margin: 0 0 6px; font-size: 16px; line-height: 1.4; }
+#dialogue i { font-size: 11px; color: #8a7a5c; }
+#tip { position: fixed; right: 14px; top: 130px; width: 270px; z-index: 5; padding: 10px 14px; background: rgba(14,11,8,.88); border: 1px solid #6a5636; border-left: 4px solid #d8b070; font-family: Georgia, serif; color: #e8dcc8; pointer-events: none; }
+#tip b { color: #f0d890; font-size: 14px; } #tip p { margin: 4px 0 0; font-size: 13px; line-height: 1.4; }
+kbd { margin-left: 8px; padding: 1px 6px; font: 11px monospace; color: #1a1612; background: #d8c49a; border-radius: 3px; }
+#fade { position: fixed; inset: 0; background: #000; opacity: 0; z-index: 8; pointer-events: none; }
+#card { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity .8s; pointer-events: none; text-align: center; font-family: Georgia, serif; color: #e8dcc8; text-shadow: 0 2px 8px #000; }
+#card h1 { font-weight: normal; letter-spacing: .12em; font-size: 40px; margin: 0 0 8px; }
+#card p { margin: 4px 0; font-size: 17px; color: #c8b890; max-width: 640px; }
+#card.end { background: #000; pointer-events: auto; }
+#meter { position: fixed; left: 50%; top: 38%; transform: translateX(-50%); z-index: 6; width: 380px; padding: 12px 16px; background: rgba(14,11,8,.9); border: 2px solid #6a5636; font-family: Georgia, serif; color: #e8dcc8; text-align: center; }
+#meter .track { position: relative; height: 22px; margin: 8px 0; background: #1c1812; border: 1px solid #3a3026; }
+#meter .zone { position: absolute; top: 0; bottom: 0; background: rgba(216,196,138,.5); }
+#meter .needle { position: absolute; top: -4px; bottom: -4px; width: 4px; background: #f0e2c0; box-shadow: 0 0 6px #fff; }
+#meter.miss .track { border-color: #a8342a; } #meter .mh { font-size: 12px; color: #b8a88a; }
+#labels { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
+.lab { position: absolute; left: 0; top: 0; font: 12px Georgia, serif; color: #e8dcc8; text-shadow: 0 1px 3px #000, 0 0 3px #000; white-space: nowrap; }
+.lab.mark { font-size: 20px; color: #f0c860; animation: bob 1.2s ease-in-out infinite; }
+@keyframes bob { 50% { margin-top: -6px; } }
+#equip { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 560px; z-index: 7; padding: 14px 20px; background: rgba(14,11,8,.94); border: 2px solid #6a5636; font-family: Georgia, serif; color: #e8dcc8; }
+#equip h3, #equip h4 { margin: 0 0 8px; color: #e0b878; font-weight: normal; } #equip h4 { margin-top: 12px; font-size: 13px; }
+.eslots { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.eslot { padding: 6px 10px; background: #1a1612; border: 1px solid #3a3026; cursor: pointer; } .eslot.full { border-color: #8a7248; }
+.eslot em { display: block; font-size: 10px; color: #8a7a5c; font-style: normal; } .eslot b { font-weight: normal; font-size: 14px; }
+.ebag { display: flex; flex-wrap: wrap; gap: 6px; }
+.eitem { padding: 6px 10px; background: #221c14; border: 1px solid #5a4a32; cursor: pointer; font-size: 13px; } .eitem:hover { background: #3a2e1e; border-color: #d8b070; }
+.eitem b { margin-right: 6px; color: #d8c49a; } .eitem small { display: block; font-size: 9px; color: #8a7a5c; }
+.eh { font-size: 11px; color: #8a7a5c; margin: 10px 0 0; }
+#codexp { position: fixed; left: 14px; top: 100px; width: 300px; max-height: 60vh; overflow: auto; z-index: 6; padding: 10px 14px; background: rgba(14,11,8,.92); border: 1px solid #6a5636; font-family: Georgia, serif; color: #e8dcc8; }
+#codexp h3 { margin: 0 0 6px; color: #e0b878; font-weight: normal; } #codexp p { margin: 2px 0 8px; font-size: 12px; color: #c8b890; }
+.slot.locked { opacity: .22; filter: grayscale(1); }
+body.play #hint, body.play #legend { display: none; }
+body.play.legend #legend { display: grid; }

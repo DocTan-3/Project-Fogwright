@@ -215,7 +215,7 @@ export function makeArmoured(char, assets = null) {
     setArm(style) { state.arm = style; rebuild(); },
     state, B, body, pouchPlace, get shells() { return built; }, get rigid() { return rigid; },
     equip(slot, tier) { state[slot] = tier; rebuild(); },
-    setAll(tier) { for (const s of SLOTS) state[s] = tier; rebuild(); },
+    setAll(tier) { for (const s of SLOTS) state[s] = tier && tier !== 'none' ? tier : null; rebuild(); },
     setBelt(on) { state.belt = on; rebuild(); },
     rebuild: () => rebuild(),
   };

@@ -246,7 +246,7 @@ export function buildRigged(look = LOOKS.hero) {
   addGear(root, bones, look, 1, H);
   // Weapons in hand (each fitted to the fist in its own holding pose); one shown at a time.
   for (const b of Object.values(bones)) { b.userData.rest = b.quaternion.clone(); b.userData.restPos = b.position.clone(); }
-  const held = look.weapon && look.weapon !== 'none' ? mountWeapons(scene, bones, A.clips, look.weapons || [look.weapon], H / 1.8 * 1.05) : {};
+  const held = (look.weapon && look.weapon !== 'none') || look.weapons ? mountWeapons(scene, bones, A.clips, look.weapons || [look.weapon], H / 1.8 * 1.05) : {};
   let weapon = look.weapon;
   if (held[weapon]) held[weapon].visible = true;
 
@@ -335,8 +335,8 @@ export function buildRigged(look = LOOKS.hero) {
     flash() { flashT = 0.15; },
     // Equip one of the mounted weapons: shows it and switches the idle stance.
     setWeapon(w) {
-      if (!held[w]) return; for (const k in held) held[k].visible = k === w;
-      weapon = w; idleName = IDLE[w] || idleName; drawing = false;
+      if (!held[w] && w !== 'none') return; for (const k in held) held[k].visible = k === w;
+      weapon = w; idleName = IDLE[w] || 'Idle_Loop'; drawing = false; if (!skill) { set('up', idleName, false, 1, 0.15); set('lo', idleName, false, 1, 0.15); }
     },
     get weapon() { return weapon; },
     set drawing(v) { drawing = v; },

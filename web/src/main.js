@@ -12,8 +12,10 @@ import { makeBot } from './combat/bot.js';
 import { makeShowcase } from './combat/showcase.js';
 import { makeDummy } from './combat/dummy.js';
 import { makeTouch } from './touch.js';
+import { makeTutorial } from './tutorial/story.js';
 
 const params = new URLSearchParams(location.search);
+const play = params.has('play');
 const quality = params.get('q') === 'phone' ? 'phone' : 'desktop';
 const Q = quality === 'phone'
   ? { pr: 1, shadow: 1024, grass: 2500, fog: 14 }
@@ -56,10 +58,12 @@ const smokeFx = smokes.map((p, i) => { const s = smoke(p, { dark: i === smokes.l
 // The player: one customised character on the shared rig, plus a few villagers in other looks.
 await loadCharacterAssets();
 if (params.has('armour')) { LOOKS.hero.armour = params.get('armour') || 'medium'; if (params.has('arm')) LOOKS.hero.cyberArm = params.get('arm') || 'veteran'; }
+if (play) { LOOKS.hero.weapon = 'none'; LOOKS.hero.armour = 'none'; }
 const player = buildRigged(LOOKS.hero);
+if (play && player.userData.armour) player.userData.armour.setBelt(false);
 const villagers = [
   ['fisher', 9.6, 9.4, 2.6], ['keeper', 1.2, -2.2, 0.2], ['smith', -9.6, 3.8, 0.9],
-].map(([look, x, z, ry]) => { const v = buildRigged(LOOKS[look]); v.position.set(x, heightAt(x, z), z); v.rotation.y = ry; scene.add(v); return v; });
+].slice(0, play ? 0 : 3).map(([look, x, z, ry]) => { const v = buildRigged(LOOKS[look]); v.position.set(x, heightAt(x, z), z); v.rotation.y = ry; scene.add(v); return v; });
 player.position.set(-0.8, heightAt(-0.8, 0.6), 0.6);
 scene.add(player);
 
@@ -72,7 +76,7 @@ const marker = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.33, 20), new THREE.
 marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
 
 const hud = buildHud(SKILL_ROWS, SKILLS);
-hud.setPortraits(portraits());
+const ports = portraits(); ports.dog = ports.greyed; hud.setPortraits(ports);
 
 // Unit-frame portraits: render each face once into a small offscreen canvas.
 function portraits() {
@@ -92,16 +96,27 @@ function portraits() {
   r.dispose(); r.forceContextLoss();
   return out;
 }
-const combat = makeCombat({ scene, camera: camRig.cam, player, solids, hud, waves: !params.has('dummy') });
+const combat = makeCombat({ scene, camera: camRig.cam, player, solids, hud, waves: !params.has('dummy') && !play });
+// Day to Fog night, 0..1 (the tutorial drives this as the Fog rolls in).
+const MOOD = { day: { sun: 3.6, hemi: 2.1, fog: new THREE.Color(0x5d625f), dens: 0.016, sc: new THREE.Color(0xffd6a0) }, night: { sun: 2.2, hemi: 2.5, fog: new THREE.Color(0x41484a), dens: 0.022, sc: new THREE.Color(0xd08050) } };
+function setMoodK(k) {
+  const a = MOOD.day, b = MOOD.night, L = THREE.MathUtils.lerp;
+  lamp.intensity = k * 14; sun.intensity = L(a.sun, b.sun, k); sun.color.copy(a.sc).lerp(b.sc, k); hemi.intensity = L(a.hemi, b.hemi, k);
+  const fc = a.fog.clone().lerp(b.fog, k); scene.background = fc; scene.fog.color = fc; scene.fog.density = L(a.dens, b.dens, k);
+}
+let tut = null;
+const lamp = new THREE.PointLight(0xffc888, 0, 14, 1.5); scene.add(lamp); // the hero's own glow once the Fog is in
+const goalTo = (p) => { goal = p ? p.clone() : null; manualMove = !!p; };
 makeControls({
   dom: renderer.domElement, camRig, ground,
   onMove: (p, click) => {
+    if (tut) { if (tut.cutscene) return; if (click) tut.cancel(); }
     // Melee: moving cancels the auto-attack. Ranged: keep firing on the move (kiting).
     focus = null; goal = p.clone(); manualMove = true; if (!combat.weapon.ranged) combat.stopAuto();
     if (click) { combat.aimStop(); marker.position.copy(p).y += 0.05; marker.visible = true; marker.userData.t = 0; }
   },
   onCursor: (p) => combat.setCursor(p),
-  onLeftClick: (ray) => combat.leftClick(ray),
+  onLeftClick: (ray) => { if (tut && (tut.cutscene || tut.click(ray))) return; combat.leftClick(ray); },
   onSpace: () => combat.autoAttack(),
   onSkillDown: (k) => { if (k === 'd') combat.blockDown(); else if (k === 'f') combat.dodge(); else combat.aimStart(k); },
   onSkillUp: (k) => { if (k === 'd') combat.blockUp(); },
@@ -125,17 +140,23 @@ addEventListener('resize', () => {
 });
 
 const SPEED = 3.6;
+if (play) {
+  tut = makeTutorial({ scene, player, combat, solids, hud, camera: camRig.cam, setGoal: goalTo, setMood: setMoodK });
+  tut.start(Number(params.get('beat')) || 0);
+}
 let bot = null;
 
 const clock = new THREE.Timer();
 let time = 0;
 const manual = params.has('manual');
 function frame(fixed) {
-  clock.update(); const dt = fixed ?? Math.min(clock.getDelta(), 0.05); time += dt;
+  clock.update(); const real = fixed ?? Math.min(clock.getDelta(), 0.05); const dt = real * (tut ? tut.timeScale : 1); time += dt;
   let speed = 0, moveYaw = null;
   if (bot) bot(dt);
   if (showcase) showcase.update(dt);
+  if (tut) tut.update(dt, real, camRig.cam);
   if (combat.wantMove && !manualMove) goal = combat.wantMove;
+  if (tut && tut.cutscene) { goal = null; speed = tut.cutSpeed; }
   if (stickMove) goal = player.position.clone().addScaledVector(stickMove, 1.5);
   if (combat.locked || combat.dashing) goal = null;
   if (goal) {
@@ -143,11 +164,11 @@ function frame(fixed) {
     const len = d.length();
     if (len < 0.12) { goal = null; manualMove = false; }
     else {
-      d.normalize(); const step = Math.min(len, SPEED * dt);
+      d.normalize(); const step = Math.min(len, (tut ? tut.speed : SPEED) * dt);
       player.position.x += d.x * step; player.position.z += d.z * step;
       const want = Math.atan2(d.x, d.z);
       moveYaw = want;
-      speed = SPEED;
+      speed = tut ? tut.speed : SPEED;
     }
   }
   // Facing: while a swing, shot or cast is out, turn quickly onto the target and keep tracking it;
@@ -166,12 +187,13 @@ function frame(fixed) {
   }
   player.userData.back = back; wasBack = back;
   legYaw += (wantLeg - legYaw) * Math.min(1, dt * 10); if (window.fw && fw.forceLeg != null) legYaw = fw.forceLeg; player.userData.legYaw = legYaw;
-  collide(player.position, solids);
-  player.position.y = walkY(player.position);
+  if (!(tut && tut.cutscene)) collide(player.position, solids);
+  if (!(tut && tut.cutscene && tut.beat === 'ship' && player.position.y > 0.5)) player.position.y = walkY(player.position);
   if (!posed) player.userData.animate(dt, speed);
   for (const v of villagers) v.userData.animate(dt, 0);
   if (marker.visible) { marker.userData.t += dt; marker.material.opacity = Math.max(0, 0.8 - marker.userData.t); if (marker.userData.t > 0.8) marker.visible = false; }
 
+  lamp.position.set(player.position.x, player.position.y + 3.2, player.position.z);
   // Keep the shadow box centred on the player so detail stays sharp.
   sun.target.position.set(player.position.x, 0, player.position.z);
   sun.position.set(player.position.x - 18, 22, player.position.z + 12);
@@ -182,8 +204,8 @@ function frame(fixed) {
   for (const s of smokeFx) s.userData.update(time, dt);
   combat.update(dt);
   if (touchUI) touchUI.update(combat.state());
-  camRig.follow(focus || (showcase ? showcase.focus() : player.position), dt);
-  fadeOccluders(camRig.cam, player.position.clone().add(new THREE.Vector3(0, 1.2, 0)), dt);
+  camRig.follow(focus || (tut && tut.focus) || (showcase ? showcase.focus() : player.position), dt);
+  fadeOccluders(camRig.cam, (tut && tut.focus ? tut.focus.clone() : player.position.clone()).add(new THREE.Vector3(0, tut && tut.focus ? 0.5 : 1.2, 0)), dt);
   const sh = combat.vfx.shakeOffset(dt); if (sh) camRig.cam.position.add(sh);
   if (fixed === undefined || fixed.render !== false) renderer.render(scene, camRig.cam);
   if (!manual) requestAnimationFrame(() => frame());
@@ -204,6 +226,7 @@ window.fw = {
   moveTo(x, z) { player.position.set(x, heightAt(x, z), z); camRig.jump(player.position); },
   face(a) { player.rotation.y = a; },
   // Evening: the sun sinks, the Fog thickens, lamps carry the scene.
+  tut: () => tut, setMoodK,
   setMood(m) {
     const eve = m === 'evening';
     sun.intensity = eve ? 0.9 : 3.6; sun.color.set(eve ? 0xd08050 : 0xffd6a0);

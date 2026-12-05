@@ -57,7 +57,7 @@ export const SKILLS = {
 
 // Enemy attack kinds (design.md "Defence: telegraphs"), each with its own colour and counter.
 // Colours are placeholders until the art pass.
-export const NAMES = { greyed: 'Greyed', wrought: 'Wrought', dummy: 'Training dummy' };
+export const NAMES = { greyed: 'Greyed', wrought: 'Wrought', dummy: 'Training dummy', dog: 'Fog hound' };
 export const KINDS = {
   strike: { color: new THREE.Color(0.95, 0.12, 0.08), counter: 'block, parry or dodge' },
   heavy: { color: new THREE.Color(1.0, 0.45, 0.05), counter: 'dodge (unblockable, knocks down)' },
@@ -68,6 +68,11 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
   const vfx = makeVfx(scene, camera);
   const P = { obj: player, team: 'p', hp: 320, max: 320, energy: 100, stamina: 100, radius: 0.45, lockT: 0, castT: 0, castRy: 0, blocking: false, blockAt: -9, invulnT: 0, healT: 0, dead: false, staminaIdle: 0 };
   let now = 0, target = null, autoOn = false, autoT = 0;
+  // Tutorial hooks: events out ('block','parry','dodge','hurt','hit','kill','death','respawn'), gates in.
+  const listeners = [];
+  const emit = (t, d) => { for (const f of listeners) f(t, d); };
+  const gate = { basic: true, block: true, dodge: true, skills: null }; // skills: null = all, or a Set of keys
+  let respawnAt = null;
   const ring = makeTelegraph('circle', { r: 0.8 }, new THREE.Color(0.95, 0.2, 0.1)); ring.userData.u.uFill.value = 0; ring.visible = false; scene.add(ring);
   const cds = Object.fromEntries(Object.keys(SKILLS).map((k) => [k, 0]));
   const enemies = [];
@@ -84,7 +89,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
   function hitEnemy(e, dmg, { knock = 0.3, stun = 0, from = P.obj.position, color = 0xffc070 } = {}) {
     if (!e.alive) return;
     const crit = Math.random() < 0.15; if (crit) dmg = Math.round(dmg * 1.6);
-    e.hp -= dmg; e.obj.userData.flash();
+    e.hp -= dmg; e.obj.userData.flash(); emit('hit', { e, dmg });
     vfx.sparks(chest(e), color, crit ? 18 : 10); vfx.number(e.obj.position, String(dmg), crit ? 'crit' : 'hit');
     e.threat = true;
     e.quietT = 0;
@@ -100,7 +105,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
   function knockdown() { P.lockT = Math.max(P.lockT, 1.1); P.blocking = false; P.obj.userData.play('Hit_Knockback', 1.1); vfx.number(P.obj.position.clone().add(V(0, 0.4, 0)), 'Knocked down', 'status'); }
   function hitPlayer(dmg, src, kind = 'strike') {
     if (P.dead) return;
-    if (P.invulnT > 0) { vfx.number(P.obj.position, 'Dodged', 'status'); return; }
+    if (P.invulnT > 0) { vfx.number(P.obj.position, 'Dodged', 'status'); emit('dodge', { src }); return; }
     const unblockable = kind === 'heavy' || kind === 'charge';
     if (P.blocking && !unblockable) {
       const parry = now - P.blockAt <= 0.2;
@@ -108,6 +113,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
       if (P.stamina < cost) { P.blocking = false; P.lockT = Math.max(P.lockT, 0.8); vfx.number(P.obj.position, 'Guard broken', 'status'); }
       else {
         P.stamina -= cost; P.staminaIdle = 0;
+        emit(parry ? 'parry' : 'block', { src });
         if (parry) {
           dmg = Math.round(dmg * 0.05); vfx.sparks(chest(P), 0xffe080, 22, 7); vfx.number(P.obj.position, 'Parry!', 'crit');
           if (src) { src.stunT = Math.max(src.stunT, 1.2); cancelAttack(src); src.obj.userData.play('Hit_Head', 1.2); }
@@ -116,23 +122,24 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
         return;
       }
     } else if (P.blocking && unblockable) vfx.number(P.obj.position.clone().add(V(0, 0.4, 0)), 'Unblockable', 'status');
-    vfx.number(P.obj.position, String(dmg), 'hurt');
+    vfx.number(P.obj.position, String(dmg), 'hurt'); emit('hurt', { dmg, src, kind });
     P.hp -= dmg; P.obj.userData.flash(); vfx.shake(dmg > 25 ? 0.35 : 0.15, 0.25); hud.hurt();
     if (unblockable && P.hp > 0) knockdown();
     if (P.hp <= 0) die();
   }
-  function die() { P.hp = 0; P.dead = true; autoOn = false; P.obj.userData.die(); later(3.5, respawn); }
+  function die() { P.hp = 0; P.dead = true; autoOn = false; P.obj.userData.die(); emit('death'); later(3.5, respawn); }
   function kill(e) {
-    e.alive = false; cancelAttack(e); e.obj.userData.die(); e.bar.remove();
+    e.alive = false; emit('kill', { e }); cancelAttack(e); e.obj.userData.die(); e.bar.remove();
     later(1.3, () => { vfx.fogDeath(e.obj.position, e.kind === 'wrought'); e.sinking = true; });
     later(2.6, () => { scene.remove(e.obj); enemies.splice(enemies.indexOf(e), 1); });
   }
   function respawn() {
     scene.remove(P.obj);
-    const fresh = buildRigged(LOOKS.hero); fresh.position.set(-0.8, heightAt(-0.8, 0.6), 0.6);
+    const rp = respawnAt || V(-0.8, 0, 0.6); const fresh = buildRigged(LOOKS.hero); fresh.position.set(rp.x, heightAt(rp.x, rp.z), rp.z);
     P.obj.userData = fresh.userData; P.obj.remove(...P.obj.children); P.obj.add(...fresh.children);
     P.obj.position.copy(fresh.position); scene.add(P.obj);
     Object.assign(P, { hp: P.max, energy: 100, stamina: 100, dead: false, lockT: 0 });
+    emit('respawn');
   }
 
   // ---------- player skills ----------
@@ -204,7 +211,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
     later(fireAt + 0.45, () => { if (weapon === WEAPONS.pistol) ud.flintReload(weapon.reload); else ud.reload(weapon === WEAPONS.rifle ? 2.0 : 1.5); });
   }
   function basic() {
-    if (P.dead || P.lockT > 0.05 || P.castT > 0.05) return;
+    if (P.dead || P.lockT > 0.05 || P.castT > 0.05 || !gate.basic) return;
     if (weapon.ranged) { const ry = target && target.alive ? yawTo(P.obj.position, target.obj.position) : aimDir(); face(ry); P.track = true; return shoot(ry); }
     const ry = target && target.alive ? yawTo(P.obj.position, target.obj.position) : aimDir(); face(ry); busy(0.55 / weapon.anim);
     if (now - chainT > weapon.interval + 1) chain = 0;
@@ -279,16 +286,16 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
     for (let i = 0; i < 9; i++) later(i * 0.05, () => vfx.burst(at.clone().add(V((Math.random() - 0.5) * r, 0, (Math.random() - 0.5) * r)), 0x55554f, 1.2, false));
     for (let k = 1; k < life; k += 0.6) later(k, () => vfx.fogDeath(at.clone().add(V((Math.random() - 0.5) * r, -0.6, (Math.random() - 0.5) * r))));
   }
-  function cast(k) { if (!ready(k)) return false; spend(k); CAST[k](); return true; }
+  function cast(k) { if (gate.skills && !gate.skills.has(k)) return false; if (!ready(k)) return false; spend(k); CAST[k](); return true; }
   // Defence verbs (placeholder keys 1 and 2): hold to block, tap just before a hit to parry; dodge rolls toward the cursor.
   function blockDown() {
-    if (P.dead || P.lockT > 0.3) return;
+    if (P.dead || P.lockT > 0.3 || !gate.block) return;
     P.blocking = true; P.blockAt = now; aimStop(); face(aimDir());
     P.obj.userData.play('Sword_Block', 1.2); hud.flash('d');
   }
   function blockUp() { P.blocking = false; }
   function dodge() {
-    if (P.dead || P.lockT > 0.3 || cds.f > 0 || P.stamina < 25) return;
+    if (P.dead || P.lockT > 0.3 || cds.f > 0 || P.stamina < 25 || !gate.dodge) return;
     cds.f = SKILLS.f.cd; P.stamina -= 25; P.staminaIdle = 0; hud.flash('f'); aimStop(); P.blocking = false;
     const ry = aimDir(); face(ry); P.lockT = 0.5; P.invulnT = 0.45;
     P.obj.userData.play('Roll', 1.6);
@@ -312,7 +319,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
     else target = null;
   }
   function autoAttack() {
-    if (P.dead) return;
+    if (P.dead || !gate.basic) return;
     if (!target || !target.alive) { const list = alive().sort((a, b) => flat(a.obj.position).distanceTo(flat(P.obj.position)) - flat(b.obj.position).distanceTo(flat(P.obj.position))); target = list[0] || null; }
     if (target) autoOn = true;
   }
@@ -320,6 +327,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
   // Aim preview while a key is held; cast on release (quick-cast also fine on phones).
   function aimStart(k) {
     const s = SKILLS[k]; if (!s || s.defence) return false;
+    if (gate.skills && !gate.skills.has(k)) return false;
     if (aiming === k) { aimStop(); return false; }           // press again to cancel
     if (!s.aim) { cast(k); return false; }                    // self skills (tonic) fire at once
     if (cds[k] > 0 || P.dead) return false;
@@ -341,9 +349,9 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
   }
 
   // ---------- enemies ----------
-  function makeBar(kind) {
+  function makeBar(kind, name) {
     const el = document.createElement('div'); el.className = 'ebar' + (kind === 'wrought' ? ' boss' : '');
-    el.innerHTML = `<span class="name">${NAMES[kind]}</span><i></i>`;
+    el.innerHTML = `<span class="name">${name || NAMES[kind]}</span><i></i>`;
     document.body.appendChild(el); return el;
   }
   function spawnDummy(x, z) {
@@ -351,12 +359,13 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
     const e = { obj, kind: 'dummy', alive: true, hp: 600, max: 600, radius: 0.45, speed: 0, stunT: 0, cdT: 1e9, atk: null, threat: false, bar: makeBar('dummy'), next: 'claw', quietT: 0 };
     enemies.push(e); return e;
   }
-  function spawn(kind, x, z) {
-    const look = kind === 'wrought' ? LOOKS.wrought : (Math.random() < 0.5 ? LOOKS.greyed : LOOKS.greyedB);
-    const obj = buildRigged(look); obj.position.set(x, heightAt(x, z), z); obj.rotation.y = yawTo(obj.position, P.obj.position);
+  function spawn(kind, x, z, o = {}) {
+    const look = o.look || (kind === 'wrought' ? LOOKS.wrought : (Math.random() < 0.5 ? LOOKS.greyed : LOOKS.greyedB));
+    const obj = o.obj || buildRigged(look); obj.position.set(x, heightAt(x, z), z); obj.rotation.y = yawTo(obj.position, P.obj.position);
     scene.add(obj);
-    const e = { obj, kind, alive: true, hp: kind === 'wrought' ? 560 : 95, max: kind === 'wrought' ? 560 : 95, radius: kind === 'wrought' ? 0.9 : 0.45,
-      speed: kind === 'wrought' ? 1.7 : 2.1 + Math.random() * 0.4, stunT: 0, cdT: 1 + Math.random(), atk: null, threat: false, bar: makeBar(kind), next: 'slam' };
+    const hp = o.hp || (kind === 'wrought' ? 560 : 95);
+    const e = { obj, kind, name: o.name, alive: true, hp, max: hp, radius: kind === 'wrought' ? 0.9 : 0.45,
+      speed: o.speed || (kind === 'wrought' ? 1.7 : 2.1 + Math.random() * 0.4), stunT: 0, cdT: 1 + Math.random(), atk: null, threat: !!o.threat, bar: makeBar(kind, o.name), next: kind === 'dog' ? 'claw' : 'slam' };
     enemies.push(e); return e;
   }
   function wave() {
@@ -375,6 +384,9 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
         : t === 'slam' ? { type: 'slam', kind: 'heavy', wind: 1.35, rec: 0.6, tele: makeTelegraph('circle', { r: 3.2 }, KINDS.heavy.color) }
         : { type: 'beam', kind: 'charge', wind: 1.1, rec: 0.5, tele: makeTelegraph('line', { w: 2.4, len: 10 }, KINDS.charge.color) };
       e.obj.userData.play(a.kind);
+    } else if (e.kind === 'dog') {
+      if (e.next === 'claw') { a = { type: 'claw', kind: 'strike', wind: 0.75, rec: 0.5, tele: makeTelegraph('cone', { r: 2.0, angle: 80 }, KINDS.strike.color) }; e.next = 'pounce'; e.obj.userData.play('bite'); }
+      else { a = { type: 'charge', kind: 'charge', len: 5, wind: 0.95, rec: 0.6, tele: makeTelegraph('line', { w: 1.6, len: 5 }, KINDS.charge.color) }; e.next = 'claw'; e.obj.userData.play('crouch'); }
     } else if (e.kind === 'greyed') {
       a = { type: 'claw', kind: 'strike', wind: 0.8, rec: 0.6, tele: makeTelegraph('cone', { r: 2.1, angle: 80 }, KINDS.strike.color) };
       e.obj.userData.play('Zombie_Scratch', 1.5);
@@ -403,7 +415,8 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
       vfx.trail(a.origin, to, 0xd070ff); for (let i = 1; i < 6; i++) later(i * 0.04, () => vfx.dust(a.origin.clone().lerp(to, i / 6), 0.9));
       if (inLine(a.origin, a.ry, 2.4, 10, p, 0.1)) hitPlayer(30, e, 'charge');
     } else {
-      e.charging = { from: e.obj.position.clone(), to: e.obj.position.clone().addScaledVector(fwd(a.ry), 10), t: 0, hit: false };
+      e.charging = { from: e.obj.position.clone(), to: e.obj.position.clone().addScaledVector(fwd(a.ry), a.len || 10), t: 0, hit: false, dur: e.kind === 'dog' ? 0.3 : 0.55 };
+      if (e.kind === 'dog') e.obj.userData.play('leap');
     }
   }
   function updateEnemy(e, dt) {
@@ -422,7 +435,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
       ud.animate(dt, 0); return;
     }
     if (e.charging) {
-      const c = e.charging; c.t += dt / 0.55; const k = Math.min(1, c.t);
+      const c = e.charging; c.t += dt / c.dur; const k = Math.min(1, c.t);
       e.obj.position.lerpVectors(c.from, c.to, k); collide(e.obj.position, solids, e.radius);
       if (Math.random() < 0.5) vfx.dust(e.obj.position, 0.8);
       if (!c.hit && flat(e.obj.position).distanceTo(flat(P.obj.position)) < 1.5) { c.hit = true; hitPlayer(30, e, 'charge'); }
@@ -441,7 +454,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
     if (!e.threat && d < 15) e.threat = true;
     e.cdT -= dt;
     let speed = 0;
-    const reach = e.kind === 'wrought' ? (e.next === 'slam' ? 3.2 : 8) : 1.7;
+    const reach = e.kind === 'wrought' ? (e.next === 'slam' ? 3.2 : 8) : e.kind === 'dog' && e.next === 'pounce' ? 4.2 : 1.7;
     if (e.threat && !P.dead) {
       const want = yawTo(e.obj.position, p);
       e.obj.rotation.y += angDiff(want, e.obj.rotation.y) * Math.min(1, dt * 8);
@@ -487,9 +500,10 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
     get casting() { return P.castT > 0 || P.engaged; },
     get castYaw() { return P.castRy; },
     set moving(v) { P.moving = v; },
-    state() { return { hp: P.hp, max: P.max, energy: P.energy, stamina: P.stamina, cds, skills: SKILLS, enemies: alive().length, blocking: P.blocking, target: target ? target.kind : null, auto: autoOn, tgt: target && target.alive ? { kind: target.kind, name: NAMES[target.kind], hp: target.hp, max: target.max, obj: target.obj } : null }; },
+    on(f) { listeners.push(f); }, gate, set respawnAt(v) { respawnAt = v; }, get player() { return P; }, get enemies() { return enemies; },
+    state() { return { hp: P.hp, max: P.max, energy: P.energy, stamina: P.stamina, cds, skills: SKILLS, enemies: alive().length, blocking: P.blocking, target: target ? target.kind : null, auto: autoOn, tgt: target && target.alive ? { kind: target.kind, name: target.name || NAMES[target.kind], hp: target.hp, max: target.max, obj: target.obj } : null }; },
     spawnWave: wave,
-    spawnDummy,
+    spawnDummy, spawn,
     setWeapon(w) { if (!WEAPONS[w]) return; weapon = WEAPONS[w]; P.obj.userData.setWeapon(w); },
     get weapon() { return weapon; },
     // Showcase helpers: queue one dummy attack ('claw' | 'slam' | 'charge') after a delay; reset the player.
