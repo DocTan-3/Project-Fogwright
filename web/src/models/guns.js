@@ -15,7 +15,7 @@ function lockwork(m, x, y, z, s = 1) {
   const cock = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0.004, 0.0, -0.034 * s), V(0.006, 0.03 * s, -0.036 * s), V(0.006, 0.062 * s, -0.012 * s), V(0.006, 0.066 * s, 0.018 * s)]), 8, 0.0055, 4), m.blackIron); g.add(cock);
   const flint = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.008 * s, 0.014 * s), m.cord); flint.position.set(0.006, 0.062 * s, 0.024 * s); g.add(flint);
   g.add(rivets([[0.006, 0.0, -0.034 * s], [0.006, -0.014 * s, 0.03 * s]], m.brass, 0.006));
-  g.position.set(x, y, z); return g;
+  g.scale.x = x < 0 ? -1 : 1; g.position.set(x, y, z); return g;
 }
 function trigger(m, z, y, s = 1) {
   const g = new THREE.Group();
@@ -66,8 +66,8 @@ export function makeLongGun({ len = 1.25, barrelLen = 0.95, bell = false, foreAt
   const rr = ramrod(m, -0.002, 0.44, len - 0.01); g.add(rr);
   for (const z of [0.5, len - 0.12]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.026, 5), m.brass); p.rotation.x = Math.PI / 2; p.position.set(0, -0.002, z); g.add(p); }
   // Lock on the right, brass side plate on the left, trigger guard below the wrist.
-  g.add(lockwork(m, 0.0275, 0.025, 0.4));
-  const sp = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.03, 0.07), m.brass); sp.position.set(-0.0285, 0.0, 0.38); g.add(sp);
+  g.add(lockwork(m, -0.0275, 0.025, 0.4));
+  const sp = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.03, 0.07), m.brass); sp.position.set(0.0285, 0.0, 0.38); g.add(sp);
   g.add(trigger(m, 0.3, -0.032));
   const cap = lathe([[0.001, 0], [0.012, 0.004], [0.014, 0.03], [0.001, 0.04]], m.iron, 6); cap.rotation.x = Math.PI / 2; cap.position.set(0, by, len - 0.01); // end cap
   g.userData = { muzzle: V(0, by, len + (bell ? 0.13 : 0)), rear: V(0, -0.03, 0.36), front: V(0, 0.018, 0.36 + (len - 0.42) * foreAt), crank: V(0.03, 0.06, len - 0.05), base: null, ramrod: rr };
@@ -94,8 +94,8 @@ export function makePistol() {
   const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.0, 0.0, 0.0001), m.iron); bell.visible = false;
   for (const z of [0.13, 0.33]) g.add(band(m, z, 0.05, 0.016, 0.012));
   g.add(rod(V(0, 0.034, 0.08), V(0, 0.034, 0.34), 0.0042, m.wood, 5));
-  g.add(lockwork(m, 0.0225, 0.04, 0.02, 0.8));
-  const sp = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.022, 0.05), m.brass); sp.position.set(-0.0225, 0.025, 0.02); g.add(sp);
+  g.add(lockwork(m, -0.0225, 0.04, 0.02, 0.8));
+  const sp = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.022, 0.05), m.brass); sp.position.set(0.0225, 0.025, 0.02); g.add(sp);
   g.add(trigger(m, 0.03, -0.005, 0.85));
   g.userData = { muzzle: V(0, by, 0.36) };
   return shadow(g);

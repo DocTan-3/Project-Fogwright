@@ -12,7 +12,7 @@ import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { cloth, rust, greyWood } from './textures.js';
 import { makeArmoured } from './armour/armour.js';
 import { makeScabbard } from './models/sword.js';
-import { mountWeapons, updateBow, holdTwoHand, holdPistolReload } from './weapons.js';
+import { mountWeapons, updateBow, reloadProps } from './weapons.js';
 
 const BASE = new URL('../assets/chars/', import.meta.url).href;
 const HAIRS = ['Hair_SimpleParted', 'Hair_Buzzed', 'Hair_Long', 'Hair_Buns'];
@@ -336,10 +336,9 @@ export function buildRigged(look = LOOKS.hero) {
       // Armour stance (upright posture, bulk spread) before the weapon holds, so the hands still find the grips.
       if (root.userData.armour) { root.userData.armour.posture.forClip(skill || loco); root.userData.armour.applyStance(); }
       if (held.bow && weapon === 'bow') updateBow(held.bow, bones.hand_r, drawing, dt);
-      if (held.pistol) { if (pistolT > 0) { pistolT += dt / pistolDur; if (pistolT >= 1) pistolT = 0; } holdPistolReload(held.pistol, bones, scene, weapon === 'pistol' ? pistolT : 0); }
-      if (held[weapon] && held[weapon].userData.rear) { // two-handed: crossbow, rifle, blunderbuss
-        xbState.kick = Math.max(0, xbState.kick - dt * 6); xbState.reload = xbState.reload > 0 ? xbState.reload + dt / xbState.reloadDur : 0; if (xbState.reload >= 1) xbState.reload = 0;
-        holdTwoHand(held[weapon], bones, scene, xbState);
+      if (held[weapon] && held[weapon].userData.two) {
+        xbState.reload = xbState.reload > 0 ? xbState.reload + dt / xbState.reloadDur : 0; if (xbState.reload >= 1) xbState.reload = 0;
+        reloadProps(held[weapon], xbState.reload);
       }
     },
     play(name, speed = 1) { if (dead || !A.clips[name]) return 0; start(name, speed); return A.clips[name].duration / speed; },
@@ -351,9 +350,9 @@ export function buildRigged(look = LOOKS.hero) {
     },
     get weapon() { return weapon; },
     set drawing(v) { drawing = v; },
-    kick() { xbState.kick = 1; },
-    flintReload(dur) { pistolT = 0.001; pistolDur = dur; },
-    reload(dur) { xbState.reload = 0.001; xbState.reloadDur = dur; },
+    kick() { if (held[weapon] && held[weapon].userData.two && !dead) start('KK_Ranged_2H_Shoot', 1.3); },
+    flintReload(dur) { if (!dead) start('Pistol_Reload', 1.7 / dur); },
+    reload(dur) { xbState.reload = 0.001; xbState.reloadDur = dur; if (!dead && held[weapon] && held[weapon].userData.two) start('KK_Ranged_2H_Reload', 1.6 / dur); },
     weaponObj(w = weapon) { return held[w]; },
     die() { if (dead) return; start('Death01', 1, true); dead = true; },
     get dead() { return dead; },

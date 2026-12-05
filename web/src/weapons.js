@@ -38,6 +38,15 @@ const basis = (y, z) => { // quaternion whose +Y ~ y and +Z = z
   const x = new THREE.Vector3().crossVectors(y, z);
   return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
 };
+// Centre of a curled fist (where a grip passes through): the mean of the palm, the knuckle and the first two finger joints.
+const palmPt = (bones, side) => { const c = new THREE.Vector3(); for (const n of ['hand', 'middle_01', 'middle_02', 'index_02', 'ring_02']) c.add(wp(bones[n + '_' + side])); return c.multiplyScalar(0.2); };
+function twoFit(bones, scene, scale, g) {
+  const pr = palmPt(bones, 'r'), pl = palmPt(bones, 'l'), axis = pl.clone().sub(pr).normalize();
+  const upv = new THREE.Vector3(0, 1, 0).addScaledVector(axis, -axis.y).normalize();
+  const quat = basis(upv, axis);
+  const rear = g.userData.rear.clone().multiplyScalar(g.scale.x).applyQuaternion(quat);
+  return { pos: pr.sub(rear), quat };
+}
 export const HOLDS = {
   sword: { make: makeSword, hand: 'r', pose: null, fit(bones) {
     const f = fist(bones, 'r'); const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), f.axis);
@@ -52,30 +61,11 @@ export const HOLDS = {
   pistol: { make: makePistol, hand: 'r', pose: ['Pistol_Aim_Neutral', 0.3], fit(bones) {
     const f = fist(bones, 'r'); return { pos: f.palm, quat: basis(f.axis, f.mid.clone().sub(f.hand)) };
   } },
-  // Rifle shouldered: butt at the right shoulder, barrel along the facing; hands pinned by IK.
-  rifle: { make: makeRifle, hand: 'r', bone: 'root', live: true, pose: ['KK_Ranged_2H_Hold', 0], fit(bones, scene, scale) {
-    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(scene.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
-    const up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3().crossVectors(fwd, up);
-    // Butt plate (gun z 0.12) pressed into the front of the right shoulder, cheek over the stock.
-    const pos = wp(bones.upperarm_r).addScaledVector(right, 0.05 * scale).addScaledVector(fwd, (0.07 - 0.12) * scale).addScaledVector(up, 0.02 * scale);
-    return { pos, quat: basis(up, fwd) };
-  } },
-  // Blunderbuss: braced at the hip like the crossbow.
-  blunderbuss: { make: makeBlunderbuss, hand: 'r', bone: 'root', live: true, pose: ['KK_Ranged_2H_Hold', 0], fit(bones, scene, scale) {
-    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(scene.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
-    const up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3().crossVectors(fwd, up);
-    const pos = wp(bones.pelvis).addScaledVector(right, 0.16 * scale / 0.95).addScaledVector(fwd, -0.24 * scale / 0.95).addScaledVector(up, 0.26 * scale / 0.95); // grips land where the crossbow's do; the butt tucks under the arm
-    return { pos, quat: basis(up, fwd.clone().addScaledVector(up, 0.08)) };
-  } },
-  // Carried at the right hip like Jayce's cannon, pointing where the character faces; the
-  // hands are pinned to its grips by IK each frame (see holdCrossbow).
-  crossbow: { make: makeCrossbow, hand: 'r', bone: 'root', pose: ['KK_Ranged_2H_Hold', 0], fit(bones, scene, scale) {
-    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(scene.getWorldQuaternion(new THREE.Quaternion())).setY(0);
-    if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, 1); fwd.normalize();
-    const up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3().crossVectors(fwd, up);
-    const pos = wp(bones.pelvis).addScaledVector(right, 0.16 * scale / 0.95).addScaledVector(fwd, 0.12 * scale / 0.95).addScaledVector(up, 0.26 * scale / 0.95);
-    return { pos, quat: basis(up, fwd.clone().addScaledVector(up, 0.08)) };
-  } },
+  // Two-handed guns follow the authored KayKit clips (hold, aim, shoot, reload): the gun is fitted once, in the aiming
+  // pose, with its rear grip in the right palm and its axis toward the left palm, then rides rigidly on the right hand.
+  rifle: { make: makeRifle, hand: 'r', two: true, pose: ['KK_Ranged_2H_Aiming', 0.4], fit: twoFit },
+  blunderbuss: { make: makeBlunderbuss, hand: 'r', two: true, pose: ['KK_Ranged_2H_Aiming', 0.4], fit: twoFit },
+  crossbow: { make: makeCrossbow, hand: 'r', two: true, pose: ['KK_Ranged_2H_Aiming', 0.4], fit: twoFit },
 };
 
 // Fit every listed weapon to the hand (posing the skeleton for each), then hide all but one.
@@ -88,9 +78,9 @@ export function mountWeapons(scene, bones, clips, list, scale) {
     else { for (const b of Object.values(bones)) if (b.userData.rest) b.quaternion.copy(b.userData.rest); }
     scene.updateMatrixWorld(true);
     const g = h.make(); g.scale.setScalar(scale * (h.size || 1));
-    const { pos, quat } = h.fit(bones, scene, scale); g.position.copy(pos); g.quaternion.copy(quat);
+    const { pos, quat } = h.fit(bones, scene, scale, g); g.position.copy(pos); g.quaternion.copy(quat);
     (h.bone === 'root' ? scene : bones[h.bone || 'hand_' + h.hand]).attach(g); g.visible = false; out[name] = g; g.userData.base = g.position.clone(); g.userData.baseQ = g.quaternion.clone();
-    if (h.live) g.userData.live = () => h.fit(bones, scene, scale);
+    if (h.two) g.userData.two = true;
   }
   mixer.stopAllAction(); mixer.uncacheRoot(scene);
   for (const b of Object.values(bones)) if (b.userData.rest) { b.quaternion.copy(b.userData.rest); b.position.copy(b.userData.restPos); }
@@ -155,16 +145,40 @@ export function holdTwoHand(xb, bones, scene, state) {
   if (u.cheek) { const hd = bones.Head, wq = hd.getWorldQuaternion(new THREE.Quaternion()), pq = hd.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
     hd.quaternion.copy(pq.multiply(new THREE.Quaternion().setFromAxisAngle(fw, 0.26).multiply(wq))); hd.updateMatrixWorld(true); }
 }
-// Close the fingers round a grip (amount in radians per joint). Sign mirrors per side.
-const zAx = new THREE.Vector3(0, 0, 1), xAx = new THREE.Vector3(1, 0, 0), cq = new THREE.Quaternion();
+// Close the hand round a grip. Each finger joint bends about the hand's own knuckle line (the hinge a real
+// finger has), toward the palm; the thumb picks, from a few candidate hinges, the one that lays it across the
+// curled fingers. `a` = overall curl, idx scales the index finger (trigger finger), `thumb` scales the thumb.
+const _w = new THREE.Vector3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
+const gp = (b) => b.getWorldPosition(new THREE.Vector3());
+function bendAbout(bone, axis, ang) {
+  bone.getWorldQuaternion(_q2); bone.parent.getWorldQuaternion(_q3);
+  bone.quaternion.copy(_q3.invert().multiply(_q1.setFromAxisAngle(axis, ang).multiply(_q2))); bone.updateMatrixWorld(true);
+}
 export function curl(bones, s, a = 1.1, thumb = 0.5, idx = 1) {
-  const sg = (s === 'l' ? 1 : -1) * (globalThis.CURLSIGN || 1);
-  for (const f of ['index', 'middle', 'ring', 'pinky']) for (const k of [1, 2, 3]) {
-    const b = bones[`${f}_0${k}_${s}`]; if (!b) continue;
-    b.quaternion.multiply(cq.setFromAxisAngle(zAx, sg * a * (k === 1 ? 0.8 : 1) * (f === 'index' ? idx : 1)));
+  const hand = bones['hand_' + s]; hand.updateWorldMatrix(true, true);
+  const side = gp(bones['index_01_' + s]).sub(gp(bones['pinky_01_' + s])).normalize();
+  const hp = gp(hand), mid1 = gp(bones['middle_01_' + s]);
+  const fdir = mid1.clone().sub(hp).normalize(), palm = hp.clone().lerp(mid1, 0.55), n = new THREE.Vector3().crossVectors(side, fdir).normalize();
+  // Which way closes the hand? Try a small bend on the middle finger and see if its tip nears the palm.
+  const m1 = bones['middle_01_' + s], m3 = bones['middle_03_' + s] || bones['middle_02_' + s], keep = m1.quaternion.clone(), d0 = gp(m3).distanceTo(palm);
+  bendAbout(m1, side, 0.5); const sgn = gp(m3).distanceTo(palm) < d0 ? 1 : -1; m1.quaternion.copy(keep); m1.updateMatrixWorld(true);
+  const axis = side.clone().multiplyScalar(sgn);
+  const F = { index: [0.7 * idx, 0.95 * idx, 0.6 * idx], middle: [0.72, 1.0, 0.62], ring: [0.78, 1.05, 0.66], pinky: [0.85, 1.1, 0.7] };
+  for (const f in F) F[f].forEach((k, j) => { const b = bones[`${f}_0${j + 1}_${s}`]; if (b) bendAbout(b, axis, k * a); });
+  // Thumb: try each candidate hinge, keep the one that puts the thumb tip nearest the curled middle finger's middle joint.
+  const tb = [1, 2, 3].map((k) => bones[`thumb_0${k}_${s}`]).filter(Boolean);
+  if (tb.length === 3 && thumb > 0) {
+    const target = gp(bones['middle_02_' + s]), saved = tb.map((b) => b.quaternion.clone());
+    const cands = []; for (const v of [side, n, new THREE.Vector3().crossVectors(side, n).normalize()]) for (const sg of [1, -1]) cands.push(v.clone().multiplyScalar(sg));
+    let best = null, bd = 1e9;
+    for (const c of cands) {
+      tb.forEach((b, j) => bendAbout(b, c, thumb * [0.5, 0.8, 0.7][j]));
+      const d = gp(tb[2]).distanceTo(target); if (d < bd) { bd = d; best = c; }
+      tb.forEach((b, j) => { b.quaternion.copy(saved[j]); b.updateMatrixWorld(true); });
+    }
+    tb.forEach((b, j) => bendAbout(b, best, thumb * [0.5, 0.8, 0.7][j]));
   }
-  for (const k of [1, 2, 3]) { const b = bones[`thumb_0${k}_${s}`]; if (b) b.quaternion.multiply(cq.setFromAxisAngle(xAx, sg * (s === 'r' ? (globalThis.TS ?? -1) : 1) * thumb * (k === 1 ? (globalThis.THUMB1 ?? 0.6) : 1))); }
-  bones['hand_' + s].updateMatrixWorld(true);
+  hand.updateMatrixWorld(true);
 }
 // Re-solve so the palm (not the wrist) lands on the grip point.
 function palmTo(bones, s, target, pl) {
@@ -208,7 +222,7 @@ export function holdPistolReload(pistol, bones, scene, t) {
   alignHand(bones.hand_l, bones.index_01_l, bones.pinky_01_l, bones.middle_01_l, rt, fd);
   const atMuzzle = toMuzzle * (1 - back);
   if (atMuzzle > 0) { palmTo(bones, 'l', w2.clone().lerp(w2.clone().addScaledVector(fw, -0.02), atMuzzle), pole); alignHand(bones.hand_l, bones.index_01_l, bones.pinky_01_l, bones.middle_01_l, rt, fd); }
-  curl(bones, 'l', 0.6, 0.6);
+  curl(bones, 'l', 0.6, 0.6); curl(bones, 'r', 1.35, 0.8, 0.3);
   // The ball: in the fingers from the pouch, falls into the muzzle at ~0.52.
   ball.visible = t > 0.24 && t < 0.56;
   if (ball.visible) {
@@ -216,4 +230,24 @@ export function holdPistolReload(pistol, bones, scene, t) {
     const drop = smooth((t - 0.5) / 0.06);
     ball.position.copy(tip).lerp(muzzle, drop);
   }
+}
+
+// Pistol held and fired one-handed: the right fist wraps the grip with the trigger finger by the guard;
+// the left hand rests easy at the belt (it only comes up for the reload).
+export function holdPistolAim(pistol, bones, scene) {
+  fw.set(0, 0, 1).applyQuaternion(scene.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
+  rt.crossVectors(fw, up).normalize();
+  curl(bones, 'r', 1.35, 0.8, 0.3);
+  const hip = bones.pelvis.getWorldPosition(new THREE.Vector3()).addScaledVector(rt, -0.2).addScaledVector(fw, 0.1).addScaledVector(up, 0.12);
+  pole.copy(bones.upperarm_l.getWorldPosition(new THREE.Vector3())).addScaledVector(rt, -0.35).addScaledVector(up, -0.5).addScaledVector(fw, -0.1);
+  twoBoneIK(bones.upperarm_l, bones.lowerarm_l, bones.hand_l, hip, pole);
+  alignHand(bones.hand_l, bones.index_01_l, bones.pinky_01_l, bones.middle_01_l, fw, up.clone().multiplyScalar(-0.5).addScaledVector(fw, 0.3));
+  curl(bones, 'l', 0.55, 0.4);
+}
+
+// Reload props that ride on the authored reload clip: the crossbow windlass turns, a gun's ramrod is drawn and rammed.
+export function reloadProps(g, r) {
+  const u = g.userData, k = r > 0 ? Math.sin(Math.min(1, r) * Math.PI) : 0, ram = r > 0.5 ? Math.sin((r - 0.5) * 4 * Math.PI) * 0.5 + 0.5 : 0;
+  if (u.wind) u.wind.rotation.x = Math.min(1, r) * Math.PI * 6;
+  if (u.ramrod) { u.ramrod.position.set(0, 0.04 * k, 0.16 * k - 0.04 * ram * k); u.ramrod.rotation.x = -0.1 * k; }
 }
