@@ -76,6 +76,11 @@ export function addAdam(ctx) {
     const m = tagMesh(new THREE.Mesh(g, mat), G.userData.rigidName); G.add(m); return m;
   };
   const sinc = (a, b, t) => a + (b - a) * t;
+  // Toothed gear: a disc with RB teeth round the rim, axis n.
+  const gearAt = (G, c, R, n, teeth, mat, thick = 0.018) => { put(G, new THREE.CylinderGeometry(R, R, thick, 26), mat, c, n); put(G, new THREE.CylinderGeometry(R * 0.28, R * 0.28, thick * 1.6, 10), M.ironD, c, n);
+    const x = Math.abs(n.y) < 0.9 ? Y.clone().cross(n).normalize() : X.clone(), z = n.clone().cross(x);
+    for (let i = 0; i < teeth; i++) { const a = (i / teeth) * Math.PI * 2, d = x.clone().multiplyScalar(Math.cos(a)).addScaledVector(z, Math.sin(a)); put(G, RB(R * 0.3, thick, R * 0.2), mat, c.clone().addScaledVector(d, R + R * 0.06), n, d); }
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2, d = x.clone().multiplyScalar(Math.cos(a)).addScaledVector(z, Math.sin(a)); put(G, new THREE.CylinderGeometry(R * 0.1, R * 0.1, thick * 1.2, 8), M.black, c.clone().addScaledVector(d, R * 0.6), n); } };
 
   // ================================ the grafted torso ================================
   // Cross-sections of the real body (so the graft sits on it), thickened.
@@ -235,21 +240,15 @@ export function addAdam(ctx) {
     };
     const TAU = Math.PI * 2, eyeY = hc.y + 0.02, lowY = hc.y - 0.05, topY = hc.y + hs.y / 2 - 0.004;
     const RUST = dbl(rigidMat(0x74685a, 'cloth')), RUSTD = dbl(rigidMat(0x544a42, 'cloth'));                                   // worn, rust-streaked plate (the 'metal' paint map carries the rust)
-    // A real face, partly replaced by fitted plates (Doc Tan's refs): the forehead, nose, brow and the right eye stay human.
-    shell(bY + 0.016, topY, 0.95, TAU - 0.95, 0.011, RUST, { cap: true, rows: 6, seg: 40 });             // skull plate: the crown and the back and sides of the head
-    shell(bY - 0.05, bY + 0.016, 0.95, TAU - 0.95, 0.014, RUSTD, { rows: 3, seg: 40 });                  // temple band under it
-    shell(bY - 0.05, bY + 0.016, 0.95, 1.12, 0.017, M.brass, { rows: 2, seg: 4 }); shell(bY - 0.05, bY + 0.016, TAU - 1.12, TAU - 0.95, 0.017, M.brass, { rows: 2, seg: 4 });   // brass seams where plate meets skin
-    shell(cY - 0.045, bY - 0.05, 1.6, TAU - 1.6, 0.013, RUSTD, { rows: 6, seg: 40 });                    // rear of the head down to the jaw, so no bare nape
+    // A real face, partly replaced by a few fitted plates (Doc Tan's refs): forehead, nose, brow, the right eye, cheeks and scalp stay human flesh.
     shell(cY - 0.008, lowY + 0.004, -1.75, 1.75, 0.016, RUST, { rows: 4, seg: 44 });                     // jaw and mouth plate, ear to ear, under the nose
     shell(lowY + 0.004, lowY + 0.012, -1.75, 1.75, 0.019, M.brass, { rows: 1, seg: 44 });                  // its brass top edge
-    shell(lowY, bY - 0.02, 0.1, 1.62, 0.016, RUST, { rows: 5, seg: 24 });                               // left cheek and eye plate (the lens sits in it)
-    shell(lowY - 0.002, lowY + 0.02, -1.62, -0.55, 0.017, RUSTD, { rows: 2, seg: 14 });                 // right cheekbone bar, under the human eye
-    // plate detail: rivets along every edge, dark seam lines between panels, braided cables from the jaw up the temples
+    shell(cY - 0.045, lowY + 0.03, 1.5, TAU - 1.5, 0.013, RUSTD, { rows: 5, seg: 36 });                   // rear of the jaw, round under the ears, so no bare nape
+    shell(eyeY - 0.034, eyeY + 0.034, 0.1, 0.78, 0.015, RUST, { rows: 3, seg: 14 });                      // a small plate round the left eye, holding the lens
+    shell(eyeY - 0.034, eyeY + 0.034, 0.78, 1.3, 0.013, RUSTD, { rows: 3, seg: 10 });                      // and a strap on to the temple
+    shell(bY - 0.045, topY - 0.05, 1.5, 2.45, 0.011, RUSTD, { rows: 4, seg: 14 });                        // a skull plate behind the left ear
     { const rl = (y, a0, a1, n, g, r = 0.0042) => rivets(H, M.brassL, Array.from({ length: n }, (_, i) => { const a = sinc(a0, a1, i / (n - 1)), p = surf(y, a, g); return [p, V(Math.sin(a), 0, Math.cos(a))]; }), r);
-      rl(lowY - 0.002, -1.62, 1.62, 17, 0.0185); rl(cY + 0.004, -1.5, 1.5, 14, 0.0175); rl(bY + 0.01, 1.05, TAU - 1.05, 22, 0.0125); rl(bY - 0.042, 1.05, TAU - 1.05, 22, 0.0155); rl(bY - 0.012, 0.2, 1.55, 8, 0.0175); rl(lowY + 0.014, 0.2, 1.55, 8, 0.0175);
-      rl(cY - 0.03, 1.7, TAU - 1.7, 16, 0.0145);
-      for (const [y0, y1, a0, a1, g] of [[topY - 0.045, topY - 0.041, 0.95, TAU - 0.95, 0.0125], [bY - 0.01, bY - 0.006, 0.95, TAU - 0.95, 0.0125], [bY - 0.05, topY, Math.PI - 0.012, Math.PI + 0.012, 0.0125], [bY - 0.05, topY, 1.55, 1.57, 0.0135], [bY - 0.05, topY, TAU - 1.57, TAU - 1.55, 0.0135], [cY - 0.045, bY - 0.05, Math.PI - 0.012, Math.PI + 0.012, 0.0145]]) shell(y0, y1, a0, a1, g, M.black, { rows: 1, seg: 6 });
-      for (const sd of [-1, 1]) { const pts = [[lowY - 0.02, 1.6], [lowY + 0.03, 1.72], [bY - 0.03, 1.5], [bY + 0.03, 1.2], [topY - 0.03, 0.98]].map(([y, a]) => surf(y, sd * a + (sd < 0 ? TAU : 0), 0.018)); tube(H, pts, 0.0048, M.ironL, 20); } }
+      rl(lowY - 0.002, -1.62, 1.62, 15, 0.0185); rl(cY + 0.004, -1.5, 1.5, 12, 0.0175); rl(eyeY + 0.026, 0.2, 1.2, 6, 0.0155); rl(eyeY - 0.026, 0.2, 1.2, 6, 0.0155); rl(bY - 0.035, 1.6, 2.35, 5, 0.0125); }
     // grille over the mouth, set into the jaw plate
     { const g0 = lowY - 0.01, g1 = cY + 0.018;
       for (let i = -4; i <= 4; i++) { const a = i * 0.13, y = (g0 + g1) / 2, p = surf(y, a, 0.0165); put(H, RB(0.0072, g0 - g1 - 0.006, 0.005), M.black, p, V(0, 1, 0)).rotation.y = a; }
@@ -286,6 +285,7 @@ export function addAdam(ctx) {
     const S = sd > 0 ? 'l' : 'r', sh = jm('upperarm_' + S), el = jm('lowerarm_' + S), wr = jm('hand_' + S), cl = jm('clavicle_' + S);
     const au = el.clone().sub(sh), Lu = au.length(); au.normalize(); const af = wr.clone().sub(el), Lf = af.length(); af.normalize();
     const up = Y.clone(), fr = Z.clone();
+    const dsh = sh.clone().sub(cl).multiplyScalar(0.38);                                      // the shoulder is pushed this far outward (armour.js widens the upperarm bone to match)
     const pu = (t, ...x) => { const p = sh.clone().addScaledVector(au, t); for (let i = 0; i < x.length; i += 2) p.addScaledVector(x[i], x[i + 1]); return p; };
     const pf = (t, ...x) => { const p = el.clone().addScaledVector(af, t); for (let i = 0; i < x.length; i += 2) p.addScaledVector(x[i], x[i + 1]); return p; };
     // --- pauldron: a big dome on the collarbone, brass rim, a round port on its outer face
@@ -304,7 +304,12 @@ export function addAdam(ctx) {
       rivetRing(PD, M.brassL, pc.clone().addScaledVector(pdir, 0.012), 0.047, 8, pdir, 0.2, 0.0055);
       // corrugated cable from a gorget socket over the shoulder to the dome's inner side, and one down the chest side
       const nc = jm('neck_01'), g0 = V(sd * 0.115, nc.y - 0.045, nc.z - 0.01);
-      corrugated(PD, [g0.clone().add(V(sd * 0.02, 0, 0)), g0.clone().add(V(sd * 0.07, 0.07, -0.02)), c.clone().addScaledVector(dir, 0.12).add(V(-sd * 0.02, 0.0, 0.015)), c.clone().addScaledVector(dir, 0.08).addScaledVector(au, -0.05)], 0.016, M.hose, M.ironD, 14); }
+      const PDkids = PD.children.slice(); PDkids.forEach((ch) => ch.position.add(dsh));              // shift the pauldron out with the arm
+      const CB = group('clavicle_' + S, 'colossus arm'), cd = c.clone().add(dsh);
+      corrugated(CB, [g0.clone().add(V(sd * 0.02, 0, 0)), g0.clone().add(V(sd * 0.07, 0.07, -0.02)), cd.clone().addScaledVector(dir, 0.12).add(V(-sd * 0.02, 0.0, 0.015)), cd.clone().addScaledVector(dir, 0.08).addScaledVector(au, -0.05)], 0.016, M.hose, M.ironD, 14);
+      // shoulder yoke: a banded iron bar from the gorget out under the dome, so the wider shoulder is carried by the chest
+      { const y0 = V(sd * 0.07, nc.y - 0.035, nc.z), y1 = cd.clone().addScaledVector(dir, -0.045); cyl(CB, 0.05, 0.062, y0.distanceTo(y1), M.ironD, y0, y1.clone().sub(y0), 16);
+        for (const t of [0.3, 0.62]) { const p = y0.clone().lerp(y1, t); ring(CB, sinc(0.05, 0.062, t) + 0.006, 0.008, M.brass, p, y1.clone().sub(y0)); rivetRing(CB, M.brassL, p, sinc(0.05, 0.062, t) + 0.012, 10, y1.clone().sub(y0), t * 5, 0.0045); } } }
     // --- upper arm: tapered riveted barrel in three bands, red hoses along the inside, a brass collar at the shoulder
     const UA = group('upperarm_' + S, 'colossus arm');
     { const r0 = 0.094, r1 = 0.086;
@@ -375,16 +380,25 @@ export function addAdam(ctx) {
     { const c = hip.clone().add(V(0, 0.02, 0));
       put(HP, new THREE.SphereGeometry(0.108, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), M.ironD, c, V(sd * 0.25, 1, 0)); ring(HP, 0.1, 0.012, M.brass, c.clone().add(V(0, -0.064, 0)), Y);
       rivetRing(HP, M.brassL, c.clone().add(V(0, -0.064, 0)), 0.105, 12, Y, 0.1, 0.0058); }
-    // --- thigh: a fat iron sleeve, banded, with a piston down the front and a coil spring behind
+    { const out = X.clone().multiplyScalar(sd), c = hip.clone().addScaledVector(out, 0.12);
+      gearAt(HP, c.clone().add(V(0, 0.01, 0)), 0.07, out, 14, M.brass, 0.02);
+      gearAt(HP, c.clone().add(V(0, -0.1, 0.075)), 0.038, out, 9, M.brassL, 0.02);
+      cyl(HP, 0.012, 0.012, 0.05, M.ironL, c.clone().add(V(0, -0.1, 0.075)).addScaledVector(out, -0.04), out, 8); }
+    // --- thigh: an open cage, banded, with a piston down the front and a coil spring behind
     const TH = group('thigh_' + S, 'piston leg');
     { const r0 = 0.096, r1 = 0.078;
-      cyl(TH, r0, r1, Lt - 0.04, M.iron, th(0.02, Z, 0), V(0, -1, 0), 22);
+      // an open cage instead of a sleeve: a dark core, six rods and diagonal braces between the hoops
+      cyl(TH, 0.05, 0.042, Lt - 0.04, M.ironD, th(0.02), V(0, -1, 0), 14);
+      const cage = (rad0, rad1, n, tA, tB, toth) => { const pts = (t, k) => { const a = (k / n) * Math.PI * 2, rr = sinc(rad0, rad1, t); return toth(t, V(Math.sin(a) * rr, 0, Math.cos(a) * rr)); };
+        for (let k = 0; k < n; k++) { const a0 = pts(0, k), a1 = pts(1, k); cyl(TH === null ? null : cageG, 0.0115, 0.0115, a0.distanceTo(a1), M.iron, a0, a1.clone().sub(a0), 8); }
+        for (const [t0, t1] of [[tA, 0.45], [0.45, tB]]) for (let k = 0; k < n; k++) { const a0 = pts(t0, k), a1 = pts(t1, (k + 1) % n); cyl(cageG, 0.0065, 0.0065, a0.distanceTo(a1), M.ironL, a0, a1.clone().sub(a0), 6); } };
+      var cageG = TH; cage(r0 - 0.012, r1 - 0.012, 6, 0.12, 0.8, (t, o) => th(Lt * (0.03 + 0.92 * t), X, o.x, Z, o.z));
       for (const t of [0.12, 0.45, 0.8]) { ring(TH, sinc(r0, r1, t / 0.9) + 0.007, 0.012, t === 0.45 ? M.brass : M.ironD, th(Lt * t), V(0, 1, 0)); rivetRing(TH, M.brassL, th(Lt * t), sinc(r0, r1, t) + 0.013, 12, Y, t * 6, 0.0055); }
       // front piston: housing, ram, brackets
       const f0 = th(0.04, Z, r0 + 0.026), f1 = th(Lt - 0.03, Z, r1 + 0.026);
       cyl(TH, 0.0185, 0.0185, Lt * 0.42, M.ironD, f0, V(0, -1, 0), 12); cyl(TH, 0.0095, 0.0095, Lt * 0.6, M.ironL, f0.clone().add(V(0, -Lt * 0.2, 0)), V(0, -1, 0), 10);
       for (const p of [f0, f1]) put(TH, RB(0.05, 0.026, 0.03), M.brass, p.clone().add(V(0, 0, -0.013)), Y);
-      for (const t of [0.22, 0.52]) { const pl = put(TH, RB(0.016, Lt * 0.24, 0.08), M.iron, th(Lt * t, X.clone().multiplyScalar(sd), sinc(r0, r1, t) + 0.012), Y); rivets(TH, M.brassL, [-0.025, 0.025].map((dz) => [th(Lt * t, X.clone().multiplyScalar(sd), sinc(r0, r1, t) + 0.022).add(V(0, Lt * 0.09, dz)), X.clone().multiplyScalar(sd)]), 0.0052); }
+      if (false) for (const t of [0.22, 0.52]) { const pl = put(TH, RB(0.016, Lt * 0.24, 0.08), M.iron, th(Lt * t, X.clone().multiplyScalar(sd), sinc(r0, r1, t) + 0.012), Y); rivets(TH, M.brassL, [-0.025, 0.025].map((dz) => [th(Lt * t, X.clone().multiplyScalar(sd), sinc(r0, r1, t) + 0.022).add(V(0, Lt * 0.09, dz)), X.clone().multiplyScalar(sd)]), 0.0052); }
       // rear coil spring
       { const pts = []; const N = 90; for (let i = 0; i <= N; i++) { const t = i / N, a = t * 14 * Math.PI * 2, c = th(0.05 + (Lt - 0.12) * t, Z, -(sinc(r0, r1, t) + 0.032)); pts.push(c.addScaledVector(X, Math.cos(a) * 0.016).addScaledVector(Z, Math.sin(a) * 0.016)); }
         tube(TH, pts, 0.0042, M.ironL, 260); } }
@@ -399,9 +413,16 @@ export function addAdam(ctx) {
       rivetRing(KN, M.brassL, kn.clone().addScaledVector(out, 0.109), 0.052, 8, out, 0.2, 0.0055);
       // shin: a long tube, plated at the front; a tendon cable behind
       const r0 = 0.07, r1 = 0.058, top = 0.0;
-      cyl(KN, r0, r1, Ls * 0.82, M.iron, sn(0.06), V(0, -1, 0), 20);
+      cyl(KN, 0.042, 0.036, Ls * 0.82, M.ironD, sn(0.06), V(0, -1, 0), 14);
+      { const n = 5; for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2, o = (rr) => V(Math.sin(a) * rr, 0, Math.cos(a) * rr), a0 = sn(0.06, X, o(r0 - 0.01).x, Z, o(r0 - 0.01).z), a1 = sn(Ls * 0.88, X, o(r1 - 0.01).x, Z, o(r1 - 0.01).z);
+          cyl(KN, 0.0105, 0.0105, a0.distanceTo(a1), M.iron, a0, a1.clone().sub(a0), 8);
+          const b = (k + 1) % n, ab = (b / n) * Math.PI * 2, p0 = sn(Ls * 0.14, X, Math.sin(a) * (r0 - 0.012), Z, Math.cos(a) * (r0 - 0.012)), p1 = sn(Ls * 0.5, X, Math.sin(ab) * (r0 - 0.016), Z, Math.cos(ab) * (r0 - 0.016)), p2 = sn(Ls * 0.82, X, Math.sin(a) * (r1 - 0.01), Z, Math.cos(a) * (r1 - 0.01));
+          cyl(KN, 0.0065, 0.0065, p0.distanceTo(p1), M.ironL, p0, p1.clone().sub(p0), 6); cyl(KN, 0.0065, 0.0065, p1.distanceTo(p2), M.ironL, p1, p2.clone().sub(p1), 6); } }
+      // heel strut behind the calf: a rod from the back of the knee to the heel, with a coil spring round it
+      { const h0 = sn(Ls * 0.1, Z, -0.07), h1 = sn(Ls * 0.9, Z, -0.04); cyl(KN, 0.011, 0.011, h0.distanceTo(h1), M.ironL, h0, h1.clone().sub(h0), 8);
+        const pts = [], N = 60, d = h1.clone().sub(h0); for (let i = 0; i <= N; i++) { const t = i / N, a = t * 12 * Math.PI * 2; pts.push(h0.clone().addScaledVector(d, t).addScaledVector(X, Math.cos(a) * 0.022).addScaledVector(Z, Math.sin(a) * 0.022)); } tube(KN, pts, 0.0045, M.brassL, 200); }
       for (const t of [0.14, 0.5, 0.82]) { ring(KN, sinc(r0, r1, t) + 0.007, 0.011, t === 0.5 ? M.brass : M.ironD, sn(Ls * t), V(0, 1, 0)); rivetRing(KN, M.brassL, sn(Ls * t), sinc(r0, r1, t) + 0.012, 12, Y, t * 5, 0.005); }
-      put(KN, RB(0.06, Ls * 0.55, 0.012), M.ironD, sn(Ls * 0.45, Z, r0 + 0.003), Y);
+      put(KN, RB(0.05, Ls * 0.3, 0.012), M.ironD, sn(Ls * 0.45, Z, r0 + 0.003), Y);
       cyl(KN, 0.014, 0.014, Ls * 0.7, M.hose, sn(Ls * 0.1, Z, -(r0 + 0.012)), V(0, -1, 0), 8);
       // knee guard (a brass-rimmed iron cup over the front of the knee), thigh outer plates and shin fins
       { const kc = kn.clone().add(V(0, 0.005, 0.075)); put(KN, new THREE.SphereGeometry(0.066, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.ironD, kc, Z); ring(KN, 0.066, 0.008, M.brass, kc, Z); rivetRing(KN, M.brassL, kc, 0.062, 9, Z, 0.2, 0.0048); }

@@ -92,5 +92,5 @@ window.fw = {
     renderer.render(scene, cam);
   },
 };
-fw.adam(true);
+fw.adam(true); fw.clip('Idle_Loop');
 fw.shot('front');

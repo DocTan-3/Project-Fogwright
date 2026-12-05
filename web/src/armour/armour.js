@@ -218,6 +218,8 @@ export function makeArmoured(char, assets = null) {
     // Left limbs sit on +X of the rig; rolling about forward moves them outward.
     tilt(bones.upperarm_l, spread.arm); tilt(bones.upperarm_r, -spread.arm);
     tilt(bones.thigh_l, spread.leg); tilt(bones.thigh_r, -spread.leg);
+    // Adam's wider frame: the shoulders sit further out along the collarbones (his arm and pauldron parts are built for it).
+    for (const b of [bones.upperarm_l, bones.upperarm_r]) if (b.userData.restPos) { if (state.adam) b.position.copy(b.userData.restPos).multiplyScalar(1.38); else b.position.copy(b.userData.restPos); }
     if (mock) { char.updateMatrixWorld(true); mock.update(); }
   }
   const rebuild0 = rebuild;
@@ -227,7 +229,7 @@ export function makeArmoured(char, assets = null) {
   return {
     applyStance, posture,
     setCyber(on) { state.cyber = on; rebuild(); },
-    setAdam(on) { state.adam = on; if (on) { state.belt = false; for (const s of SLOTS) state[s] = null; state.arm = null; state.armL = null; state.cyber = false; state.boots = 'heavy'; } rebuild(); },
+    setAdam(on) { state.adam = on; if (on) { state.belt = false; for (const s of SLOTS) state[s] = null; state.arm = null; state.armL = null; state.cyber = false; state.boots = 'light'; } rebuild(); },
     setArm(style) { state.arm = style; rebuild(); },
     // Left cyber arm slot (separate from the right arm and from any off-hand item). Styles live in armL.js.
     setArmL(style) { state.armL = style; rebuild(); },
