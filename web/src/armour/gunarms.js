@@ -139,34 +139,37 @@ function rotary(ctx) {
   return G;
 }
 
-// ---- 4. Lobber: a short fat mortar tube tilted up over the wrist, fed from a revolving shell drum under the forearm -------------
+// ---- 4. Lobber: a stout mortar barrel flaring at the mouth, tilted up from a round breech chamber, shell drum under the forearm ----
 function lobber(ctx) {
   buildSocketArm(ctx, false);
-  const k = kit(ctx), { THREE, M, mat, a, s, f, at, cyl, ring, rivets, put, spring, G, v } = k;
+  const k = kit(ctx), { THREE, M, mat, a, s, f, at, cyl, ring, rivets, put, spring, G } = k;
   const Lf = M.bind.elbow.distanceTo(M.bind.wrist), base = at(a, 0.02);
-  cyl(0.064, 0.064, Lf - 0.02, mat.iron, base);
+  cyl(0.064, 0.064, Lf - 0.02, mat.iron, base);                                   // forearm bracer
   for (const t of [0.02, 0.5 * Lf, Lf - 0.04]) { ring(0.066, 0.01, mat.dark, at(a, t)); rivets(0.068, 12, mat.brassL, at(a, t), a); }
   put(new THREE.BoxGeometry(0.12, 0.012, 0.1), mat.brass, at(a, 0.35 * Lf, s, 0.066), a, s);
-  // Breech block at the wrist, then the mortar tube tilted up toward the outer side.
-  const w = at(a, Lf), up = a.clone().multiplyScalar(0.82).addScaledVector(s, 0.57).normalize();
-  put(new THREE.BoxGeometry(0.16, 0.14, 0.15), mat.dark, w.clone().addScaledVector(a, 0.06).addScaledVector(s, 0.02), a, s);
-  const tb = w.clone().addScaledVector(a, 0.07).addScaledVector(s, 0.06);
-  cyl(0.058, 0.058, 0.2, mat.iron, tb, up);                                       // fat tube
-  for (const t of [0.0, 0.1, 0.19]) ring(0.06, 0.01, mat.brass, tb.clone().addScaledVector(up, t), up);
-  put(new THREE.CylinderGeometry(0.092, 0.058, 0.07, 18, 1, true), mat.dark, tb.clone().addScaledVector(up, 0.235), up);  // flared mouth
-  ring(0.092, 0.01, mat.brass, tb.clone().addScaledVector(up, 0.27), up);
-  put(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 14), mat.black, tb.clone().addScaledVector(up, 0.212), up);   // dark bore
-  put(new THREE.SphereGeometry(0.05, 12, 8), mat.brassL, tb.clone().addScaledVector(up, 0.17), up);               // shell nose peeking out
-  // Revolving shell drum under the forearm: a big disc with five round chambers and brass shell bases.
-  const dc = at(a, Lf * 0.7, s, -0.1), x = a.clone(), y = f.clone();
-  put(new THREE.CylinderGeometry(0.085, 0.085, 0.08, 20), mat.dark, dc, f);
+  // Round breech chamber on the forearm axis, banded in brass, with a domed cap behind the barrel.
+  const w = at(a, Lf);
+  cyl(0.082, 0.082, 0.13, mat.dark, w);
+  for (const t of [0, 0.065, 0.13]) { ring(0.084, 0.011, mat.brass, w.clone().addScaledVector(a, t)); rivets(0.086, 14, mat.brassL, w.clone().addScaledVector(a, t), a, 0.005); }
+  // Mortar barrel: leaves the chamber's top, tilted 22 degrees up toward the outer side; a brass collar joins them.
+  const up = a.clone().multiplyScalar(Math.cos(0.38)).addScaledVector(s, Math.sin(0.38)).normalize(), tb = w.clone().addScaledVector(a, 0.065).addScaledVector(s, 0.05);
+  put(new THREE.CylinderGeometry(0.07, 0.075, 0.03, 18), mat.brass, tb, up);
+  cyl(0.062, 0.062, 0.22, mat.iron, tb, up);
+  for (const t of [0.04, 0.12, 0.2]) { ring(0.064, 0.008, mat.dark, tb.clone().addScaledVector(up, t), up); }
+  const flare = new THREE.LatheGeometry([[0.062, 0], [0.066, 0.025], [0.08, 0.06], [0.098, 0.095], [0.1, 0.1], [0.092, 0.1], [0.074, 0.06], [0.056, 0.02], [0.054, 0]].map(([r, y]) => new THREE.Vector2(r, y)), 22);
+  put(flare, mat.iron, tb.clone().addScaledVector(up, 0.22), up);
+  ring(0.098, 0.01, mat.brass, tb.clone().addScaledVector(up, 0.32), up);
+  put(new THREE.CylinderGeometry(0.075, 0.075, 0.01, 20), mat.black, tb.clone().addScaledVector(up, 0.285), up);   // dark bore inside the mouth
+  put(new THREE.SphereGeometry(0.052, 12, 8), mat.brassL, tb.clone().addScaledVector(up, 0.265), up);              // shell nose
+  // Revolving shell drum under the forearm: disc with five brass shell bases facing out.
+  const dc = at(a, Lf * 0.7, s, -0.1);
+  put(new THREE.CylinderGeometry(0.085, 0.085, 0.08, 22), mat.dark, dc, f);
   ring(0.087, 0.009, mat.brass, dc.clone().addScaledVector(f, 0.04), f); ring(0.087, 0.009, mat.brass, dc.clone().addScaledVector(f, -0.04), f);
-  for (let i = 0; i < 5; i++) { const t = (i / 5) * Math.PI * 2, o = x.clone().multiplyScalar(Math.cos(t) * 0.055).addScaledVector(s, Math.sin(t) * 0.055);
+  for (let i = 0; i < 5; i++) { const t = (i / 5) * Math.PI * 2, o = a.clone().multiplyScalar(Math.cos(t) * 0.055).addScaledVector(s, Math.sin(t) * 0.055);
     put(new THREE.CylinderGeometry(0.02, 0.02, 0.012, 10), mat.brassL, dc.clone().add(o).addScaledVector(f, 0.044), f); }
   put(new THREE.CylinderGeometry(0.02, 0.02, 0.1, 10), mat.brass, dc, f);
-  put(new THREE.BoxGeometry(0.05, 0.08, 0.06), mat.black, at(a, Lf * 0.7, s, -0.04, f, -0.06), a, s);
-  spring([dc.clone().addScaledVector(f, -0.045), at(a, Lf * 0.8, s, -0.17, f, -0.08), at(a, Lf + 0.04, s, -0.12, f, -0.05), w.clone().addScaledVector(a, 0.08).addScaledVector(s, -0.04)], 0.014, 7);
-  spring([at(a, 0.1, s, 0.08), at(a, 0.2, s, 0.11), at(a, Lf, s, 0.11), tb.clone().addScaledVector(s, 0.0).addScaledVector(up, 0.02)], 0.012, 9);
+  spring([dc.clone().addScaledVector(f, -0.045), at(a, Lf * 0.85, s, -0.17, f, -0.07), at(a, Lf + 0.03, s, -0.1, f, -0.06), w.clone().addScaledVector(a, 0.07).addScaledVector(s, -0.05)], 0.014, 7);
+  spring([at(a, 0.1, s, 0.09), at(a, 0.2, s, 0.115), at(a, Lf - 0.02, s, 0.115), tb.clone().addScaledVector(up, 0.02).addScaledVector(s, 0.06)], 0.012, 9);
   return G;
 }
 
