@@ -9,16 +9,17 @@ import { rigidMat } from './paint.js';
 import { RG } from './body.js';
 
 const STYLES = {
-  veteran: { frame: 0x77736b, frameD: 0x4a4844, accent: 0xb08a48, accentL: 0xcaa25a, piston: 0x9a988f, hose: 0x2a2826, strap: 0x4a3220 },
+  veteran: { frame: 0x56534d, frameD: 0x403e3a, accent: 0xa88a4e, accentL: 0xb89a5a, piston: 0x625f58, hose: 0x2e2c2a, strap: 0x4e3622 },
 };
 
 export function addCyberArm(style, { THREE, B, body, bones, attach, bu, outer }) {
   const C = STYLES[style] || STYLES.veteran;
   const M = {
-    frame: rigidMat(C.frame), frameD: rigidMat(C.frameD),
-    // Brass is kept bright and clean so the gears read from the game camera; iron carries the rust.
-    accent: new THREE.MeshLambertMaterial({ color: C.accent }), accentL: new THREE.MeshLambertMaterial({ color: C.accentL }),
-    piston: new THREE.MeshLambertMaterial({ color: C.piston }), hose: rigidMat(C.hose, 'cloth'), strap: rigidMat(C.strap, 'cloth'),
+    // Iron: a neutral worn grain (the rust map turns it red-brown); brass carries the tarnish.
+    frame: rigidMat(C.frame, 'cloth'), frameD: rigidMat(C.frameD, 'cloth'),
+    // Grimy brass: tarnished and sooted like the iron, only a little warmer.
+    accent: rigidMat(C.accent), accentL: rigidMat(C.accentL),
+    piston: rigidMat(C.piston, 'cloth'), hose: rigidMat(C.hose, 'cloth'), strap: rigidMat(C.strap, 'cloth'),
   };
   const NAME = 'cyber arm';
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -90,6 +91,8 @@ export function addCyberArm(style, { THREE, B, body, bones, attach, bu, outer })
   put(U, lathe([[0, -cupH], [cupR * 0.86, -cupH], [cupR, -cupH * 0.8], [cupR * 1.04, -cupH * 0.2], [cupR * 0.96, 0.014], [0, 0.014]]), M.frameD, o, UP);
   put(U, new THREE.CylinderGeometry(cupR * 1.07, cupR * 1.07, 0.016, 16, 1, true), M.strap, at(o, UP, -cupH * 0.45), UP);
   put(U, new THREE.CylinderGeometry(cupR * 1.08, cupR * 1.08, 0.006, 16, 1, true), M.accentL, at(o, UP, -cupH * 0.45), UP);
+  // A leather collar over the stump where the socket meets the body.
+  put(U, lathe([[cupR * 0.96, 0.012], [cupR * 1.08, 0.02], [cupR * 0.9, 0.04], [cupR * 0.6, 0.045]], 14), M.strap, o, UP);
   const flY = -cupH;
   put(U, disc(cupR * 1.1, 0.011), M.accent, at(o, UP, flY - 0.004), UP);
   for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, n = OUT.clone().multiplyScalar(Math.cos(a)).addScaledVector(FR, Math.sin(a)); put(U, rivet(0.005), M.accentL, at(o, UP, flY - 0.01, n, cupR * 0.95), UP.clone().negate()); }
@@ -110,6 +113,8 @@ export function addCyberArm(style, { THREE, B, body, bones, attach, bu, outer })
   put(PD, ring(pr * Math.sin(Math.PI * 0.42), 0.006), M.accent, pc.clone().addScaledVector(pd, pr * Math.cos(Math.PI * 0.42)), pd);
   for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2, n = OUT.clone().multiplyScalar(Math.cos(a)).addScaledVector(FR, Math.sin(a)).addScaledVector(pd, -OUT.clone().multiplyScalar(Math.cos(a)).addScaledVector(FR, Math.sin(a)).dot(pd)).normalize();
     const p = pc.clone().addScaledVector(pd, pr * 0.8).addScaledVector(n, pr * 0.6); put(PD, rivet(0.005), M.accentL, p, p.clone().sub(pc).normalize()); }
+  // Cables from under the pauldron down into the socket (they bend, so they ride the arm).
+  for (const az of [-0.6, 0.5]) pipeAB(U, at(o, UP, 0.03, FR, cupR * az, OUT, cupR * 0.3), at(o, UP, -cupH * 0.7, FR, cupR * az * 1.05, OUT, cupR * 0.95), 0.0065, M.hose, 6);
   tag = 'upper frame';
   // Crosshead above the elbow, four struts down to it with two brass bands, central piston.
   const dr = hd * 0.72, top = at(o, UP, flY - 0.02), xh = at(Er, UP, dr * 1.35);
@@ -121,12 +126,15 @@ export function addCyberArm(style, { THREE, B, body, bones, attach, bu, outer })
     put(U, disc(0.016, 0.006, 8), M.frameD, xh.clone().add(off).addScaledVector(UP, 0.014), UP);
     put(U, disc(0.016, 0.006, 8), M.frameD, top.clone().add(off).addScaledVector(UP, -0.003), UP);
   }
-  for (const t of [0.33, 0.68]) {
+  for (const t of [0.5]) {
     const c = top.clone().lerp(xh, t);
     for (const az of [-1, 1]) box(U, V(2 * sx + 0.026, 0.016, 0.009), M.accent, at(c, FR, (sz + 0.011) * az), UP, OUT);
     for (const ax of [-1, 1]) box(U, V(0.009, 0.016, 2 * sz + 0.03), M.accent, at(c, OUT, (sx + 0.011) * ax), UP, OUT);
   }
-  const lugT = at(top, UP, -0.006), lugB = at(xh, UP, 0.02), ram = lugT.distanceTo(lugB), bl = ram * 0.58, DN = UP.clone().negate();
+  // A solid core inside the struts so the upper arm reads as one limb: a tapered iron sleeve,
+  // the piston riding in a slot down its front.
+  { const len = top.distanceTo(xh); put(U, lathe([[0, 0], [sx * 1.05, 0], [sx * 1.12, -0.012], [sx * 0.92, -len + 0.01], [sx * 0.85, -len], [0, -len]], 12), M.frameD, top, UP); }
+  const lugT = at(top, UP, -0.006, FR, sx * 1.0), lugB = at(xh, UP, 0.02, FR, sx * 1.0), ram = lugT.distanceTo(lugB), bl = ram * 0.58, DN = UP.clone().negate();
   box(U, V(0.03, 0.014, 0.022), M.frameD, lugT, UP, OUT); box(U, V(0.03, 0.014, 0.022), M.frameD, lugB, UP, OUT);
   put(U, lathe([[0, 0], [0.016, 0], [0.016, 0.008], [0.02, 0.008], [0.02, 0.016], [0.018, 0.016], [0.018, bl - 0.016], [0.02, bl - 0.016], [0.02, bl], [0.01, bl], [0, bl]], 10), M.frameD, lugT, DN);
   pipeAB(U, at(lugT, DN, bl - 0.01), lugB, 0.0085, M.piston);
@@ -161,10 +169,12 @@ export function addCyberArm(style, { THREE, B, body, bones, attach, bu, outer })
   put(L, gearGeo(Rg, 0.009, 14), M.accent, at(V(), OUT, gx), OUT);                 // the big gear turns with the forearm
   box(L, V(hw * 1.7, 0.03, hd * 1.6), M.frameD, at(V(), UPf, -dr * 1.25), UPf, OUTf); // forearm lug under the drum
   const rodTop = at(V(), UPf, -dr * 1.3), rodBot = at(Wr, UPf, 0.03), rs = rff * 0.45;
+  // Forearm casing: a tapered iron shell from the elbow lug to the wrist, the rods along its sides.
+  { const len = rodTop.distanceTo(rodBot); put(L, lathe([[0, 0.01], [hw * 0.82, 0.01], [rff * 0.5, -0.01], [rff * 0.42, -len + 0.012], [rff * 0.5, -len], [0, -len]], 12), M.frameD, rodTop, UPf); }
   for (const az of [-1, 1]) pipeAB(L, at(rodTop, FRf, rs * az), at(rodBot, FRf, rs * az * 0.8), 0.0095, M.frame, 8);
-  for (const t of [0.35, 0.7]) { const c = rodTop.clone().lerp(rodBot, t); box(L, V(0.014, 0.012, rs * 2 + 0.02), M.accent, c, UPf, OUTf); }
+  for (const t of [0.45]) { const c = rodTop.clone().lerp(rodBot, t); box(L, V(rff * 1.05, 0.012, rs * 2 + 0.02), M.frame, c, UPf, OUTf); }
   pipeAB(L, at(rodTop, OUTf, rff * 0.55, UPf, -0.02), at(rodBot, OUTf, rff * 0.45, UPf, 0.02), 0.0062, M.hose, 6);   // the veteran's hose
-  put(L, lathe([[rff * 0.62, -0.012], [rff * 0.78, -0.008], [rff * 0.8, 0.008], [rff * 0.66, 0.014]], 14), M.accent, at(Wr, UPf, 0.022), UPf);
+  put(L, lathe([[rff * 0.55, -0.03], [rff * 0.62, -0.012], [rff * 0.78, -0.008], [rff * 0.8, 0.008], [rff * 0.66, 0.014]], 14), M.accent, at(Wr, UPf, 0.022), UPf);
   put(L, ring(rff * 0.72, 0.004), M.accentL, at(Wr, UPf, 0.03), UPf);
 
   tag = 'hand';
@@ -173,7 +183,7 @@ export function addCyberArm(style, { THREE, B, body, bones, attach, bu, outer })
   const i1 = jm('index_01_r'), p1 = jm('pinky_01_r'), m1 = jm('middle_01_r');
   const palmY = m1.clone().sub(W), palmX = i1.clone().sub(p1);
   const palmC = W.clone().lerp(m1, 0.5).sub(W);
-  box(H, V(palmX.length() + 0.01, palmY.length() * 0.95, 0.02), M.frame, palmC, palmY, palmX);
+  box(H, V(palmX.length() + 0.012, palmY.length() * 1.05, 0.026), M.frame, palmC, palmY, palmX);
   for (const [a, b] of [[i1, p1]]) pipeAB(H, a.clone().sub(W).addScaledVector(palmX.clone().normalize(), 0.008), b.clone().sub(W).addScaledVector(palmX.clone().normalize(), -0.008), 0.0085, M.accentL, 10); // knuckle bar
   // Tendons along the back of the hand.
   const hx = palmX.clone().normalize(), hy = palmY.clone().normalize(), hn = hx.clone().cross(hy).normalize();
@@ -189,7 +199,7 @@ export function addCyberArm(style, { THREE, B, body, bones, attach, bu, outer })
       const a = jm(bn), b = jm(nx), seg = b.clone().sub(a), g = group(bn, a);
       const r = f === 'thumb' ? 0.0072 : 0.0062;
       // the link: a slim bar from this joint to the next, a hinge pin across at its root
-      box(g, V(r * 1.6, seg.length() * (k === '03' ? 1.05 : 0.78), r * 1.6), M.frame, seg.clone().multiplyScalar(k === '03' ? 0.52 : 0.5), seg, hx);
+      box(g, V(r * 1.7, seg.length() * (k === '03' ? 1.0 : 0.96), r * 1.7), M.frame, seg.clone().multiplyScalar(0.5), seg, hx);
       put(g, disc(r * 0.75, r * 2.6, 8), M.accentL, V(), hx);
     }
   }
