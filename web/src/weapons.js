@@ -62,9 +62,41 @@ function makeCrossbow() {
   // Pistol grip for the right hand, a fore-grip under the front for the left (Jayce-style carry).
   const pg = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.14, 0.05), m.darkWood); pg.position.set(0, -0.1, -0.1); pg.rotation.x = -0.25; g.add(pg);
   const fg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.16, 6), m.leather); fg.rotation.x = Math.PI / 2; fg.position.set(0, -0.06, 0.3); g.add(fg);
-  g.userData = { bolt, rear: new THREE.Vector3(0, -0.1, -0.1), front: new THREE.Vector3(0, -0.07, 0.3), crank: new THREE.Vector3(0.05, 0.03, 0.7), base: null };
+  g.userData = { muzzle: new THREE.Vector3(0, 0.05, 0.75), bolt, rear: new THREE.Vector3(0, -0.1, -0.1), front: new THREE.Vector3(0, -0.07, 0.3), crank: new THREE.Vector3(0.05, 0.03, 0.7), base: null };
   return shadow(g);
 }
+
+// Flintlock pistol: grip down from the origin (in the fist), barrel along +Z.
+function makePistol() {
+  const m = mats(), g = new THREE.Group();
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.13, 0.05), m.darkWood); grip.position.set(0, -0.04, -0.02); grip.rotation.x = 0.35; g.add(grip);
+  const butt = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), m.iron); butt.position.set(0, -0.1, -0.05); g.add(butt);
+  const stock = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, 0.3), m.darkWood); stock.position.set(0, 0.035, 0.11); g.add(stock);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.019, 0.34, 8), m.iron); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.06, 0.16); g.add(barrel);
+  const lock = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.035, 0.07), m.iron); lock.position.set(0.027, 0.035, 0.02); g.add(lock);
+  const hammer = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.045, 0.012), m.iron); hammer.position.set(0.027, 0.07, 0.0); hammer.rotation.x = -0.5; g.add(hammer);
+  const guard = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.004, 4, 8, Math.PI), m.iron); guard.rotation.set(0, Math.PI / 2, Math.PI); guard.position.set(0, 0.005, 0.03); g.add(guard);
+  g.userData = { muzzle: new THREE.Vector3(0, 0.06, 0.34) };
+  return shadow(g);
+}
+// Long gun along +Z from the butt (origin) to the muzzle; bell = blunderbuss flare.
+function makeLongGun({ len = 1.25, barrelLen = 0.95, bell = false } = {}) {
+  const m = mats(), g = new THREE.Group();
+  const butt = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.13, 0.28), m.darkWood); butt.position.set(0, -0.03, 0.14); butt.rotation.x = -0.12; g.add(butt);
+  const wrist = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.06, 0.16), m.darkWood); wrist.position.set(0, 0.0, 0.34); g.add(wrist);
+  const fore = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, len - 0.42), m.wood); fore.position.set(0, 0.01, 0.42 + (len - 0.42) / 2 - 0.08); g.add(fore);
+  const z0 = len - barrelLen;
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(bell ? 0.024 : 0.015, 0.02, barrelLen, 8), m.iron); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.04, z0 + barrelLen / 2); g.add(barrel);
+  if (bell) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.026, 0.12, 10, 1, true), m.iron); b.rotation.x = Math.PI / 2; b.position.set(0, 0.04, len + 0.05); g.add(b); }
+  for (const z of [z0 + 0.15, len - 0.1]) { const band = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.02), m.iron); band.position.set(0, 0.02, z); g.add(band); }
+  const lock = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.04, 0.09), m.iron); lock.position.set(0.028, 0.03, 0.44); g.add(lock);
+  const hammer = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.05, 0.012), m.iron); hammer.position.set(0.028, 0.065, 0.42); hammer.rotation.x = -0.5; g.add(hammer);
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, barrelLen * 0.9, 4), m.iron); rod.rotation.x = Math.PI / 2; rod.position.set(0, -0.02, z0 + barrelLen * 0.5); g.add(rod);
+  g.userData = { muzzle: new THREE.Vector3(0, 0.04, len + (bell ? 0.11 : 0)), rear: new THREE.Vector3(0, -0.03, 0.36), front: new THREE.Vector3(0, -0.02, 0.36 + (len - 0.42) * 0.55), crank: new THREE.Vector3(0.03, 0.06, len - 0.05), base: null };
+  return shadow(g);
+}
+const makeRifle = () => makeLongGun({ len: 1.35, barrelLen: 1.0 });
+const makeBlunderbuss = () => makeLongGun({ len: 0.95, barrelLen: 0.55, bell: true });
 
 function makeSword() {
   const m = mats(), g = new THREE.Group();
@@ -98,6 +130,23 @@ export const HOLDS = {
   bow: { make: makeBow, hand: 'l', size: 1.15, pose: ['KK_Ranged_Bow_Aiming_Idle', 0.5], fit(bones) {
     const f = fist(bones, 'l'), shoot = f.palm.clone().sub(wp(bones.hand_r)).setY(0);
     return { pos: f.palm, quat: basis(f.axis, shoot) };
+  } },
+  pistol: { make: makePistol, hand: 'r', pose: ['Pistol_Aim_Neutral', 0.3], fit(bones) {
+    const f = fist(bones, 'r'); return { pos: f.palm, quat: basis(f.axis, f.mid.clone().sub(f.hand)) };
+  } },
+  // Rifle shouldered: butt at the right shoulder, barrel along the facing; hands pinned by IK.
+  rifle: { make: makeRifle, hand: 'r', bone: 'root', pose: ['KK_Ranged_2H_Hold', 0], fit(bones, scene, scale) {
+    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(scene.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
+    const up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3().crossVectors(fwd, up);
+    const pos = wp(bones.upperarm_r).addScaledVector(right, -0.06 * scale).addScaledVector(fwd, 0.02 * scale).addScaledVector(up, -0.06 * scale);
+    return { pos, quat: basis(up, fwd) };
+  } },
+  // Blunderbuss: braced at the hip like the crossbow.
+  blunderbuss: { make: makeBlunderbuss, hand: 'r', bone: 'root', pose: ['KK_Ranged_2H_Hold', 0], fit(bones, scene, scale) {
+    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(scene.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
+    const up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3().crossVectors(fwd, up);
+    const pos = wp(bones.pelvis).addScaledVector(right, 0.17 * scale / 0.95).addScaledVector(fwd, -0.15 * scale / 0.95).addScaledVector(up, 0.24 * scale / 0.95);
+    return { pos, quat: basis(up, fwd.clone().addScaledVector(up, 0.1)) };
   } },
   // Carried at the right hip like Jayce's cannon, pointing where the character faces; the
   // hands are pinned to its grips by IK each frame (see holdCrossbow).
@@ -146,10 +195,10 @@ export function updateBow(bow, handR, drawing, dt = 0) {
 // Per-frame for the crossbow: recoil kick, then both hands to the grips (right hand travels
 // to the crank and back while reloading).
 const w1 = new THREE.Vector3(), w2 = new THREE.Vector3(), pole = new THREE.Vector3(), fw = new THREE.Vector3(), rt = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-export function holdCrossbow(xb, bones, scene, state) {
+export function holdTwoHand(xb, bones, scene, state) {
   const u = xb.userData;
   xb.position.copy(u.base); xb.position.z += 0; // kick along the stock
-  if (state.kick > 0) xb.translateZ(-0.12 * state.kick);
+  if (state.kick > 0) { xb.translateZ(-0.12 * state.kick); xb.rotateX(-0.15 * state.kick); }
   xb.updateMatrixWorld(true);
   fw.set(0, 0, 1).transformDirection(xb.matrixWorld); rt.crossVectors(fw, up).normalize();
   const sh = (s) => bones['upperarm_' + s].getWorldPosition(new THREE.Vector3());

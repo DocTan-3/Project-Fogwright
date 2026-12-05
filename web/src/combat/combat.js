@@ -35,6 +35,10 @@ export const WEAPONS = {
   sword: { name: 'Iron sword', interval: 1.35, anim: 0.8, reach: 2.1, dmg: 16 },
   // Ranged: the shot flies to the target. Bow: draw then loose. Crossbow: big hit, slow reload.
   bow: { name: 'Ash bow', ranged: true, interval: 1.5, anim: 1.6, reach: 11, dmg: 14, speed: 30 },
+  // Guns: a shot, smoke, then a reload every time (single-shot flintlocks).
+  pistol: { name: 'Flintlock pistol', ranged: true, gun: true, interval: 2.0, anim: 1.0, reach: 9, dmg: 26 },
+  rifle: { name: 'Flintlock rifle', ranged: true, gun: true, hold: true, interval: 3.2, anim: 1.0, reach: 16, dmg: 48 },
+  blunderbuss: { name: 'Blunderbuss', ranged: true, gun: true, hold: true, spread: 50, interval: 2.6, anim: 1.0, reach: 6.5, dmg: 26 },
   crossbow: { name: 'Heavy crossbow', ranged: true, hold: true, interval: 2.4, anim: 1.0, reach: 13, dmg: 30, speed: 42 },
 };
 // uses: what the skill acts through. Basic attacks always use the weapon; skills may not
@@ -162,6 +166,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
         P.energy = Math.min(100, P.energy + 8);
       });
     };
+    if (weapon.gun) return gun(ry, tgt);
     if (weapon === WEAPONS.bow) {
       const draw = ud.play('KK_Ranged_Bow_Draw', weapon.anim); busy(draw);
       later(0.12, () => { ud.drawing = true; });
@@ -171,6 +176,31 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
       later(0.06, () => { fire(0.4); ud.kick(); vfx.shake(0.08, 0.12); });
       later(0.45, () => { const bolt = ud.weaponObj().userData.bolt; bolt.visible = false; ud.reload(1.2); later(1.0, () => { bolt.visible = true; }); });
     }
+  }
+  function gun(ry, tgt) {
+    const ud = P.obj.userData, obj = ud.weaponObj(), dir = fwd(ry);
+    const muzzle = () => obj.localToWorld(obj.userData.muzzle.clone());
+    const chestOf = (e) => e.obj.position.clone().add(V(0, e.kind === 'wrought' ? 1.9 : 1.2, 0));
+    const fireAt = 0.08;
+    if (weapon === WEAPONS.pistol) { ud.play('Pistol_Shoot', 1.3); busy(0.45); }
+    else { busy(0.4); }
+    later(fireAt, () => {
+      const m = muzzle();
+      if (weapon.spread) { // blunderbuss: everything in the cone takes a load of shot
+        const hits = alive().filter((e) => inCone(P.obj.position, ry, e.obj.position, weapon.reach, weapon.spread));
+        const ends = []; for (let i = 0; i < 7; i++) { const a = ry + ((Math.random() - 0.5) * weapon.spread * Math.PI) / 180; ends.push(m.clone().addScaledVector(fwd(a), weapon.reach * (0.6 + Math.random() * 0.4)).setY(m.y - 0.2 + Math.random() * 0.4)); }
+        vfx.gunshot(m, dir, ends, true); vfx.shake(0.25, 0.2);
+        for (const e of hits) hitEnemy(e, weapon.dmg + Math.round(Math.random() * 6), { knock: 0.9, from: P.obj.position, color: 0xffd090 });
+        if (hits.length) P.energy = Math.min(100, P.energy + 8);
+      } else {
+        const end = tgt ? chestOf(tgt) : m.clone().addScaledVector(dir, weapon.reach);
+        vfx.gunshot(m, dir, end, weapon === WEAPONS.rifle); vfx.shake(weapon === WEAPONS.rifle ? 0.18 : 0.1, 0.15);
+        if (tgt && tgt.alive) later(0.03, () => { hitEnemy(tgt, weapon.dmg + Math.round(Math.random() * 6), { knock: weapon === WEAPONS.rifle ? 0.5 : 0.25, from: P.obj.position, color: 0xffd090 }); P.energy = Math.min(100, P.energy + 8); });
+      }
+      if (ud.kick) ud.kick();
+    });
+    // Reload after every shot: the pistol re-primes in hand; long guns ram a new charge down the muzzle.
+    later(0.55, () => { if (weapon === WEAPONS.pistol) ud.play('Pistol_Reload', 1.25); else ud.reload(weapon === WEAPONS.rifle ? 2.0 : 1.5); });
   }
   function basic() {
     if (P.dead || P.lockT > 0.05 || P.castT > 0.05) return;
