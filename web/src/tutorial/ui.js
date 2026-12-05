@@ -33,7 +33,7 @@ export function makeUi({ loadout, onEquipChange }) {
     dlg.innerHTML = `<b>${who}</b><p>${text}</p><i>${cutMode ? 'Esc skips the scene' : 'click to skip'}</i>`;
     if (voiceAudio) voiceAudio.pause();
     voiceAudio = null; dlgT = Math.max(2.4, text.length * 0.058);
-    if (id && voiceIndex.has(id)) { voiceAudio = new Audio(new URL(`../../assets/voices/${id}.mp3`, import.meta.url).href); voiceAudio.play().catch(() => {}); voiceAudio.onloadedmetadata = () => { dlgT = Math.max(dlgT, voiceAudio.duration + 0.5); }; }
+    if (id && voiceIndex.has(id)) { voiceAudio = new Audio(new URL(`../../assets/voices/${id}.mp3`, import.meta.url).href); voiceAudio.play().catch(() => {}); const va = voiceAudio; va.onloadedmetadata = () => { if (dlgDone && va === voiceAudio) dlgT = Math.max(dlgT, va.duration + 0.5); }; }
     return new Promise((res) => { dlgDone = () => { dlg.style.display = 'none'; dlgDone = null; if (voiceAudio) { voiceAudio.pause(); voiceAudio = null; } res(); }; });
   }
   dlg.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (dlgDone) dlgDone(); });
