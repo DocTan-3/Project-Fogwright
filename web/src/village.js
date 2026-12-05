@@ -39,29 +39,29 @@ export function buildVillage(scene) {
 
   // --- the square ---
   add(P.wellAndWaystone(), -4.2, 2.6, 0.3, { ao: [4, 4] });
-  prop(P.bench(1.8), 1.4, -1.9, 0);
+  prop(P.bench(1.8), 1.4, -1.9, 0, [1.8, 0.5]);
   prop(P.barrel(1), -2.1, -2.3, 0, [0.7, 0.7]);
   prop(P.barrel(0.9), -2.7, -1.7, 1, [0.6, 0.6]);
   prop(P.barrel(1, true), 3.4, -2.0, 0.4, [1, 0.7]);
-  prop(P.crate(0.6, 3), 2.7, -1.5, 0);
+  prop(P.crate(0.6, 3), 2.7, -1.5, 0, [0.9, 0.9]);
   prop(P.crate(0.5, 4), 2.6, -1.4, 0).position.y += 0.6;
   prop(P.cart(), 5.8, 3.6, -0.7, [2.2, 1.4]);
 
   // --- west cottage yard: wattle fence, woodpile, creels ---
-  prop(P.wattleFence(6), -13.2, 5.2, 0.32);
-  prop(P.wattleFence(3.5), -16.2, 2.4, 0.32 + Math.PI / 2);
-  prop(P.woodpile(2.2), -15.8, -1.6, 0.32 + Math.PI / 2);
-  prop(P.creel(), -8.6, 3.4, 0.2); prop(P.creel(), -8.1, 4.1, 1.4); prop(P.creel(), -8.9, 4.4, 2.2);
+  prop(P.wattleFence(6), -13.2, 5.2, 0.32, [6, 0.35]);
+  prop(P.wattleFence(3.5), -16.2, 2.4, 0.32 + Math.PI / 2, [3.5, 0.35]);
+  prop(P.woodpile(2.2), -15.8, -1.6, 0.32 + Math.PI / 2, [2.2, 0.9]);
+  prop(P.creel(), -8.6, 3.4, 0.2, [0.6, 0.6]); prop(P.creel(), -8.1, 4.1, 1.4, [0.6, 0.6]); prop(P.creel(), -8.9, 4.4, 2.2, [0.6, 0.6]);
   prop(P.barrel(0.8), -7.8, 2.0, 0, [0.6, 0.6]);
 
   // --- shore side: nets, fish rack, upturned boat ---
   prop(P.netRack(3.4), 10.5, 8.4, -0.3, [3.6, 0.4]);
   prop(P.fishRack(), 0.2, 11.2, 0.15, [2.8, 0.8]);
   prop(P.upturnedBoat(4.6), 15.6, 6.0, 0.9, [2, 4.8]);
-  prop(P.creel(), 13.4, 8.6, 0.4); prop(P.creel(), 14.0, 9.2, 2.0);
+  prop(P.creel(), 13.4, 8.6, 0.4, [0.6, 0.6]); prop(P.creel(), 14.0, 9.2, 2.0, [0.6, 0.6]);
   prop(P.barrel(0.9), 6.9, 11.0, 0, [0.6, 0.6]); prop(P.barrel(0.9, true), 7.4, 10.2, 1.2);
-  prop(P.woodpile(1.6), 2.2, 13.8, -0.2);
-  for (let i = 0; i < 8; i++) prop(P.rock(0.35 + (i % 3) * 0.2, i + 3), -6 + i * 3.1, 15.4 - i * 1.15 + (i % 2), i);
+  prop(P.woodpile(1.6), 2.2, 13.8, -0.2, [1.6, 0.8]);
+  for (let i = 0; i < 8; i++) if (i !== 5) prop(P.rock(0.35 + (i % 3) * 0.2, i + 3), -6 + i * 3.1, 15.4 - i * 1.15 + (i % 2), i, [0.9 + (i % 3) * 0.4, 0.9 + (i % 3) * 0.4]);
 
   // --- north edge: field wall, pines, gorse and heather ---
   prop(P.dryWall(9, 0.95, 5), -10, -12.5, 0.05, [9, 0.7]);
@@ -70,12 +70,12 @@ export function buildVillage(scene) {
   pines.forEach(([x, z, h], i) => prop(P.pine(h, i + 2), x, z, 0, [0.6, 0.6]));
   const shrubs = [[-7, -14], [-4.5, -15.5], [6, -14.5], [8.5, -15], [-17, -6], [18, -4], [-19.5, 9], [-9, 9.2], [17, 12], [-24, 1]];
   shrubs.forEach(([x, z], i) => prop(P.shrub(i % 2 ? 'gorse' : 'heather', 0.9 + (i % 3) * 0.3, i + 5), x, z));
-  prop(P.rock(0.9, 11), -15, -9); prop(P.rock(1.2, 12), 15, -10.5); prop(P.rock(0.7, 13), -19, 5);
+  prop(P.rock(0.9, 11), -15, -9, 0, [1.7, 1.7]); prop(P.rock(1.2, 12), 15, -10.5, 0, [2.3, 2.3]); prop(P.rock(0.7, 13), -19, 5, 0, [1.3, 1.3]);
 
   // --- harbour: pier, breakwater, lighthouse ---
   add(H.pier(14), 10.2, 10.6, 0.34, { y: 0 });
-  scene.add(H.breakwater(new THREE.Vector3(15.5, 0, 9.5), new THREE.Vector3(21, 0, 18.5)));
-  const lh = add(H.lighthouse(), 21.5, 19.5, 0, { y: -0.1 });
+  scene.add(H.breakwater(new THREE.Vector3(17.5, 0, 9.5), new THREE.Vector3(25, 0, 19.5)));
+  const lh = add(H.lighthouse(), 25.5, 20.5, 0, { y: -0.1 });
   for (let i = 0; i < 6; i++) { const rk = P.rock(0.8 + (i % 3) * 0.3, 40 + i); const a = i / 6 * 6.28; rk.position.set(lh.position.x + Math.cos(a) * 2.2, -0.4, lh.position.z + Math.sin(a) * 2.2); scene.add(rk); }
 
   // --- the woods' edge: a dense treeline that doubles as the scene boundary ---
@@ -136,7 +136,8 @@ export function makeOccluderFade(buildings) {
 
 // Push a point out of any footprint it walked into (oriented rectangles), and keep it out of the sea
 // (the pier deck is walkable).
-const PIER = { x: 10.2, z: 10.6, ry: 0.34, w: 2.0, len: 14 };
+export const PIER = { x: 10.2, z: 10.6, ry: 0.34, w: 2.0, len: 14 };
+export const setPier = (p) => Object.assign(PIER, p);
 function onPier(p) {
   const c = Math.cos(PIER.ry), s = Math.sin(PIER.ry), dx = p.x - PIER.x, dz = p.z - PIER.z;
   const lx = dx * c - dz * s, lz = dx * s + dz * c;
@@ -144,6 +145,12 @@ function onPier(p) {
 }
 export function walkY(p) { return onPier(p) ? Math.max(0.6, heightAt(p.x, p.z)) : heightAt(p.x, p.z); }
 export function collide(p, solids, radius = 0.3) {
+  // The pier has rails: along its length you cannot step off the sides.
+  { const c = Math.cos(PIER.ry), s = Math.sin(PIER.ry), dx = p.x - PIER.x, dz = p.z - PIER.z;
+    const lx = dx * c - dz * s, lz = dx * s + dz * c, half = PIER.w / 2 - 0.12;
+    if (lz > 0.4 && lz < PIER.len + 0.3 && Math.abs(lx) < half + 0.5 && Math.abs(lx) > half - 0.25 && p.userData_onPier !== false) {
+      const nx = Math.max(-half, Math.min(half, lx)); p.x = PIER.x + nx * c + lz * s; p.z = PIER.z - nx * s + lz * c; }
+    if (lz >= PIER.len + 0.3 && lz < PIER.len + 1.0 && Math.abs(lx) < PIER.w / 2) { const nz = PIER.len + 0.3; p.x = PIER.x + lx * c + nz * s; p.z = PIER.z - lx * s + nz * c; } }
   if (!onPier(p)) {
     const sd = shoreDist(p.x, p.z);
     if (sd > 0.8) { const n = Math.hypot(0.35, 1); p.x -= (sd - 0.8) * 0.35 / n / n; p.z -= (sd - 0.8) / n / n; }
