@@ -80,7 +80,21 @@ export function mountWeapons(scene, bones, clips, list, scale) {
     const g = h.make(); g.scale.setScalar(scale * (h.size || 1));
     const { pos, quat } = h.fit(bones, scene, scale, g); g.position.copy(pos); g.quaternion.copy(quat);
     (h.bone === 'root' ? scene : bones[h.bone || 'hand_' + h.hand]).attach(g); g.visible = false; out[name] = g; g.userData.base = g.position.clone(); g.userData.baseQ = g.quaternion.clone();
-    if (h.two) g.userData.two = true;
+    if (h.two) {
+      g.userData.two = true; g.userData.kind = name; scene.attach(g); g.updateMatrixWorld(true);
+      // Grip data in gun space, taken from the authored aiming clip: where each fist sits, which way its knuckle line
+      // runs along the gun, and which way its fingers point. The stance code later reproduces exactly this wrap.
+      const gi = g.matrixWorld.clone().invert(), gq = g.getWorldQuaternion(new THREE.Quaternion()).invert(), grip = {};
+      for (const sd of ['r', 'l']) {
+        const kn = wp(bones['index_01_' + sd]).sub(wp(bones['pinky_01_' + sd])).normalize().applyQuaternion(gq);
+        const fg = wp(bones['middle_01_' + sd]).sub(wp(bones['hand_' + sd])).normalize().applyQuaternion(gq);
+        grip[sd] = { p: palmPt(bones, sd).applyMatrix4(gi), axis: kn, fing: fg };
+      }
+      g.userData.grip = grip; g.userData.S = scale;
+      const sc = g.scale.x, keep = [g.position.clone(), g.quaternion.clone()]; g.position.set(0, 0, 0); g.quaternion.identity(); g.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(g); g.userData.butt = new THREE.Vector3(0, (bb.min.y + bb.max.y) / 2 / sc, bb.min.z / sc);
+      g.position.copy(keep[0]); g.quaternion.copy(keep[1]);
+    }
   }
   mixer.stopAllAction(); mixer.uncacheRoot(scene);
   for (const b of Object.values(bones)) if (b.userData.rest) { b.quaternion.copy(b.userData.rest); b.position.copy(b.userData.restPos); }
@@ -250,4 +264,51 @@ export function reloadProps(g, r) {
   const u = g.userData, k = r > 0 ? Math.sin(Math.min(1, r) * Math.PI) : 0, ram = r > 0.5 ? Math.sin((r - 0.5) * 4 * Math.PI) * 0.5 + 0.5 : 0;
   if (u.wind) u.wind.rotation.x = Math.min(1, r) * Math.PI * 6;
   if (u.ramrod) { u.ramrod.position.set(0, 0.04 * k, 0.16 * k - 0.04 * ram * k); u.ramrod.rotation.x = -0.1 * k; }
+}
+
+// ---- Long guns and the crossbow: carry stance, shouldered aim, recoil and reload, all driven from the body --------------
+// The gun is placed relative to the chest (carry: low across the body, muzzle up; aim: butt in the shoulder pocket, barrel
+// level). Both arms then reach for the gun with two-bone IK and each hand takes the fist wrap recorded from the clip.
+const STANCE = {
+  // off: butt anchor from the chest (right, up, forward) in metres; pitch up / yaw left in radians.
+  rifle: { carry: { off: [0.16, -0.52, 0.12], pitch: 1.0, yaw: 0.28 }, aim: { off: [0.13, 0.17, 0.17], pitch: 0.0, yaw: 0.05 }, reload: { off: [0.12, -0.5, 0.1], pitch: 1.2, yaw: 0.1 }, cheek: 0.25 },
+  blunderbuss: { carry: { off: [0.16, -0.5, 0.12], pitch: 0.95, yaw: 0.3 }, aim: { off: [0.14, 0.17, 0.17], pitch: 0.0, yaw: 0.05 }, reload: { off: [0.12, -0.5, 0.1], pitch: 1.2, yaw: 0.1 }, cheek: 0.2 },
+  crossbow: { carry: { off: [0.15, -0.45, 0.1], pitch: 0.55, yaw: 0.2 }, aim: { off: [0.13, 0.17, 0.17], pitch: 0.0, yaw: 0.05 }, reload: { off: [0.1, -0.45, 0.1], pitch: 0.7, yaw: 0.0 }, cheek: 0.2 },
+};
+const _r = new THREE.Vector3(), _u = new THREE.Vector3(0, 1, 0), _f = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _p = new THREE.Vector3(), _t = new THREE.Vector3(), _pl = new THREE.Vector3();
+function stanceAt(g, st, rootQ, chest, S) {
+  const o = st.off; _f.set(0, 0, 1).applyQuaternion(rootQ); _r.crossVectors(_f, _u).normalize();
+  const q = new THREE.Quaternion().setFromEuler(_e.set(-st.pitch, st.yaw, 0)); q.premultiply(rootQ);
+  const butt = chest.clone().addScaledVector(_r, o[0] * S).addScaledVector(_u, o[1] * S).addScaledVector(_f, o[2] * S);
+  return { q, butt };
+}
+// st: { aim 0..1, reload 0..1 (progress, 0 = none), kick 0..1 }
+export function stanceTwoHand(g, bones, scene, st) {
+  const u = g.userData, cfg = STANCE[u.kind]; if (!cfg || !u.grip) return;
+  scene.updateMatrixWorld(true);
+  const rootQ = scene.getWorldQuaternion(new THREE.Quaternion()), chest = wp(bones.spine_03), S = u.S || 1;
+  const reloading = st.reload > 0;
+  const a = stanceAt(g, cfg.carry, rootQ, chest, S), b = stanceAt(g, reloading ? cfg.reload : cfg.aim, rootQ, chest, S);
+  const k = reloading ? 1 : st.aim, ease = k * k * (3 - 2 * k);
+  const q = a.q.clone().slerp(b.q, ease), butt = a.butt.clone().lerp(b.butt, ease);
+  if (st.kick > 0) { q.multiply(_qa.setFromEuler(_e.set(-0.14 * st.kick, 0, 0))); }
+  const gw = _p.copy(u.butt).multiplyScalar(g.scale.x).applyQuaternion(q);
+  const pos = butt.clone().sub(gw); if (st.kick > 0) pos.addScaledVector(_f.set(0, 0, -0.1 * st.kick * S).applyQuaternion(q), 1);
+  // into the scene's local space
+  const inv = scene.matrixWorld.clone().invert(); g.position.copy(pos.applyMatrix4(inv));
+  g.quaternion.copy(rootQ.clone().invert().multiply(q)); g.updateMatrixWorld(true);
+  const up = _u, fwd = _f.set(0, 0, 1).applyQuaternion(q), rt = _r.crossVectors(fwd, up).normalize();
+  for (const sd of ['r', 'l']) {
+    const gr = u.grip[sd], tgt = g.localToWorld(gr.p.clone());
+    const sh = wp(bones['upperarm_' + sd]), sg = sd === 'r' ? 1 : -1;
+    const pole = sh.clone().addScaledVector(rt, sg * 0.4).addScaledVector(up, -0.35).addScaledVector(fwd, -0.15);
+    const gq2 = g.getWorldQuaternion(new THREE.Quaternion()), ax = gr.axis.clone().applyQuaternion(gq2), fg = gr.fing.clone().applyQuaternion(gq2);
+    const H = (n) => bones[n + '_' + sd];
+    twoBoneIK(H('upperarm'), H('lowerarm'), H('hand'), tgt, pole);
+    alignHand(H('hand'), H('index_01'), H('pinky_01'), H('middle_01'), ax, fg);
+    palmTo(bones, sd, tgt, pole);
+    alignHand(H('hand'), H('index_01'), H('pinky_01'), H('middle_01'), ax, fg);
+  }
+  if (cfg.cheek && ease > 0.05) { const hd = bones.Head, wq = hd.getWorldQuaternion(new THREE.Quaternion()), pq = hd.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+    hd.quaternion.copy(pq.multiply(new THREE.Quaternion().setFromAxisAngle(fwd, cfg.cheek * ease).multiply(wq))); hd.updateMatrixWorld(true); }
 }

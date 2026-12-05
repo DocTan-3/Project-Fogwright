@@ -34,6 +34,7 @@ function pose(weapon, o = {}) {
   if (o.clip) ud.play(o.clip, o.speed || 1);
   if (o.draw) ud.drawing = true;
   if (o.reload) { if (weapon === 'pistol') ud.flintReload(o.reload); else ud.reload(o.reload); }
+  ud.raise(o.raise || 0, true);
   if (o.kick) ud.kick();
   const n = Math.round((o.t || 0) * 30);
   for (let i = 0; i < n; i++) step(1 / 30);

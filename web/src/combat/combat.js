@@ -180,7 +180,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
       later(0.12, () => { ud.drawing = true; });
       later(draw, () => { ud.drawing = false; ud.play('KK_Ranged_Bow_Release', weapon.anim * 1.9); vfx.sparks(P.obj.position.clone().add(V(0, 1.4, 0)).addScaledVector(fwd(ry), 0.6), 0xd8cfb8, 4, 2); fire(0.72); });
     } else {
-      busy(0.5);
+      busy(0.5); if (ud.raise) ud.raise(1.4);
       later(0.06, () => { fire(0.4); ud.kick(); vfx.shake(0.08, 0.12); });
       later(0.45, () => { const bolt = ud.weaponObj().userData.bolt; bolt.visible = false; ud.reload(1.2); later(1.0, () => { bolt.visible = true; }); });
     }
@@ -191,7 +191,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
     const chestOf = (e) => e.obj.position.clone().add(V(0, e.kind === 'wrought' ? 1.9 : 1.2, 0));
     const fireAt = weapon.aim || 0.08;
     if (weapon === WEAPONS.pistol) { ud.play('Pistol_Aim_Neutral', 1); busy(fireAt + 0.35); later(fireAt, () => ud.play('Pistol_Shoot', 1.3)); }
-    else { busy(0.4); }
+    else { busy(0.4); if (ud.raise) ud.raise(1.4); }
     later(fireAt, () => {
       const m = muzzle();
       if (weapon.spread) { // blunderbuss: everything in the cone takes a load of shot

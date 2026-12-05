@@ -12,7 +12,7 @@ import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { cloth, rust, greyWood } from './textures.js';
 import { makeArmoured } from './armour/armour.js';
 import { makeScabbard } from './models/sword.js';
-import { mountWeapons, updateBow, reloadProps } from './weapons.js';
+import { mountWeapons, updateBow, reloadProps, stanceTwoHand } from './weapons.js';
 
 const BASE = new URL('../assets/chars/', import.meta.url).href;
 const HAIRS = ['Hair_SimpleParted', 'Hair_Buzzed', 'Hair_Long', 'Hair_Buns'];
@@ -272,7 +272,7 @@ export function buildRigged(look = LOOKS.hero) {
   const IDLE = { sword: 'Sword_Idle', bow: 'KK_Ranged_Bow_Idle', crossbow: 'KK_Ranged_2H_Hold', pistol: 'Pistol_Idle_Loop', rifle: 'KK_Ranged_2H_Hold', blunderbuss: 'KK_Ranged_2H_Hold' };
   let idleName = look.idle || IDLE[look.weapon] || 'Idle_Loop';
   let drawing = false;
-  const xbState = { kick: 0, reload: 0, reloadDur: 1 };
+  const xbState = { kick: 0, reload: 0, reloadDur: 1, aim: 0, aimT: 0 };
   let pistolT = 0, pistolDur = 4;
   const edited = new Map();
   const postBones = ['pelvis', 'spine_01', 'spine_03', 'Head', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r',
@@ -338,6 +338,11 @@ export function buildRigged(look = LOOKS.hero) {
       if (held.bow && weapon === 'bow') updateBow(held.bow, bones.hand_r, drawing, dt);
       if (held[weapon] && held[weapon].userData.two) {
         xbState.reload = xbState.reload > 0 ? xbState.reload + dt / xbState.reloadDur : 0; if (xbState.reload >= 1) xbState.reload = 0;
+        // Carry (gun low across the body) until a shot or aim raises it to the shoulder; recoil and reload ride on top.
+        xbState.aimT -= dt; const goal = xbState.aimT > 0 ? 1 : 0;
+        xbState.aim += Math.sign(goal - xbState.aim) * Math.min(Math.abs(goal - xbState.aim), dt * (goal ? 5 : 2.5));
+        xbState.kick = Math.max(0, xbState.kick - dt * 6);
+        stanceTwoHand(held[weapon], bones, scene, xbState);
         reloadProps(held[weapon], xbState.reload);
       }
     },
@@ -350,9 +355,10 @@ export function buildRigged(look = LOOKS.hero) {
     },
     get weapon() { return weapon; },
     set drawing(v) { drawing = v; },
-    kick() { if (held[weapon] && held[weapon].userData.two && !dead) start('KK_Ranged_2H_Shoot', 1.3); },
+    kick() { if (held[weapon] && held[weapon].userData.two && !dead) { xbState.kick = 1; xbState.aimT = Math.max(xbState.aimT, 1.4); } },
+    raise(sec = 1.5, force = false) { xbState.aimT = force ? sec : Math.max(xbState.aimT, sec); },
     flintReload(dur) { if (!dead) start('Pistol_Reload', 1.7 / dur); },
-    reload(dur) { xbState.reload = 0.001; xbState.reloadDur = dur; if (!dead && held[weapon] && held[weapon].userData.two) start('KK_Ranged_2H_Reload', 1.6 / dur); },
+    reload(dur) { xbState.reload = 0.001; xbState.reloadDur = dur; },
     weaponObj(w = weapon) { return held[w]; },
     die() { if (dead) return; start('Death01', 1, true); dead = true; },
     get dead() { return dead; },
