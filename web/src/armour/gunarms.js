@@ -101,7 +101,46 @@ function scatter(ctx) {
   return k.G;
 }
 
+// ---- 3. Rotary: a spinning bundle of six barrels on a crank housing, fed from a boiler tank and an ammo belt box --------------
+function rotary(ctx) {
+  buildSocketArm(ctx, false);
+  const k = kit(ctx), { THREE, M, mat, a, s, f, at, cyl, ring, rivets, put, spring, G } = k;
+  const Lf = M.bind.elbow.distanceTo(M.bind.wrist), base = at(a, 0.02);
+  cyl(0.058, 0.058, Lf - 0.02, mat.iron, base);
+  for (const t of [0.02, 0.55 * Lf, Lf - 0.04]) { ring(0.06, 0.009, mat.dark, at(a, t)); rivets(0.062, 10, mat.brassL, at(a, t), a); }
+  // Gear housing at the wrist with a brass drive gear on the outer side.
+  const h = at(a, Lf);
+  cyl(0.075, 0.075, 0.12, mat.dark, h); ring(0.077, 0.01, mat.brass, h); ring(0.077, 0.01, mat.brass, h.clone().addScaledVector(a, 0.12)); rivets(0.079, 14, mat.brassL, h.clone().addScaledVector(a, 0.12), a);
+  const gear = new THREE.CylinderGeometry(0.058, 0.058, 0.016, 16);
+  put(gear, mat.brass, h.clone().addScaledVector(a, 0.06).addScaledVector(s, 0.088), s);
+  for (let i = 0; i < 12; i++) { const t = (i / 12) * Math.PI * 2, d = a.clone().multiplyScalar(Math.cos(t)).addScaledVector(f, Math.sin(t)); put(new THREE.BoxGeometry(0.014, 0.016, 0.012), mat.brass, h.clone().addScaledVector(a, 0.06).addScaledVector(s, 0.088).addScaledVector(d, 0.06), s, d); }
+  put(new THREE.CylinderGeometry(0.014, 0.014, 0.02, 10), mat.dark, h.clone().addScaledVector(a, 0.06).addScaledVector(s, 0.1), s);
+  // The spinning barrel bundle: its own group so it can turn about the bore axis (G.userData.spin).
+  const rot = new THREE.Group(), c = h.clone().addScaledVector(a, 0.12);
+  rot.position.copy(c); rot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().normalize());
+  const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.castShadow = true; o.position.set(x, y, z); rot.add(o); return o; };
+  add(new THREE.CylinderGeometry(0.03, 0.03, 0.36, 10), mat.dark, 0, 0.18, 0);                               // hub
+  for (let i = 0; i < 6; i++) { const t = (i / 6) * Math.PI * 2, x = Math.cos(t) * 0.05, z = Math.sin(t) * 0.05;
+    add(new THREE.CylinderGeometry(0.0145, 0.0145, 0.36, 8), mat.iron, x, 0.18, z);
+    add(new THREE.CylinderGeometry(0.019, 0.019, 0.02, 8), mat.black, x, 0.355, z); }
+  for (const y of [0.02, 0.2, 0.35]) { const o = add(new THREE.TorusGeometry(0.056, 0.0095, 6, 20).rotateX(Math.PI / 2), y === 0.02 ? mat.dark : mat.brass, 0, y, 0); }
+  add(new THREE.CylinderGeometry(0.066, 0.066, 0.02, 18), mat.dark, 0, 0.0, 0);
+  G.add(rot); G.userData.spin = rot;
+  // Boiler tank on the upper side of the forearm, hose to the housing, ammo box below.
+  const tc = at(a, 0.04, s, 0.1);
+  cyl(0.06, 0.06, Lf * 0.8, mat.dark, tc);
+  put(new THREE.SphereGeometry(0.06, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat.brass, tc.clone().addScaledVector(a, Lf * 0.8), a);
+  put(new THREE.SphereGeometry(0.06, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat.brass, tc, a.clone().negate());
+  for (const t of [0.2, 0.5, 0.78]) ring(0.063, 0.008, mat.brass, tc.clone().addScaledVector(a, t * Lf));
+  put(new THREE.CylinderGeometry(0.014, 0.018, 0.04, 10), mat.brassL, tc.clone().addScaledVector(a, Lf * 0.4).addScaledVector(s, 0.07), s); // safety valve
+  spring([tc.clone().addScaledVector(a, Lf * 0.8).addScaledVector(s, 0.01), at(a, Lf + 0.02, s, 0.12), at(a, Lf + 0.05, s, 0.12), h.clone().addScaledVector(a, 0.07).addScaledVector(s, 0.03).addScaledVector(f, 0.07)], 0.014, 7);
+  put(new THREE.BoxGeometry(0.1, 0.07, 0.09), mat.black, at(a, Lf * 0.55, s, -0.08), a, s);
+  spring([at(a, Lf * 0.55, s, -0.08, f, 0.0), at(a, Lf * 0.8, s, -0.13, f, 0.09), at(a, Lf + 0.04, s, -0.05, f, 0.08)], 0.011, 8);
+  return G;
+}
+
 export const GUN_ARMS = {
   scatter: (ctx) => { const G = scatter(ctx); const M = mountPoints('l', ctx); ctx.attach(M.bones.elbow, G, ctx.bu(0, 0, 0)); },
+  rotary: (ctx) => { const G = rotary(ctx); const M = mountPoints('l', ctx); ctx.attach(M.bones.elbow, G, ctx.bu(0, 0, 0)); },
   cannon: (ctx) => { const G = cannon(ctx); const { attach, bu } = ctx; const M = mountPoints('l', ctx); attach(M.bones.elbow, G, bu(0, 0, 0));},
 };
