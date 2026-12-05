@@ -44,9 +44,50 @@ function kit(ctx) {
   return { THREE, M, mat, a, s, f, v, at, put, cyl, ring, rivets, spring, vent, G, attach, bu };
 }
 
+
+// Sturdy shoulder end shared by every gun arm (replaces the plain socket arm): domed pauldron with lames, a banded and riveted
+// upper arm with a piston and a hose running to the elbow, and a hinge drum at the real elbow. One upper arm, one elbow.
+function upperArm(ctx) {
+  const M = mountPoints('l', ctx), { THREE } = ctx;
+  const U = kit(ctx), E = kit(ctx), P = kit(ctx);                         // upper arm, elbow and pauldron groups
+  const sh = M.bind.shoulder, el = M.bind.elbow, au = el.clone().sub(sh), Lu = au.length(); au.normalize();
+  const { mat, s, f, put, cyl, ring, rivets, spring, v } = U;
+  const at = (t, ...x) => { const p = sh.clone().addScaledVector(au, t); for (let i = 0; i < x.length; i += 2) p.addScaledVector(x[i], x[i + 1]); return p; };
+  const rv = (R, n, m, pos, axis, r, ph = 0) => { for (let i = 0; i < n; i++) { const t = ph + (i / n) * Math.PI * 2, d = s.clone().multiplyScalar(Math.cos(t)).addScaledVector(f, Math.sin(t)); U.put(new THREE.SphereGeometry(r, 6, 4), m, pos.clone().addScaledVector(d, R), d); } };
+  // Collar flange where the arm leaves the shoulder.
+  cyl(0.066, 0.066, 0.03, mat.dark, at(-0.01), au); ring(0.068, 0.013, mat.brass, at(0.02), au); rv(0.07, 12, mat.brassL, at(0.015), au, 0.006);
+  // Banded upper arm: four plates, wider toward the elbow, alternating dark and iron with brass rings and rivet rows.
+  const n = 4, t0 = 0.04, seg = (Lu - 0.11) / n;
+  for (let i = 0; i < n; i++) {
+    const r = 0.052 + i * 0.003, p = at(t0 + i * seg);
+    cyl(r, r, seg * 1.1, i % 2 ? mat.iron : mat.dark, p, au);
+    ring(r + 0.002, 0.008, i % 2 ? mat.dark : mat.brass, at(t0 + (i + 1) * seg), au); rv(r + 0.004, 10, mat.brassL, at(t0 + (i + 0.5) * seg), au, 0.005, i * 0.3);
+  }
+  // Long brass-edged plate down the outside, and a piston with a sleeve and collars on the front.
+  U.put(new THREE.BoxGeometry(seg * 2.6, 0.01, 0.075), mat.brass, at(Lu * 0.5, s, 0.06), au, s);
+  const pb = at(0.05, f, 0.066), pe = at(Lu - 0.06, f, 0.066);
+  cyl(0.009, 0.009, pe.distanceTo(pb), mat.brassL, pb, au); cyl(0.017, 0.017, Lu * 0.4, mat.dark, pb.clone().addScaledVector(au, 0.01), au);
+  ring(0.02, 0.006, mat.brass, pb.clone().addScaledVector(au, Lu * 0.4 + 0.01), au); ring(0.014, 0.005, mat.brass, pe, au);
+  // Coiled hose along the inside, shoulder to elbow drum.
+  spring([at(0.06, s, -0.058, f, -0.03), at(Lu * 0.45, s, -0.075, f, -0.045), at(Lu - 0.07, s, -0.06, f, -0.02)], 0.013, 7);
+  // Hinge drum at the elbow (axis across the joint) with brass caps, rivets and two cheek plates.
+  const ax = s.clone();
+  E.put(new THREE.CylinderGeometry(0.058, 0.058, 0.1, 20), mat.dark, el, ax);
+  for (const d of [-1, 1]) { E.put(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 18), mat.brass, el.clone().addScaledVector(ax, d * 0.056), ax); E.ring(0.052, 0.006, mat.brassL, el.clone().addScaledVector(ax, d * 0.064), ax); }
+  for (let i = 0; i < 8; i++) { const t = (i / 8) * Math.PI * 2, d = au.clone().multiplyScalar(Math.cos(t)).addScaledVector(f, Math.sin(t)); E.put(new THREE.SphereGeometry(0.0055, 6, 4), mat.brassL, el.clone().addScaledVector(d, 0.04).addScaledVector(ax, 0.066), d); }
+  E.put(new THREE.BoxGeometry(0.1, 0.09, 0.012), mat.iron, el.clone().addScaledVector(au, -0.04).addScaledVector(f, 0.0).addScaledVector(ax, 0.046), au, ax);
+  // Pauldron: a dome over the shoulder with a brass rim and rivets, two hanging lames, mounted on the collarbone.
+  const dir = s.clone().multiplyScalar(0.85).addScaledVector(au, 0.35).normalize(), pc = sh.clone().addScaledVector(s, 0.02).addScaledVector(au, 0.01);
+  P.put(new THREE.SphereGeometry(0.1, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.46), mat.dark, pc, dir);
+  P.put(new THREE.TorusGeometry(0.1 * Math.sin(Math.PI * 0.46), 0.009, 6, 24).rotateX(Math.PI / 2), mat.brass, pc.clone().addScaledVector(dir, 0.1 * Math.cos(Math.PI * 0.46)), dir);
+  for (let i = 0; i < 7; i++) { const t = (i / 7) * Math.PI * 2, o = au.clone().multiplyScalar(Math.cos(t)).addScaledVector(f, Math.sin(t)); const q = o.clone().addScaledVector(dir, -o.dot(dir)).normalize(); P.put(new THREE.SphereGeometry(0.0065, 6, 4), mat.brassL, pc.clone().addScaledVector(q, 0.074).addScaledVector(dir, 0.062), q); }
+  for (const [d, r] of [[0.07, 0.074], [0.1, 0.068]]) { P.put(new THREE.CylinderGeometry(r, r, 0.034, 18, 1, true), mat.iron, sh.clone().addScaledVector(au, d), au); }
+  ctx.attach(M.bones.shoulder, U.G, ctx.bu(0, 0, 0)); ctx.attach(M.bones.elbow, E.G, ctx.bu(0, 0, 0)); ctx.attach(M.bones.clavicle, P.G, ctx.bu(0, 0, 0));
+}
+
 // ---- 1. Cannon bracer (the mood photo): riveted forearm bracer, perforated vent disc, coiled hoses, long barrel -------------
 function cannon(ctx) {
-  buildSocketArm(ctx, false);
+  upperArm(ctx);
   const k = kit(ctx), { THREE, M, mat, a, s, f, at, cyl, ring, rivets, put, spring, vent, v } = k;
   const Lf = M.bind.elbow.distanceTo(M.bind.wrist), base = at(a, 0.02);
   cyl(0.062, 0.062, Lf - 0.02, mat.iron, base);                                   // forearm bracer
@@ -72,7 +113,7 @@ function cannon(ctx) {
 
 // ---- 2. Scatter bell: a short flared bell mouth over a cluster of barrels, a big boiler drum on the forearm -------------------
 function scatter(ctx) {
-  buildSocketArm(ctx, false);
+  upperArm(ctx);
   const k = kit(ctx), { THREE, M, mat, a, s, f, at, cyl, ring, rivets, put, spring, v } = k;
   const Lf = M.bind.elbow.distanceTo(M.bind.wrist), base = at(a, 0.02);
   cyl(0.06, 0.06, Lf - 0.02, mat.iron, base);                                     // forearm bracer
@@ -103,7 +144,7 @@ function scatter(ctx) {
 
 // ---- 3. Rotary: a spinning bundle of six barrels on a crank housing, fed from a boiler tank and an ammo belt box --------------
 function rotary(ctx) {
-  buildSocketArm(ctx, false);
+  upperArm(ctx);
   const k = kit(ctx), { THREE, M, mat, a, s, f, at, cyl, ring, rivets, put, spring, G } = k;
   const Lf = M.bind.elbow.distanceTo(M.bind.wrist), base = at(a, 0.02);
   cyl(0.058, 0.058, Lf - 0.02, mat.iron, base);
@@ -141,7 +182,7 @@ function rotary(ctx) {
 
 // ---- 4. Lobber (v3): a banded plate bracer carrying a stubby mortar tube on a round breech, shells racked down the side ----------
 function lobber(ctx) {
-  buildSocketArm(ctx, false);
+  upperArm(ctx);
   const k = kit(ctx), { THREE, M, mat, a, s, f, at, cyl, ring, rivets, put, spring, G } = k;
   const Lf = M.bind.elbow.distanceTo(M.bind.wrist);
   // Forearm of overlapping riveted plate bands, each a little wider than the last toward the wrist.
