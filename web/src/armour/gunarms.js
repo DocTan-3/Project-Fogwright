@@ -69,6 +69,39 @@ function cannon(ctx) {
   return k.G;
 }
 
+
+// ---- 2. Scatter bell: a short flared bell mouth over a cluster of barrels, a big boiler drum on the forearm -------------------
+function scatter(ctx) {
+  buildSocketArm(ctx, false);
+  const k = kit(ctx), { THREE, M, mat, a, s, f, at, cyl, ring, rivets, put, spring, v } = k;
+  const Lf = M.bind.elbow.distanceTo(M.bind.wrist), base = at(a, 0.02);
+  cyl(0.06, 0.06, Lf - 0.02, mat.iron, base);                                     // forearm bracer
+  for (const t of [0.02, Lf - 0.04]) { ring(0.062, 0.01, mat.dark, at(a, t)); rivets(0.064, 12, mat.brassL, at(a, t), a); }
+  // Boiler drum strapped along the outside of the forearm: banded, with a brass dome end and a gauge.
+  const dr = 0.05, dc = at(a, 0.04, s, 0.085);
+  cyl(dr, dr, Lf - 0.04, mat.dark, dc);
+  for (const t of [0.0, 0.5 * (Lf - 0.04), Lf - 0.05]) { ring(dr + 0.004, 0.007, mat.brass, dc.clone().addScaledVector(a, t)); }
+  put(new THREE.SphereGeometry(dr, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat.brass, dc.clone().addScaledVector(a, Lf - 0.04), a);
+  put(new THREE.CylinderGeometry(0.026, 0.026, 0.014, 16), mat.brassL, dc.clone().addScaledVector(a, 0.12).addScaledVector(s, dr + 0.006), s); // gauge
+  put(new THREE.CylinderGeometry(0.02, 0.02, 0.004, 16), mat.black, dc.clone().addScaledVector(a, 0.12).addScaledVector(s, dr + 0.014), s);
+  // Barrel cluster past the wrist: a ring of five short barrels inside a flaring bell.
+  const w = at(a, Lf);
+  cyl(0.07, 0.07, 0.08, mat.dark, w); ring(0.072, 0.01, mat.brass, w); ring(0.072, 0.01, mat.brass, w.clone().addScaledVector(a, 0.08)); rivets(0.074, 14, mat.brassL, w.clone().addScaledVector(a, 0.08), a);
+  const bell = new THREE.LatheGeometry([[0.06, 0], [0.075, 0.05], [0.1, 0.11], [0.115, 0.15], [0.11, 0.155], [0.095, 0.11], [0.07, 0.05], [0.052, 0]].map(([r, y]) => new THREE.Vector2(r, y)), 20);
+  put(bell, mat.iron, w.clone().addScaledVector(a, 0.08), a);
+  ring(0.113, 0.009, mat.brass, w.clone().addScaledVector(a, 0.235)); rivets(0.116, 16, mat.brassL, w.clone().addScaledVector(a, 0.235), a, 0.005);
+  const x = s.clone(), y = f.clone();
+  for (let i = 0; i < 5; i++) {
+    const t = (i / 5) * Math.PI * 2, o = x.clone().multiplyScalar(Math.cos(t) * 0.052).addScaledVector(y, Math.sin(t) * 0.052), p = w.clone().addScaledVector(a, 0.08).add(o);
+    cyl(0.021, 0.021, 0.15, mat.black, p); cyl(0.027, 0.027, 0.1, mat.iron, p.clone().addScaledVector(a, 0.0)); ring(0.027, 0.005, mat.brass, p.clone().addScaledVector(a, 0.1));
+  }
+  cyl(0.02, 0.02, 0.15, mat.black, w.clone().addScaledVector(a, 0.08));          // centre barrel
+  spring([at(a, Lf - 0.02, s, 0.1), at(a, Lf + 0.03, s, 0.12), at(a, Lf + 0.07, s, 0.085), at(a, Lf + 0.09, s, 0.06)], 0.014, 6);
+  spring([at(a, 0.1, s, 0.1), at(a, 0.12, s, 0.01, f, 0.09), at(a, 0.2, f, 0.09, s, -0.03)], 0.014, 5);
+  return k.G;
+}
+
 export const GUN_ARMS = {
+  scatter: (ctx) => { const G = scatter(ctx); const M = mountPoints('l', ctx); ctx.attach(M.bones.elbow, G, ctx.bu(0, 0, 0)); },
   cannon: (ctx) => { const G = cannon(ctx); const { attach, bu } = ctx; const M = mountPoints('l', ctx); attach(M.bones.elbow, G, bu(0, 0, 0));},
 };
