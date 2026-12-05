@@ -68,24 +68,36 @@ export function analyseBody(mesh) {
 
   // Limb segments: (from bone, to bone) per side.
   const seg = { [RG.UPPERARM]: [[8, 9], [32, 33]], [RG.FOREARM]: [[9, 10], [33, 34]], [RG.THIGH]: [[55, 56], [60, 61]], [RG.CALF]: [[56, 57], [61, 62]], [RG.HAND]: [[10, 15], [34, 39]], [RG.FOOT]: [[57, 58], [62, 63]] };
-  const t = new Float32Array(n), u = new Float32Array(n), v = new Float32Array(n);
+  const t = new Float32Array(n), u = new Float32Array(n), v = new Float32Array(n), len = new Float32Array(n);
+  // Where each segment starts along its whole limb, so pattern lines run on across the joints:
+  // arms measure from the shoulder outward, legs measure height-like (hip height minus the
+  // distance down the leg) so they also meet the torso's plain height without a jump.
+  const segLen = (a, b) => bonePos[a].distanceTo(bonePos[b]) * unit;
+  const chainStart = {
+    [RG.UPPERARM]: [0, 0], [RG.FOREARM]: [segLen(8, 9), segLen(32, 33)], [RG.HAND]: [segLen(8, 9) + segLen(9, 10), segLen(32, 33) + segLen(33, 34)],
+    [RG.THIGH]: [0, 0], [RG.CALF]: [segLen(55, 56), segLen(60, 61)], [RG.FOOT]: [segLen(55, 56) + segLen(56, 57), segLen(60, 61) + segLen(61, 62)],
+  };
+  const legs = new Set([RG.THIGH, RG.CALF, RG.FOOT]);
   const tmp = new THREE.Vector3(), ax = new THREE.Vector3(), ref = new THREE.Vector3(), q = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
     const p = P(i), r = region[i];
     side[i] = p.x >= 0 ? 1 : -1;
     if (seg[r]) {
       // Pick the side by the bone actually followed (mirror-safe).
-      const [a, b] = (bone[i] >= 31 && bone[i] <= 54) || (bone[i] >= 60) ? seg[r][1] : seg[r][0];
+      const right = (bone[i] >= 31 && bone[i] <= 54) || (bone[i] >= 60);
+      const [a, b] = right ? seg[r][1] : seg[r][0];
       const A = bonePos[a], Bp = bonePos[b];
-      ax.subVectors(Bp, A); const len = ax.length(); ax.normalize();
+      ax.subVectors(Bp, A); const len_ = ax.length(); ax.normalize();
       tmp.subVectors(p, A);
       const along = tmp.dot(ax);
-      t[i] = along / len;
+      t[i] = along / len_;
       // Angle around the limb, measured from the world-forward direction projected off the axis.
       ref.set(0, 0, 1).addScaledVector(ax, -ax.z).normalize();
       q.copy(tmp).addScaledVector(ax, -along);
       const ang = Math.atan2(q.clone().cross(ref).dot(ax), q.dot(ref));
-      u[i] = ang * 0.05; v[i] = along * unit;
+      const d = chainStart[r][right ? 1 : 0] + along * unit;
+      u[i] = ang * 0.05; v[i] = legs.has(r) ? bonePos[right ? 60 : 55].y * unit - d : d;
+      len[i] = len_ * unit;
     } else if (r === RG.HEAD || r === RG.NECK) {
       t[i] = (p.y - neck.y) / (H * 0.14);
       u[i] = Math.atan2(p.x - head.x, p.z - head.z) * 0.1; v[i] = p.y * unit;
@@ -99,7 +111,7 @@ export function analyseBody(mesh) {
   for (let i = 0; i < n; i++) if (region[i] === RG.HEAD) hb.expandByPoint(P(i));
   // Hide codes: the finer cut that a slot can hide (one bit each in the body shader).
   const hc = hb.getCenter(new THREE.Vector3()), hs = hb.getSize(new THREE.Vector3());
-  const browY = hb.min.y + hs.y * 0.6;
+  const browY = hb.min.y + hs.y * 0.7;
   const code = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     const p = P(i), r = region[i];
@@ -121,7 +133,22 @@ export function analyseBody(mesh) {
   const m = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { m[i * 3] = pos.getX(i) * unit; m[i * 3 + 1] = pos.getY(i) * unit; m[i * 3 + 2] = pos.getZ(i) * unit; }
   const jm = bonePos.map((b) => b.clone().multiplyScalar(unit));
-  const info = { code, m, jm, faceZ: (hc.z + hs.z * 0.08) * unit, browY: browY * unit, headC: hc.clone().multiplyScalar(unit), headS: hs.clone().multiplyScalar(unit), n, weld, normal, bone, region, side, t, u, v, unit, H, beltY, bonePos, headBox: hb, box: bb, pos };
+  // Round cuts around the neck joint: every torso vertex lies outside collarR (a chest piece can
+  // cut its collar there), every neck vertex inside neckR (a hood or aventail can end there).
+  // Distance from the neck joint with height above it counted at a fifth, so the whole neck
+  // column stays "inside" and the cut runs round the base of the neck like a collar.
+  const cd = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const dx = pos.getX(i) - neck.x, dy = pos.getY(i) - neck.y, dz = pos.getZ(i) - neck.z;
+    cd[i] = Math.hypot(dx, dy > 0 ? dy * 0.2 : dy, dz) * unit;
+  }
+  let collarR = 1e9, neckR = 0;
+  for (let i = 0; i < n; i++) {
+    const d = cd[i];
+    if (region[i] === RG.TORSO) collarR = Math.min(collarR, d);
+    if (region[i] === RG.NECK) neckR = Math.max(neckR, d);
+  }
+  const info = { cd, len, collarR, neckR, chinY: hb.min.y * unit, code, m, jm, faceZ: (hc.z + hs.z * 0.08) * unit, browY: browY * unit, headC: hc.clone().multiplyScalar(unit), headS: hs.clone().multiplyScalar(unit), n, weld, normal, bone, region, side, t, u, v, unit, H, beltY, bonePos, headBox: hb, box: bb, pos };
   cache.set(g, info);
   return info;
 }

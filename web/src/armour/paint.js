@@ -22,20 +22,23 @@ export function armourMaterial(piece, B) {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec2 aPat; attribute float aKind, aEdge, aHgt;
-        varying vec2 vPat; flat varying float vKind; varying float vEdge, vHgt;`)
+        attribute vec2 aPat; attribute float aKind, aKind2, aKf, aEdge, aHgt;
+        varying vec2 vPat; flat varying float vKindA, vKindB; varying float vKf, vEdge, vHgt;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vPat = aPat; vKind = aKind; vEdge = aEdge; vHgt = aHgt;`);
+        vPat = aPat; vKindA = aKind; vKindB = aKind2; vKf = aKf; vEdge = aEdge; vHgt = aHgt;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec2 vPat; flat varying float vKind; varying float vEdge, vHgt;
+        varying vec2 vPat; flat varying float vKindA, vKindB; varying float vKf, vEdge, vHgt;
         uniform vec3 uCloth, uLeather, uMetal, uTrim, uStud; uniform sampler2D uNoiseC, uNoiseR; uniform float uSlit;
         float band(float x, float period, float w) { float f = abs(fract(x / period) - 0.5) * 2.0; return smoothstep(1.0 - w, 1.0, f); }
         float dots(vec2 p, vec2 period, float r) { vec2 q = (fract(p / period) - 0.5) * period; return 1.0 - smoothstep(r * 0.6, r, length(q)); }`)
       .replace('#include <map_fragment>', `#define DEBUG_BACK ${DEBUG ? 'vec3(1.0, 0.0, 1.0)' : 'col * 0.35'}
 #include <map_fragment>
         {
-          vec2 p = vPat; int k = int(vKind + 0.5);
+          vec2 p = vPat;
+          // Two materials can meet inside a triangle: the seam is the zero line of vKf, so it runs straight.
+          int k = int((vKf >= 0.0 ? vKindA : vKindB) + 0.5);
+          float seamLine = 1.0 - smoothstep(0.0, 0.004, abs(vKf));
           float nc = texture2D(uNoiseC, p * 3.1).r, nr = texture2D(uNoiseR, p * 2.3).r, nb = texture2D(uNoiseR, p * 0.6 + 0.3).r;
           vec3 col;
           if (k == 0) {          // quilted padding: channels around the body, stitched rows
@@ -86,6 +89,7 @@ export function armourMaterial(piece, B) {
           if (k == 3 || k == 8) col = mix(col, uMetal * (1.05 + 0.25 * nr), e * 0.6);
           else if (k == 4) col = mix(col, uLeather * 0.8, e);
           else col = mix(col, uTrim * (0.8 + 0.4 * nc), e);
+          if (vKindA != vKindB) col *= 1.0 - 0.45 * seamLine;
           // Soot and mud toward the ground, grime in the dark.
           col *= mix(0.62, 1.0, smoothstep(0.0, 0.45, vHgt)) * (0.92 + 0.12 * nb);
           if (!gl_FrontFacing) col = DEBUG_BACK;

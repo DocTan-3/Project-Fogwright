@@ -38,9 +38,9 @@ const view = { yaw: 0.35, pitch: 0.12, dist: 4.6, h: 1.0, spin: false };
 const focus = new THREE.Vector3();
 function placeCam() {
   // Follow the hips sideways (clips move the pelvis), keep the height steady.
-  if (main && chars.length === 1) { main.c.userData.bones.pelvis.getWorldPosition(focus); focus.y = 0; } else focus.set(0, 0, 0);
-  cam.position.set(focus.x + Math.sin(view.yaw) * Math.cos(view.pitch) * view.dist, view.h + Math.sin(view.pitch) * view.dist, focus.z + Math.cos(view.yaw) * Math.cos(view.pitch) * view.dist);
-  cam.lookAt(focus.x, view.h, focus.z);
+  if (main && chars.length === 1) { main.c.userData.bones[view.bone || 'pelvis'].getWorldPosition(focus); if (!view.bone) focus.y = view.h; } else focus.set(0, view.h, 0);
+  cam.position.set(focus.x + Math.sin(view.yaw) * Math.cos(view.pitch) * view.dist, focus.y + Math.sin(view.pitch) * view.dist, focus.z + Math.cos(view.yaw) * Math.cos(view.pitch) * view.dist);
+  cam.lookAt(focus);
 }
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
 
