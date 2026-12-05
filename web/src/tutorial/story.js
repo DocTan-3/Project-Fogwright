@@ -7,6 +7,7 @@ import { buildRigged, LOOKS } from '../rigged.js';
 import { heightAt } from '../terrain.js';
 import { makeLoadout } from './items.js';
 import { makeUi } from './ui.js';
+import { makeNav } from '../nav.js';
 import { makeGate, makeShip, makeFire, makeHound, makeWrought, bell } from './set.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -84,6 +85,8 @@ export function makeTutorial(ctx) {
   // ---------- set pieces ----------
   const gate = makeGate(scene, solids);
   const ship = makeShip(scene);
+  const nav = ctx.collide ? makeNav({ solids, collide: ctx.collide }) : null;
+  T.nav = nav; T.solids = solids;
   // Everything that could add a light, a material or a model mid-game is built now, parked below the
   // ground, so nothing hitches (or recompiles shaders) when the Fog, fires and monsters arrive.
   const park = (o) => { o.position.set(0, -60, 0); scene.add(o); return o; };
@@ -104,6 +107,8 @@ export function makeTutorial(ctx) {
     npc('hew', 'Hew', { ...LOOKS.fisher, move: 'Walk_Loop' }, 9.4, 9.0, 3.4);
     npc('garr', 'Warden Garr', { ...LOOKS.smith, hair: 'Hair_Buzzed', hairColor: '#7a6a50', skin: '#b08868', height: 1.04, weapon: 'sword', weapons: ['sword'], armour: 'medium' }, -2.4, -13, 0);
     hide(npcs.garr);
+    // Dunn works the village: smokehouse rack, nets, woodpile, back to his bench.
+    npcs.dunn.routine = [[-9.2, 3.6, 5], [0.2, 10.1, 6], [10.5, 7.2, 6], [2.2, 12.6, 5]]; npcs.dunn.ri = 0; npcs.dunn.rt = 2;
   };
 
   // ---------- fights that restart from a checkpoint if you fall ----------
@@ -163,7 +168,7 @@ export function makeTutorial(ctx) {
     async bell() {
       T.beat = 'bell'; ui.objective('');
       await cut(async () => {
-        await wait(0.6); bell(6, 1.4); moodTo = 1; moodRate = 0.045; await wait(2.2);
+        await wait(0.6); npcs.dunn.routine = null; bell(6, 1.4); moodTo = 1; moodRate = 0.045; await wait(2.2);
         await say('Hew', "That's the Lampwatch bell. That's the... the Fog bell! Get to the square. Go! I'll see the boats are drawn up!");
       });
       ui.objective('The bell! Get to the square'); T.speed = 4.6;
@@ -323,7 +328,24 @@ export function makeTutorial(ctx) {
     // NPCs walk and animate
     for (const n of Object.values(npcs)) {
       if (!n.visible) continue; let sp = 0;
-      if (n.goal) { const d = V(n.goal.x - n.obj.position.x, 0, n.goal.z - n.obj.position.z), L = d.length(); if (L < 0.2) n.goal = null; else { d.normalize(); const st = Math.min(L, n.speed * dt); n.obj.position.x += d.x * st; n.obj.position.z += d.z * st; n.obj.rotation.y = Math.atan2(d.x, d.z); sp = n.speed; } }
+      if (n.routine && !n.goal) { n.rt -= dt; if (n.rt <= 0) { const r = n.routine[n.ri++ % n.routine.length]; n.rt = r[2]; n.speed = 1.8; n.goal = V(r[0], 0, r[1]); } }
+      if (n.goal) {
+        const p = n.obj.position, onShip = p.y > 1.2;
+        if (nav && !onShip && n.pathFor !== n.goal) { n.pathFor = n.goal; n.path = nav.path(p, n.goal) || [{ x: n.goal.x, z: n.goal.z }]; n.stuckT = 0; n.lastP = p.clone(); }
+        const tgt = (n.path && n.path.length && !onShip) ? n.path[0] : n.goal, last = !n.path || n.path.length <= 1 || onShip;
+        const d = V(tgt.x - p.x, 0, tgt.z - p.z), L = d.length();
+        if (L < (last ? 0.2 : 0.35)) { if (last) { n.goal = null; n.path = null; n.pathFor = null; } else n.path.shift(); }
+        else {
+          d.normalize(); const st = Math.min(L, n.speed * dt); p.x += d.x * st; p.z += d.z * st;
+          if (nav && !onShip) { // keep apart from everyone, never inside a wall
+            for (const o of [player, ...Object.values(npcs).filter((q) => q !== n && q.visible).map((q) => q.obj)]) { const dx = p.x - o.position.x, dz = p.z - o.position.z, dd = Math.hypot(dx, dz); if (dd < 0.7 && dd > 0.001) { const push = (0.7 - dd) * 0.5; p.x += dx / dd * push; p.z += dz / dd * push; } }
+            ctx.collide(p, solids, 0.3);
+          }
+          n.obj.rotation.y = Math.atan2(d.x, d.z); sp = n.speed;
+          // stuck: no progress for 1.5 s -> re-path once, then hop to the next waypoint
+          n.stuckT = (n.stuckT || 0) + dt; if (n.stuckT > 1.5) { n.stuckT = 0; if (n.lastP && Math.hypot(p.x - n.lastP.x, p.z - n.lastP.z) < 0.3) { n.pathFor = null; if (n.path && n.path.length > 1) { const w = n.path.shift(); p.x = w.x; p.z = w.z; } } n.lastP = p.clone(); }
+        }
+      }
       n.obj.position.y = n.obj.position.y > 1.2 ? n.obj.position.y : heightAt(n.obj.position.x, n.obj.position.z);
       n.obj.userData.animate(dt, sp);
       ui.place(n.label, n.obj.position, camera, 2.15);
@@ -335,6 +357,6 @@ export function makeTutorial(ctx) {
     if (pending && flat(player.position, pending.pos) < pending.r) useThing(pending);
     if (clock - lastLock > 0.3) { lastLock = clock; paintLocks(); }
   };
-  T.things = things; T.beats = BEATS; T.npcs = npcs; T.ui = ui; T.ship = ship; T.gate = gate;
+  T.things = things; T.beats = BEATS; T.npcs = npcs; T.ui = ui; T.ship = ship; T.gate = gate; T.walk = walk; T.show = show;
   return T;
 }

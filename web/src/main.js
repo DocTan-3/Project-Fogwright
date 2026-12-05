@@ -144,7 +144,7 @@ addEventListener('resize', () => {
 
 const SPEED = 3.6;
 if (play) {
-  tut = makeTutorial({ scene, player, combat, solids, hud, buildings, camera: camRig.cam, setGoal: goalTo, setMood: setMoodK });
+  tut = makeTutorial({ scene, player, combat, solids, collide, hud, buildings, camera: camRig.cam, setGoal: goalTo, setMood: setMoodK });
   renderer.compile(scene, camRig.cam);
   tut.start(Number(params.get('beat')) || 0);
 }
@@ -262,6 +262,7 @@ window.fw = {
   pose(n, t) { posed = true; player.userData.pose(n, t); },
   weapon(w) { player.userData.setWeapon(w); },
   // Scripted input for recordings (?manual steps time by hand).
+  tutTick(n, dt = 1 / 30) { for (let i = 0; i < n; i++) tut.update(dt, dt, camRig.cam); },
   step(n = 1, dt = 1 / 30) { for (let i = 0; i < n; i++) frame(dt); },
   cursor(x, z) { combat.setCursor(new THREE.Vector3(x, heightAt(x, z), z)); },
   aim(k) { combat.aimStart(k); },

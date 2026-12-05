@@ -61,7 +61,7 @@ export function buildVillage(scene) {
   prop(P.creel(), 13.4, 8.6, 0.4, [0.6, 0.6]); prop(P.creel(), 14.0, 9.2, 2.0, [0.6, 0.6]);
   prop(P.barrel(0.9), 6.9, 11.0, 0, [0.6, 0.6]); prop(P.barrel(0.9, true), 7.4, 10.2, 1.2);
   prop(P.woodpile(1.6), 2.2, 13.8, -0.2, [1.6, 0.8]);
-  for (let i = 0; i < 8; i++) prop(P.rock(0.35 + (i % 3) * 0.2, i + 3), -6 + i * 3.1, 15.4 - i * 1.15 + (i % 2), i, [0.9 + (i % 3) * 0.4, 0.9 + (i % 3) * 0.4]);
+  for (let i = 0; i < 8; i++) if (i !== 5) prop(P.rock(0.35 + (i % 3) * 0.2, i + 3), -6 + i * 3.1, 15.4 - i * 1.15 + (i % 2), i, [0.9 + (i % 3) * 0.4, 0.9 + (i % 3) * 0.4]);
 
   // --- north edge: field wall, pines, gorse and heather ---
   prop(P.dryWall(9, 0.95, 5), -10, -12.5, 0.05, [9, 0.7]);
