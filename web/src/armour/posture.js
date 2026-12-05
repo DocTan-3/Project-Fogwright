@@ -18,7 +18,7 @@ export function postureFor(clipName) {
 }
 
 export function makePosture(char, bones) {
-  const P = { on: false, amount: 1, legs: 0, lean: 0 };
+  const P = { on: true, amount: 1, legs: 0, lean: 0 }; // upright is the player default (Doc Tan 2026-12-05)
   const rest = new Map();
   for (const b of Object.values(bones)) rest.set(b, b.quaternion.clone());
 
