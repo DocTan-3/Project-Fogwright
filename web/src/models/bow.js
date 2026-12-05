@@ -45,6 +45,11 @@ export function makeBow() {
   const sg = new THREE.BufferGeometry().setFromPoints([V(0, half, -back), V(0, 0, -back), V(0, -half, -back)]);
   const string = new THREE.Line(sg, m.string); g.add(string);
   const arrow = makeArrow(); arrow.visible = false; g.add(arrow);
-  g.userData = { string, arrow, rest: V(0, 0, -back) };
+  // Arcane-ready (Doc Tan 2026-12-05: the bow leans arcane, runes and elemental damage come later). Empty anchors, no look yet:
+  // rune sockets on the riser and both limbs, an effects anchor at the arrow shelf and one at each tip for trails and glows.
+  const anchor = (name, x, y, z) => { const o = new THREE.Object3D(); o.name = name; o.position.set(x, y, z); g.add(o); return o; };
+  const runes = [anchor('rune_riser', 0, 0, 0.03), anchor('rune_upper', 0, 0.28, 0.01), anchor('rune_lower', 0, -0.28, 0.01)];
+  const fx = { shelf: anchor('fx_shelf', 0, 0.05, 0.05), tipUpper: anchor('fx_tip_upper', 0, 0.55, 0), tipLower: anchor('fx_tip_lower', 0, -0.55, 0) };
+  g.userData = { string, arrow, rest: V(0, 0, -back), runes, fx };
   return shadow(g);
 }
