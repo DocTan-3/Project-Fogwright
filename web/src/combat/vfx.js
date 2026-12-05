@@ -106,6 +106,23 @@ export function makeVfx(scene, camera) {
       }, () => { if (!hit) onHit(g.position, true); });
       return g;
     },
+    // Gunshot: muzzle flash, a lingering puff of black-powder smoke, and a bright tracer line.
+    gunshot(muzzle, dir, to, big = false) {
+      light(muzzle, 0xffc070, big ? 40 : 25, 0.12, 7);
+      const f = new THREE.Sprite(spriteMat(0xffd090, 1)); f.position.copy(muzzle); f.scale.setScalar(big ? 0.9 : 0.6);
+      add(f, 0.09, (k) => { f.material.opacity = 1 - k; f.scale.setScalar((big ? 0.9 : 0.6) * (1 + k)); });
+      for (let i = 0; i < (big ? 9 : 5); i++) {
+        const sm = new THREE.Sprite(spriteMat(0x8a8680, 0.55, THREE.NormalBlending)); sm.position.copy(muzzle).addScaledVector(dir, 0.1 + i * 0.08);
+        const drift = new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.35 + Math.random() * 0.3, (Math.random() - 0.5) * 0.4).addScaledVector(dir, 0.6 + Math.random());
+        const s0 = 0.3 + Math.random() * 0.25;
+        add(sm, 1.2 + Math.random() * 0.8, (k, dt) => { sm.position.addScaledVector(drift, dt * (1 - k)); sm.scale.setScalar(s0 * (1 + k * 3)); sm.material.opacity = 0.55 * (1 - k) * (1 - k); });
+      }
+      for (const t of Array.isArray(to) ? to : [to]) {
+        const g = new THREE.BufferGeometry().setFromPoints([muzzle.clone(), t.clone()]);
+        const line = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, fog: false }));
+        add(line, 0.08, (k) => { line.material.opacity = 0.9 * (1 - k); });
+      }
+    },
     trail(from, to, color = 0xd8e0ff) {
       const d = to.clone().sub(from), n = 8;
       for (let i = 0; i < n; i++) {

@@ -62,6 +62,8 @@ for (const clip of src.animations.filter((c) => KEEP.includes(c.name))) {
         b.quaternion.copy(pw.invert().multiply(want));
       }
       b.updateMatrixWorld(true);
+      // keep quaternion signs continuous, or interpolation spins the long way round
+      if (i > 0) { const a = qv[b.name], o = (i - 1) * 4; if (b.quaternion.x * a[o] + b.quaternion.y * a[o + 1] + b.quaternion.z * a[o + 2] + b.quaternion.w * a[o + 3] < 0) b.quaternion.set(-b.quaternion.x, -b.quaternion.y, -b.quaternion.z, -b.quaternion.w); }
       b.quaternion.toArray(qv[b.name], i * 4);
     }
     pel.position.toArray(pv, i * 3);

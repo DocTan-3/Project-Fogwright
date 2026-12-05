@@ -15,6 +15,16 @@ export const STEPS = [
     start: [-9, 7.5], dur: 6, at: [[0.3, (c) => { c.target(); c.space(); }], [5.6, (c) => c.combat.stopAuto()]] },
   { key: 'Space', title: 'Crossbow: basic attack', weapon: 'crossbow', desc: 'Heavy crossbow: one hard-hitting bolt, then a slow reload. Range 13 m, a shot every 2.4 s.',
     start: [-8.5, 13], dur: 6.5, at: [[0.3, (c) => { c.target(); c.space(); }], [6.1, (c) => c.combat.stopAuto()]] },
+  { key: 'Space + move', title: 'Bow: shooting on the move', weapon: 'bow', desc: 'Auto-attack stays on while you right-click to run: the legs keep running, the upper body turns to draw and loose.',
+    start: [-6, 5], dur: 7, at: [[0.2, (c) => { c.target(); c.space(); }], [0.3, (c) => c.go(2, 5)], [2.6, (c) => c.go(-5, 3.5)], [5, (c) => c.go(1, 4)], [6.6, (c) => c.combat.stopAuto()]] },
+  { key: 'Space + move', title: 'Crossbow: shooting on the move', weapon: 'crossbow', desc: 'Same with the crossbow: fire, keep running, crank the reload on the run.',
+    start: [-9, 13], dur: 7, at: [[0.2, (c) => { c.target(); c.space(); }], [0.3, (c) => c.go(-6, 15)], [2.6, (c) => c.go(-10, 11)], [4.8, (c) => c.go(-7, 14.5)], [6.6, (c) => c.combat.stopAuto()]] },
+  { key: 'Space', title: 'Pistol: basic attack', weapon: 'pistol', desc: 'Flintlock pistol: one ball. Aims, fires a heavy shot, then a 4 s ramrod reload. Range 9 m.',
+    start: [-4, 15], dummy: [-1.5, 22.6], dur: 7, at: [[0.3, (c) => { c.target(); c.space(); }], [6.6, (c) => c.combat.stopAuto()]] },
+  { key: 'Space', title: 'Rifle: basic attack', weapon: 'rifle', desc: 'Flintlock rifle: shouldered, long range and a hard hit, then the ramrod goes down the barrel. Range 16 m, a shot every 3.2 s.',
+    start: [-5, 13], dummy: [-1.3, 24.4], dur: 7, at: [[0.3, (c) => { c.target(); c.space(); }], [6.6, (c) => c.combat.stopAuto()]] },
+  { key: 'Space', title: 'Blunderbuss: basic attack', weapon: 'blunderbuss', desc: 'Blunderbuss: short range, a cone of shot that hits everything in front and knocks it back. Range 6.5 m, a shot every 2.6 s.',
+    start: [-3.5, 15.5], dummy: [-1.8, 20.7], dur: 6, at: [[0.3, (c) => { c.target(); c.space(); }], [5.6, (c) => c.combat.stopAuto()]] },
   { key: 'Q', title: 'Cleave', desc: 'Press Q to show the cone, left-click to swing. Wide arc in front, knocks back.',
     start: [-1.5, 8], dur: 2.6, at: [[0.3, (c) => c.aim('q')], [1.1, (c) => c.confirm()]] },
   { key: 'W', title: 'Lunge', desc: 'Press W to show the line, left-click to dash through it, cutting everything on the way.',
@@ -63,10 +73,10 @@ export function makeShowcase({ combat, player, setGoal, place, jump, zoom }) {
     i = (n + STEPS.length) % STEPS.length; t = 0; fired = 0;
     const s = STEPS[i];
     combat.clearEnemies(); combat.reset(); setGoal(null); combat.setWeapon(s.weapon || 'sword');
-    dummy = combat.spawnDummy(...toDummy);
-    place(s.start[0], s.start[1], Math.atan2(DUMMY[0] - s.start[0], DUMMY[1] - s.start[1]));
+    const D = s.dummy || DUMMY; dummy = combat.spawnDummy(D[0], D[1]);
+    place(s.start[0], s.start[1], Math.atan2(D[0] - s.start[0], D[1] - s.start[1]));
     combat.setCursor(dummy.obj.position.clone());
-    const sep = Math.hypot(s.start[0] - DUMMY[0], s.start[1] - DUMMY[1]) + (s.key.startsWith('Move') ? 6 : 0);
+    const sep = Math.hypot(s.start[0] - D[0], s.start[1] - D[1]) + (s.key.startsWith('Move') ? 6 : 0);
     zoom(Math.min(21, Math.max(12, 9 + sep * 1.3)));
     jump(player.position.clone().lerp(dummy.obj.position, 0.45));
     if (s.fight || i === 0) combat.setTarget(dummy);

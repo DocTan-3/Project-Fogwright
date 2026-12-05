@@ -10,13 +10,13 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { cloth, rust, greyWood } from './textures.js';
-import { mountWeapons, updateBow } from './weapons.js';
+import { mountWeapons, updateBow, holdTwoHand, holdPistolReload } from './weapons.js';
 
 const BASE = new URL('../assets/chars/', import.meta.url).href;
 const HAIRS = ['Hair_SimpleParted', 'Hair_Buzzed', 'Hair_Long', 'Hair_Buns'];
 
 export const LOOKS = {
-  hero: { weapons: ['sword', 'bow', 'crossbow'], skin: '#e0b89c', hair: 'Hair_Buns', hairColor: '#7a3c1e', beard: true, coat: '#4a5044', trim: '#7a3a2a', trousers: '#3a332c', boots: '#2a211b', pauldron: true, weapon: 'sword', height: 1.0 },
+  hero: { weapons: ['sword', 'bow', 'crossbow', 'pistol', 'rifle', 'blunderbuss'], skin: '#e0b89c', hair: 'Hair_Buns', hairColor: '#7a3c1e', beard: true, coat: '#4a5044', trim: '#7a3a2a', trousers: '#3a332c', boots: '#2a211b', pauldron: true, weapon: 'sword', height: 1.0 },
   fisher: { skin: '#c89a7a', hair: 'Hair_Buzzed', hairColor: '#5a5650', beard: true, coat: '#56606a', trim: '#3a3a3a', trousers: '#4a4034', boots: '#2e2620', pauldron: false, weapon: 'none', height: 0.97 },
   keeper: { body: 'f', skin: '#f0cdb2', hair: 'Hair_Long', hairColor: '#2a1c14', beard: false, coat: '#6a3a30', trim: '#b09060', trousers: '#3a3430', boots: '#30241c', pauldron: false, weapon: 'none', height: 0.95 },
   greyed: { skin: '#8a8a86', hair: 'Hair_SimpleParted', hairColor: '#4a4a48', beard: false, coat: '#4a4844', trim: '#3a3836', trousers: '#36342f', boots: '#2a2826', pauldron: false, weapon: 'none', height: 0.98, idle: 'Zombie_Idle_Loop', move: 'Zombie_Walk_Fwd_Loop' },
@@ -257,9 +257,18 @@ export function buildRigged(look = LOOKS.hero) {
   // (spine up). Idle/walk/jog drive both; an attack or cast takes the upper body, and also
   // the legs only while standing still, so the character can run and swing or cast at once.
   const mixer = new THREE.AnimationMixer(scene);
-  const IDLE = { sword: 'Sword_Idle', bow: 'KK_Ranged_Bow_Idle', crossbow: 'KK_Ranged_2H_Aiming' };
+  const IDLE = { sword: 'Sword_Idle', bow: 'KK_Ranged_Bow_Idle', crossbow: 'KK_Ranged_2H_Hold', pistol: 'Pistol_Idle_Loop', rifle: 'KK_Ranged_2H_Hold', blunderbuss: 'KK_Ranged_2H_Hold' };
   let idleName = look.idle || IDLE[look.weapon] || 'Idle_Loop';
   let drawing = false;
+  const xbState = { kick: 0, reload: 0, reloadDur: 1 };
+  let pistolT = 0, pistolDur = 4;
+  const edited = new Map();
+  const postBones = ['pelvis', 'spine_01', 'spine_03', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r',
+    ...['l', 'r'].flatMap((sd) => ['index', 'middle', 'ring', 'pinky', 'thumb'].flatMap((f) => [1, 2, 3].map((k) => `${f}_0${k}_${sd}`)))].map((n) => bones[n]).filter(Boolean);
+  // Hips turn by `yaw` (world Y) and the spine turns back, so legs and chest can face different ways.
+  const qy = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
+  const turn = (bone, yaw) => { bone.getWorldQuaternion(qa); bone.parent.getWorldQuaternion(qb); qy.setFromAxisAngle(Y, yaw); bone.quaternion.copy(qb.invert().multiply(qy.multiply(qa))); bone.updateMatrixWorld(true); };
+  const twistHips = (yaw) => { turn(bones.pelvis, yaw); turn(bones.spine_01, -yaw * 0.85); turn(bones.spine_03, -yaw * 0.15); };
   const moveName = look.move || 'Jog_Fwd_Loop';
   const layer = { up: { a: null, name: '' }, lo: { a: null, name: '' } };
   const set = (part, name, once, speed, fade, syncTo) => {
@@ -300,12 +309,24 @@ export function buildRigged(look = LOOKS.hero) {
       }
       if (nowMoving) {
         const ts = Math.min(1.4, Math.max(0.7, speed / (moveName === 'Jog_Fwd_Loop' ? 3.6 : 1.6)));
-        layer.lo.a.timeScale = ts; if (layer.up.name === moveName) layer.up.a.timeScale = ts;
+        const dir = root.userData.back ? -0.85 : 1;
+        layer.lo.a.timeScale = ts * dir; if (layer.up.name === moveName) layer.up.a.timeScale = ts * dir;
       }
       moving = nowMoving;
       if (flashT > 0) { flashT -= dt; const k = Math.max(0, flashT / 0.15); for (const m of flashMats) m.emissive.setRGB(k * 0.45, k * 0.35, k * 0.3); }
+      // The mixer only writes a bone when its animated value changes, so undo last frame's
+      // post-animation edits (hip twist, arm IK) first, or they pile up frame after frame.
+      for (const [b, q] of edited) b.quaternion.copy(q);
       mixer.update(dt);
-      if (held.bow && weapon === 'bow') updateBow(held.bow, bones.hand_r, drawing);
+      edited.clear();
+      for (const b of postBones) edited.set(b, b.quaternion.clone());
+      if (Math.abs(root.userData.legYaw || 0) > 0.01) twistHips(root.userData.legYaw);
+      if (held.bow && weapon === 'bow') updateBow(held.bow, bones.hand_r, drawing, dt);
+      if (held.pistol) { if (pistolT > 0) { pistolT += dt / pistolDur; if (pistolT >= 1) pistolT = 0; } holdPistolReload(held.pistol, bones, scene, weapon === 'pistol' ? pistolT : 0); }
+      if (held[weapon] && held[weapon].userData.rear) { // two-handed: crossbow, rifle, blunderbuss
+        xbState.kick = Math.max(0, xbState.kick - dt * 6); xbState.reload = xbState.reload > 0 ? xbState.reload + dt / xbState.reloadDur : 0; if (xbState.reload >= 1) xbState.reload = 0;
+        holdTwoHand(held[weapon], bones, scene, xbState);
+      }
     },
     play(name, speed = 1) { if (dead || !A.clips[name]) return 0; start(name, speed); return A.clips[name].duration / speed; },
     flash() { flashT = 0.15; },
@@ -316,6 +337,9 @@ export function buildRigged(look = LOOKS.hero) {
     },
     get weapon() { return weapon; },
     set drawing(v) { drawing = v; },
+    kick() { xbState.kick = 1; },
+    flintReload(dur) { pistolT = 0.001; pistolDur = dur; },
+    reload(dur) { xbState.reload = 0.001; xbState.reloadDur = dur; },
     weaponObj(w = weapon) { return held[w]; },
     die() { if (dead) return; start('Death01', 1, true); dead = true; },
     get dead() { return dead; },

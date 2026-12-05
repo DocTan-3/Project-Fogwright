@@ -35,7 +35,12 @@ export const WEAPONS = {
   sword: { name: 'Iron sword', interval: 1.35, anim: 0.8, reach: 2.1, dmg: 16 },
   // Ranged: the shot flies to the target. Bow: draw then loose. Crossbow: big hit, slow reload.
   bow: { name: 'Ash bow', ranged: true, interval: 1.5, anim: 1.6, reach: 11, dmg: 14, speed: 30 },
-  crossbow: { name: 'Heavy crossbow', ranged: true, interval: 2.4, anim: 1.0, reach: 13, dmg: 30, speed: 42 },
+  // Guns: a shot, smoke, then a reload every time (single-shot flintlocks).
+  // Flintlock pistol: one ball, a steady aim, then a slow ramrod reload (shots: later pepperboxes hold more).
+  pistol: { name: 'Flintlock pistol', ranged: true, gun: true, shots: 1, aim: 0.6, reload: 4, interval: 5.1, anim: 1.0, reach: 9, dmg: 58 },
+  rifle: { name: 'Flintlock rifle', ranged: true, gun: true, hold: true, interval: 3.2, anim: 1.0, reach: 16, dmg: 48 },
+  blunderbuss: { name: 'Blunderbuss', ranged: true, gun: true, hold: true, spread: 50, interval: 2.6, anim: 1.0, reach: 6.5, dmg: 26 },
+  crossbow: { name: 'Heavy crossbow', ranged: true, hold: true, interval: 2.4, anim: 1.0, reach: 13, dmg: 30, speed: 42 },
 };
 // uses: what the skill acts through. Basic attacks always use the weapon; skills may not
 // (thrown items, belt tools; later cybernetic limbs and attachments).
@@ -132,7 +137,8 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
 
   // ---------- player skills ----------
   function aimDir() { return yawTo(P.obj.position, cursor); }
-  function face(ry) { P.obj.rotation.y = ry; P.castRy = ry; }
+  // Facing: the body turns quickly toward ry (main.js eases it); standing still it snaps.
+  function face(ry) { P.castRy = ry; P.track = false; if (!P.moving) P.obj.rotation.y = ry; }
   function lock(t) { P.lockT = Math.max(P.lockT, t); }
   // Casting: no other skill for a moment, but the player keeps running (upper-body animation).
   function busy(t) { P.castT = Math.max(P.castT, t); }
@@ -161,19 +167,45 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
         P.energy = Math.min(100, P.energy + 8);
       });
     };
+    if (weapon.gun) return gun(ry, tgt);
     if (weapon === WEAPONS.bow) {
       const draw = ud.play('KK_Ranged_Bow_Draw', weapon.anim); busy(draw);
       later(0.12, () => { ud.drawing = true; });
-      later(draw, () => { ud.drawing = false; ud.play('KK_Ranged_Bow_Release', weapon.anim * 1.2); vfx.sparks(P.obj.position.clone().add(V(0, 1.4, 0)).addScaledVector(fwd(ry), 0.6), 0xd8cfb8, 4, 2); fire(0.72); });
+      later(draw, () => { ud.drawing = false; ud.play('KK_Ranged_Bow_Release', weapon.anim * 1.9); vfx.sparks(P.obj.position.clone().add(V(0, 1.4, 0)).addScaledVector(fwd(ry), 0.6), 0xd8cfb8, 4, 2); fire(0.72); });
     } else {
-      ud.play('KK_Ranged_2H_Shoot', 1.3); busy(0.5);
-      later(0.06, () => { fire(0.4); vfx.shake(0.08, 0.12); });
-      later(0.45, () => { const bolt = ud.weaponObj().userData.bolt; bolt.visible = false; ud.play('KK_Ranged_2H_Reload', 1.6 / weapon.anim * 1.0); later(0.8, () => { bolt.visible = true; }); });
+      busy(0.5);
+      later(0.06, () => { fire(0.4); ud.kick(); vfx.shake(0.08, 0.12); });
+      later(0.45, () => { const bolt = ud.weaponObj().userData.bolt; bolt.visible = false; ud.reload(1.2); later(1.0, () => { bolt.visible = true; }); });
     }
+  }
+  function gun(ry, tgt) {
+    const ud = P.obj.userData, obj = ud.weaponObj(), dir = fwd(ry);
+    const muzzle = () => obj.localToWorld(obj.userData.muzzle.clone());
+    const chestOf = (e) => e.obj.position.clone().add(V(0, e.kind === 'wrought' ? 1.9 : 1.2, 0));
+    const fireAt = weapon.aim || 0.08;
+    if (weapon === WEAPONS.pistol) { ud.play('Pistol_Aim_Neutral', 1); busy(fireAt + 0.35); later(fireAt, () => ud.play('Pistol_Shoot', 1.3)); }
+    else { busy(0.4); }
+    later(fireAt, () => {
+      const m = muzzle();
+      if (weapon.spread) { // blunderbuss: everything in the cone takes a load of shot
+        const hits = alive().filter((e) => inCone(P.obj.position, ry, e.obj.position, weapon.reach, weapon.spread));
+        const ends = []; for (let i = 0; i < 7; i++) { const a = ry + ((Math.random() - 0.5) * weapon.spread * Math.PI) / 180; ends.push(m.clone().addScaledVector(fwd(a), weapon.reach * (0.6 + Math.random() * 0.4)).setY(m.y - 0.2 + Math.random() * 0.4)); }
+        vfx.gunshot(m, dir, ends, true); vfx.shake(0.25, 0.2);
+        for (const e of hits) hitEnemy(e, weapon.dmg + Math.round(Math.random() * 6), { knock: 0.9, from: P.obj.position, color: 0xffd090 });
+        if (hits.length) P.energy = Math.min(100, P.energy + 8);
+      } else {
+        const end = tgt ? chestOf(tgt) : m.clone().addScaledVector(dir, weapon.reach);
+        vfx.gunshot(m, dir, end, weapon === WEAPONS.rifle); vfx.shake(weapon === WEAPONS.rifle ? 0.18 : 0.1, 0.15);
+        if (tgt && tgt.alive) later(0.03, () => { hitEnemy(tgt, weapon.dmg + Math.round(Math.random() * 6), { knock: weapon === WEAPONS.rifle ? 0.5 : 0.25, from: P.obj.position, color: 0xffd090 }); P.energy = Math.min(100, P.energy + 8); });
+      }
+      if (ud.kick) ud.kick();
+    });
+    // Reload after every shot: the pistol re-primes in hand; long guns ram a new charge down the muzzle.
+    later(fireAt + 0.45, () => { if (weapon === WEAPONS.pistol) ud.flintReload(weapon.reload); else ud.reload(weapon === WEAPONS.rifle ? 2.0 : 1.5); });
   }
   function basic() {
     if (P.dead || P.lockT > 0.05 || P.castT > 0.05) return;
-    if (weapon.ranged) { const ry = target && target.alive ? yawTo(P.obj.position, target.obj.position) : aimDir(); face(ry); return shoot(ry); }
+    if (weapon.ranged) { const ry = target && target.alive ? yawTo(P.obj.position, target.obj.position) : aimDir(); face(ry); P.track = true; return shoot(ry); }
     const ry = target && target.alive ? yawTo(P.obj.position, target.obj.position) : aimDir(); face(ry); busy(0.55 / weapon.anim);
     if (now - chainT > weapon.interval + 1) chain = 0;
     const [clip, sp, hitAt, tilt] = SWINGS[chain % 3]; chain++; chainT = now;
@@ -452,7 +484,9 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
     confirm() { if (aiming) { const k = aiming; aimStop(); cast(k); } },
     get locked() { return P.lockT > 0 || P.dead || P.blocking; },
     get dashing() { return dashes.length > 0; },
-    get casting() { return P.castT > 0; },
+    get casting() { return P.castT > 0 || P.engaged; },
+    get castYaw() { return P.castRy; },
+    set moving(v) { P.moving = v; },
     state() { return { hp: P.hp, max: P.max, energy: P.energy, stamina: P.stamina, cds, skills: SKILLS, enemies: alive().length, blocking: P.blocking, target: target ? target.kind : null, auto: autoOn, tgt: target && target.alive ? { kind: target.kind, name: NAMES[target.kind], hp: target.hp, max: target.max, obj: target.obj } : null }; },
     spawnWave: wave,
     spawnDummy,
@@ -480,7 +514,11 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
       for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
       now += dt;
       for (const k in cds) cds[k] = Math.max(0, cds[k] - dt);
-      P.lockT = Math.max(0, P.lockT - dt); P.castT = Math.max(0, P.castT - dt); P.invulnT = Math.max(0, P.invulnT - dt);
+      P.lockT = Math.max(0, P.lockT - dt); P.castT = Math.max(0, P.castT - dt);
+      if (P.castT > 0 && P.track && target && target.alive) P.castRy = yawTo(P.obj.position, target.obj.position); // keep the shot on a moving target
+      // Heavy ranged weapons (crossbow) stay trained on the target the whole time auto-attack is on.
+      P.engaged = !!(autoOn && target && target.alive && weapon.hold && flat(target.obj.position).distanceTo(flat(P.obj.position)) <= weapon.reach + 1);
+      if (P.engaged) P.castRy = yawTo(P.obj.position, target.obj.position); P.invulnT = Math.max(0, P.invulnT - dt);
       P.energy = Math.min(100, P.energy + 3 * dt);
       P.staminaIdle += dt; if (!P.blocking && P.staminaIdle > 0.8) P.stamina = Math.min(100, P.stamina + 30 * dt);
       if (target && !target.alive) { target = null; autoOn = false; }

@@ -66,7 +66,7 @@ const camRig = makeCamera();
 camRig.zoom = Number(params.get('zoom')) || 30;
 camRig.jump(player.position);
 
-let goal = null, focus = null, posed = false;
+let goal = null, focus = null, posed = false, manualMove = false, legYaw = 0, wasBack = false;
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.33, 20), new THREE.MeshBasicMaterial({ color: 0xd8b070, transparent: true, opacity: 0.8, depthWrite: false }));
 marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
 
@@ -95,7 +95,8 @@ const combat = makeCombat({ scene, camera: camRig.cam, player, solids, hud, wave
 makeControls({
   dom: renderer.domElement, camRig, ground,
   onMove: (p, click) => {
-    focus = null; goal = p.clone(); combat.stopAuto();
+    // Melee: moving cancels the auto-attack. Ranged: keep firing on the move (kiting).
+    focus = null; goal = p.clone(); manualMove = true; if (!combat.weapon.ranged) combat.stopAuto();
     if (click) { combat.aimStop(); marker.position.copy(p).y += 0.05; marker.visible = true; marker.userData.t = 0; }
   },
   onCursor: (p) => combat.setCursor(p),
@@ -130,28 +131,40 @@ let time = 0;
 const manual = params.has('manual');
 function frame(fixed) {
   clock.update(); const dt = fixed ?? Math.min(clock.getDelta(), 0.05); time += dt;
-  let speed = 0;
+  let speed = 0, moveYaw = null;
   if (bot) bot(dt);
   if (showcase) showcase.update(dt);
-  if (combat.wantMove) goal = combat.wantMove;
+  if (combat.wantMove && !manualMove) goal = combat.wantMove;
   if (stickMove) goal = player.position.clone().addScaledVector(stickMove, 1.5);
   if (combat.locked || combat.dashing) goal = null;
   if (goal) {
     const d = new THREE.Vector3(goal.x - player.position.x, 0, goal.z - player.position.z);
     const len = d.length();
-    if (len < 0.12) goal = null;
+    if (len < 0.12) { goal = null; manualMove = false; }
     else {
       d.normalize(); const step = Math.min(len, SPEED * dt);
       player.position.x += d.x * step; player.position.z += d.z * step;
       const want = Math.atan2(d.x, d.z);
-      // While a swing or cast is out, keep facing the target (Albion style); turn back after.
-      if (!combat.casting) {
-        let diff = want - player.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-        player.rotation.y += diff * Math.min(1, dt * 12);
-      }
+      moveYaw = want;
       speed = SPEED;
     }
   }
+  // Facing: while a swing, shot or cast is out, turn quickly onto the target and keep tracking it;
+  // otherwise face the way you run. Running while attacking, the hips twist so the legs keep
+  // running the way you move while the chest stays on the target.
+  combat.moving = moveYaw !== null;
+  const faceYaw = combat.casting ? combat.castYaw : moveYaw;
+  if (faceYaw !== null) { const diff = Math.atan2(Math.sin(faceYaw - player.rotation.y), Math.cos(faceYaw - player.rotation.y)); player.rotation.y += diff * Math.min(1, dt * (combat.casting ? 16 : 12)); }
+  let wantLeg = 0, back = false;
+  if (combat.casting && moveYaw !== null) {
+    const d = Math.atan2(Math.sin(moveYaw - player.rotation.y), Math.cos(moveYaw - player.rotation.y));
+    // Running away from the target: backpedal (jog played in reverse, hips turned toward the run's opposite).
+    back = Math.abs(d) > (wasBack ? 1.7 : 2.3); // hysteresis, so the legs don't flip back and forth
+    const dd = back ? Math.atan2(Math.sin(d + Math.PI), Math.cos(d + Math.PI)) : d;
+    wantLeg = THREE.MathUtils.clamp(dd, -1.1, 1.1);
+  }
+  player.userData.back = back; wasBack = back;
+  legYaw += (wantLeg - legYaw) * Math.min(1, dt * 10); if (window.fw && fw.forceLeg != null) legYaw = fw.forceLeg; player.userData.legYaw = legYaw;
   collide(player.position, solids);
   player.position.y = walkY(player.position);
   if (!posed) player.userData.animate(dt, speed);
@@ -177,7 +190,7 @@ function frame(fixed) {
 // ?dummy: training-dummy showcase, one move at a time.
 const showcase = params.has('dummy') ? makeShowcase({
   combat, player, hud,
-  setGoal(g) { goal = g; },
+  setGoal(g) { goal = g; manualMove = !!g; },
   place(x, z, ry) { player.position.set(x, heightAt(x, z), z); player.rotation.y = ry; goal = null; },
   jump(p) { camRig.jump(p); },
   zoom(z) { camRig.zoom = z; },
@@ -214,7 +227,13 @@ window.fw = {
   wave() { combat.spawnWave(); },
   bot(on = true) { bot = on ? makeBot(combat, player, (g) => { goal = g; }) : null; },
   state() { return combat.state(); },
+  get _bones() { return player.userData.bones; },
+  dbg() { const t = combat.state().tgt; return { rot: player.rotation.y, castYaw: combat.castYaw, casting: combat.casting, leg: legYaw, auto: combat.state().auto, tyaw: t ? Math.atan2(t.obj.position.x - player.position.x, t.obj.position.z - player.position.z) : null, px: player.position.x, pz: player.position.z, chest: (() => { const b = player.userData.bones; const l = b.upperarm_l.getWorldPosition(new THREE.Vector3()), r = b.upperarm_r.getWorldPosition(new THREE.Vector3()); const d = l.sub(r); return Math.atan2(d.z, -d.x); })(), hips: (() => { const b = player.userData.bones; const l = b.thigh_l.getWorldPosition(new THREE.Vector3()), r = b.thigh_r.getWorldPosition(new THREE.Vector3()); const d = l.sub(r); return Math.atan2(d.z, -d.x); })(), xb: (() => { const o = player.userData.weaponObj('crossbow'); if (!o) return null; const v = new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld); return Math.atan2(v.x, v.z); })() }; },
   show(n) { showcase && showcase.show(n); },
-  closeup(z) { if (!showcase) return; showcase.closeup(!!z); if (z) { camRig.zoom = z; camRig.snap(); } },
+  closeup(z) { if (!showcase) return; showcase.closeup(!!z); if (z) { camRig.zoom = z; camRig.snap(); camRig.jump(showcase.focus()); } },
   info() { return renderer.info.render; },
+  // Debug: look at the hero's hands from a side angle (yaw relative to his facing, degrees).
+  peek(side = 90, dist = 1.6, h = 1.3) { const a = player.rotation.y + side * Math.PI / 180, c = camRig.cam, p = player.position;
+    const saved = c.position.clone(), sq = c.quaternion.clone();
+    c.position.set(p.x + Math.sin(a) * dist, p.y + h + 0.3, p.z + Math.cos(a) * dist); c.lookAt(p.x, p.y + h, p.z); renderer.render(scene, c); c.position.copy(saved); c.quaternion.copy(sq); },
 };
