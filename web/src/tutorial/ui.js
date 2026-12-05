@@ -25,17 +25,21 @@ export function makeUi({ loadout, onEquipChange }) {
   // Line ids are <beat>_<number> (see tut.lines()). Missing files are simply silent.
   let voiceIndex = new Set(), voiceAudio = null;
   fetch(new URL('../../assets/voices/index.json', import.meta.url)).then((r) => r.ok ? r.json() : []).then((a) => { voiceIndex = new Set(a); }).catch(() => {});
-  let dlgDone = null;
+  // Lines are subtitles: they move on by themselves (after the voice, if there is one) and never stop
+  // you walking. Click the box (or Enter) to skip one; in a cutscene Space and Esc skip too.
+  let dlgDone = null, dlgT = 0, cutMode = false;
   function say(who, text, id) {
     dlg.style.display = 'block';
-    dlg.innerHTML = `<b>${who}</b><p>${text}</p><i>click to continue</i>`;
+    dlg.innerHTML = `<b>${who}</b><p>${text}</p><i>${cutMode ? 'Esc skips the scene' : 'click to skip'}</i>`;
     if (voiceAudio) voiceAudio.pause();
-    voiceAudio = null;
-    if (id && voiceIndex.has(id)) { voiceAudio = new Audio(new URL(`../../assets/voices/${id}.mp3`, import.meta.url).href); voiceAudio.play().catch(() => {}); }
+    voiceAudio = null; dlgT = Math.max(2.4, text.length * 0.058);
+    if (id && voiceIndex.has(id)) { voiceAudio = new Audio(new URL(`../../assets/voices/${id}.mp3`, import.meta.url).href); voiceAudio.play().catch(() => {}); voiceAudio.onloadedmetadata = () => { dlgT = Math.max(dlgT, voiceAudio.duration + 0.5); }; }
     return new Promise((res) => { dlgDone = () => { dlg.style.display = 'none'; dlgDone = null; if (voiceAudio) { voiceAudio.pause(); voiceAudio = null; } res(); }; });
   }
   dlg.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (dlgDone) dlgDone(); });
-  addEventListener('keydown', (e) => { if (dlgDone && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); e.stopImmediatePropagation(); dlgDone(); } }, true);
+  addEventListener('keydown', (e) => { if (dlgDone && (e.key === 'Enter' || (cutMode && e.code === 'Space'))) { e.preventDefault(); e.stopImmediatePropagation(); dlgDone(); } }, true);
+  // Cutscene mode: black bars, HUD out of the way.
+  function cutscene(on) { cutMode = on; document.body.classList.toggle('cut', on); }
   const talking = () => !!dlgDone;
 
   // ---- tips: a short toast the first time a system is used; all kept in the Codex (C) ----
@@ -119,7 +123,8 @@ export function makeUi({ loadout, onEquipChange }) {
   }
   function update(dt) {
     if (tipT > 0) { tipT -= dt; if (tipT <= 0) tipBox.style.display = 'none'; }
+    if (dlgDone) { dlgT -= dt; if (dlgT <= 0 && !(voiceAudio && !voiceAudio.ended && voiceAudio.currentTime > 0)) dlgDone(); }
     if (mRun) mRun.update(dt);
   }
-  return { objective, say, talking, tip, tipOff, fade, card, endCard, timing, equipOpen, label, place, update, codex, get equipShown() { return eq.style.display !== 'none'; } };
+  return { objective, say, talking, cutscene, skipLine: () => dlgDone && dlgDone(), tip, tipOff, fade, card, endCard, timing, equipOpen, label, place, update, codex, get equipShown() { return eq.style.display !== 'none'; } };
 }

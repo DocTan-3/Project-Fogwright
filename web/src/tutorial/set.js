@@ -92,13 +92,13 @@ export function makeShip(scene) {
   g.userData.lamp = lamp;
   // Placement: alongside the pier tip (pier at (10.2,10.6), yaw 0.34, 14 m long).
   const ry = 0.34, c = Math.cos(ry), s = Math.sin(ry), lx = 3.0, lz = 7.6;
-  g.position.set(10.2 + lx * c + lz * s, -0.15, 10.6 - lx * s + lz * c); g.rotation.y = ry;
+  g.position.set(10.2 + lx * c + lz * s, -0.7, 10.6 - lx * s + lz * c); g.rotation.y = ry;
   scene.add(g); g.updateMatrixWorld(true);
   // Gangplank: pier deck (0.55) to ship deck (1.45) across the gap.
-  const plank = box(0.9, 0.08, 2.6, M.wood, { uv: 1 }); const pl = new THREE.Group(); pl.add(plank);
-  const px = 10.2 + 1.2 * c + 7.6 * s, pz = 10.6 - 1.2 * s + 7.6 * c; pl.position.set(px, 1.0, pz); pl.rotation.y = ry + Math.PI / 2; plank.rotation.x = 0; plank.rotation.z = 0.0; pl.rotation.z = 0; scene.add(pl);
+  const plank = box(0.9, 0.08, 1.8, M.wood, { uv: 1 }); const pl = new THREE.Group(); pl.add(plank);
+  const px = 10.2 + 1.2 * c + 7.6 * s, pz = 10.6 - 1.2 * s + 7.6 * c; pl.position.set(px, 0.7, pz); pl.rotation.y = ry + Math.PI / 2; plank.rotation.x = 0; plank.rotation.z = 0.0; pl.rotation.z = 0; scene.add(pl);
   return { g, plank: pl, boardAt: new THREE.Vector3(10.2 + 0.4 * c + 7.6 * s, 0.6, 10.6 - 0.4 * s + 7.6 * c), deckAt: g.localToWorld(new THREE.Vector3(0.7, 1.55, 1.0)), deckSpots: [g.localToWorld(new THREE.Vector3(-0.7, 1.55, 2.0)), g.localToWorld(new THREE.Vector3(0.9, 1.55, 2.3))],
-    cast: { t: 0, on: false }, update(dt, time) { g.position.y = -0.15 + Math.sin(time * 1.1) * 0.04; g.rotation.z = Math.sin(time * 0.9) * 0.012; if (this.cast.on) { this.cast.t += dt; g.position.x += dt * 0.5; g.position.z += dt * 0.15; } } };
+    cast: { t: 0, on: false }, update(dt, time) { g.position.y = -0.7 + Math.sin(time * 1.1) * 0.03; g.rotation.z = Math.sin(time * 0.9) * 0.012; if (this.cast.on) { this.cast.t += dt; g.position.x += dt * 0.5; g.position.z += dt * 0.15; } } };
 }
 
 // ---------- the Fog hound: low-poly quadruped with the rig interface combat expects ----------

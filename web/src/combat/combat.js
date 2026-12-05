@@ -496,6 +496,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
     basic, cast, aimStart, aimStop,
     leftClick, blockDown, blockUp, dodge, autoAttack, aimStop,
     stopAuto() { autoOn = false; },
+    shield(v) { P.invulnT = v; },
     targetPos() { return target && target.alive ? target.obj.position.clone() : null; },
     setTarget(e) { target = e; },
     get aiming() { return aiming; },

@@ -25,7 +25,7 @@ export function makeTutorial(ctx) {
   // ---------- tiny async toolkit ----------
   const waiters = []; let dtReal = 0, clock = 0;
   const until = (cond) => new Promise((res) => waiters.push({ cond, res }));
-  const wait = (s) => { let t = s; return until(() => (t -= dtReal) <= 0); };
+  const wait = (s) => { let t = s; return until(() => T.skipping || (t -= dtReal) <= 0); };
   const keyOnce = (...keys) => new Promise((res) => { const f = (e) => { if (keys.includes(e.key.toLowerCase())) { removeEventListener('keydown', f); res(); } }; addEventListener('keydown', f); });
   const events = []; combat.on((t, d) => { for (const e of events) e(t, d); });
   const onEvent = (types) => new Promise((res) => { const f = (t) => { if (types.includes(t)) { events.splice(events.indexOf(f), 1); res(t); } }; events.push(f); });
@@ -40,7 +40,7 @@ export function makeTutorial(ctx) {
     if (look.armour) obj.userData.armour.setBelt(true);
     npcs[id] = n; return n;
   }
-  function walk(n, x, z, speed = 2.2) { n.goal = V(x, 0, z); n.speed = speed; return until(() => !n.goal); }
+  function walk(n, x, z, speed = 2.2) { n.goal = V(x, 0, z); n.speed = speed; return until(() => { if (T.skipping && n.goal) { n.obj.position.set(x, n.obj.position.y, z); n.goal = null; } return !n.goal; }); }
   function face(a, b) { a.rotation.y = Math.atan2(b.x - a.position.x, b.z - a.position.z); }
   function hide(n) { n.visible = false; n.obj.visible = false; n.label.style.display = 'none'; }
   function show(n, x, z) { n.visible = true; n.obj.visible = true; if (x !== undefined) n.obj.position.set(x, heightAt(x, z), z); }
@@ -131,6 +131,13 @@ export function makeTutorial(ctx) {
   const say = (who, text) => { if (lineBeat !== T.beat) { lineBeat = T.beat; lineN = 0; } const id = `${T.beat}_${String(++lineN).padStart(2, '0')}`; if (!lineLog.find((l) => l.id === id)) lineLog.push({ id, speaker: who, text }); return ui.say(who, text, id); };
   T.lines = () => lineLog;
 
+  // A real cutscene: letterbox, controls off, player safe, Esc skips. Everything else stays walk-and-talk.
+  async function cut(fn) {
+    ui.cutscene(true); T.cutscene = true; T.cutSpeed = 0; T.skipping = false; setGoal(null);
+    try { await fn(); } finally { T.skipping = false; T.focus = null; T.cutscene = false; combat.shield(0); ui.cutscene(false); }
+  }
+  addEventListener('keydown', (e) => { if (T.cutscene && e.key === 'Escape') T.skipping = true; });
+
   // ---------- the seven beats ----------
   const B = {
     async calm() {
@@ -155,8 +162,10 @@ export function makeTutorial(ctx) {
     },
     async bell() {
       T.beat = 'bell'; ui.objective('');
-      await wait(0.6); bell(6, 1.4); moodTo = 1; moodRate = 0.045;
-      await say('Hew', "That's the Lampwatch bell. That's the... the Fog bell! Get to the square. Go! I'll see the boats are drawn up!");
+      await cut(async () => {
+        await wait(0.6); bell(6, 1.4); moodTo = 1; moodRate = 0.045; await wait(2.2);
+        await say('Hew', "That's the Lampwatch bell. That's the... the Fog bell! Get to the square. Go! I'll see the boats are drawn up!");
+      });
       ui.objective('The bell! Get to the square'); T.speed = 4.6;
       ui.tip('Danger', 'When the bell rings you move faster without being asked. Run to the well.', '');
       walk(npcs.hew, 12.6, 8.2, 4.4).then(() => hide(npcs.hew));
@@ -199,12 +208,14 @@ export function makeTutorial(ctx) {
     async neighbour() {
       T.beat = 'neighbour'; const g = npcs.garr; face(g.obj, V(9, 0, 6));
       await say('Warden Garr', "Quiet now. Someone's coming up from the shore.");
-      const hew = npcs.hew; show(hew, 11.6, 8.0); hew.obj.userData.bones; hew.goal = null;
-      const f = hew.obj.position; T.focus = V(6, 0, 4);
-      await walk(hew, 4.2, 3.4, 1.0); face(hew.obj, player.position);
-      await say('Hew', "It bit me. Just a nip, on the arm. I shut the boat up and I ran. It doesn't hurt, which is... it doesn't hurt. Why is it so cold?");
-      await say('Warden Garr', "Hew. Look at me. Don't come any closer. Your eyes...");
-      await wait(1.0); T.focus = null;
+      const hew = npcs.hew; show(hew, 11.6, 8.0); hew.goal = null;
+      await cut(async () => {
+        T.focus = V(6, 0, 4);
+        await walk(hew, 4.2, 3.4, 1.0); face(hew.obj, player.position);
+        await say('Hew', "It bit me. Just a nip, on the arm. I shut the boat up and I ran. It doesn't hurt, which is... it doesn't hurt. Why is it so cold?");
+        await say('Warden Garr', "Hew. Look at me. Don't come any closer. Your eyes...");
+        await wait(1.0);
+      });
       const p = hew.obj.position.clone(); hide(hew);
       await fight(() => { const o = hewObj; hewObj = null; combat.spawn('greyed', p.x, p.z, { look: HEW_TURNED, obj: o || undefined, name: 'Hew', hp: 110, threat: true }); }, V(2.2, 0, 0.8));
       await say('Warden Garr', "...Hew was a good man. He'd have wanted it quick. Gods keep him.");
@@ -213,15 +224,18 @@ export function makeTutorial(ctx) {
       T.beat = 'gate'; ui.objective(''); const g = npcs.garr; face(g.obj, gate.pos);
       combat.gate.skills = new Set(['q', 'w', 'e', 'r', '1', '2']); syncGate(); paintLocks();
       await say('Warden Garr', "That sound... the gate!");
-      T.cutscene = true; T.cutSpeed = 0; setGoal(null); T.focus = gate.pos.clone().setY(2);
+      let w;
+      await cut(async () => {
+      T.focus = gate.pos.clone().setY(2);
       await wait(1.2); gate.knockBrazier(); cam.shake(0.3, 0.4); await wait(0.8);
-      const w = combat.spawn('wrought', gate.pos.x, gate.pos.z - 4, { obj: wroughtObj, threat: false }); wroughtObj = null; w.obj.visible = true;
+      w = combat.spawn('wrought', gate.pos.x, gate.pos.z - 4, { obj: wroughtObj, threat: false }); wroughtObj = null; w.obj.visible = true;
       for (let i = 0; i < 3; i++) { cam.shake(0.45, 0.3); await wait(0.5); }
       gate.burst(); cam.shake(0.9, 0.7); combat.vfx.dust(gate.pos.clone(), 4); lightFire(gate.brazierAt.clone().add(V(-0.7, -1.2, 0)), 0.9);
       w.obj.userData.play('Punch_Cross', 0.8); await wait(1.0);
       ui.tip('The Wrought', 'Some things you do not fight. Its blows are huge and unblockable. Run, and do not stop.', '');
       await say('Warden Garr', "Wrought. Gods, a Wrought. Nothing we have will stop that. Run to the pier. The last ship is loading. Go! I'll keep its attention.");
-      T.focus = null; T.cutscene = false; w.threat = true;
+      });
+      w.threat = true;
       // Garr runs at it and is thrown aside.
       walk(npcs.garr, gate.pos.x + 0.5, gate.pos.z + 5, 5).then(async () => { w.obj.userData.play('Punch_Cross', 0.9); await wait(0.5); npcs.garr.obj.userData.play('Hit_Knockback', 1.0); await wait(1.4); npcs.garr.obj.userData.die(); });
       ui.objective('Run to the last ship at the end of the pier. Do not fight!'); T.speed = 5.0;
@@ -246,10 +260,10 @@ export function makeTutorial(ctx) {
       ui.tip('Run', 'The pier is south-east, past the smokehouse. Keep right-clicking ahead of you and do not stop.', '');
     }
     // Board: walk up the plank, cast off.
-    T.cutscene = true; combat.gate.block = combat.gate.dodge = combat.gate.basic = false; setGoal(null);
+    ui.cutscene(true); T.cutscene = true; T.skipping = false; combat.gate.block = combat.gate.dodge = combat.gate.basic = false; setGoal(null);
     for (const e of alive()) if (e.kind !== 'wrought') e.alive = false;
     const w = alive()[0];
-    const route = [ship.boardAt.clone(), V(ship.boardAt.x + 1.6, 1.0, ship.boardAt.z - 0.3), ship.deckAt.clone()];
+    const route = [ship.boardAt.clone(), V(ship.boardAt.x + 1.2, 0.72, ship.boardAt.z - 0.2), ship.deckAt.clone()];
     for (const p of route) { T.cutSpeed = 3.8; await moveTo(player.position, p, 3.8); }
     T.cutSpeed = 0; player.rotation.y += 0.0;
     show(npcs.maren, ship.deckSpots[0].x, ship.deckSpots[0].z); show(npcs.dunn, ship.deckSpots[1].x, ship.deckSpots[1].z); face(npcs.maren.obj, player.position); face(npcs.dunn.obj, player.position);
@@ -265,7 +279,7 @@ export function makeTutorial(ctx) {
   function moveTo(pos, to, speed) {
     return new Promise((res) => {
       const from = pos.clone(); const d = Math.hypot(to.x - from.x, to.z - from.z), dur = Math.max(0.2, d / speed); let t = 0;
-      T.moveFn = (dt) => { t += dt; const k = Math.min(1, t / dur); pos.lerpVectors(from, to, k); player.rotation.y = Math.atan2(to.x - from.x, to.z - from.z); if (k >= 1) { T.moveFn = null; res(); } };
+      T.moveFn = (dt) => { t += dt; const k = Math.min(1, t / dur); pos.lerpVectors(from, to, k); player.rotation.y = Math.atan2(to.x - from.x, to.z - from.z); if (k >= 1 || T.skipping) { pos.lerpVectors(from, to, 1); T.moveFn = null; res(); } };
     });
   }
 
@@ -285,7 +299,7 @@ export function makeTutorial(ctx) {
   T.update = function (dt, real, camera) {
     dtReal = real; clock += real;
     for (let i = waiters.length - 1; i >= 0; i--) if (waiters[i].cond()) { const w = waiters[i]; waiters.splice(i, 1); w.res(); }
-    ui.update(real);
+    ui.update(real); if (T.cutscene) combat.shield(1); if (T.skipping) ui.skipLine();
     if (T.moveFn) T.moveFn(dt);
     for (const f of fires) f.update(dt);
     gate.update(dt); ship.update(dt, clock);

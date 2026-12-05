@@ -107,7 +107,7 @@ body.touch #showcase { transform: translateX(-50%) scale(0.7); transform-origin:
 /* ---- tutorial ---- */
 #objective { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 3; padding: 6px 18px; font: 15px Georgia, serif; color: #f0e2c0; background: rgba(16,13,10,.72); border: 1px solid #5a4a32; border-radius: 3px; transition: opacity .4s; pointer-events: none; text-shadow: 0 1px 2px #000; }
 #objective::before { content: '◆ '; color: #d8b070; }
-#dialogue { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); width: min(620px, 90vw); z-index: 6; padding: 12px 18px 8px; background: rgba(14,11,8,.9); border: 2px solid #6a5636; border-radius: 4px; font-family: Georgia, serif; color: #e8dcc8; cursor: pointer; }
+#dialogue { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); width: min(560px, 90vw); z-index: 6; padding: 12px 18px 8px; background: rgba(14,11,8,.9); border: 2px solid #6a5636; border-radius: 4px; font-family: Georgia, serif; color: #e8dcc8; cursor: pointer; }
 #dialogue b { display: block; color: #e0b878; font-size: 14px; letter-spacing: .05em; margin-bottom: 4px; }
 #dialogue p { margin: 0 0 6px; font-size: 16px; line-height: 1.4; }
 #dialogue i { font-size: 11px; color: #8a7a5c; }
@@ -142,3 +142,10 @@ kbd { margin-left: 8px; padding: 1px 6px; font: 11px monospace; color: #1a1612; 
 .slot.locked { opacity: .22; filter: grayscale(1); }
 body.play #hint, body.play #legend { display: none; }
 body.play.legend #legend { display: grid; }
+
+/* cutscenes: letterbox bars, HUD tucked away */
+body::before, body::after { content: ''; position: fixed; left: 0; right: 0; height: 0; background: #000; z-index: 7; transition: height .6s; pointer-events: none; }
+body::before { top: 0; } body::after { bottom: 0; }
+body.cut::before, body.cut::after { height: 11vh; }
+body.cut #frames, body.cut #hudwrap, body.cut #objective, body.cut #tip, body.cut #legend, body.cut .ebar { opacity: 0 !important; transition: opacity .4s; }
+body.cut #dialogue { bottom: 13vh; }
