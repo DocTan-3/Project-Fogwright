@@ -83,7 +83,7 @@ export const PIECES = {
       offset: (i, B) => {
         // Loose hood: deep at the crown and the back, a fold hanging behind the neck; close at the throat.
         const y = P(i, B)[1];
-        return 0.022 + 0.02 * step(y, B.chinY - 0.03, B.browY) + 0.026 * step(y, B.browY - 0.02, B.browY + 0.08) + 0.03 * step(-front(i, B), -0.1, 0.8) * step(y, B.jm[NECK].y - 0.04, B.browY);
+        return 0.034 + 0.016 * step(y, B.chinY - 0.03, B.browY) + 0.024 * step(y, B.browY - 0.02, B.browY + 0.08) + 0.03 * step(-front(i, B), -0.1, 0.8) * step(y, B.jm[NECK].y - 0.04, B.browY);
       },
       kind: () => K.CLOTH },
     chest: { name: 'Padded gambeson', tint: { cloth: '#625a48' }, smooth: 3, hides: [HC.TORSO, HC.UPPERARM, HC.FORE_UP], rim: 0.004,
@@ -112,7 +112,7 @@ export const PIECES = {
   medium: {
     helmet: { name: 'Iron cap and mail hood', open: true, smooth: 25, hides: [HC.SKULL, HC.NECK], hideHair: true, rim: 0.004, nasal: true,
       field: helmField(true),
-      offset: (i, B) => { const y = P(i, B)[1]; return 0.024 + 0.006 * step(y, B.chinY - 0.03, B.chinY) + 0.022 * step(y, B.browY - 0.015, B.browY) + 0.006 * step(-front(i, B), -0.3, 0.6) * (1 - step(y, B.browY - 0.015, B.browY)); },
+      offset: (i, B) => { const y = P(i, B)[1]; return 0.034 + 0.012 * step(y, B.chinY - 0.03, B.chinY) + 0.018 * step(y, B.browY - 0.01, B.browY + 0.06) + 0.012 * step(-front(i, B), -0.3, 0.6) * (1 - step(y, B.browY - 0.015, B.browY)); },
       kind: (i, B) => [P(i, B)[1] - (B.browY - 0.006), K.SOLID, K.MAIL] },
     chest: { name: 'Studded brigandine', smooth: 20, smoothAt: (w, B) => (B.code[w] === HC.TORSO ? 1 : 0.3), hides: [HC.TORSO, HC.UPPERARM, HC.FORE_UP], rim: 0.004,
       field: chestField(0.62, 0.3),

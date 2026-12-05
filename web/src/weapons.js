@@ -153,14 +153,14 @@ export function holdTwoHand(xb, bones, scene, state) {
   { curl(bones, 'l', 1.45, 0.8); curl(bones, 'r', k > 0 ? 1.45 * (1 - k) + 0.7 * k : 1.45, 0.8); }
 }
 // Close the fingers round a grip (amount in radians per joint). Sign mirrors per side.
-const zAx = new THREE.Vector3(0, 0, 1), cq = new THREE.Quaternion();
+const zAx = new THREE.Vector3(0, 0, 1), xAx = new THREE.Vector3(1, 0, 0), cq = new THREE.Quaternion();
 export function curl(bones, s, a = 1.1, thumb = 0.5) {
   const sg = (s === 'l' ? 1 : -1) * (globalThis.CURLSIGN || 1);
   for (const f of ['index', 'middle', 'ring', 'pinky']) for (const k of [1, 2, 3]) {
     const b = bones[`${f}_0${k}_${s}`]; if (!b) continue;
     b.quaternion.multiply(cq.setFromAxisAngle(zAx, sg * a * (k === 1 ? 0.8 : 1)));
   }
-  for (const k of [2, 3]) { const b = bones[`thumb_0${k}_${s}`]; if (b) b.quaternion.multiply(cq.setFromAxisAngle(zAx, sg * thumb)); }
+  for (const k of [1, 2, 3]) { const b = bones[`thumb_0${k}_${s}`]; if (b) b.quaternion.multiply(cq.setFromAxisAngle(xAx, sg * thumb * (k === 1 ? (globalThis.THUMB1 ?? 0.6) : 1))); }
   bones['hand_' + s].updateMatrixWorld(true);
 }
 // Re-solve so the palm (not the wrist) lands on the grip point.

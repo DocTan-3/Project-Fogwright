@@ -246,7 +246,7 @@ export function buildRigged(look = LOOKS.hero) {
 
   // Mid-way proportions: bigger head and hands.
   bones.Head.scale.setScalar(1.14);
-  bones.hand_l.scale.setScalar(1.38); bones.hand_r.scale.setScalar(1.38);
+  bones.hand_l.scale.setScalar(1.22); bones.hand_r.scale.setScalar(1.22);
 
   // Which way does the face point (glTF should be +Z, but check)?
   root.updateMatrixWorld(true);
