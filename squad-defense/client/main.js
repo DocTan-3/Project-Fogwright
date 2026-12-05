@@ -89,7 +89,7 @@ function deploy(seed, size) {
   choice.devices = fullList(choice.devices, DEVICE_IDS, LOADOUT_SLOTS.devices);
   choice.items = fullList(choice.items, ITEM_IDS, LOADOUT_SLOTS.items);
   choice.stratagems = fullList(choice.stratagems, STRATAGEM_IDS, LOADOUT_SLOTS.stratagems);
-  localStorage.setItem('squad-defense-loadout', JSON.stringify(choice));
+  try { localStorage.setItem('squad-defense-loadout', JSON.stringify(choice)); } catch { /* storage may be blocked */ }
   lastSeed = seed; lastSize = size;
   const players = buildSquad(seed, size, {
     cls: choice.cls,
