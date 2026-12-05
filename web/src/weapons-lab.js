@@ -26,7 +26,9 @@ scene.add(hero);
 const ud = hero.userData;
 
 // Scrub: pose the weapon, play the clip, advance in 1/30 s steps to time t, optionally trigger a reload.
+const marks = [];
 function pose(weapon, o = {}) {
+  for (const m of marks.splice(0)) scene.remove(m);
   ud.setWeapon(weapon);
   if (o.armour !== undefined) { ud.armour && ud.armour.setAll(o.armour); }
   if (o.armL !== undefined && ud.armour) ud.armour.setArmL(o.armL || null);
@@ -39,6 +41,9 @@ function pose(weapon, o = {}) {
   if (o.kick) ud.kick();
   const n = Math.round((o.t || 0) * 30);
   for (let i = 0; i < n; i++) step(1 / 30);
+  if (o.marks) for (const [b, c] of [['upperarm_l', 0xff2020], ['lowerarm_l', 0x20ff20], ['hand_l', 0x2080ff]]) { // joint markers: shoulder red, elbow green, wrist blue
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), new THREE.MeshBasicMaterial({ color: c, depthTest: false })); m.renderOrder = 99;
+    m.position.copy(ud.bones[b].getWorldPosition(new THREE.Vector3())); scene.add(m); marks.push(m); }
 }
 const V0 = new THREE.Vector3();
 function view(o = {}) {

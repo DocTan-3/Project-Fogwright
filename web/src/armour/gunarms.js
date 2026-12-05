@@ -151,24 +151,21 @@ function lobber(ctx) {
     cyl(r, r, seg * 1.15, i % 2 ? mat.iron : mat.dark, p);
     ring(r + 0.002, 0.006, i % 2 ? mat.brass : mat.dark, p.clone().addScaledVector(a, seg * 1.12)); if (i % 2) rivets(r + 0.004, 10, mat.brassL, p.clone().addScaledVector(a, seg * 0.55), a, 0.0045, i * 0.26);
   }
-  // Round breech: a heavy sphere at the wrist banded in brass, with a pressure cap pointing back at the elbow.
-  const w = at(a, Lf + 0.05);
-  put(new THREE.SphereGeometry(0.088, 18, 12), mat.dark, w, a);
-  ring(0.089, 0.012, mat.brass, w, a); ring(0.072, 0.01, mat.brass, w.clone().addScaledVector(a, 0.052), a); ring(0.072, 0.01, mat.brass, w.clone().addScaledVector(a, -0.052), a);
-  rivets(0.09, 14, mat.brassL, w, a, 0.0065);
-  put(new THREE.SphereGeometry(0.035, 12, 8), mat.brass, w.clone().addScaledVector(a, -0.085), a);
-  // Mortar tube: thick-walled, set into the top of the breech and leaning forward, brass flange bands, a clean rim.
-  const up = s.clone().multiplyScalar(0.8).addScaledVector(a, 0.6).normalize(), tb = w.clone().addScaledVector(s, 0.05);
-  cyl(0.072, 0.058, 0.07, mat.dark, tb, up);
-  cyl(0.058, 0.058, 0.15, mat.iron, tb.clone().addScaledVector(up, 0.07), up);
-  ring(0.075, 0.012, mat.brass, tb.clone().addScaledVector(up, 0.07), up);
-  ring(0.062, 0.009, mat.dark, tb.clone().addScaledVector(up, 0.15), up);
-  cyl(0.058, 0.072, 0.05, mat.dark, tb.clone().addScaledVector(up, 0.22), up);                               // thickened lip
-  ring(0.074, 0.013, mat.brass, tb.clone().addScaledVector(up, 0.27), up);
-  put(new THREE.CylinderGeometry(0.06, 0.06, 0.01, 18), mat.black, tb.clone().addScaledVector(up, 0.255), up);   // dark bore inside the lip
-  put(new THREE.ConeGeometry(0.04, 0.07, 12), mat.brassL, tb.clone().addScaledVector(up, 0.262), up);          // shell nose in the bore
+  // Breech chamber: a banded cylinder continuing the forearm line from the wrist (no bend, no sphere).
+  const w = at(a, Lf);
+  cyl(0.078, 0.078, 0.11, mat.dark, w);
+  for (const t of [0, 0.055, 0.11]) { ring(0.08, 0.011, mat.brass, w.clone().addScaledVector(a, t)); }
+  rivets(0.082, 14, mat.brassL, w.clone().addScaledVector(a, 0.055), a, 0.0055);
+  // Mortar tube: a short, thick barrel carrying straight on from the chamber with a wide flared brass lip.
+  const up = a.clone(), tb = w.clone().addScaledVector(a, 0.11);
+  cyl(0.058, 0.058, 0.13, mat.iron, tb, up);
+  ring(0.062, 0.009, mat.dark, tb.clone().addScaledVector(up, 0.045), up); ring(0.062, 0.009, mat.dark, tb.clone().addScaledVector(up, 0.1), up);
+  put(new THREE.CylinderGeometry(0.094, 0.058, 0.07, 22, 1, true), mat.iron, tb.clone().addScaledVector(up, 0.165), up);   // flared mouth
+  ring(0.094, 0.013, mat.brass, tb.clone().addScaledVector(up, 0.2), up);
+  put(new THREE.CylinderGeometry(0.076, 0.076, 0.01, 20), mat.black, tb.clone().addScaledVector(up, 0.17), up);               // dark bore inside the mouth
+  put(new THREE.ConeGeometry(0.05, 0.08, 12), mat.brassL, tb.clone().addScaledVector(up, 0.19), up);                          // shell nose in the bore
   // Pressure gauge on the tube base.
-  const gp = tb.clone().addScaledVector(up, 0.045).addScaledVector(f, 0.06);
+  const gp = tb.clone().addScaledVector(up, 0.03).addScaledVector(f, 0.066);
   put(new THREE.CylinderGeometry(0.03, 0.03, 0.014, 16), mat.brassL, gp, f); put(new THREE.CylinderGeometry(0.023, 0.023, 0.004, 16), mat.black, gp.clone().addScaledVector(f, 0.008), f);
   // Shell rack: three shells lying along the forearm, brass bodies with dark noses, held by two iron straps.
   for (let i = 0; i < 3; i++) {
@@ -178,7 +175,7 @@ function lobber(ctx) {
   for (const t of [0.09, 0.19]) put(new THREE.BoxGeometry(0.014, 0.16, 0.024), mat.iron, at(a, t, s, 0.056, f, 0.092), a, s);
   // Hoses: breech to a small tank under the forearm, and a loop up to the gauge.
   put(new THREE.CylinderGeometry(0.032, 0.032, 0.12, 12), mat.dark, at(a, Lf * 0.55, s, -0.07, f, -0.03), a); ring(0.034, 0.006, mat.brass, at(a, Lf * 0.55 - 0.05, s, -0.07, f, -0.03), a); ring(0.034, 0.006, mat.brass, at(a, Lf * 0.55 + 0.05, s, -0.07, f, -0.03), a);
-  spring([at(a, Lf * 0.55 + 0.06, s, -0.07, f, -0.03), at(a, Lf + 0.02, s, -0.08, f, 0.02), w.clone().addScaledVector(s, -0.05).addScaledVector(f, 0.05)], 0.014, 6);
+  spring([at(a, Lf * 0.55 + 0.06, s, -0.07, f, -0.03), at(a, Lf + 0.02, s, -0.09, f, 0.01), w.clone().addScaledVector(a, 0.05).addScaledVector(s, -0.07)], 0.014, 6);
   spring([gp.clone().addScaledVector(f, 0.015), at(a, Lf - 0.02, s, 0.09, f, 0.08), at(a, Lf * 0.7, s, 0.1, f, 0.03), at(a, Lf * 0.55, s, 0.08)], 0.012, 8);
   return G;
 }
