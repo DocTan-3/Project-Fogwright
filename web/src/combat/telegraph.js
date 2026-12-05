@@ -45,12 +45,12 @@ export function makeTelegraph(shape, size, color = RED) {
     uShape: { value: shape === 'circle' ? 0 : shape === 'cone' ? 1 : 2 },
     uHalf: { value: THREE.MathUtils.degToRad((size.angle || 90) / 2) },
   };
-  const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const mesh = new THREE.Mesh(geo, mat);
   const g = new THREE.Group(); g.add(mesh);
   if (shape === 'line') { mesh.scale.set(size.w, 1, size.len); mesh.position.z = -size.len / 2; }
   else { mesh.scale.set(size.r * 2, 1, size.r * 2); }
-  mesh.renderOrder = 5;
+  mesh.renderOrder = 5; mesh.position.y = 0.09;
   g.userData.u = u;
   // Face the telegraph along a world yaw (character convention: yaw 0 faces +z).
   g.userData.face = (ry) => { g.rotation.y = ry + Math.PI; };

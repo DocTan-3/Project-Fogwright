@@ -194,10 +194,13 @@ export function makeTutorial(ctx) {
       ui.objective('Fog hound! Click it to target it, then Space to attack');
       ui.tip('Fighting', 'Left-click an enemy to target it. Press Space to attack with what is in your hand. Right-click to move out of the way.', 'Click  +  Space');
       const lessons = [
-        lesson(struck('strike'), 'Block and parry', 'Hold D to raise your guard. Tap D just before the blow lands for a parry, which costs little and stuns it. Press D now.', 'D', 'd'),
-        lesson(struck('charge'), 'Dodge', 'Unblockable lunges and slams show a purple or orange shape. Step out, or press F to roll through it. Press F now.', 'F', 'f'),
+        lesson(struck('strike'), 'Block and parry', `<span class="sw" style="background:#f21f14"></span><b>Red shape</b> = a blow aimed at you. It fills up; when it is full, it lands.<br>Blockable: <b>hold D</b> to guard. <b>Tap D</b> just as it finishes filling for a parry (stuns the enemy).<br><span class="sw" style="background:#8fcbff"></span>Blue-white shapes are your own aim.<br><i>Press D now to continue. Or click this box.</i>`, 'D', 'd'),
+        lesson(struck('charge'), 'Dodge', `<span class="sw" style="background:#bf26e6"></span><b>Purple</b> = a lunge or pounce. <span class="sw" style="background:#ff730d"></span><b>Orange</b> = a heavy slam. Neither can be blocked.<br>Step out of the shape, or <b>press F</b> to roll through it. You cannot be hurt mid-roll.<br><i>Press F now to continue. Or click this box.</i>`, 'F', 'f'),
       ];
       void lessons;
+      (async () => { let last = -9; for (;;) { await wait(0.25); if (T.beat !== 'hounds' && T.beat !== 'neighbour') return; if (T.timeScale === 0) continue; const k = clock; if (k - last < 5) continue;
+        if (struck('strike')() && combat.scan()[0].fill > 0.7) { last = k; ui.tip('Now!', 'Tap <b>D</b> as the red shape fills.', 'D'); }
+        else if (struck('charge')() && combat.scan()[0].fill > 0.6) { last = k; ui.tip('Move!', 'Press <b>F</b> to roll, or walk out of the shape.', 'F'); } } })();
       const hound = (x, z, name = 'Fog hound') => { const o = houndSpare.pop() || makeHound(); combat.spawn('dog', x, z, { obj: o, name, hp: 70, speed: 3.0, threat: true }); };
       await fight(() => hound(-10, -8), V(2.2, 0, 0.8));
       ui.objective('Another one! Use a skill: press Q, aim, left-click'); setSkills('q', 'w');
@@ -291,6 +294,18 @@ export function makeTutorial(ctx) {
     if (from >= 2) { moodTo = mood = 1; ctx.setMood(1); T.speed = 4.6; player.position.set(2.2, heightAt(2.2, 0.8), 0.8); }
     if (from >= 3) { for (const id of ['sword', 'armour_light', 'belt_tool']) { loadout.give(id); loadout.equip(id, player, ectx); } syncGate(); show(npcs.garr, 1.2, -1.3); }
     if (from === 0) { ctx.setBeltVisible && ctx.setBeltVisible(false); }
+    if (from === 0 && !/[?&]nopath/.test(location.search)) {
+      const PATHS = [
+        { id: 'fighter', name: 'Combat', line: 'You fight first and ask later.', node: 'Head start: a sturdier guard. Parries cost less.' },
+        { id: 'crafter', name: 'Crafting', line: 'Hands that make and mend.', node: 'Head start: finer work and faster repairs.' },
+        { id: 'gatherer', name: 'Gathering', line: 'You know the coast, the herbs and the ore.', node: 'Head start: richer hauls from every node.' },
+        { id: 'utility', name: 'Utility', line: 'Scout, runner, fixer.', node: 'Head start: quicker feet, longer sight.' },
+        { id: 'gunhand', name: 'Gunhand', line: 'A salvaged war-arm, fitted before the fall.', node: 'Head start: a cannon bracer (draft path).' },
+      ];
+      const i = await ui.choose('WHO WERE YOU?', 'Pick the path you walked before the Fog. It is a head start, not a lock: the skill web lets you wander later.', PATHS);
+      T.path = PATHS[i]; ui.codex.push({ title: 'Path: ' + T.path.name, text: T.path.node + ' (Tutorial stand-in. The real node comes with the skill web.)', keys: '' });
+      if (T.path.id === 'gunhand') { loadout.give('arm_veteran'); loadout.equip('arm_veteran', player, ectx); }
+    }
     for (let i = from; i < BEATS.length; i++) { await B[BEATS[i]](); }
   };
   addEventListener('keydown', (e) => { if (e.key === 'i' || e.key === 'I') T.pressedI = true; });

@@ -60,6 +60,13 @@ export function makeUi({ loadout, onEquipChange }) {
     cardEl.innerHTML = `<h1>${title}</h1><p>${sub || ''}</p>`; cardEl.style.opacity = 1;
     return new Promise((r) => setTimeout(() => { cardEl.style.opacity = 0; setTimeout(r, 900); }, ms));
   }
+  // ---- a pick screen: resolves with the chosen index ----
+  function choose(title, sub, opts) {
+    const el = document.createElement('div'); el.id = 'pick';
+    el.innerHTML = `<h1>${title}</h1><p>${sub}</p><div class="pc">${opts.map((o, i) => `<button data-i="${i}"><b>${o.name}</b><span>${o.line}</span><em>${o.node}</em></button>`).join('')}</div>`;
+    document.body.appendChild(el);
+    return new Promise((res) => { el.addEventListener('pointerdown', (e) => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); el.remove(); res(+b.dataset.i); }); });
+  }
   function endCard(title, lines) { cardEl.innerHTML = `<h1>${title}</h1>${lines.map((l) => `<p>${l}</p>`).join('')}`; cardEl.style.transition = 'opacity 1.5s'; cardEl.style.opacity = 1; cardEl.classList.add('end'); }
 
   // ---- timing meter (net haul): press D, Space or click when the needle is in the pale zone ----
@@ -126,5 +133,5 @@ export function makeUi({ loadout, onEquipChange }) {
     if (dlgDone) { dlgT -= dt; if (dlgT <= 0 && !(voiceAudio && !voiceAudio.ended && voiceAudio.currentTime > 0)) dlgDone(); }
     if (mRun) mRun.update(dt);
   }
-  return { objective, say, talking, cutscene, skipLine: () => dlgDone && dlgDone(), tip, tipOff, fade, card, endCard, timing, equipOpen, label, place, update, codex, get equipShown() { return eq.style.display !== 'none'; } };
+  return { objective, say, talking, cutscene, skipLine: () => dlgDone && dlgDone(), tip, tipOff, fade, card, choose, endCard, timing, equipOpen, label, place, update, codex, get equipShown() { return eq.style.display !== 'none'; } };
 }
