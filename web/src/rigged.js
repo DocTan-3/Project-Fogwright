@@ -261,6 +261,8 @@ export function buildRigged(look = LOOKS.hero) {
   let idleName = look.idle || IDLE[look.weapon] || 'Idle_Loop';
   let drawing = false;
   const xbState = { kick: 0, reload: 0, reloadDur: 1 };
+  const edited = new Map();
+  const postBones = ['pelvis', 'spine_01', 'spine_03', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r'].map((n) => bones[n]).filter(Boolean);
   // Hips turn by `yaw` (world Y) and the spine turns back, so legs and chest can face different ways.
   const qy = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
   const turn = (bone, yaw) => { bone.getWorldQuaternion(qa); bone.parent.getWorldQuaternion(qb); qy.setFromAxisAngle(Y, yaw); bone.quaternion.copy(qb.invert().multiply(qy.multiply(qa))); bone.updateMatrixWorld(true); };
@@ -305,11 +307,17 @@ export function buildRigged(look = LOOKS.hero) {
       }
       if (nowMoving) {
         const ts = Math.min(1.4, Math.max(0.7, speed / (moveName === 'Jog_Fwd_Loop' ? 3.6 : 1.6)));
-        layer.lo.a.timeScale = ts; if (layer.up.name === moveName) layer.up.a.timeScale = ts;
+        const dir = root.userData.back ? -0.85 : 1;
+        layer.lo.a.timeScale = ts * dir; if (layer.up.name === moveName) layer.up.a.timeScale = ts * dir;
       }
       moving = nowMoving;
       if (flashT > 0) { flashT -= dt; const k = Math.max(0, flashT / 0.15); for (const m of flashMats) m.emissive.setRGB(k * 0.45, k * 0.35, k * 0.3); }
+      // The mixer only writes a bone when its animated value changes, so undo last frame's
+      // post-animation edits (hip twist, arm IK) first, or they pile up frame after frame.
+      for (const [b, q] of edited) b.quaternion.copy(q);
       mixer.update(dt);
+      edited.clear();
+      for (const b of postBones) edited.set(b, b.quaternion.clone());
       if (Math.abs(root.userData.legYaw || 0) > 0.01) twistHips(root.userData.legYaw);
       if (held.bow && weapon === 'bow') updateBow(held.bow, bones.hand_r, drawing, dt);
       if (held.crossbow && weapon === 'crossbow') {

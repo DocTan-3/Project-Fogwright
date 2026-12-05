@@ -101,7 +101,7 @@ export const HOLDS = {
   } },
   // Carried at the right hip like Jayce's cannon, pointing where the character faces; the
   // hands are pinned to its grips by IK each frame (see holdCrossbow).
-  crossbow: { make: makeCrossbow, hand: 'r', bone: 'spine_01', pose: ['KK_Ranged_2H_Hold', 0], fit(bones, scene, scale) {
+  crossbow: { make: makeCrossbow, hand: 'r', bone: 'root', pose: ['KK_Ranged_2H_Hold', 0], fit(bones, scene, scale) {
     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(scene.getWorldQuaternion(new THREE.Quaternion())).setY(0);
     if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, 1); fwd.normalize();
     const up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3().crossVectors(fwd, up);
@@ -121,7 +121,7 @@ export function mountWeapons(scene, bones, clips, list, scale) {
     scene.updateMatrixWorld(true);
     const g = h.make(); g.scale.setScalar(scale * (h.size || 1));
     const { pos, quat } = h.fit(bones, scene, scale); g.position.copy(pos); g.quaternion.copy(quat);
-    bones[h.bone || 'hand_' + h.hand].attach(g); g.visible = false; out[name] = g; g.userData.base = g.position.clone();
+    (h.bone === 'root' ? scene : bones[h.bone || 'hand_' + h.hand]).attach(g); g.visible = false; out[name] = g; g.userData.base = g.position.clone();
   }
   mixer.stopAllAction(); mixer.uncacheRoot(scene);
   for (const b of Object.values(bones)) if (b.userData.rest) { b.quaternion.copy(b.userData.rest); b.position.copy(b.userData.restPos); }

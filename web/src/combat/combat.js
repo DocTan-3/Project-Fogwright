@@ -35,7 +35,7 @@ export const WEAPONS = {
   sword: { name: 'Iron sword', interval: 1.35, anim: 0.8, reach: 2.1, dmg: 16 },
   // Ranged: the shot flies to the target. Bow: draw then loose. Crossbow: big hit, slow reload.
   bow: { name: 'Ash bow', ranged: true, interval: 1.5, anim: 1.6, reach: 11, dmg: 14, speed: 30 },
-  crossbow: { name: 'Heavy crossbow', ranged: true, interval: 2.4, anim: 1.0, reach: 13, dmg: 30, speed: 42 },
+  crossbow: { name: 'Heavy crossbow', ranged: true, hold: true, interval: 2.4, anim: 1.0, reach: 13, dmg: 30, speed: 42 },
 };
 // uses: what the skill acts through. Basic attacks always use the weapon; skills may not
 // (thrown items, belt tools; later cybernetic limbs and attachments).
@@ -453,7 +453,7 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
     confirm() { if (aiming) { const k = aiming; aimStop(); cast(k); } },
     get locked() { return P.lockT > 0 || P.dead || P.blocking; },
     get dashing() { return dashes.length > 0; },
-    get casting() { return P.castT > 0; },
+    get casting() { return P.castT > 0 || P.engaged; },
     get castYaw() { return P.castRy; },
     set moving(v) { P.moving = v; },
     state() { return { hp: P.hp, max: P.max, energy: P.energy, stamina: P.stamina, cds, skills: SKILLS, enemies: alive().length, blocking: P.blocking, target: target ? target.kind : null, auto: autoOn, tgt: target && target.alive ? { kind: target.kind, name: NAMES[target.kind], hp: target.hp, max: target.max, obj: target.obj } : null }; },
@@ -484,7 +484,10 @@ export function makeCombat({ scene, camera, player, solids, hud, waves = true })
       now += dt;
       for (const k in cds) cds[k] = Math.max(0, cds[k] - dt);
       P.lockT = Math.max(0, P.lockT - dt); P.castT = Math.max(0, P.castT - dt);
-      if (P.castT > 0 && P.track && target && target.alive) P.castRy = yawTo(P.obj.position, target.obj.position); // keep the shot on a moving target P.invulnT = Math.max(0, P.invulnT - dt);
+      if (P.castT > 0 && P.track && target && target.alive) P.castRy = yawTo(P.obj.position, target.obj.position); // keep the shot on a moving target
+      // Heavy ranged weapons (crossbow) stay trained on the target the whole time auto-attack is on.
+      P.engaged = !!(autoOn && target && target.alive && weapon.hold && flat(target.obj.position).distanceTo(flat(P.obj.position)) <= weapon.reach + 1);
+      if (P.engaged) P.castRy = yawTo(P.obj.position, target.obj.position); P.invulnT = Math.max(0, P.invulnT - dt);
       P.energy = Math.min(100, P.energy + 3 * dt);
       P.staminaIdle += dt; if (!P.blocking && P.staminaIdle > 0.8) P.stamina = Math.min(100, P.stamina + 30 * dt);
       if (target && !target.alive) { target = null; autoOn = false; }

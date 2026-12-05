@@ -66,7 +66,7 @@ const camRig = makeCamera();
 camRig.zoom = Number(params.get('zoom')) || 30;
 camRig.jump(player.position);
 
-let goal = null, focus = null, posed = false, manualMove = false, legYaw = 0;
+let goal = null, focus = null, posed = false, manualMove = false, legYaw = 0, wasBack = false;
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.33, 20), new THREE.MeshBasicMaterial({ color: 0xd8b070, transparent: true, opacity: 0.8, depthWrite: false }));
 marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
 
@@ -155,12 +155,16 @@ function frame(fixed) {
   combat.moving = moveYaw !== null;
   const faceYaw = combat.casting ? combat.castYaw : moveYaw;
   if (faceYaw !== null) { const diff = Math.atan2(Math.sin(faceYaw - player.rotation.y), Math.cos(faceYaw - player.rotation.y)); player.rotation.y += diff * Math.min(1, dt * (combat.casting ? 16 : 12)); }
-  let wantLeg = 0;
+  let wantLeg = 0, back = false;
   if (combat.casting && moveYaw !== null) {
     const d = Math.atan2(Math.sin(moveYaw - player.rotation.y), Math.cos(moveYaw - player.rotation.y));
-    wantLeg = Math.abs(d) > 2.2 ? 0 : THREE.MathUtils.clamp(d, -1.2, 1.2); // running away from the target: no twist (backpedal reads better than a broken hip)
+    // Running away from the target: backpedal (jog played in reverse, hips turned toward the run's opposite).
+    back = Math.abs(d) > (wasBack ? 1.7 : 2.3); // hysteresis, so the legs don't flip back and forth
+    const dd = back ? Math.atan2(Math.sin(d + Math.PI), Math.cos(d + Math.PI)) : d;
+    wantLeg = THREE.MathUtils.clamp(dd, -1.1, 1.1);
   }
-  legYaw += (wantLeg - legYaw) * Math.min(1, dt * 10); player.userData.legYaw = legYaw;
+  player.userData.back = back; wasBack = back;
+  legYaw += (wantLeg - legYaw) * Math.min(1, dt * 10); if (window.fw && fw.forceLeg != null) legYaw = fw.forceLeg; player.userData.legYaw = legYaw;
   collide(player.position, solids);
   player.position.y = walkY(player.position);
   if (!posed) player.userData.animate(dt, speed);
@@ -223,6 +227,8 @@ window.fw = {
   wave() { combat.spawnWave(); },
   bot(on = true) { bot = on ? makeBot(combat, player, (g) => { goal = g; }) : null; },
   state() { return combat.state(); },
+  get _bones() { return player.userData.bones; },
+  dbg() { const t = combat.state().tgt; return { rot: player.rotation.y, castYaw: combat.castYaw, casting: combat.casting, leg: legYaw, auto: combat.state().auto, tyaw: t ? Math.atan2(t.obj.position.x - player.position.x, t.obj.position.z - player.position.z) : null, px: player.position.x, pz: player.position.z, chest: (() => { const b = player.userData.bones; const l = b.upperarm_l.getWorldPosition(new THREE.Vector3()), r = b.upperarm_r.getWorldPosition(new THREE.Vector3()); const d = l.sub(r); return Math.atan2(d.z, -d.x); })(), hips: (() => { const b = player.userData.bones; const l = b.thigh_l.getWorldPosition(new THREE.Vector3()), r = b.thigh_r.getWorldPosition(new THREE.Vector3()); const d = l.sub(r); return Math.atan2(d.z, -d.x); })(), xb: (() => { const o = player.userData.weaponObj('crossbow'); if (!o) return null; const v = new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld); return Math.atan2(v.x, v.z); })() }; },
   show(n) { showcase && showcase.show(n); },
   closeup(z) { if (!showcase) return; showcase.closeup(!!z); if (z) { camRig.zoom = z; camRig.snap(); } },
   info() { return renderer.info.render; },
