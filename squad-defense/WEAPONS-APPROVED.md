@@ -217,3 +217,7 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 ### Picket Gun (manned emplacement call, Engineers) - APPROVED (Doc tweak: manned, not automatic)
 - Call delay 3 s after beacon. Any player can man it: 600 RPM, 16 damage, pen 3, range 16, 160-degree arc, 800 rounds (no reload) then spent, 250 health. Lasts 60 s or until dry. While manning: cannot move or use other weapons, takes 30% less frontal damage; a teammate can swap in. Cooldown 90 s, 3 uses per mission. No friendly fire. Noise 18 firing.
 - Look: broad dark-steel tripod, long shrouded barrel, belt box, amber light, curved front shield plate, seat bar behind for gunner's hands.
+
+### Burner Turret (automatic flame turret call, Engineers) - APPROVED as pitched
+- Call delay 3 s after beacon. Cone 6 tiles long, 90-degree arc, 10 damage per tick 5x/s plus burn, pen 2, incendiary. Fuel for 20 s of firing, 200 health, lasts 50 s. Cooldown 100 s, 2 uses per mission. No friendly fire. Noise 12 firing.
+- Look: low round-bodied turret on short legs, red fuel tank on back, short nozzle, blue pilot flame flaring orange when firing.
