@@ -1,6 +1,6 @@
 ---
 title: Weapon attachment system (draft)
-status: DRAFT, slot layout awaiting Doc approval. Doc approved designing it at 09:40Z.
+status: RULES AND SLOTS APPROVED by Doc 09:41Z. Individual attachments pitched one at a time.
 ---
 # Weapon attachments (draft)
 
