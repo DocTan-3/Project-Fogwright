@@ -211,3 +211,9 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 - Call delay 8 s after beacon; 5 heavy shells over 3 s in a 5 tile spread, each 300 damage in a 5 tile blast, pen 4, explosive, plate-breaker. Cooldown 240 s, 1 use per mission. Hurts squadmates. Noise 80. Scales with armamentMult.
 - Look: five thick white streaks, five huge orange-black blasts in a ring, rolling ground shockwave.
 - Gun Deck ladder complete: Mk I Guard Orbit, Mk II Rolling Salvo, Mk III Skybolt, Mk IV Sunsweep, Mk V Sundering Volley.
+
+## Engineers calls
+
+### Picket Gun (manned emplacement call, Engineers) - APPROVED (Doc tweak: manned, not automatic)
+- Call delay 3 s after beacon. Any player can man it: 600 RPM, 16 damage, pen 3, range 16, 160-degree arc, 800 rounds (no reload) then spent, 250 health. Lasts 60 s or until dry. While manning: cannot move or use other weapons, takes 30% less frontal damage; a teammate can swap in. Cooldown 90 s, 3 uses per mission. No friendly fire. Noise 18 firing.
+- Look: broad dark-steel tripod, long shrouded barrel, belt box, amber light, curved front shield plate, seat bar behind for gunner's hands.
