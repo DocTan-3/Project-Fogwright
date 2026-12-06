@@ -194,3 +194,7 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 ### Rolling Salvo (Air Wing strike call, purple, ship guns) - APPROVED as pitched
 - Call delay 6 s after beacon; 12 shells over 10 s in a straight line 24 tiles long (aimed by throw direction). Each 90 damage in a 3 tile blast, pen 3, explosive. Cooldown 150 s, 2 uses per mission. Hurts squadmates. Noise 50. Scales with armamentMult.
 - Look: pale streaks fall one after another, orange blast with shockwave ring each; thin red line marks the path before landing.
+
+### Gun Deck unlock layout (Doc 08:58Z) - APPROVED
+- Ship-gun calls unlock through Gun Deck (armament) Mk tiers, not Air Wing pages: Mk I Guard Orbit (default), Mk II Rolling Salvo (moved from Air Wing), Mk III Skybolt (pitched, awaiting approval), Mk IV a beam call (to pitch), Mk V a top-tier call (to pitch). Calls still get +10% per tier via armamentMult.
+- Jet strafing runs (Burn Run, Ironfall, Hailfall) stay in Air Wing. Lance Beam was rejected.
