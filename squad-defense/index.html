@@ -13,7 +13,7 @@
   #hud { position: fixed; inset: 0; pointer-events: none; }
   #top { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 18px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 14px; white-space: nowrap; }
   #top b { color: var(--accent); }
-  #squad { position: absolute; top: 8px; right: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-width: 170px; font-size: 12px; }
+  #squad { position: absolute; top: 196px; right: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-width: 170px; font-size: 12px; }
   #squad .row { display: flex; justify-content: space-between; gap: 8px; }
   #bottom { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: stretch; }
   .slot { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; min-width: 104px; font-size: 12px; white-space: nowrap; }
@@ -27,7 +27,7 @@
   #obj { position: absolute; top: 8px; left: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-width: 220px; font-size: 12px; }
   #obj .done { color: var(--dim); text-decoration: line-through; }
   #obj .meter { width: 100%; }
-  #mini { position: absolute; bottom: 64px; right: 8px; border: 1px solid var(--line); border-radius: 6px; background: #000; image-rendering: pixelated; }
+  #mini { position: fixed; top: 8px; right: 8px; width: 176px; height: 176px; z-index: 5; border: 1px solid var(--line); border-radius: 6px; background: #000; image-rendering: pixelated; }
   #help { position: absolute; bottom: 64px; left: 8px; max-width: 220px; font-size: 11px; color: var(--dim); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; }
   .screen { position: fixed; inset: 0; overflow: auto; background: rgba(8, 10, 8, 0.94); display: flex; justify-content: center; align-items: flex-start; padding: 28px 16px; }
   .card { max-width: 980px; width: 100%; }
