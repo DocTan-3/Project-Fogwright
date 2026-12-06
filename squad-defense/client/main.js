@@ -33,6 +33,7 @@ const renderer = createRenderer(canvas, $('mini'));
 // ---- Profile and loadout choices ---------------------------------------------------
 let profile = loadProfile();
 let status = shipStatus(profile);
+const sfx = createSfx();
 // helmet light ring for a list of call ids: one role colour each, dark segments for empty slots
 function ringFor(ids) {
   const slots = Math.min(5, Math.max(ids.length, buildFor(profile, choice).mods.supportSlots || 0));
@@ -375,6 +376,9 @@ $('newMission').onclick = () => { if (lastOnline) { lobby.leave(); lastOnline = 
 $('resume').onclick = () => setPaused(false);
 $('quit').onclick = () => { if (online) { lobby.leave(); online = null; } running = false; $('pause').classList.add('hidden'); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); hub.start(); };
 
+$('volMaster').value = Math.round(sfx.volume * 100); $('volGuns').value = Math.round(sfx.gunVolume * 100);
+$('volMaster').oninput = (e) => sfx.setVolume(e.target.value / 100);
+$('volGuns').oninput = (e) => sfx.setGunVolume(e.target.value / 100);
 function setPaused(v) {
   paused = v;
   $('pause').classList.toggle('hidden', !v);
@@ -518,7 +522,6 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-const sfx = createSfx();
 function announce(s) {
   sfx.ambient(s, human);
   for (const e of s.events) {

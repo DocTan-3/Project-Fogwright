@@ -10,11 +10,11 @@ function fireSound(kind) {
   const w = WEAPONS[kind];
   if (!w) return null;
   switch (w.type) {
-    case 'ar': return ['ar_fire', 0.8, 1];
-    case 'lmg': return ['lmg_fire', 0.9, 1];
+    case 'ar': return ['ar_fire', 0.6, 1];
+    case 'lmg': return ['lmg_fire', 0.55, 1];
     case 'marksman': return kind === 'battle_rifle' ? ['ar_fire', 0.9, 0.88] : ['sniper_fire', 0.9, kind === 'sniper' ? 1 : 1.1]; // the Lancer has no recording of its own: AR, lower
-    case 'smg': return ['smg_fire', 0.8, 1];
-    case 'shotgun': return ['shotgun_fire', 0.85, 1];
+    case 'smg': return ['smg_fire', 0.6, 1];
+    case 'shotgun': return ['shotgun_fire', 0.55, 1];
     case 'pistol':
       if (kind === 'magnum') return ['revolver_fire', 0.85, 1];
       if (kind === 'syringe') return ['pistol_fire', 0.3, 1.25]; // a quiet dart gun
@@ -53,10 +53,21 @@ function reloadStart(kind) {
   }
 }
 
+// Mixer: every sound belongs to a category with its own gain (the knobs for tuning the balance), all feeding one master
+// through a limiter, so many fast guns at once cannot clip. Gunfire is the quietest of the main groups (Doc: too loud).
+// Explosions have no recordings yet; the category is here so they land at a sensible level when they do.
+export const CATEGORY_GAIN = { guns: 0.3, reloads: 0.6, bugs: 0.8, explosions: 0.8 };
+const MAX_VOICES = { guns: 8, reloads: 6, bugs: 8, explosions: 4 };
+const categoryOf = (name) => (name.startsWith('bug_') ? 'bugs' : name.includes('reload') ? 'reloads' : name.includes('boom') ? 'explosions' : 'guns');
+const VOLUME_KEY = 'squad-defense-volume';
+
 export function createSfx() {
   let ctx = null, master = null, loading = null, active = 0;
   const buffers = {};
-  let volume = 0.7;
+  let volume = 0.6;
+  const cats = {}; const live = { guns: 0, reloads: 0, bugs: 0, explosions: 0 };
+  const userGuns = { v: 1 }; // the pause menu's Gunfire slider scales the guns category
+  try { const s = JSON.parse(globalThis.localStorage?.getItem(VOLUME_KEY) || 'null'); if (s) { volume = s.master ?? volume; userGuns.v = s.guns ?? 1; } } catch { /* no storage */ }
   const dataToBuffer = async (uri) => {
     const bin = atob(uri.slice(uri.indexOf(',') + 1));
     const bytes = new Uint8Array(bin.length);
@@ -66,7 +77,11 @@ export function createSfx() {
   function ensure() {
     if (ctx || typeof AudioContext === 'undefined') return;
     ctx = new AudioContext();
-    master = ctx.createGain(); master.gain.value = volume; master.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = volume;
+    const limiter = ctx.createDynamicsCompressor(); // acts as a limiter: low threshold, hard ratio, fast attack
+    limiter.threshold.value = -14; limiter.knee.value = 6; limiter.ratio.value = 14; limiter.attack.value = 0.003; limiter.release.value = 0.12;
+    master.connect(limiter); limiter.connect(ctx.destination);
+    for (const k of Object.keys(CATEGORY_GAIN)) { cats[k] = ctx.createGain(); cats[k].gain.value = CATEGORY_GAIN[k] * (k === 'guns' ? userGuns.v : 1); cats[k].connect(master); }
     loading = Promise.all(Object.entries(SFX_DATA).map(async ([k, uri]) => { try { buffers[k] = await dataToBuffer(uri); } catch { /* a bad file just stays silent */ } }));
   }
   // browsers only start audio after a click or key; unlock on the first one
@@ -74,13 +89,15 @@ export function createSfx() {
   if (typeof window !== 'undefined') for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, unlock, { passive: true });
 
   function play(spec, loud) {
-    if (!spec || !ctx || ctx.state !== 'running' || loud < 0.03 || active >= 24) return;
+    if (!spec || !ctx || ctx.state !== 'running' || loud < 0.03) return;
+    const cat = categoryOf(spec[0]);
+    if (live[cat] >= MAX_VOICES[cat]) return;
     const buf = buffers[spec[0]]; if (!buf) return;
     const src = ctx.createBufferSource(); src.buffer = buf;
     src.playbackRate.value = spec[2] * (0.96 + Math.random() * 0.08); // a little variation so automatic fire does not phase
     const g = ctx.createGain(); g.gain.value = spec[1] * loud;
-    src.connect(g); g.connect(master);
-    active++; src.onended = () => { active--; };
+    src.connect(g); g.connect(cats[cat]);
+    active++; live[cat]++; src.onended = () => { active--; live[cat]--; };
     src.start();
   }
   // how loud a sound at (x, y) is for the listener
@@ -89,6 +106,7 @@ export function createSfx() {
     const d = Math.hypot(who.x - me.x, who.y - me.y);
     return d >= range ? 0 : Math.max(0.1, 1 - d / range) ** 1.5;
   };
+  function save() { try { globalThis.localStorage?.setItem(VOLUME_KEY, JSON.stringify({ master: volume, guns: userGuns.v })); } catch { /* ignore */ } }
   // bugs make a lot of events at once; one voice per kind every so often is plenty
   const gate = {};
   const ok = (kind, ms) => { const t = typeof performance !== 'undefined' ? performance.now() : Date.now(); if (gate[kind] && t - gate[kind] < ms) return false; gate[kind] = t; return true; };
@@ -120,8 +138,10 @@ export function createSfx() {
         play(reloadSound(e.kind, e.done), loudness(me, who, 14));
       }
     },
-    setVolume(v) { volume = Math.max(0, Math.min(1, v)); if (master) master.gain.value = volume; },
+    setVolume(v) { volume = Math.max(0, Math.min(1, v)); if (master) master.gain.value = volume; save(); },
     get volume() { return volume; },
+    setGunVolume(v) { userGuns.v = Math.max(0, Math.min(1, v)); if (cats.guns) cats.guns.gain.value = CATEGORY_GAIN.guns * userGuns.v; save(); },
+    get gunVolume() { return userGuns.v; },
     ready: () => loading,
     get loaded() { return Object.keys(buffers).length; },
     get playing() { return active; },
