@@ -302,8 +302,8 @@ export const OPS = {
   // difficulty 1, 2, 3 (demo): bigger map, more places, more bugs, more time
   levels: {
     1: { name: 'Difficulty 1', w: 144, h: 108, objectives: 2, time: sec(15 * 60), packs: 12, patrols: 4, scale: 0.8 },
-    2: { name: 'Difficulty 2', w: 192, h: 144, objectives: 3, time: sec(25 * 60), packs: 20, patrols: 6, scale: 1 },
-    3: { name: 'Difficulty 3', w: 240, h: 180, objectives: 4, time: sec(35 * 60), packs: 30, patrols: 8, scale: 1.1 },
+    2: { name: 'Difficulty 2', w: 192, h: 144, objectives: 3, time: sec(25 * 60), packs: 20, patrols: 6, scale: 0.92 },
+    3: { name: 'Difficulty 3', w: 240, h: 180, objectives: 4, time: sec(35 * 60), packs: 26, patrols: 8, scale: 0.8 },
   },
 };
 // Hold the base by difficulty: map size, waves, base toughness, optional side objectives
