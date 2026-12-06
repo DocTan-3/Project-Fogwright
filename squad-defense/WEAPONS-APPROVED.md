@@ -22,3 +22,6 @@ Revolver (secondary pistol), Shock Trooper page 2. RPM 100, damage 50, armor pen
 
 ## SP5 Cinder (approved 2026-12-06)
 Spray, Shock Trooper page 2. Continuous stream, damage 5 per tick plus burn, armor pen 3, fuel 120, reserve 3 spare tanks (360), reload 3.0 s, range 4.5, noise 12, tags incendiary. Cannot be suppressed.
+
+## SG8 Doorkicker (approved 2026-12-06)
+Shotgun, Shock Trooper page 2. RPM about 67, damage 16 x 9 pellets, armor pen 3, mag 2, reserve 30, shell-by-shell reload about 0.75 s each, range 5, noise 20, bullet S pellets, tags none.
