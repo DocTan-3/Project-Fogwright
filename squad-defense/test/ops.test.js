@@ -129,6 +129,7 @@ test('the squad only knows about bugs someone can see (what a server would send)
   for (const p of s.players) { p.x = 40.5; p.y = 40.5; p.fx = 1; p.fy = 0; p.guns[p.slot].id = 'assault_rifle'; }
   for (let y = 36; y <= 44; y++) for (let x = 20; x <= 60; x++) s.map.tiles[y * s.map.w + x] = FLOOR;
   for (let y = 36; y <= 44; y++) s.map.tiles[y * s.map.w + 30] = ROCK; // a rock wall behind the squad
+  s.map.cliff.fill(0); buildFine(s.map);
   s.enemies.push({ id: 9001, type: 'skitter', x: 46.5, y: 40.5, r: 0.3, hp: 10, dead: false });
   s.enemies.push({ id: 9002, type: 'skitter', x: 25.5, y: 40.5, r: 0.3, hp: 10, dead: false });
   s.tick++;

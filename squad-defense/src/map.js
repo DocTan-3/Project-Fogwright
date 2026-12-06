@@ -97,6 +97,7 @@ export function heightAt(map, x, y) {
   if (!map.height) return 0;
   const tx = Math.floor(x), ty = Math.floor(y);
   if (tx < 0 || ty < 0 || tx >= map.w || ty >= map.h) return 0;
+  if (map.fineLvl) return map.fineLvl[Math.floor(y * FS) * map.w * FS + Math.floor(x * FS)]; // smooth contours
   return map.height[ty * map.w + tx];
 }
 
@@ -111,7 +112,10 @@ export const FS = 4;
 export function buildFine(map) {
   const { w, h } = map;
   const FW = w * FS, FH = h * FS;
-  const solidT = (x, y) => x < 0 || y < 0 || x >= w || y >= h || map.tiles[y * w + x] === ROCK;
+  const hasBand = !!map.band;
+  if (hasBand) map.rampF = new Uint8Array(FW * FH);
+  // with a contour band, cliff tiles get their shape from the band; only outcrops and the border are smoothed from tiles
+  const solidT = (x, y) => x < 0 || y < 0 || x >= w || y >= h || (map.tiles[y * w + x] === ROCK && !(hasBand && map.cliff && map.cliff[y * w + x] === 1));
   const codeOf = (x, y) => {
     if (x < 0 || y < 0 || x >= w || y >= h) return 1;
     const k = y * w + x;
@@ -173,11 +177,32 @@ export function buildFine(map) {
   }
   // 4. the border stays solid
   fill(0, 0, w, 1, 1); fill(0, h - 1, w, h, 1); fill(0, 0, 1, h, 1); fill(w - 1, 0, w, h, 1);
+  // 4b. the contour band: cliff cells shaped by the terrain levels, trimmed off open tiles, cut through by ramps
+  const bandCode = hasBand ? new Uint8Array(FW * FH) : null;
+  if (hasBand) {
+    for (let cy = 0; cy < FH; cy++) for (let cx = 0; cx < FW; cx++) {
+      const bc = map.band[cy * FW + cx];
+      if (!bc) continue;
+      if (map.tiles[Math.floor(cy / FS) * w + Math.floor(cx / FS)] === ROCK) bandCode[cy * FW + cx] = bc;
+      else map.rampF[cy * FW + cx] = 1; // band cut open by a tunnel or ramp: a way between levels
+    }
+    for (const q of map.ramps ?? []) { // a gate through the band: an oriented slab around the ramp
+      const dx = q.down[0], dy = q.down[1];
+      for (let ty = Math.floor(q.y) - 4; ty <= Math.floor(q.y) + 4; ty++) for (let tx = Math.floor(q.x) - 4; tx <= Math.floor(q.x) + 4; tx++) for (let j = 0; j < FS; j++) for (let i = 0; i < FS; i++) {
+        const cx = tx * FS + i, cy = ty * FS + j;
+        if (cx < 0 || cy < 0 || cx >= FW || cy >= FH) continue;
+        const ex = (cx + 0.5) / FS - q.x, ey = (cy + 0.5) / FS - q.y;
+        const aa = ex * dx + ey * dy, bb = -ex * dy + ey * dx;
+        if (Math.abs(aa) <= 2.0 && Math.abs(bb) <= 1.3) { bandCode[cy * FW + cx] = 0; if (map.rampF) map.rampF[cy * FW + cx] = 1; }
+      }
+    }
+  }
   // 5. classify each solid cell by the nearest solid tile: rock (1) or a cliff of some level (1 + level)
   for (let cy = 0; cy < FH; cy++) for (let cx = 0; cx < FW; cx++) {
     if (!fine[cy * FW + cx]) continue;
     const px = (cx + 0.5) / FS, py = (cy + 0.5) / FS, tx = Math.floor(px), ty = Math.floor(py);
     let best = 9, code = 1;
+    if (hasBand) { fine[cy * FW + cx] = 1; continue; }
     for (let j = ty - 1; j <= ty + 1; j++) for (let i = tx - 1; i <= tx + 1; i++) {
       if (!solidT(i, j)) continue;
       const dd = Math.hypot(Math.max(i - px, 0, px - (i + 1)), Math.max(j - py, 0, py - (j + 1)));
@@ -185,6 +210,7 @@ export function buildFine(map) {
     }
     fine[cy * FW + cx] = code;
   }
+  if (hasBand) for (let i = 0; i < fine.length; i++) if (bandCode[i]) fine[i] = bandCode[i];
   map.fine = fine;
   return fine;
 }

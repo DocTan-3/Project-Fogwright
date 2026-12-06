@@ -79,14 +79,23 @@ export function buildFields(map) {
     boxBlur(v, r);
     return v;
   };
+  const maskLvl = (lvl, r) => { // cells at or above a height level, from the smooth level field
+    const v = new Float32Array(FW * FH);
+    for (let cy = 0; cy < map.h * FS; cy++) for (let cx = 0; cx < FWc; cx++) {
+      if (map.fineLvl[cy * FWc + cx] < lvl) continue;
+      for (let j = 0; j < K; j++) v.fill(1, (cy * K + j) * FW + cx * K, (cy * K + j) * FW + cx * K + K);
+    }
+    boxBlur(v, r);
+    return v;
+  };
   const cliffV = [null], topV = [null];
   for (let lvl = 1; lvl <= maxLvl; lvl++) {
     cliffV.push(maskFine((c) => c === 1 + lvl, 2));
-    topV.push(mask((x, y) => H(x, y) >= lvl, 3));
+    topV.push(map.fineLvl ? maskLvl(lvl, 4) : mask((x, y) => H(x, y) >= lvl, 3));
   }
   const outV = maskFine((c) => c === 1, 2);
   const allV = maskFine((c) => c !== 0, 1);
-  const rampV = mask((x, y) => isRamp(x, y), 2);
+  const rampV = map.rampF ? (() => { const v = new Float32Array(FW * FH); for (let cy = 0; cy < map.h * FS; cy++) for (let cx = 0; cx < FWc; cx++) { if (!map.rampF[cy * FWc + cx]) continue; for (let j = 0; j < K; j++) v.fill(1, (cy * K + j) * FW + cx * K, (cy * K + j) * FW + cx * K + K); } boxBlur(v, 2); return v; })() : mask((x, y) => isRamp(x, y), 2);
 
   // which ramp record each ramp tile belongs to (nearest centre), for its slope direction
   const rampOwner = new Int16Array(map.w * map.h).fill(-1);
@@ -120,7 +129,7 @@ export function buildFields(map) {
 export function buildTerrain(map) {
   const { H, inMap, isRamp, isCliff, maxLvl, cliffV, topV, outV, allV, rampV, rampOwner, ramps, smp } = buildFields(map);
   const topC = TOP.map(hex), litC = FACE_TOP.map(hex);
-  const footC = hex(FACE_BOT), midC = hex('#5a4535'), glow = hex('#ffe9c4');
+  const footC = hex(FACE_BOT), midC = hex('#47382c'), glow = hex('#ffe9c4');
   const rim = hex('#2a201a'), body = hex('#4d4038'), litRock = hex('#9a8272');
   const THR = SOLID_THR;
 
@@ -159,8 +168,8 @@ export function buildTerrain(map) {
             const l = bl || Math.max(1, lv);
             const t = clamp01((smp(topV[l], wx, wy) - 0.5) / 0.45);
             // a sheer wall: dark body, a narrow bright rim only at the very top edge
-            const lc = litC[Math.min(3, l)], hi = clamp01((t - 0.72) / 0.28), body = clamp01(t / 0.72);
-            const strata = 0.9 + 0.1 * Math.sin((wy * 5 + hashCell(21, Math.floor(wx * 2), 0) * 3) * 3.1);
+            const lc = litC[Math.min(3, l)], hi = clamp01((t - 0.8) / 0.2), body = clamp01(t / 0.8);
+            const strata = 0.93 + 0.07 * hashCell(21, Math.floor(wx * 9), Math.floor(wy * 9));
             r = mix(mix(footC[0], midC[0], body), lc[0], hi) * grain * strata; gg = mix(mix(footC[1], midC[1], body), lc[1], hi) * grain * strata; b = mix(mix(footC[2], midC[2], body), lc[2], hi) * grain * strata;
           } else { // rock outcrop
             const t = Math.min(1, (va - THR) / 0.3), gr = 0.92 + 0.16 * hashCell(13, Math.floor(wx * 5), Math.floor(wy * 5));
@@ -181,7 +190,8 @@ export function buildTerrain(map) {
         // ramp surface: exactly the opened tiles, sloping from the upper tone to the lower tone
         const rv = face ? 0 : smp(rampV, wx, wy);
         if (rv > 0.3) {
-          const oi = rampOwner[ty * map.w + tx], q = oi >= 0 ? ramps[oi] : null;
+          let q = null, bd = 9;
+          for (const rr of ramps) { const dd = Math.hypot(rr.x - wx, rr.y - wy); if (dd < bd) { bd = dd; q = rr; } }
           if (q) {
             const al = clamp01((rv - 0.3) / 0.35);
             const a = (wx - q.x) * q.down[0] + (wy - q.y) * q.down[1];

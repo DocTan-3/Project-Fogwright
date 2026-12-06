@@ -33,34 +33,43 @@ test('terrain art and collision agree: what is drawn solid blocks, what is drawn
   for (const seed of SEEDS) {
     const m = generateOpMap(seed);
     const f = buildFields(m);
-    const rampTile = (i, j) => m.ramp[j * m.w + i] === 1;
     let samples = 0;
     for (let y = 1.03; y < m.h - 1; y += 0.25) for (let x = 1.03; x < m.w - 1; x += 0.25) {
       samples++;
       const art = f.solidArt(x, y), col = m.tiles[Math.floor(y) * m.w + Math.floor(x)] !== 2 && solidAt(m, x, y);
       if (art && !col) assert.ok(oppositeNear(m, x, y, true, TOL), `${seed}: art shows rock/cliff at ${x.toFixed(2)},${y.toFixed(2)} but you can walk there`);
       if (!art && col) assert.ok(oppositeNear(m, x, y, false, TOL), `${seed}: art shows open ground at ${x.toFixed(2)},${y.toFixed(2)} but it blocks`);
-      if (f.rampArt(x, y)) assert.ok(distToTile(m, x, y, rampTile) <= 0.4, `${seed}: art shows a ramp at ${x.toFixed(2)},${y.toFixed(2)} where no ramp tile is`);
+      if (f.rampArt(x, y)) {
+        let near = false;
+        for (let j = -2; j <= 2 && !near; j++) for (let i = -2; i <= 2 && !near; i++) { const qx = Math.floor((x + i / FS) * FS), qy = Math.floor((y + j / FS) * FS); if (m.rampF[qy * m.w * FS + qx]) near = true; }
+        assert.ok(near, `${seed}: art shows a ramp at ${x.toFixed(2)},${y.toFixed(2)} where the mask has none`);
+      }
     }
     assert.ok(samples > 1000);
   }
 });
 
-test('fine mask keeps what the tiles promise: open tiles and their links stay walkable, solid tiles and their links stay solid (thin cliffs never break)', () => {
+test('fine mask keeps what the tiles promise: open tiles and their links stay walkable; the contour band never lets anyone change level except on a ramp', () => {
   for (const seed of SEEDS) {
     const m = generateOpMap(seed);
+    const FW = m.w * FS;
     for (let y = 1; y < m.h - 1; y++) for (let x = 1; x < m.w - 1; x++) {
-      const solid = m.tiles[y * m.w + x] === ROCK;
-      if (solid) {
-        assert.ok(solidAt(m, x + 0.5, y + 0.5), `${seed}: solid tile ${x},${y} has an open centre`);
-        if (m.tiles[y * m.w + x + 1] === ROCK) assert.ok(solidAt(m, x + 1, y + 0.5), `${seed}: cliff/rock link broken at ${x + 1},${y}`);
-        if (m.tiles[(y + 1) * m.w + x] === ROCK) assert.ok(solidAt(m, x + 0.5, y + 1), `${seed}: cliff/rock link broken at ${x},${y + 1}`);
+      if (m.tiles[y * m.w + x] === ROCK) {
+        if (!m.cliff[y * m.w + x]) assert.ok(solidAt(m, x + 0.5, y + 0.5), `${seed}: outcrop tile ${x},${y} has an open centre`);
       } else if (m.tiles[y * m.w + x] === FLOOR) {
         for (const [ox, oy] of [[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4], [0, 0]]) assert.ok(!solidAt(m, x + 0.5 + ox, y + 0.5 + oy), `${seed}: open tile ${x},${y} is blocked inside its core`);
         if (m.tiles[y * m.w + x + 1] === FLOOR) for (const oy of [-0.4, 0, 0.4]) assert.ok(!solidAt(m, x + 1, y + 0.5 + oy), `${seed}: path between ${x},${y} and ${x + 1},${y} is closed`);
         if (m.tiles[(y + 1) * m.w + x] === FLOOR) for (const ox of [-0.4, 0, 0.4]) assert.ok(!solidAt(m, x + 0.5 + ox, y + 1), `${seed}: path between ${x},${y} and ${x},${y + 1} is closed`);
       }
     }
+    // walking cells: two open cells side by side may differ in level only where a ramp (or tunnel) cuts the band
+    let leaks = 0;
+    for (let cy = 1; cy < m.h * FS - 1; cy++) for (let cx = 1; cx < FW - 1; cx++) {
+      const i = cy * FW + cx;
+      if (m.fine[i]) continue;
+      for (const j of [i + 1, i + FW]) if (!m.fine[j] && m.fineLvl[j] !== m.fineLvl[i] && !m.rampF[i] && !m.rampF[j]) leaks++;
+    }
+    assert.equal(leaks, 0, `${seed}: ${leaks} open cell pairs change level without a ramp`);
   }
 });
 

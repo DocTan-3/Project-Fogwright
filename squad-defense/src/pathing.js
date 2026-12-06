@@ -87,6 +87,16 @@ export function flowStep(map, dist, x, y) {
   const w = map.w;
   const tx = Math.floor(x), ty = Math.floor(y);
   const here = dist[ty * w + tx];
+  if (!(here < Infinity)) { // standing on a rock tile's open edge (the fine mask is rounder than the tiles): head for the nearest open tile
+    let bd = Infinity, bx = -1, by = -1;
+    for (let r = 1; r <= 2 && bx < 0; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+      const nx = tx + i, ny = ty + j;
+      if (nx < 0 || ny < 0 || nx >= map.w || ny >= map.h) continue;
+      const d = dist[ny * w + nx];
+      if (d < bd) { bd = d; bx = nx; by = ny; }
+    }
+    return bx < 0 ? null : { tx: bx, ty: by, x: bx + 0.5, y: by + 0.5 };
+  }
   let best = here, bx = -1, by = -1;
   for (const [dx, dy] of NB) {
     const nx = tx + dx, ny = ty + dy;
