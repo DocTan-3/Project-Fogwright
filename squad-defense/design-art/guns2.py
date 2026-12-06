@@ -3,22 +3,27 @@ GM1,GM2='#6a747c','#3b434a'   # gunmetal
 POLY1,POLY2='#58634a','#363e2c' # olive polymer
 BLK1,BLK2='#3c434a','#20262b'
 AMB='#e0b234'
-def vanguard():
+ATT_SIDE_VANGUARD=lambda opts:[]
+def vanguard(opts=None):
+    opts=opts or {}
     gm=grad(GM1,GM2); pl=grad(POLY1,POLY2); bk=grad(BLK1,BLK2); st=grad('#8a949c','#4a525a')
     o=[]
     # buffer tube + stock
-    o+=[rect(60,60,44,13,bk,2),poly('6,54 84,58 84,92 54,104 6,98',pl),rect(0,56,10,44,bk,3),
-        path('M12 64 L80 62',sw=1.4,extra='opacity=".5"'),hi(12,56,70),stipple(18,70,50,24,6),
+    o+=[rect(60,60,44,13,bk,2),poly('10,60 84,58 84,84 62,88 20,100 10,94',pl),rect(2,58,10,44,bk,3),
+        path('M12 64 L80 62',sw=1.4,extra='opacity=".5"'),hi(12,56,70),stipple(22,66,48,22,6),
         rect(84,56,8,40,st,2,2)]
     # lower receiver + grip
     o+=[poly('108,86 214,86 214,106 196,106 196,112 108,112',pl),
-        poly('116,108 146,108 134,150 108,150',pl),stipple(112,116,22,28,5),
+        poly('122,106 150,106 132,148 106,148',pl),stipple(112,114,22,28,5),
         path('M148 108 q-2 22 22 20',sw=2.2),  # trigger guard
         rect(160,100,5,13,bk,1.5), # trigger
         rect(180,96,10,5,st,1.5), # mag release
         circ(130,98,3.5,st,1.4),circ(204,96,3,st,1.2),rect(120,90,14,4,st,1)] # selector
     # magwell + mag
-    o+=[poly('168,106 204,106 212,150 190,156 178,150',bk),rect(186,150,26,7,st,1.5),
+    if opts.get('mag')=='quick':
+        o+=[poly('176,106 202,106 208,140 188,146 180,140',bk),rect(184,140,24,6,'#6fb6e8',1.5,1.8),path('M193 118 l5 -4 l5 4',sw=1.6,stroke='#e8eef0'),hi(178,108,3,24,.25)]
+    else:
+        o+=[poly('168,106 204,106 212,150 190,156 178,150',bk),rect(186,150,26,7,st,1.5),
         rect(176,114,22,8,'#d6d2b4',1.5,1.4),ticks(180,196,115.5,120.5,4,OL,1.2,.8),hi(172,108,3,30,.25)]
     # upper receiver
     o+=[rect(100,58,128,30,gm,3),hi(104,60,120),
@@ -36,14 +41,15 @@ def vanguard():
         hi(228,62,90),rect(222,56,8,40,st,2)]
     # gas block, front sight, barrel, flash hider
     o+=[rect(318,56,14,22,gm,2),poly('322,44 328,44 328,56 322,56','#252b31',1.8),
-        rect(330,69,40,9,gm,1.5,2),rect(366,62,24,22,bk,2),ticks(372,386,64,82,5,'#8a949c',1.6,.7),
-        ticks(374,386,63,83,12,'#000',2,.6)]
+        rect(330,69,40,9,gm,1.5,2)]
+    if not opts.get('muzzle'): o+=[rect(366,62,24,22,bk,2),ticks(372,386,64,82,5,'#8a949c',1.6,.7),ticks(374,386,63,83,12,'#000',2,.6)]
     # gas tube line on barrel top
     o+=[line(232,63,318,63,'#9aa4ac',1.5,.4)]
     # amber stencil bands + wear
     o+=[rect(206,60,16,6,AMB,1.5,1.8),rect(172,118,3,16,AMB,1,1.2),
         text(140,82,'AR98',AMB,8,'bold','start',True),
         scratch((112,64,136,64),(236,90,262,90),(300,70,314,70),(150,80,176,80))]
+    o+=ATT_SIDE_VANGUARD(opts)
     return ''.join(o)
 def garrison():
     gm=grad('#7a7f6c','#464b3d'); tn=grad('#9a8d68','#5c5238'); bk=grad(BLK1,BLK2); st=grad('#8a949c','#4a525a')
@@ -61,7 +67,7 @@ def garrison():
         circ(139,46,3,'#0a0c0d',1.2),hi(136,33,80,1.4,.3),rect(180,24,8,8,bk,1.2,1.5)]
     # lower + grip + mag (straight steel mag)
     o+=[poly('112,92 220,92 220,108 112,108',tn),
-        poly('118,104 146,104 138,142 112,142',tn),stipple(116,112,22,26,5),
+        poly('124,104 150,104 132,144 108,144',tn),stipple(114,112,22,26,5),
         path('M148 104 q-2 20 22 18',sw=2.2),rect(160,98,5,13,bk,1.5),
         poly('172,106 204,106 206,150 174,150',grad('#8a949c','#4a525a'),2.5),
         ticks(178,200,114,146,6,OL,1.2,.35),rect(170,148,38,6,bk,1.5,2),circ(188,128,2,'#1a1d1f',1)]
@@ -79,15 +85,15 @@ def plainsman():
     gm=grad('#80898f','#444c53'); bk=grad(BLK1,BLK2); st=grad('#aab3b9','#5a636a'); pl=grad('#4b5440','#2a3024')
     o=[]
     # frame + dust cover rail
-    o+=[poly('60,70 216,70 216,86 190,86 190,92 150,92 150,98 124,98 124,152 76,152 82,98 60,92',bk),
+    o+=[poly('60,70 216,70 216,86 190,86 190,92 158,92 158,98 134,98 122,152 68,152 84,98 60,92',bk),
         rect(176,86,38,8,'#2a3036',1.5,1.8),ticks(182,212,88,92,6,'#9aa4ac',1.2,.5)]
     # grip panel with texture
-    o+=[poly('84,96 124,96 124,148 78,148',pl,2.2),stipple(88,102,32,40,5),
-        rect(86,142,40,8,st,2,2),circ(80,146,3.5,'none',1.6)]  # base plate + lanyard ring
+    o+=[poly('88,98 132,98 121,148 72,148',pl,2.2),stipple(88,104,32,38,5),
+        rect(70,146,54,8,st,2,2),circ(66,150,3.5,'none',1.6)]  # base plate + lanyard ring
     # mag well + mag base
-    o+=[rect(96,148,36,6,st,2,2)]
+    o+=[]
     # trigger guard + trigger
-    o+=[path('M126 98 q2 24 30 22 L172 118 L170 98',sw=2.6),rect(144,100,4,13,bk,1.2,1.5)]
+    o+=[path('M136 98 q2 24 32 22 L178 118 L176 98',sw=2.6),rect(150,100,4,13,bk,1.2,1.5)]
     # slide
     o+=[rect(56,44,178,34,gm,4),hi(60,46,166),
         rect(150,50,40,12,'#20262b',2,1.8),rect(152,52,34,4,gm,1,1.2), # ejection port + extractor
@@ -102,31 +108,32 @@ def plainsman():
         scratch((66,52,92,52),(150,70,200,70),(130,104,146,104),(92,130,116,130))]
     return ''.join(o)
 def scattergun():
-    gm=grad('#6a747c','#363e45'); bk=grad(BLK1,BLK2); st=grad('#8a949c','#4a525a'); wd=grad('#9a5e34','#52301a'); rd=grad('#d6402e','#7a1d14')
+    gm=grad('#6a747c','#363e45'); bk=grad(BLK1,BLK2); st=grad('#8a949c','#4a525a'); wd=grad('#9a5e34','#52301a'); rd=grad('#d6402e','#7a1d14'); cv=grad('#4b5a45','#2b3626')
     o=[]
-    # wooden stock with grain + rubber pad
-    o+=[poly('10,62 108,56 108,104 54,120 10,106',wd,2.6),rect(4,60,10,48,bk,3),
-        path('M20 72 q40 -4 84 -4 M18 84 q40 -3 86 -3 M22 96 q36 -2 70 2',sw=1,stroke='#2a160b',extra='opacity=".55"'),hi(16,64,86,1.6,.2)]
-    # pistol grip stock section + receiver
-    o+=[rect(104,50,86,50,gm,4),hi(108,52,78),
-        rect(128,58,40,16,'#20262b',2,1.8),rect(140,60,18,5,gm,1,1.2), # ejection port
-        rect(122,82,34,9,bk,2,1.8),circ(139,86.5,2,st,1),  # loading gate
-        circ(114,60,2.4,st,1),circ(180,58,2.4,st,1),
-        path('M148 100 q-2 22 22 20',sw=2.4),rect(160,94,5,12,bk,1.5), # guard + trigger
-        poly('114,96 142,96 132,138 108,138',wd,2.4),stipple(114,104,20,28,5)]
-    # barrel + mag tube + vent rib
-    o+=[rect(188,54,180,13,gm,2.2),hi(190,56,176),rect(188,70,150,12,st,2.2),
-        rect(186,52,10,32,bk,2),rect(310,66,14,20,bk,2,2),  # tube cap
-        rect(366,52,8,15,bk,1.5,2),circ(370,56,2.2,'#0a0c0d',1),
-        rect(354,43,7,10,bk,1.2,1.5),circ(357.5,43,2.5,'#d8dde0',1)]  # bead sight
-    # pump forend with ribs
-    o+=[rect(206,68,108,18,wd,5,2.6),ticks(216,304,72,84,9,'#2a160b',2.4,.7),hi(212,70,96,1.4,.2)]
-    # side saddle shells (red hulls w/ brass)
+    # wooden stock: top line slopes toward the butt, butt pad, grain
+    o+=[poly('14,70 60,62 106,58 106,100 66,106 38,116 14,114',wd),rect(4,66,10,50,bk,3),
+        path('M20 80 q40 -8 84 -12 M20 92 q40 -6 80 -8 M24 104 q30 -2 64 -6',sw=1,stroke='#2a160b',extra='opacity=".55"'),hi(20,72,80,1.6,.2)]
+    # receiver (longer: loading gate, ejection port, side-saddle carrier on the same side)
+    o+=[rect(104,50,110,50,gm,4),hi(108,52,102),
+        rect(170,58,38,16,'#20262b',2,1.8),rect(180,60,16,5,gm,1,1.2),
+        rect(168,82,34,9,bk,2,1.8),circ(185,86.5,2,st,1),
+        circ(114,60,2.4,st,1),circ(206,92,2.4,st,1),
+        path('M150 100 q-2 22 22 20',sw=2.4),rect(162,94,5,12,bk,1.5),
+        poly('122,98 150,98 134,138 110,138',wd,2.4),stipple(118,106,20,26,5)]
+    # side-saddle: shell carrier strap on the receiver side, shells standing in loops
+    o+=[rect(110,62,56,20,cv,3,2.2),line(112,64,164,64,'#8fa088',1,.5)]
     for i in range(4):
-        x=196+i*12
-        o+=[rect(x,34,9,17,rd,2,1.5),rect(x,45,9,6,'#c9a24a',1,1.2),rect(x+0.5,34,8,4,'#d8dde0',1,1)]
-    o+=[rect(186,92,12,5,AMB,1.2,1.5),text(124,50,'SG12',AMB,8,'bold','start',True),
-        scratch((110,54,150,54),(228,56,300,56),(232,88,300,88))]
+        x=116+i*13
+        o+=[rect(x,60,10,16,rd,2,1.5),rect(x,70,10,7,'#c9a24a',1,1.2),rect(x+.5,60,9,4,'#d8dde0',1,1),line(x-1.5,66,x+11.5,66,OL,2,.9)]
+    # barrel + magazine tube + vent rib + bead sight
+    o+=[rect(212,54,156,13,gm,2.2),hi(214,56,152),rect(212,70,128,12,st,2.2),
+        rect(210,52,10,32,bk,2),rect(322,66,14,20,bk,2,2),
+        rect(366,52,8,15,bk,1.5,2),circ(370,56,2.2,'#0a0c0d',1),
+        rect(354,43,7,10,bk,1.2,1.5),circ(357.5,43,2.5,'#d8dde0',1)]
+    # pump forend with ribs
+    o+=[rect(226,68,96,18,wd,5,2.6),ticks(236,314,72,84,9,'#2a160b',2.4,.7),hi(232,70,84,1.4,.2)]
+    o+=[rect(206,94,10,5,AMB,1.2,1.5),text(124,50,'SG12',AMB,8,'bold','start',True),
+        scratch((110,54,160,54),(230,56,300,56),(232,88,300,88))]
     return ''.join(o)
 GUNS=[('AR98 Vanguard','Assault rifle · Basic Issue','Modular gas-operated rifle: top rail, forward assist, 30-round mag',vanguard()),
       ('AR54 Garrison','Assault rifle · Basic Issue','Short-stroke piston carbine: carry-handle sight, folding stock, steel mag',garrison()),
