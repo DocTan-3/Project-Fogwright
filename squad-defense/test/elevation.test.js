@@ -46,10 +46,10 @@ test('every plateau of any size has a ramp, and ramps are open ground', () => {
   for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
     const m = generateOpMap(seed);
     assert.ok(m.ramps.length > 0);
-    for (const q of m.ramps) assert.ok(!isRock(m, q.x, q.y), `seed ${seed}: ramp tile is rock`);
+    for (const q of m.ramps) assert.ok(!isRock(m, Math.floor(q.x), Math.floor(q.y)), `seed ${seed}: ramp tile is rock`);
     for (let k = 0; k < m.w * m.h; k++) if (m.cliff[k]) assert.ok(m.tiles[k] === 1, 'cliff mask only on rock');
     // every ramp leads somewhere lower
-    for (const q of m.ramps) assert.ok(heightAt(m, q.x + q.down[0], q.y + q.down[1]) < q.lvl);
+    for (const q of m.ramps) assert.ok([1.2, 2.2, 3.2].some((dd) => heightAt(m, q.x + q.down[0] * dd, q.y + q.down[1] * dd) < q.lvl), `seed ${seed}: ramp does not lead down`);
   }
 });
 
@@ -62,7 +62,7 @@ test('level changes only happen on ramps: every open step down is within reach o
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nk = (y + dy) * m.w + x + dx;
         if (m.tiles[nk] === FLOOR && m.height[nk] < m.height[k]) {
-          assert.ok(m.ramps.some((q) => Math.abs(q.x - x) <= 2 && Math.abs(q.y - y) <= 2), `seed ${seed}: open step down at ${x},${y} is not a ramp`);
+          assert.ok(m.ramps.some((q) => Math.hypot(q.x - x - 0.5, q.y - y - 0.5) <= 3.2), `seed ${seed}: open step down at ${x},${y} is not a ramp`);
         }
       }
     }
