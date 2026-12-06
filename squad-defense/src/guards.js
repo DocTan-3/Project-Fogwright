@@ -50,6 +50,7 @@ export function placeGuards(state, spawnFn, scale) {
     for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) if (map.tiles[(y + dy) * map.w + x + dx] !== FLOOR) return false;
     return true;
   };
+  const offRamp = (p) => !(map.ramps || []).some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 4);
   const taken = [];
   const farFromPacks = (p, d) => taken.every((q) => Math.hypot(q.x - p.x, q.y - p.y) >= d);
   const awayFromKey = (p) => Math.hypot(p.x - map.drop.x, p.y - map.drop.y) >= GUARDS.minFromDrop && Math.hypot(p.x - map.extract.x, p.y - map.extract.y) >= 9;
@@ -76,7 +77,7 @@ export function placeGuards(state, spawnFn, scale) {
       for (let t = 0; t < 80; t++) {
         const k = open[randInt(r, open.length)], p = toXY(k);
         const d = Math.hypot(p.x - o.x, p.y - o.y);
-        if (d < 6 || d > 11 || !clear(k, 1) || !farFromPacks(p, 6)) continue;
+        if (d < 6 || d > 11 || !clear(k, 1) || !offRamp(p) || !farFromPacks(p, 6)) continue;
         taken.push(p); spawnPack(p, sizeFor() + 1); break;
       }
     }
@@ -84,18 +85,18 @@ export function placeGuards(state, spawnFn, scale) {
   // scattered packs
   for (let t = 0, n = 0; t < 1500 && n < GUARDS.packs; t++) {
     const k = open[randInt(r, open.length)], p = toXY(k);
-    if (!awayFromKey(p) || !clear(k, 1) || !farFromPacks(p, 12)) continue;
+    if (!awayFromKey(p) || !clear(k, 1) || !offRamp(p) || !farFromPacks(p, 12)) continue;
     taken.push(p); spawnPack(p, sizeFor()); n++;
   }
   // patrols: a loop of three or four waypoints within about 18 tiles of the start
   for (let t = 0, n = 0; t < 800 && n < GUARDS.patrols; t++) {
     const k = open[randInt(r, open.length)], p = toXY(k);
-    if (!awayFromKey(p) || !clear(k, 1)) continue;
+    if (!awayFromKey(p) || !clear(k, 1) || !offRamp(p)) continue;
     const route = [p];
     for (let g = 0; g < 60 && route.length < 4; g++) {
       const q = toXY(open[randInt(r, open.length)]);
       const dd = Math.hypot(q.x - p.x, q.y - p.y);
-      if (dd < 8 || dd > 18 || !clear(Math.floor(q.y) * map.w + Math.floor(q.x), 1)) continue;
+      if (dd < 8 || dd > 18 || !offRamp(q) || !clear(Math.floor(q.y) * map.w + Math.floor(q.x), 1)) continue;
       route.push(q);
     }
     if (route.length < 3) continue;
