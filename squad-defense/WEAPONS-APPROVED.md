@@ -94,3 +94,6 @@ Personal perk, Combat Engineers page 3. Your own call delay is 30% shorter (a 2 
 
 ## Fieldworks (approved 2026-12-06)
 Team perk, Combat Engineers page 5. All squad deployables get +20% health and +15% duration. Counts once per squad. No noise.
+
+## Triage Pack (approved 2026-12-06)
+Backpack, Field Medical page 3. Healing items +1 charge, healing done +15%, revive time -25%. Takes the backpack slot.
