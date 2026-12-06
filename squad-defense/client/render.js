@@ -543,7 +543,7 @@ export function createRenderer(canvas, mini) {
     mini.style.left = `${Math.round(iw - 8 - sw0 + ((iw - mw) / 2 - (iw - 8 - sw0)) * t)}px`;
     mini.style.top = `${Math.round(8 + ((ih - mh) / 2 - 8) * t)}px`;
     mini.style.right = 'auto';
-    mini.style.background = t > 0 ? `rgba(0,0,0,${0.5 + 0.4 * t})` : '#000';
+    mini.style.background = t > 0 ? `rgba(0,0,0,${0.5 + 0.4 * t})` : 'transparent';
     const dpr = window.devicePixelRatio || 1;
     if (mini.width !== Math.round(mw * dpr) || mini.height !== Math.round(mh * dpr)) { mini.width = Math.round(mw * dpr); mini.height = Math.round(mh * dpr); }
     mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -555,7 +555,7 @@ export function createRenderer(canvas, mini) {
     const rad = (Math.min(mw, mh) / 2 - 1) * (1 - t);
     mctx.save();
     mctx.beginPath();
-    if (t >= 1) mctx.rect(0, 0, mw, mh); else mctx.roundRect(1, 1, mw - 2, mh - 2, Math.max(rad, 6 * t));
+    if (t >= 1) mctx.rect(0, 0, mw, mh); else mctx.roundRect(1, 1, mw - 2, mh - 2, rad);
     mctx.clip();
     mctx.fillStyle = '#050805'; mctx.fillRect(0, 0, mw, mh);
     mctx.translate(mw / 2, mh / 2); mctx.scale(k, k); mctx.translate(-cx, -cy);
@@ -588,7 +588,7 @@ export function createRenderer(canvas, mini) {
     mctx.restore();
     mctx.strokeStyle = `rgba(120,255,160,${0.5})`; mctx.lineWidth = 1.5;
     mctx.beginPath();
-    if (t >= 1) mctx.rect(0.5, 0.5, mw - 1, mh - 1); else mctx.roundRect(1, 1, mw - 2, mh - 2, Math.max(rad, 6 * t));
+    if (t >= 1) mctx.rect(0.5, 0.5, mw - 1, mh - 1); else mctx.roundRect(1, 1, mw - 2, mh - 2, rad);
     mctx.stroke();
     if (t > 0.9) {
       mctx.fillStyle = '#9c9'; mctx.font = '12px monospace';

@@ -379,7 +379,7 @@ function drawHud() {
   else if (s.phase === 'op') phase = `Time left <b>${fmtTime(OPS.timeLimit - s.tick)}</b>`;
   else phase = s.extract.calledAt ? `Dropship in <b>${fmtTime(s.extract.arriveAt - s.tick)}</b>` : '<b>Reach the landing zone</b>';
   const baseOrHeat = s.base ? `<span>Base <b>${Math.max(0, Math.round((100 * s.base.hp) / s.base.maxHp))}%</b></span>` : `<span>Threat <b>${s.op.heat}</b>/${OPS.heatMax}</span>`;
-  $('top').innerHTML = `${phase}${baseOrHeat}<span>Reinforcements <b>${s.reinforcements}</b></span><span>Carrying <b>${fmtRes(human.loot) || 'nothing'}</b></span>`;
+  $('top').innerHTML = `<span>${phase}</span>${baseOrHeat}<span>Reinforcements <b>${s.reinforcements}</b></span><span>Carrying <b>${fmtRes(human.loot) || 'nothing'}</b></span>`;
   if (s.op) drawObjectives(s);
 
   $('squad').innerHTML = s.players.map((p) => {
@@ -415,7 +415,7 @@ function drawObjectives(s) {
     else if (o.type === 'uplink' || o.type === 'terminal') detail = `${Math.floor((100 * o.progress) / o.need)}%${o.type === 'terminal' && o.status === 'idle' && !o.done ? ' · go to it' : ''}`;
     else if (o.type === 'sample') detail = o.done ? '' : o.carrier ? 'carried' : 'on the ground';
     const bar = !o.done && o.need > 1 ? `<div class="meter"><div style="width:${(100 * o.progress) / o.need}%"></div></div>` : '';
-    return `<div class="${o.done ? 'done' : ''}">${o.done ? '✓' : '○'} ${OBJECTIVE_NAMES[o.type]} <span style="color:var(--dim)">${detail}</span>${bar}</div>`;
+    return `<div class="${o.done ? 'done' : ''}">${o.done ? '■' : '□'} ${OBJECTIVE_NAMES[o.type]} <span style="color:var(--dim)">${detail}</span>${bar}</div>`;
   });
   const all = s.op.objectives.every((o) => o.done);
   const ex = s.extract.calledAt ? `Dropship in ${fmtTime(s.extract.arriveAt - s.tick)}: stay in the zone` : all ? 'Go to the landing zone (green on the map)' : 'Landing zone locked until all objectives are done';
