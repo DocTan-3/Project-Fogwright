@@ -61,3 +61,6 @@ Disposable Rocket (support weapon, two-handed), from the Disposable Rockets call
 
 ## MR90 Farsight (approved 2026-12-06)
 Sniper rifle (Marksman, two-handed, bolt action), Marksman page 4, needs a data pack. 40 RPM with a bolt cycle, damage 100, armor pen 3, mag 5, reserve 6 spare mags (30), reload 2.6 s, range 30, noise 24, bullet L, tags piercing (1 bug).
+
+## Echo Decoy (approved 2026-12-06)
+Throwable, Marksman page 2. 2 charges per mission, throw range 14, bugs within 30 tiles head for it for 8 s, no damage, noise 30 while active.
