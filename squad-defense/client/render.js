@@ -9,7 +9,7 @@ import { drawSoldier, GAME_WEAPON_ART } from '../art/soldier.js';
 import { drawBug } from '../art/bugs.js';
 import { drawCreep, drawStructure } from '../art/base.js';
 import { armorOf } from '../src/armor.js';
-import { isRock } from '../src/map.js';
+import { blocksShot, heightAt } from '../src/map.js';
 import { visibleEnemyIds } from '../src/vision.js';
 import { buildMiniTerrain, buildTerrain } from './terrain.js';
 
@@ -300,7 +300,7 @@ export function createRenderer(canvas, mini) {
     for (const [lv, a0, a1] of plates) {
       if (!lv) continue;
       ctx.strokeStyle = ARMOR_COLORS[Math.min(lv, 4)];
-      ctx.globalAlpha = 0.7; ctx.lineWidth = 0.6 + lv * 0.9;
+      ctx.globalAlpha = 0.55; ctx.lineWidth = 0.4 + lv * 0.5;
       ctx.beginPath(); ctx.arc(sx, sy, r * 1.15 + 1 + lv * 0.6, a + a0 + 0.08, a + a1 - 0.08); ctx.stroke();
     }
     ctx.globalAlpha = 1;
@@ -337,7 +337,7 @@ export function createRenderer(canvas, mini) {
       loadout: p.strats.map((st) => STRATAGEMS[st.id].role).filter(Boolean),
     });
     if (!p.alive) return;
-    if (p.id === view.humanId) { ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]); circle(sx, sy, r * 2.3); ctx.stroke(); ctx.setLineDash([]); }
+    if (p.id === view.humanId) { const cy = sy - r * 3.3; ctx.fillStyle = '#ffe58a'; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx - 4, cy - 5); ctx.lineTo(sx + 4, cy - 5); ctx.lineTo(sx, cy); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     if (p.carrying) drawStructure(ctx, sx, sy - r * 2.8, art(26), { kind: 'sample', t: now() });
     bar(sx - r * 1.3, sy - r * 2.3, r * 2.6, 3, p.hp / p.maxHp, '#7dff9a');
     ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center';
@@ -420,8 +420,9 @@ export function createRenderer(canvas, mini) {
       const a = a0 + ((a1 - a0) * i) / rays;
       const dx = Math.cos(a), dy = Math.sin(a);
       let d = 0.2;
+      const top = Math.max(heightAt(state.map, x, y), 0);
       while (d < range) {
-        if (isRock(state.map, Math.floor(x + dx * d), Math.floor(y + dy * d))) break;
+        if (blocksShot(state.map, Math.floor(x + dx * d), Math.floor(y + dy * d), top)) break;
         d += 0.2;
       }
       d = Math.min(range, d + 0.35);

@@ -1117,17 +1117,16 @@ function helmetLight(S, hx, hr) {
   const { c, P, opts, t } = S;
   const slots = opts.loadout;
   if (!slots || !slots.length) return;
-  const n = slots.length, gap = n > 1 ? 0.22 : 0, r = hr + 1.6;
-  const pulse = 0.75 + 0.25 * Math.sin(t * 3);
-  c.save(); c.lineCap = 'round';
-  c.beginPath(); c.arc(hx, 0, r, 0, TAU); c.strokeStyle = 'rgba(8,10,8,0.85)'; c.lineWidth = 3.4; c.stroke();
+  // small colored pips on the back of the helmet, one per support slot; empty slots are dim
+  const n = slots.length, r = hr * 0.62;
+  c.save();
   for (let i = 0; i < n; i++) {
     const col = LOADOUT_COLORS[slots[i]];
-    const a0 = -Math.PI / 2 + (i / n) * TAU + gap / 2, a1 = -Math.PI / 2 + ((i + 1) / n) * TAU - gap / 2;
-    c.beginPath(); c.arc(hx, 0, r, a0, a1);
-    if (!col) { c.strokeStyle = 'rgba(60,64,60,0.9)'; c.lineWidth = 1.6; c.stroke(); continue; }
-    c.strokeStyle = alpha(col, 0.35 * pulse); c.lineWidth = 4.6; c.stroke();
-    c.strokeStyle = light(col, 0.25); c.lineWidth = 1.8; c.stroke();
+    const a = Math.PI + (i - (n - 1) / 2) * 0.62;
+    const px = hx + Math.cos(a) * r, py = Math.sin(a) * r;
+    c.beginPath(); c.arc(px, py, 1.25, 0, TAU);
+    c.fillStyle = col ? light(col, 0.15) : 'rgba(60,64,60,0.9)'; c.fill();
+    c.strokeStyle = 'rgba(8,10,8,0.8)'; c.lineWidth = 0.5; c.stroke();
   }
   c.restore();
 }

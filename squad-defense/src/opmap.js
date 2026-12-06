@@ -58,24 +58,28 @@ export function generateOpMap(seed, opts = {}) {
     }
   }
 
-  // 4. cliffs: a tile next to lower ground is a cliff face; some become ramps
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const k = y * w + x;
-    let lower = false;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+  // 4. cliffs: a tile next to lower ground is a cliff face (stops walking, not fire from above).
+  //    Ramps are then cut on purpose: every plateau gets one to three, and plateaus with a place on them
+  //    get at least two, so no fortress is a dead end for bugs or squads.
+  const cliff = new Array(N).fill(0);
+  const lowerDir = (x, y) => {
+    for (const [dx, dy] of DIRS) {
       const nx = x + dx, ny = y + dy;
-      if (nx >= 0 && ny >= 0 && nx < w && ny < h && height[ny * w + nx] < height[k]) lower = true;
+      if (nx >= 0 && ny >= 0 && nx < w && ny < h && height[ny * w + nx] < height[y * w + x]) return [dx, dy];
     }
-    if (lower && hashCell(sh ^ 0x1234567, x >> 2, y >> 2) > 0.16) tiles[k] = ROCK;
-  }
+    return null;
+  };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (lowerDir(x, y)) { tiles[y * w + x] = ROCK; cliff[y * w + x] = 1; }
+  const ramps = cutRamps(r, w, h, height, tiles, cliff, lowerDir, places);
 
-  // 5. rock outcrops
+  // 5. rock outcrops (never on a ramp)
+  const onRamp = (x, y) => ramps.some((q) => Math.abs(q.x - x) <= 3 && Math.abs(q.y - y) <= 3);
   const outcrops = Math.round(N / 180);
   for (let c = 0; c < outcrops; c++) {
     let x = 2 + randInt(r, w - 4), y = 2 + randInt(r, h - 4);
     const size = 3 + randInt(r, 14);
     for (let i = 0; i < size; i++) {
-      if (far(x, y, 7)) tiles[y * w + x] = ROCK;
+      if (far(x, y, 7) && !onRamp(x, y)) tiles[y * w + x] = ROCK;
       const d = randInt(r, 4);
       x = Math.min(w - 2, Math.max(1, x + (d === 0 ? 1 : d === 1 ? -1 : 0)));
       y = Math.min(h - 2, Math.max(1, y + (d === 2 ? 1 : d === 3 ? -1 : 0)));
@@ -111,7 +115,7 @@ export function generateOpMap(seed, opts = {}) {
     if (x > 0 && y > 0 && x < w - 1 && y < h - 1 && (x - p.x) ** 2 + (y - p.y) ** 2 <= 26) tiles[y * w + x] = FLOOR;
   }
 
-  const map = { w, h, tiles, height, seed: String(seed), op: true };
+  const map = { w, h, tiles, height, cliff, ramps, seed: String(seed), op: true };
 
   // 9. connectivity: every place reachable from the drop zone without breaking walls
   for (const p of places.slice(1)) if (!walkable(map, drop, p)) carve(map, r, p.x, p.y, drop.x, drop.y);
@@ -126,6 +130,9 @@ export function generateOpMap(seed, opts = {}) {
       reach = flood(map, drop);
     } else for (const q of region) tiles[q] = ROCK;
   }
+
+  // a cliff tile that was carved or built over is no longer a cliff
+  for (let k = 0; k < N; k++) if (tiles[k] !== ROCK) cliff[k] = 0;
 
   // 10. fuel tanks on open ground
   const tanks = [];
@@ -154,6 +161,55 @@ export function generateOpMap(seed, opts = {}) {
   map.objectives = objectives;
   map.tanks = tanks;
   return map;
+}
+
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+// Cut ramps through the cliffs. A plateau is a connected area of one height above the lowest ground.
+// A ramp is a strip three tiles wide along the cliff edge, opened from the plateau down to the level below.
+// Returns the ramp centres.
+function cutRamps(r, w, h, height, tiles, cliff, lowerDir, places) {
+  const region = new Int32Array(w * h).fill(-1);
+  const out = [];
+  let id = 0;
+  for (let s = 0; s < w * h; s++) {
+    if (region[s] >= 0) continue;
+    const lvl = height[s];
+    const cells = [s];
+    region[s] = id;
+    for (let i = 0; i < cells.length; i++) {
+      const k = cells[i], x = k % w, y = (k - x) / w;
+      for (const [dx, dy] of DIRS) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 1 || ny < 1 || nx >= w - 1 || ny >= h - 1) continue;
+        const nk = ny * w + nx;
+        if (region[nk] < 0 && height[nk] === lvl) { region[nk] = id; cells.push(nk); }
+      }
+    }
+    id++;
+    if (lvl === 0 || cells.length < 12) continue;
+    const edge = cells.filter((k) => cliff[k] && (k % w) > 1 && (k % w) < w - 2 && Math.floor(k / w) > 1 && Math.floor(k / w) < h - 2);
+    if (!edge.length) continue;
+    const hasPlace = places.some((p) => region[p.y * w + p.x] === id - 1);
+    const want = Math.min(3, 1 + (hasPlace ? 1 : 0) + (cells.length > 500 ? 1 : 0));
+    const mine = [];
+    for (let t = 0; t < 120 && mine.length < want; t++) {
+      const k = edge[randInt(r, edge.length)], x = k % w, y = (k - x) / w;
+      if (mine.some((q) => Math.hypot(q.x - x, q.y - y) < 12)) continue;
+      const dir = lowerDir(x, y);
+      if (!dir) continue;
+      // the strip runs along the edge (perpendicular to the way down)
+      const sx = dir[1] !== 0 ? 1 : 0, sy = dir[0] !== 0 ? 1 : 0;
+      for (let q = -1; q <= 1; q++) {
+        const cx = x + sx * q, cy = y + sy * q;
+        if (region[cy * w + cx] !== id - 1 || !cliff[cy * w + cx]) continue;
+        tiles[cy * w + cx] = FLOOR; cliff[cy * w + cx] = 0;
+      }
+      mine.push({ x, y, lvl, down: dir });
+    }
+    out.push(...mine);
+  }
+  return out;
 }
 
 function walkable(map, a, b) {

@@ -5,7 +5,7 @@
 import { hitMult } from './armor.js';
 import { rand, randInt } from './rng.js';
 import { ENEMIES, ITEMS, PERSONALITIES, RULES, STRATAGEMS, WEAPONS } from './config.js';
-import { isRock } from './map.js';
+import { isRock, fireClear } from './map.js';
 import { distanceTo, tracePath } from './pathing.js';
 import { baseDist, flowField, inBase } from './sim.js';
 import { visibleEnemyIds } from './vision.js';
@@ -298,14 +298,9 @@ function norm2(x, y) {
   return { x: x / l, y: y / l, l };
 }
 
+// line of fire between two points: cliffs let fire pass from above (see map.fireClear)
 function los(state, a, b) {
-  const d = dist(a, b);
-  const n = Math.ceil(d / 0.5);
-  for (let i = 1; i < n; i++) {
-    const t = i / n;
-    if (isRock(state.map, Math.floor(a.x + (b.x - a.x) * t), Math.floor(a.y + (b.y - a.y) * t))) return false;
-  }
-  return true;
+  return fireClear(state.map, a.x, a.y, b.x, b.y);
 }
 
 // Bots only shoot what the squad can see (shared view cones), within range and line of fire.

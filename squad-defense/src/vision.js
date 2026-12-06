@@ -1,11 +1,11 @@
 // Squad vision as a pure function of the mission state. Each living player sees a small circle all
 // around plus the view cone of their active weapon, pointing where they aim. Sentries see their own
-// range. Rock, cliffs and walls block sight. With shared vision (VISION.shared) a squad sees
+// range. Rock and walls block sight; a cliff blocks it only for someone below it. With shared vision (VISION.shared) a squad sees
 // everything any of its members sees. A server can use visibleEnemyIds() to send each squad only
 // the bugs it can see.
 
 import { DEVICES, VISION, WEAPONS } from './config.js';
-import { isRock } from './map.js';
+import { fireClear } from './map.js';
 
 export function viewCone(p) {
   const [baseRange, cosHalf] = WEAPONS[p.guns[p.slot].id].view;
@@ -13,14 +13,9 @@ export function viewCone(p) {
   return { range, cosHalf };
 }
 
-// true when no solid tile lies between a and b (sampled every half tile)
+// true when sight is clear between a and b: rock and walls block, cliffs only from below
 export function clearLine(map, ax, ay, bx, by) {
-  const dx = bx - ax, dy = by - ay;
-  const n = Math.ceil(Math.sqrt(dx * dx + dy * dy) / 0.5);
-  for (let i = 1; i < n; i++) {
-    if (isRock(map, Math.floor(ax + (dx * i) / n), Math.floor(ay + (dy * i) / n))) return false;
-  }
-  return true;
+  return fireClear(map, ax, ay, bx, by);
 }
 
 export function playerSees(state, p, x, y) {
