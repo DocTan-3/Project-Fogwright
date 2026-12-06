@@ -56,7 +56,7 @@ function reloadStart(kind) {
 // Mixer: every sound belongs to a category with its own gain (the knobs for tuning the balance), all feeding one master
 // through a limiter, so many fast guns at once cannot clip. Gunfire is the quietest of the main groups (Doc: too loud).
 // Explosions have no recordings yet; the category is here so they land at a sensible level when they do.
-export const CATEGORY_GAIN = { guns: 0.3, reloads: 0.6, bugs: 0.8, explosions: 0.8, steps: 0.16, voice: 0.2, ambience: 0.12 };
+export const CATEGORY_GAIN = { guns: 0.3, reloads: 0.6, bugs: 0.8, explosions: 0.8, steps: 0.16, voice: 0.5, ambience: 0.12 };
 const MAX_VOICES = { guns: 8, reloads: 6, bugs: 8, explosions: 4, steps: 4, voice: 2, ambience: 8 };
 const categoryOf = (name) => (name.startsWith('amb_') ? 'ambience' : name.startsWith('say_') ? 'voice' : name.startsWith('step_') ? 'steps' : name.startsWith('bug_') ? 'bugs' : name.includes('reload') ? 'reloads' : name.includes('boom') ? 'explosions' : 'guns');
 const VOLUME_KEY = 'squad-defense-volume';
@@ -66,8 +66,8 @@ export function createSfx() {
   const buffers = {};
   let volume = 0.6;
   const cats = {}; const live = { guns: 0, reloads: 0, bugs: 0, explosions: 0, steps: 0, voice: 0, ambience: 0 };
-  const userGuns = { v: 1, amb: 1 }; // the pause menu's Gunfire slider scales the guns category
-  try { const s = JSON.parse(globalThis.localStorage?.getItem(VOLUME_KEY) || 'null'); if (s) { volume = s.master ?? volume; userGuns.v = s.guns ?? 1; userGuns.amb = s.ambience ?? 1; } } catch { /* no storage */ }
+  const userGuns = { v: 1, amb: 1, voice: 1 }; // the pause menu's Gunfire slider scales the guns category
+  try { const s = JSON.parse(globalThis.localStorage?.getItem(VOLUME_KEY) || 'null'); if (s) { volume = s.master ?? volume; userGuns.v = s.guns ?? 1; userGuns.amb = s.ambience ?? 1; userGuns.voice = s.voices ?? 1; } } catch { /* no storage */ }
   const dataToBuffer = async (uri) => {
     const bin = atob(uri.slice(uri.indexOf(',') + 1));
     const bytes = new Uint8Array(bin.length);
@@ -81,7 +81,7 @@ export function createSfx() {
     const limiter = ctx.createDynamicsCompressor(); // acts as a limiter: low threshold, hard ratio, fast attack
     limiter.threshold.value = -14; limiter.knee.value = 6; limiter.ratio.value = 14; limiter.attack.value = 0.003; limiter.release.value = 0.12;
     master.connect(limiter); limiter.connect(ctx.destination);
-    for (const k of Object.keys(CATEGORY_GAIN)) { cats[k] = ctx.createGain(); cats[k].gain.value = CATEGORY_GAIN[k] * (k === 'guns' ? userGuns.v : k === 'ambience' ? userGuns.amb : 1); cats[k].connect(master); }
+    for (const k of Object.keys(CATEGORY_GAIN)) { cats[k] = ctx.createGain(); cats[k].gain.value = CATEGORY_GAIN[k] * (k === 'guns' ? userGuns.v : k === 'ambience' ? userGuns.amb : k === 'voice' ? userGuns.voice : 1); cats[k].connect(master); }
     loading = Promise.all(Object.entries(SFX_DATA).map(async ([k, uri]) => { try { buffers[k] = await dataToBuffer(uri); } catch { /* a bad file just stays silent */ } }));
   }
   // browsers only start audio after a click or key; unlock on the first one
@@ -106,7 +106,7 @@ export function createSfx() {
     const d = Math.hypot(who.x - me.x, who.y - me.y);
     return d >= range ? 0 : Math.max(0.1, 1 - d / range) ** 1.5;
   };
-  function save() { try { globalThis.localStorage?.setItem(VOLUME_KEY, JSON.stringify({ master: volume, guns: userGuns.v, ambience: userGuns.amb })); } catch { /* ignore */ } }
+  function save() { try { globalThis.localStorage?.setItem(VOLUME_KEY, JSON.stringify({ master: volume, guns: userGuns.v, ambience: userGuns.amb, voices: userGuns.voice })); } catch { /* ignore */ } }
   // ---- footsteps and bug skitter: looping recordings whose level follows who is moving ----
   // Ground: the mission map is all dirt, so steps are dirt_walk, and sprinting uses grass_run (the only run loop) a little
   // slower. grass_walk is saved for when grass ground exists. The ship hub is metal deck and has no steps.
@@ -210,7 +210,7 @@ export function createSfx() {
       speaking = true; speakerId = q.p.id; voiceLog.push(q.name); if (voiceLog.length > 20) voiceLog.shift();
       play(['say_radio_beep_1', 0.35, 1], 1); // radio click as the line opens
       const src = ctx.createBufferSource(); src.buffer = buf;
-      const g = ctx.createGain(); g.gain.value = 0.75 * Math.max(0.35, loud);
+      const g = ctx.createGain(); g.gain.value = 0.85 * Math.max(0.5, loud); // teammates stay clearly audible; the limiter on the master keeps peaks in check
       src.connect(g); g.connect(cats.voice);
       src.onended = () => { speaking = false; speakerId = 0; play(['say_radio_beep_2', 0.25, 1], 1); pump(); };
       src.start();
@@ -340,6 +340,8 @@ export function createSfx() {
     get gunVolume() { return userGuns.v; },
     setAmbienceVolume(v) { userGuns.amb = Math.max(0, Math.min(1, v)); if (cats.ambience) cats.ambience.gain.value = CATEGORY_GAIN.ambience * userGuns.amb; save(); },
     get ambienceVolume() { return userGuns.amb; },
+    setVoiceVolume(v) { userGuns.voice = Math.max(0, Math.min(1, v)); if (cats.voice) cats.voice.gain.value = CATEGORY_GAIN.voice * userGuns.voice; save(); },
+    get voiceVolume() { return userGuns.voice; },
     ready: () => loading,
     get loaded() { return Object.keys(buffers).length; },
     get playing() { return active; },
