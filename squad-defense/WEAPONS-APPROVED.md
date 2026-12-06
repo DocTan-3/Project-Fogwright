@@ -178,3 +178,9 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 ### Hailfall (Air Wing strike call, purple) - APPROVED as pitched
 - Call delay 4 s after beacon; circle radius 9 tiles takes 24 bomblets over 3 s. Each 45 damage in a 2 tile blast, pen 2, explosive. Cooldown 120 s, 3 uses per mission. Hurts squadmates. Noise 40 over the strike. Good vs light bugs, weak vs armor.
 - Look: the GS-1 passes low; dozens of small round bombs rain out in a spread, each a small orange flash and dust puff.
+
+### Guard Orbit (DEFAULT air call for every player, purple) - APPROVED as pitched
+- Not an Air Wing unlock: default for all players. Power comes from the ship's GS-1 jet and the Hangar module tier. Call delay 4 s, orbit radius 12 tiles around the beacon, cannon only at low tiers, no friendly fire, noise 22 while firing. Cooldown 130 s, 3 uses per mission.
+- Hangar tiers: Mk I 15 s orbit, cannon 12 dmg x3/s pen 1. Mk II 20 s, 16 dmg x4/s pen 2. Mk III 25 s, 20 dmg x4/s pen 2, + two wing missiles (80 splash, pen 3). Mk IV 30 s, 24 dmg x5/s pen 3, four missiles. Mk V 35 s, 28 dmg x6/s pen 3, four missiles, cooldown 100 s.
+- Look: GS-1 banks in a wide circle; tracer from nose cannon; missiles streak off wing pylons at higher tiers.
+- (Veil Pass was rejected and removed.)
