@@ -139,3 +139,10 @@ Personal perk, Shock Trooper page 3. +20% damage on bugs within 4 tiles, all you
 
 ## Pack Tactics (approved 2026-12-06)
 Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 tiles of another squadmate. Counts once per squad. No noise. (Frontline was rejected.)
+
+## Air Wing
+
+### PS30 Kestrel (secondary pistol, one-handed) - APPROVED as pitched
+- Air Wing page 2. 3-round burst (~90 bursts/min, 900 RPM inside a burst), damage 12 per round, armor pen 2, mag 18 / reserve 72 (counted in mags), reload 1.4 s, range 13, noise 11. No tags.
+- Look: slim angular pistol, long slide, matte grey with pale blue stripe, small folding wing-shaped front grip tab, no rails.
+- (FL6 Skyflare flare pistol was rejected and removed.)
