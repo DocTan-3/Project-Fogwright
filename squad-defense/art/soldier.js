@@ -118,7 +118,12 @@ export const ARMOR_LOOKS = {
   engineer: { name: 'Hazard work armor', pal: CLASSES.engineer.pal },
   medic: { name: 'Medic carrier', pal: CLASSES.medic.pal },
 };
-export const LAYERS = ['body', 'armor', 'backpack', 'helmet', 'cyber'];
+export const LAYERS = ['body', 'armor', 'backpack', 'helmet', 'light', 'cyber'];
+// Helmet loadout light colors per support role (mapping being decided with Doc;
+// this is the recommended five-role set).
+export const LOADOUT_COLORS = {
+  medical: '#4fe07a', antiarmor: '#ff4a3a', defense: '#ffd23a', strike: '#b46cff', supply: '#4fb2ff',
+};
 
 export const POSES = ['idle', 'walk', 'run', 'fire', 'reload', 'build', 'downed', 'revive'];
 
@@ -973,6 +978,29 @@ function drawHelmet(S) {
   c.fillStyle = sg2; c.beginPath(); c.arc(sx, sy, hr * 0.55, 0, TAU); c.fill();
   c.fillStyle = 'rgba(255,255,255,0.7)'; c.beginPath();
   c.ellipse(hx + L[0] * hr * 0.55, L[1] * hr * 0.55, 1.4, 2.4, Math.atan2(L[1], L[0]) + Math.PI / 2, 0, TAU); c.fill();
+  helmetLight(S, hx, hr);
+}
+
+// Loadout light: a ring round the helmet, one colored segment per support slot,
+// so the squad reads what each cadet brought. opts.loadout: role ids, e.g.
+// ['medical', 'medical', 'antiarmor']. Empty slots show as dark segments.
+function helmetLight(S, hx, hr) {
+  const { c, P, opts, t } = S;
+  const slots = opts.loadout;
+  if (!slots || !slots.length) return;
+  const n = slots.length, gap = n > 1 ? 0.22 : 0, r = hr + 1.6;
+  const pulse = 0.75 + 0.25 * Math.sin(t * 3);
+  c.save(); c.lineCap = 'round';
+  c.beginPath(); c.arc(hx, 0, r, 0, TAU); c.strokeStyle = 'rgba(8,10,8,0.85)'; c.lineWidth = 3.4; c.stroke();
+  for (let i = 0; i < n; i++) {
+    const col = LOADOUT_COLORS[slots[i]];
+    const a0 = -Math.PI / 2 + (i / n) * TAU + gap / 2, a1 = -Math.PI / 2 + ((i + 1) / n) * TAU - gap / 2;
+    c.beginPath(); c.arc(hx, 0, r, a0, a1);
+    if (!col) { c.strokeStyle = 'rgba(60,64,60,0.9)'; c.lineWidth = 1.6; c.stroke(); continue; }
+    c.strokeStyle = alpha(col, 0.35 * pulse); c.lineWidth = 4.6; c.stroke();
+    c.strokeStyle = light(col, 0.25); c.lineWidth = 1.8; c.stroke();
+  }
+  c.restore();
 }
 
 // ----------------------------------------------------------- pauldrons ---
