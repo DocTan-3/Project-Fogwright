@@ -5,10 +5,10 @@
 // out of the ground near the squad every so often (with a short warning), and everything escalates
 // with "heat", which rises over time and with every objective the squad touches or completes.
 
-import { ELITE, ENEMIES, OPS, SCRAP, TICK_RATE, headcountScale } from './config.js';
+import { ELITE, ENEMIES, LOOT, OPS, SCRAP, TICK_RATE, headcountScale } from './config.js';
 import { rand, randInt, randWeighted } from './rng.js';
 import { FLOOR } from './map.js';
-import { addDevice, dropScrap, endMission, spawnEnemy } from './sim.js';
+import { addDevice, bank, dropLoot, dropScrap, endMission, spawnEnemy } from './sim.js';
 
 // bugs per squad size
 export function opScale(n) {
@@ -18,7 +18,7 @@ export function opScale(n) {
 
 export function setupOperation(state, opts) {
   const n = opts.players.length;
-  const scale = opScale(n);
+  const scale = opScale(n) * (state.tierBudget ?? 1);
   state.op = {
     heat: 1,
     nextHeatAt: OPS.heatEvery,
@@ -126,7 +126,7 @@ export function updateOperation(state) {
     state.events.push({ type: 'extract_called', at: ex.arriveAt });
   }
   if (ex.calledAt && t >= ex.arriveAt) {
-    for (const p of state.players) if (p.alive && d2(p, ex) <= ex.r * ex.r) { p.extracted = true; state.extracted++; state.scrapBanked += p.scrap; }
+    for (const p of state.players) if (p.alive && d2(p, ex) <= ex.r * ex.r) { p.extracted = true; state.extracted++; bank(state, p); }
     endMission(state, state.extracted > 0 ? 'win' : 'lose', state.extracted > 0 ? `${state.extracted} extracted` : 'nobody made the dropship');
     return;
   }
@@ -142,6 +142,7 @@ function complete(state, o) {
   heatUp(state, 1, 'objective');
   state.reinforcements += OPS.reinforcePerObjective;
   dropScrap(state, o.x + 1, o.y + 1, SCRAP.objectiveBonus);
+  for (const [res, v] of Object.entries(LOOT.objective[o.type] ?? {})) dropLoot(state, o.x - 1, o.y + 1, res, v);
   state.events.push({ type: 'objective_done', id: o.id, kind: o.type });
 }
 

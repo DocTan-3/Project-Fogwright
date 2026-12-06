@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLASSES, RULES, SCRAP, STRATAGEMS, TICK_RATE, WEAPONS } from '../src/config.js';
+import { DEFAULT_MODS, RULES, SCRAP, STRATAGEMS, TICK_RATE, WEAPONS } from '../src/config.js';
 import { createMission, serialize, stateHash, step, validateLoadout } from '../src/sim.js';
 import { makeInputs } from '../src/bots.js';
 import { buildSquad, runMission } from '../src/mission.js';
@@ -27,26 +27,32 @@ test('a serialized state resumes identically (what a server would send or store)
   assert.equal(stateHash(a), stateHash(b));
 });
 
-test('classes only carry their own weapon families', () => {
-  assert.throws(() => validateLoadout('assault', { primary: 'lmg' }));
-  assert.throws(() => validateLoadout('engineer', { secondary: 'rocket' }));
-  assert.throws(() => validateLoadout('medic', { stratagems: ['napalm', 'napalm', 'resupply', 'repair'] }));
-  assert.throws(() => validateLoadout('medic', { stratagems: ['napalm'] }), 'four support slots');
-  assert.equal(validateLoadout('vanguard', { primary: 'flamer' }).primary, 'flamer');
+test('loadouts: weapon slots and support slots from the modifiers', () => {
+  assert.throws(() => validateLoadout({ primary: 'sidearm' }), 'a sidearm is not a main weapon');
+  assert.throws(() => validateLoadout({ secondary: 'lmg' }));
+  assert.throws(() => validateLoadout({ stratagems: ['napalm', 'napalm'] }), 'no duplicates');
+  assert.throws(() => validateLoadout({ stratagems: ['napalm', 'resupply'] }, { supportSlots: 1, itemSlots: 2 }), 'only one slot open');
+  assert.equal(validateLoadout({ stratagems: [] }, { supportSlots: 0, itemSlots: 2 }).stratagems.length, 0, 'a level 1 cadet brings no support');
+  assert.equal(validateLoadout({ primary: 'flamer' }).primary, 'flamer');
 });
 
-test('class perks apply', () => {
-  const s = createMission({ seed: 'perk', players: [{ cls: 'vanguard' }, { cls: 'engineer' }, { cls: 'assault' }, { cls: 'medic' }] });
-  const [van, eng, ass, med] = s.players;
-  assert.equal(van.maxHp, 150);
-  assert.equal(ass.items.find((i) => i.id === 'frag').charges, 4);
-  // engineer deployables recharge faster
-  assert.ok(CLASSES.engineer.perk.deployCdMult < 1 && eng.cls === 'engineer');
-  // medic aura heals a hurt squadmate standing close
+test('modifiers apply: health, frags, cooldowns, healing aura', () => {
+  const players = [
+    { mods: { ...DEFAULT_MODS, hp: 20, frag: 2 }, loadout: { items: ['frag', 'medkit'] } },
+    { mods: { ...DEFAULT_MODS, cd_defense: 0.25 }, loadout: { stratagems: ['gun_sentry'] } },
+    { mods: { ...DEFAULT_MODS } },
+    { mods: { ...DEFAULT_MODS, aura: 3 } },
+  ];
+  const s = createMission({ seed: 'mods', players });
+  const [a, eng, c, med] = s.players;
+  assert.equal(a.maxHp, RULES.playerHp + 20);
+  assert.equal(a.items.find((i) => i.id === 'frag').charges, 5);
   quiet(s);
-  ass.x = med.x + 1; ass.y = med.y; ass.hp = 50;
+  step(s, { 2: { strat: { slot: 0, x: eng.x + 2, y: eng.y } } });
+  assert.equal(eng.strats[0].readyAt - s.tick, Math.round(STRATAGEMS.gun_sentry.cooldown * 0.75));
+  c.x = med.x + 1; c.y = med.y; c.hp = 50;
   for (let i = 0; i < TICK_RATE * 2; i++) step(s, {});
-  assert.ok(ass.hp > 50);
+  assert.ok(c.hp > 50);
 });
 
 test('firing uses ammo and reloading refills from reserve', () => {
@@ -100,7 +106,7 @@ test('running is faster, drains stamina and exhausts', () => {
 });
 
 test('support items are called in: sentries, mine fields and barricade lines drop at the beacon', () => {
-  const s = testMission('dev', 'engineer', { stratagems: ['gun_sentry', 'minefield', 'barricades', 'rocket_drop'] });
+  const s = testMission('dev', { cd_defense: 0.25 }, { stratagems: ['gun_sentry', 'minefield', 'barricades', 'rocket_drop'] });
   quiet(s);
   const p = s.players[0];
   p.x = s.base.x + 6.5; p.y = s.base.y + 0.5;
@@ -114,7 +120,7 @@ test('support items are called in: sentries, mine fields and barricade lines dro
   assert.equal(s.devices.filter((d) => d.type === 'mine').length, STRATAGEMS.minefield.deploy.count);
   call(2, p.x, p.y - 4);
   assert.equal(s.devices.filter((d) => d.type === 'barricade').length, 3);
-  assert.equal(p.scrap, 0, 'nothing costs scrap');
+  assert.equal(p.loot.scrap, 0, 'nothing costs scrap');
   // disposable rocket tubes land next to you; picking one up puts your secondary away
   call(3, p.x, p.y);
   const drop = s.pickups.find((k) => k.kind === 'weapon');
@@ -135,23 +141,24 @@ test('scrap is loot: picked up, dropped on death, banked only on extraction', ()
   const s = testMission('loot');
   quiet(s);
   const p = s.players[0];
-  assert.equal(p.scrap, 0);
-  assert.ok(s.pickups.filter((k) => k.kind === 'scrap').length >= SCRAP.defenseCaches - 1, 'caches on the map');
-  const cache = s.pickups.find((k) => k.kind === 'scrap');
+  assert.equal(p.loot.scrap, 0);
+  const caches = s.pickups.filter((k) => k.kind === 'loot' && k.res === 'scrap');
+  assert.ok(caches.length >= SCRAP.defenseCaches - 1, 'caches on the map');
+  const cache = caches[0];
   p.x = cache.x; p.y = cache.y;
   step(s, {});
-  assert.equal(p.scrap, cache.amount);
+  assert.equal(p.loot.scrap, cache.amount);
   // going down drops it on the spot
   p.hp = 1;
   s.enemies.push({ id: 998, type: 'warrior', x: p.x + 0.5, y: p.y, fx: -1, fy: 0, ox: 0, oy: 0, hp: 9999, maxHp: 9999, cd: 0, dead: false, elite: false, r: 0.42, dmg: 50, broodAt: 0 });
   for (let i = 0; i < 40 && p.alive; i++) step(s, {});
   assert.ok(!p.alive);
-  assert.equal(p.scrap, 0);
-  assert.ok(s.pickups.some((k) => k.kind === 'scrap' && k.amount === cache.amount));
+  assert.equal(p.loot.scrap, 0);
+  assert.ok(s.pickups.some((k) => k.kind === 'loot' && k.res === 'scrap' && k.amount === cache.amount));
 });
 
 test('charge stratagems run out; utility stratagems recharge', () => {
-  const s = testMission('strat', 'assault', { stratagems: ['napalm', 'resupply', 'repair', 'tar_pit'] });
+  const s = testMission('strat', null, { stratagems: ['napalm', 'resupply', 'repair', 'tar_pit'] });
   quiet(s);
   const p = s.players[0];
   const napalm = p.strats[0];
@@ -172,7 +179,7 @@ test('downed players come back by spending squad reinforcements', () => {
   const p = s.players[0];
   const pool = s.reinforcements;
   p.hp = 1;
-  s.enemies.push({ id: 999, type: 'warrior', x: p.x + 0.5, y: p.y, ox: 0, oy: 0, hp: 9999, maxHp: 9999, cd: 0, dead: false, elite: false, r: 0.42, dmg: 50, scrap: 0, broodAt: 0 });
+  s.enemies.push({ id: 999, type: 'warrior', x: p.x + 0.5, y: p.y, ox: 0, oy: 0, hp: 9999, maxHp: 9999, cd: 0, dead: false, elite: false, r: 0.42, dmg: 50, broodAt: 0 });
   step(s, {});
   assert.equal(p.alive, false);
   s.enemies = [];

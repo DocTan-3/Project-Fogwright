@@ -8,7 +8,8 @@ import { DEVICES, VISION, WEAPONS } from './config.js';
 import { isRock } from './map.js';
 
 export function viewCone(p) {
-  const [range, cosHalf] = WEAPONS[p.guns[p.slot].id].view;
+  const [baseRange, cosHalf] = WEAPONS[p.guns[p.slot].id].view;
+  const range = baseRange * (1 + (p.mods?.view ?? 0));
   return { range, cosHalf };
 }
 

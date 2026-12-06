@@ -24,6 +24,7 @@ export const RULES = {
   exhaustedUntil: 30, // after hitting 0, cannot run again until back to this
   exertion: { throw: 15, place: 10 },
   playerRadius: 0.35,
+  auraRadius: 3.5, // healing aura reach (Lifeline notables, nano-heart)
   // death: a downed player waits, then drops back in by spending one squad reinforcement
   reinforceDelay: sec(5),
   reinforcements: (players) => players + 2,
@@ -42,6 +43,14 @@ export const RULES = {
 // Scrap is not spent in the field. Players pick it up from caches on the map and from elites,
 // bosses and nests; a player who goes down drops what they carry; only scrap carried onto the
 // dropship is banked. Banked scrap is spent between missions (leveling and the ship hub, later).
+// Mission loot: scrap plus the R&D resources. Picked up, dropped when you go down, banked on extraction.
+export const LOOT_TYPES = ['scrap', 'bio', 'alloy', 'data'];
+export const LOOT = {
+  alloyCacheShare: 0.25, // share of map caches that hold alloy instead of scrap (half the amount)
+  nest: { bio: 8 }, boss: { bio: 20 }, // on top of SCRAP.dropOnKill
+  objective: { sample: { bio: 20 }, nests: { bio: 10 }, uplink: { data: 12 }, terminal: { data: 12 } },
+  wall: { alloy: 2 }, tank: { alloy: 3 },
+};
 export const SCRAP = {
   pickupRadius: 1.0,
   opCaches: 12, opCacheAmount: [8, 20], // operations: caches scattered over the map
@@ -92,28 +101,33 @@ export const WEAPONS = {
   railgun: { name: 'Railgun', ap: 4, view: [24, 0.974], dmg: 150, rate: 30, mag: 5, reserve: 35, reload: sec(2.5), range: 24, speed: 80, spread: 0, pellets: 1, pierce: 6, splash: 0 },
 };
 
-// ---- Classes -------------------------------------------------------------
-// Lite classes: the class decides which main and secondary weapons you can carry, plus one
-// small passive perk. Devices, backup items and stratagems stay open to every class.
-export const CLASSES = {
-  assault: {
-    name: 'Assault', color: '#4fa3ff', primary: ['assault_rifle', 'battle_rifle'], secondary: ['magnum', 'grenade_launcher'],
-    perk: { reloadMult: 0.75, extraFrag: 1 }, perkText: 'Reloads 25% faster, +1 frag grenade.', blurb: 'Steady all-round firepower.',
-  },
-  vanguard: {
-    name: 'Vanguard', color: '#ffb347', primary: ['lmg', 'flamer'], secondary: ['rocket', 'breaching_shotgun'],
-    perk: { maxHp: 150 }, perkText: '150 health instead of 100.', blurb: 'Front line. Holds lanes and kills big targets.',
-  },
-  engineer: {
-    name: 'Engineer', color: '#5ee08a', primary: ['smg', 'shotgun'], secondary: ['sidearm', 'machine_pistol'],
-    perk: { deployCdMult: 0.75, deviceHpMult: 1.5, turretRangeBonus: 1 }, perkText: 'Sentries, mines and barricades recharge 25% faster, have 50% more health, sentries +1 range.', blurb: 'Fortifies the position.',
-  },
-  medic: {
-    name: 'Combat Medic', color: '#ff6b8a', primary: ['carbine', 'marksman_rifle'], secondary: ['sidearm', 'machine_pistol'],
-    perk: { auraRegen: 3, auraRadius: 3.5, medkitMult: 1.5 }, perkText: 'Squadmates within 3.5 tiles regain 3 health/s. Med kits heal 50% more.', blurb: 'Keeps the squad standing.',
-  },
-};
-export const CLASS_IDS = Object.keys(CLASSES);
+// ---- Weapon slots ----------------------------------------------------------------
+// No classes: every soldier is a cadet. Which weapons you may bring comes from R&D (src/progression.js).
+export const PRIMARIES = ['assault_rifle', 'battle_rifle', 'carbine', 'marksman_rifle', 'smg', 'shotgun', 'lmg', 'flamer'];
+export const SECONDARIES = ['sidearm', 'magnum', 'machine_pistol', 'breaching_shotgun', 'grenade_launcher', 'rocket'];
+
+// ---- Player modifiers ------------------------------------------------------------
+// The passive tree, armor, helmet and cybernetics boil down to these plain numbers (see
+// src/progression.js statsFor). Multipliers are fractions (+0.04 = 4%), flat values add.
+// Players created without mods get DEFAULT_MODS: the 4 support slots of the old prototype.
+export const DEFAULT_MODS = { supportSlots: 4, itemSlots: 2 };
+export const MOD_CAPS = { armor: 0.5, cd: 0.6, spread: 0.8 };
+
+// ---- Difficulty tiers -------------------------------------------------------------
+// Real power growth needs the bugs to grow too. A tier scales the swarm's spawn budgets and
+// health; each recommends a level. Missions without a tier use 1 and 1 (the tuned baseline).
+export const TIERS = [
+  { name: 'Trivial', level: 1, budget: 0.45, hp: 0.8 },
+  { name: 'Easy', level: 3, budget: 0.6, hp: 0.9 },
+  { name: 'Medium', level: 6, budget: 0.75, hp: 0.95 },
+  { name: 'Challenging', level: 10, budget: 0.9, hp: 1 },
+  { name: 'Hard', level: 15, budget: 1, hp: 1 },
+  { name: 'Extreme', level: 20, budget: 1.1, hp: 1.1 },
+  { name: 'Suicide Mission', level: 28, budget: 1.2, hp: 1.2 },
+  { name: 'Impossible', level: 36, budget: 1.3, hp: 1.3 },
+  { name: 'Helldive', level: 45, budget: 1.4, hp: 1.45 },
+  { name: 'Annihilation', level: 55, budget: 1.5, hp: 1.6 },
+];
 
 // ---- Deployables (dropped in by support calls, never built) -----------------
 // triggerRole: an anti-tank mine ignores the swarm and only goes off under bigger bugs.

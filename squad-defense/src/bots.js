@@ -55,7 +55,7 @@ export function botInput(state, p) {
   }
   // hurt and cautious: fall back to the squad (or the medic) and stay out of melee
   if (hurt && P.caution > 0.4) {
-    const medic = state.players.find((q) => q.alive && q !== p && q.squad === p.squad && q.cls === 'medic');
+    const medic = state.players.find((q) => q.alive && q !== p && q.squad === p.squad && ((q.mods?.aura ?? 0) > 0 || q.items.some((it) => it.id === 'medkit' && it.charges > 0)));
     const anchor = medic || squadAnchor(state, p);
     if (anchor && anchor !== p) goal = { x: anchor.x, y: anchor.y };
   }
@@ -406,7 +406,7 @@ function useSupport(state, p, inp, target, P) {
   p.items.forEach((it, slot) => {
     if (inp.item !== undefined || it.charges <= 0 || p.itemCd > 0) return;
     const selfHeal = p.hp < p.maxHp * (0.3 + 0.3 * P.caution);
-    const helpHeal = (p.cls === 'medic' || P.support > 0.7) && mates.some((q) => q.hp < q.maxHp * 0.4 && dist(q, p) < ITEMS.medkit.radius);
+    const helpHeal = ((p.mods?.healDone ?? 0) > 0.1 || P.support > 0.7) && mates.some((q) => q.hp < q.maxHp * 0.4 && dist(q, p) < ITEMS.medkit.radius);
     if (it.id === 'medkit' && (selfHeal || helpHeal)) inp.item = slot;
     else if (it.id === 'ammo') {
       if (lowAmmo(p, 0.25) || (P.support > 0.7 && mates.some((q) => lowAmmo(q, 0.25) && dist(q, p) < ITEMS.ammo.radius))) inp.item = slot;
