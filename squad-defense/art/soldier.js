@@ -20,6 +20,8 @@
 // 1 unit = size / 72 px. The light comes from the top-left of the screen and
 // stays there as the soldier turns.
 
+import { installArmorSets } from './armor-sets.js';
+
 const TAU = Math.PI * 2;
 const UNITS = 72;
 const WORLD_LIGHT = [-0.62, -0.78];
@@ -1611,3 +1613,5 @@ const HELMET_CUSTOM = {
 
 // Drawing helpers shared with the armor sheet (front-view cards).
 export const ART_UTIL = { ell, rr, poly, capsule, light, dark, alpha, mix };
+
+installArmorSets({ ARMOR_LOOKS, HELMET_LOOKS, SET_TORSO, SET_PAULDRON, SET_EXTRAS, ARM_GUARD, HELMET_CUSTOM, U: { ...ART_UTIL, rng }, TAU, BASE });

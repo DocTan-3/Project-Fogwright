@@ -3,7 +3,12 @@
 import {drawSoldier,ARMOR_LOOKS,HELMET_LOOKS} from './soldier.js';
 import {FRONT,FRONT_HELMET} from './armor-front.js';
 const q=new URLSearchParams(location.search);
-const DIVS={shock:{title:'SHOCK TROOPER',sets:[['breacherPlate','bulwarkHelm','Breacher Plate + Bulwark Helm','MEDIUM  |  HP +0   speed 0%   footsteps 8 tiles','charcoal plates, dull red trim, steel dome helm with amber slit'],['juggernaut','juggernautVisor','Juggernaut Suit + Juggernaut Visor','HEAVY  |  HP +25   speed -8%   footsteps 14 tiles','steel-gray slabs, red bands, huge shoulder pods, blast visor']]}};
+const DIVS={
+eng:{title:'COMBAT ENGINEERS',sets:[['fortifier','hardhatMk','Fortifier Plate + Hardhat Mk','MEDIUM  |  HP +0   speed 0%   footsteps 8 tiles','olive plates, safety-yellow hazard edges, yellow hard hat with clip lamp'],['forge','forgeCowl','Forge Frame + Forge Cowl','HEAVY  |  HP +25   speed -8%   footsteps 14 tiles','dark frame, yellow trim, boxy vented shoulders, welder cowl with amber lens']]},
+med:{title:'FIELD MEDICAL CORPS',sets:[['medicVest','triageCap','Medic Vest + Triage Cap','LIGHT  |  HP -10   speed +5%   footsteps 4 tiles','white vest, green piping, cross pockets, soft cap (cap name is my proposal)'],['surgeon','surgeonHelm',"Surgeon's Coat + Surgeon's Helm",'MEDIUM  |  HP +0   speed 0%   footsteps 8 tiles','white coat, green lapels, standing collar, half visor, red cross']]},
+exp:{title:'EXPLOSIVES',sets:[['blastPlate','blastCap','Blast Plate + Blast Cap','MEDIUM  |  HP +0   speed 0%   footsteps 8 tiles','tan blast shield, orange chevrons, lamellar skirt, goggles pushed up'],['ordnance','ordnanceHelm','Ordnance Suit + Ordnance Helm','HEAVY  |  HP +25   speed -8%   footsteps 14 tiles','quilted tan bomb suit, orange bands, big dark faceplate']]},
+mk:{title:'MARKSMAN + AIR WING (LIGHT)',sets:[['ghillie','spotterHood','Ghillie Wrap + Spotter Hood','LIGHT  |  HP -10   speed +5%   footsteps 4 tiles','olive fringe strips on hood, shoulders and back, lens clip'],['skyrunner','skyrunnerVisor','Skyrunner Flight Suit + Skyrunner Visor','LIGHT  |  HP -10   speed +5%   footsteps 4 tiles','pale-blue padded suit, orange shoulder panels, wing patch, tinted visor']]},
+shock:{title:'SHOCK TROOPER',sets:[['breacherPlate','bulwarkHelm','Breacher Plate + Bulwark Helm','MEDIUM  |  HP +0   speed 0%   footsteps 8 tiles','charcoal plates, dull red trim, steel dome helm with amber slit'],['juggernaut','juggernautVisor','Juggernaut Suit + Juggernaut Visor','HEAVY  |  HP +25   speed -8%   footsteps 14 tiles','steel-gray slabs, red bands, huge shoulder pods, blast visor']]}};
 const D=DIVS[q.get('div')||'shock'];
 const cv=document.getElementById('c'),c=cv.getContext('2d');
 cv.height=170+D.sets.length*760;
