@@ -15,6 +15,7 @@ import {
 } from '../src/progression.js';
 import { shipStatus } from '../src/ship.js';
 import { createRenderer } from './render.js';
+import { createSfx } from './audio.js';
 import { loadChoice, loadProfile, saveChoice, saveProfile } from './profile.js';
 import { renderDecks, renderRnd, renderSkills } from './ship.js';
 import { createHub } from './hub.js';
@@ -510,8 +511,11 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+const sfx = createSfx();
 function announce(s) {
+  sfx.ambient(s, human);
   for (const e of s.events) {
+    sfx.onEvent(e, s.players, human);
     if (e.type === 'wave') {
       const w = s.waves[e.wave - 1];
       showBanner(`Wave ${e.wave} of ${s.waves.length}`, w.boss ? 'A Broodmother is coming.' : `${w.theme} wave`, 3);
@@ -669,7 +673,7 @@ function labKey(k) {
 }
 if (location.hash === '#lab' || globalThis.SD_LAB) {
   deploy('lab', 1, 'op');
-  globalThis.SD_DEBUG = () => ({ state, human, spawnEnemy, labSpawn });
+  globalThis.SD_DEBUG = () => ({ state, human, spawnEnemy, labSpawn, sfx });
   lab = true; labWeapon = 0; labGive();
   $('obj').classList.add('hidden');
 }

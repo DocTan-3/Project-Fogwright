@@ -1,0 +1,108 @@
+// Weapon sounds. Doc supplied eight recordings (audio/weapons/): fire sounds for AR, SMG, shotgun, pistol and
+// revolver, the pistol reload finish, and the shotgun per-shell reload and finish. Everything keys off sim events
+// ('shot' and 'reloaded'), so a guest hears exactly what the host's simulation says happened.
+// Types with no recording stay silent, except LMG and Marksman guns which reuse the AR sound (deeper, slower).
+import { ENEMIES, WEAPONS } from '../src/config.js';
+import { SFX_DATA } from '../art/sfx-data.js';
+
+// weapon id -> [sound, gain, playback rate] by type; null = silent
+function fireSound(kind) {
+  const w = WEAPONS[kind];
+  if (!w) return null;
+  switch (w.type) {
+    case 'ar': return ['ar_fire', 0.8, 1];
+    case 'lmg': return ['ar_fire', 0.95, 0.82]; // no LMG recording: AR, lower
+    case 'marksman': return ['ar_fire', 0.9, kind === 'sniper' ? 0.7 : 0.88]; // no marksman recording: AR, lower
+    case 'smg': return ['smg_fire', 0.8, 1];
+    case 'shotgun': return ['shotgun_fire', 0.85, 1];
+    case 'pistol':
+      if (kind === 'magnum') return ['revolver_fire', 0.85, 1];
+      if (kind === 'syringe') return ['pistol_fire', 0.3, 1.25]; // a quiet dart gun
+      return ['pistol_fire', 0.8, kind === 'machine_pistol' ? 1.15 : 1];
+    default: return null; // spray, explosive, support, melee: no recording yet
+  }
+}
+function reloadSound(kind, done) {
+  const w = WEAPONS[kind];
+  if (!w) return null;
+  if (w.type === 'shotgun') return done ? ['shotgun_reload_done', 0.7, 1] : ['shotgun_reload_round', 0.7, 1];
+  if (w.type === 'pistol' && kind !== 'magnum' && kind !== 'syringe' && done) return ['pistol_reload_done', 0.7, 1];
+  return null;
+}
+
+// Bug voices. Five recordings from Doc, names told nothing, so they were matched by length and brightness:
+// short sharp = attack, two short soft ones = hurt, the loudest long one = death, the long steady one = idle.
+// Bigger bugs play the same recordings lower and slower.
+const BUG_PITCH = { swarm: 1.12, melee: 1, ranged: 0.95, heavy: 0.8, boss: 0.62, structure: 0.7 };
+const bugRate = (type) => BUG_PITCH[ENEMIES[type]?.role] ?? 1;
+
+export function createSfx() {
+  let ctx = null, master = null, loading = null, active = 0;
+  const buffers = {};
+  let volume = 0.7;
+  const dataToBuffer = async (uri) => {
+    const bin = atob(uri.slice(uri.indexOf(',') + 1));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return ctx.decodeAudioData(bytes.buffer);
+  };
+  function ensure() {
+    if (ctx || typeof AudioContext === 'undefined') return;
+    ctx = new AudioContext();
+    master = ctx.createGain(); master.gain.value = volume; master.connect(ctx.destination);
+    loading = Promise.all(Object.entries(SFX_DATA).map(async ([k, uri]) => { try { buffers[k] = await dataToBuffer(uri); } catch { /* a bad file just stays silent */ } }));
+  }
+  // browsers only start audio after a click or key; unlock on the first one
+  function unlock() { ensure(); if (ctx && ctx.state === 'suspended') ctx.resume(); }
+  if (typeof window !== 'undefined') for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, unlock, { passive: true });
+
+  function play(spec, loud) {
+    if (!spec || !ctx || ctx.state !== 'running' || loud < 0.03 || active >= 24) return;
+    const buf = buffers[spec[0]]; if (!buf) return;
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    src.playbackRate.value = spec[2] * (0.96 + Math.random() * 0.08); // a little variation so automatic fire does not phase
+    const g = ctx.createGain(); g.gain.value = spec[1] * loud;
+    src.connect(g); g.connect(master);
+    active++; src.onended = () => { active--; };
+    src.start();
+  }
+  // how loud a sound at (x, y) is for the listener
+  const loudness = (me, who, range) => {
+    if (!me || !who || who === me) return 1;
+    const d = Math.hypot(who.x - me.x, who.y - me.y);
+    return d >= range ? 0 : Math.max(0.1, 1 - d / range) ** 1.5;
+  };
+  // bugs make a lot of events at once; one voice per kind every so often is plenty
+  const gate = {};
+  const ok = (kind, ms) => { const t = typeof performance !== 'undefined' ? performance.now() : Date.now(); if (gate[kind] && t - gate[kind] < ms) return false; gate[kind] = t; return true; };
+  const bugLoud = (me, e) => (me ? (Math.hypot(e.x - me.x, e.y - me.y) >= 32 ? 0 : Math.max(0.1, 1 - Math.hypot(e.x - me.x, e.y - me.y) / 32) ** 1.4) : 0.5);
+  return {
+    // call now and then with the live state: nearby bugs chatter a little even when nothing is happening
+    ambient(state, me) {
+      if (!ctx || !me || !ok('idle', 2600)) return;
+      const near = state.enemies.filter((e) => !e.dead && Math.hypot(e.x - me.x, e.y - me.y) < 22);
+      if (!near.length) return;
+      const e = near[Math.floor(Math.random() * near.length)];
+      play(['bug_idle', 0.35, bugRate(e.type)], bugLoud(me, e));
+    },
+    // call once per sim event; `players` is state.players, `me` the local player
+    onEvent(e, players, me) {
+      if (!ctx) return;
+      if (e.type === 'bug_attack') { if (ok('atk', 90)) play(['bug_attack', 0.55, bugRate(e.bug)], bugLoud(me, e)); return; }
+      if (e.type === 'hit') { if (ok('hurt', 110)) play([Math.random() < 0.5 ? 'bug_hurt1' : 'bug_hurt2', 0.4, bugRate(e.bug)], bugLoud(me, e)); return; }
+      if (e.type === 'kill') { if (ok('death', 70)) play(['bug_death', 0.65, bugRate(e.bug)], bugLoud(me, e)); return; }
+      if (e.type === 'shot') {
+        const who = players.find((p) => p.id === e.id);
+        play(fireSound(e.kind), loudness(me, who, 45));
+      } else if (e.type === 'reloaded') {
+        const who = players.find((p) => p.id === e.id);
+        play(reloadSound(e.kind, e.done), loudness(me, who, 14));
+      }
+    },
+    setVolume(v) { volume = Math.max(0, Math.min(1, v)); if (master) master.gain.value = volume; },
+    get volume() { return volume; },
+    ready: () => loading,
+    get loaded() { return Object.keys(buffers).length; },
+    get playing() { return active; },
+  };
+}

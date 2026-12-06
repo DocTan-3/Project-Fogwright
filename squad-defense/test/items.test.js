@@ -336,3 +336,24 @@ test('a Picket Gun can be manned and fires where you aim', () => {
   step(s, { 1: { interact: true } });
   assert.equal(p.manning, 0);
 });
+
+test('reloads send events: one per shell, done on the last (sound hooks)', () => {
+  const s = testMission('rl', null, { primary: 'shotgun', secondary: 'sidearm' });
+  quiet(s);
+  const p = s.players[0]; p.x = 10; p.y = 10;
+  p.guns[0].mag = 5; p.guns[0].reserve = 40;
+  const seen = [];
+  step(s, { 1: { reload: true } });
+  for (let i = 0; i < 200 && p.guns[0].mag < 8; i++) { step(s, {}); for (const e of s.events) if (e.type === 'reloaded') seen.push(e); }
+  assert.equal(seen.length, 3);
+  assert.deepEqual(seen.map((e) => e.done), [false, false, true]);
+  assert.equal(seen[0].kind, 'shotgun');
+});
+
+test('weapon sounds are packed and mapped by weapon type', async () => {
+  const { SFX_DATA } = await import('../art/sfx-data.js');
+  assert.equal(Object.keys(SFX_DATA).length, 13); // 8 weapon + 5 bug sounds
+  for (const uri of Object.values(SFX_DATA)) assert.ok(uri.startsWith('data:audio/wav;base64,'));
+  const { createSfx } = await import('../client/audio.js');
+  assert.equal(typeof createSfx().onEvent, 'function');
+});

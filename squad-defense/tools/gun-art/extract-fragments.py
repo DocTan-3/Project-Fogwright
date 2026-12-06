@@ -2,7 +2,7 @@ import sys, os, json, io, contextlib
 os.chdir('/tmp/da/squad-defense/design-art'); sys.path.insert(0,'.')
 import lib
 with contextlib.redirect_stdout(io.StringIO()):
-    import guns2, guns3, guns4, guns5, guns6, guns7, guns8
+    import guns2, guns3, guns4, guns5, guns6, guns7, guns8, guns10
 S={}
 def add(id, side, top): S[id]=(side, top)
 add('assault_rifle', guns2.vanguard(), guns3.top_vanguard())
@@ -25,6 +25,10 @@ add('machine_pistol', guns7.hornet_side(), guns7.hornet_top())
 add('smg_quiet', guns7.whisper_side(), guns7.whisper_top())
 add('syringe', guns7.syringe_side(), guns7.syringe_top())
 add('ar_compact', guns7.sparrow_side(), guns7.sparrow_top())
+add('kestrel', guns10.kestrel_side(), guns10.kestrel_top())
+add('grenade_launcher', guns10.thumper_side(), guns10.thumper_top())
+add('rocket', guns10.pike_side(), guns10.pike_top())
+add('eat', guns10.stub_side(), guns10.stub_top())
 defs=lib.defs()
 os.makedirs('/tmp/work/svg',exist_ok=True)
 for k,(s,t) in S.items():

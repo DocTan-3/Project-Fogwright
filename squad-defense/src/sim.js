@@ -500,7 +500,10 @@ function updatePlayer(state, p, inp) {
   if (g.reloadLeft > 0 && w.roundReload && inp.fire && g.mag > 0 && g.cd === 0) g.reloadLeft = 0; // shell-by-shell reloads can be cut short by firing
   if (g.reloadLeft > 0) {
     g.reloadLeft--;
-    if (g.reloadLeft === 0) finishReload(g, w, p);
+    if (g.reloadLeft === 0) {
+      finishReload(g, w, p);
+      state.events.push({ type: 'reloaded', id: p.id, kind: g.id, done: g.reloadLeft === 0 }); // shell-by-shell guns send one per round
+    }
   } else if (g.burstLeft > 0 && g.cd === 0 && g.mag > 0) {
     fireWeapon(state, p, g, w, inp);
   } else if (inp.fire && g.cd === 0) {
@@ -1142,6 +1145,7 @@ function melee(state, e, def, target) {
   faceHint = target.ref;
   if (e.cd > 0) return;
   e.cd = def.rate;
+  state.events.push({ type: 'bug_attack', x: e.x, y: e.y, bug: e.type });
   if (target.kind === 'player') damagePlayer(state, target.ref, e.dmg);
   else if (target.kind === 'device') damageDevice(state, target.ref, e.dmg * (def.deviceMult ?? 1));
 }
@@ -1149,6 +1153,7 @@ function melee(state, e, def, target) {
 function spit(state, e, def, ref) {
   e.lastHit = state.tick;
   e.cd = def.rate;
+  state.events.push({ type: 'bug_attack', x: e.x, y: e.y, bug: e.type });
   const d = norm(ref.x - e.x, ref.y - e.y);
   const v = def.shotSpeed / TICK_RATE;
   state.shots.push({
@@ -1227,9 +1232,9 @@ function damageEnemy(state, e, dmg, ownerId, src, explosive = false, hit = null)
     dropScrap(state, e.x, e.y, role === 'boss' ? SCRAP.dropOnKill.boss : role === 'structure' ? SCRAP.dropOnKill.structure : e.elite ? SCRAP.dropOnKill.elite : 0);
     if (role === 'structure') dropLoot(state, e.x + 0.4, e.y, 'bio', LOOT.nest.bio);
     if (role === 'boss') dropLoot(state, e.x + 0.4, e.y, 'bio', LOOT.boss.bio);
-    state.events.push({ type: 'kill', ...fxHit });
+    state.events.push({ type: 'kill', ...fxHit, bug: e.type });
     if (state.mode === 'op') onEnemyKilled(state, e);
-  } else state.events.push({ type: 'hit', ...fxHit });
+  } else state.events.push({ type: 'hit', ...fxHit, bug: e.type });
   return true;
 }
 
