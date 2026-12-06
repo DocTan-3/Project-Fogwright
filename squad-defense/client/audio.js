@@ -184,7 +184,7 @@ export function createSfx() {
   const said = new Map(); // `${player}:${line}` -> time
   const lastByPlayer = new Map();
   const queue = [], voiceLog = [];
-  let speaking = false, cur = { state: null, me: null }, bigNow = false, extractSaid = false, lastTick = 0;
+  let speaking = false, speakerId = 0, cur = { state: null, me: null }, bigNow = false, extractSaid = false, lastTick = 0;
   function say(line, p, valid = null) {
     if (!ctx || ctx.state !== 'running' || !p || !cur.me || p === cur.me) return; // your own character stays quiet; teammates call things out
     const def = LINES[line], t = nowMs();
@@ -207,12 +207,12 @@ export function createSfx() {
       if (nowMs() > q.until || (q.valid && !q.valid(cur.state))) continue; // stale
       const buf = buffers[q.name]; if (!buf) continue;
       const loud = loudness(cur.me, q.p, 32);
-      speaking = true; voiceLog.push(q.name); if (voiceLog.length > 20) voiceLog.shift();
+      speaking = true; speakerId = q.p.id; voiceLog.push(q.name); if (voiceLog.length > 20) voiceLog.shift();
       play(['say_radio_beep_1', 0.35, 1], 1); // radio click as the line opens
       const src = ctx.createBufferSource(); src.buffer = buf;
       const g = ctx.createGain(); g.gain.value = 0.75 * Math.max(0.35, loud);
       src.connect(g); g.connect(cats.voice);
-      src.onended = () => { speaking = false; play(['say_radio_beep_2', 0.25, 1], 1); pump(); };
+      src.onended = () => { speaking = false; speakerId = 0; play(['say_radio_beep_2', 0.25, 1], 1); pump(); };
       src.start();
       return;
     }
@@ -345,5 +345,6 @@ export function createSfx() {
     get playing() { return active; },
     get voiceLog() { return voiceLog.slice(); },
     get voiceQueue() { return queue.length; },
+    get speaker() { return speakerId; }, // player id whose line is playing now (0 = nobody): the HUD lights that teammate
   };
 }

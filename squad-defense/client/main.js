@@ -515,6 +515,7 @@ function frame(now) {
   const [mxw, myw] = renderer.toWorld(mouse.sx, mouse.sy);
   const view = {
     humanId: human.id,
+    speakerId: sfx.speaker,
     paused,
     mouse: { x: mxw, y: myw },
     showExtract: state.op ? true : state.waveIndex >= state.waves.length,
@@ -569,7 +570,8 @@ function drawHud() {
   $('squad').innerHTML = s.players.map((p) => {
     const st = p.alive ? `${Math.round(p.hp)}/${p.maxHp}` : 'down';
     const who = p.id === human.id ? '<b>You</b>' : `${p.name}${p.level ? ` · L${p.level}` : ''}${p.personality ? ` <span style="color:var(--dim)">(${PERSONALITIES[p.personality].name})</span>` : ''}`;
-    return `<div class="row"><span><span class="dot" style="background:${p.id === human.id ? '#58f0a0' : '#9fb0a0'}"></span> ${who}</span><span>${p.carrying ? '◆ ' : ''}${st}</span></div>`;
+    const talk = p.id === sfx.speaker; // this teammate's voice line is playing
+    return `<div class="row${talk ? ' talk' : ''}"><span><span class="dot" style="background:${p.id === human.id ? '#58f0a0' : '#9fb0a0'}"></span> ${who}${talk ? '<span class="tx"><i></i><i></i><i></i></span>' : ''}</span><span>${p.carrying ? '◆ ' : ''}${st}</span></div>`;
   }).join('');
 
   const slots = [];

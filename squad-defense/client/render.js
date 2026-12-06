@@ -434,6 +434,14 @@ export function createRenderer(canvas, mini) {
     if (p.id === view.humanId) { const cy = sy - r * 3.3; ctx.fillStyle = '#ffe58a'; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx - 4, cy - 5); ctx.lineTo(sx + 4, cy - 5); ctx.lineTo(sx, cy); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     if (p.carrying) drawStructure(ctx, sx, sy - r * 2.8, art(26), { kind: 'sample', t: now() });
     bar(sx - r * 1.3, sy - r * 2.3, r * 2.6, 3, p.hp / p.maxHp, '#7dff9a');
+    if (view.speakerId && p.id === view.speakerId) { // a teammate is talking: a small amber radio mark above the health bar
+      const t = now() / 1000, mx = sx, my = sy - r * 2.9;
+      ctx.save(); ctx.fillStyle = 'rgba(14,17,18,0.85)'; ctx.strokeStyle = '#ffb340'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.rect(mx - 9, my - 5, 18, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffb340';
+      for (let i = 0; i < 3; i++) { const h = 2 + 5 * (0.5 + 0.5 * Math.sin(t * 12 + i * 1.7)); ctx.fillRect(mx - 5 + i * 4, my + 3 - h, 2, h); }
+      ctx.restore();
+    }
     ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(p.id === view.humanId ? 'YOU' : p.name, sx, sy + r * 3.1);
   }

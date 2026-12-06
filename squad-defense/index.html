@@ -17,6 +17,10 @@
   #top b { color: var(--text); font-size: 15px; letter-spacing: 0; margin-left: 4px; font-variant-numeric: tabular-nums; }
   #squad { position: absolute; top: 8px; left: 8px; background: var(--panel); border: 1px solid var(--line); padding: 4px 0; min-width: 190px; font-size: 12px; }
   #squad .row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 10px; border-top: 1px solid #1d242b; font-variant-numeric: tabular-nums; } #squad .row:first-child { border-top: 0; }
+  #squad .row.talk { background: rgba(255,179,64,.10); box-shadow: inset 2px 0 0 #ffb340; }
+  #squad .tx { display: inline-flex; gap: 1.5px; align-items: flex-end; height: 9px; margin-left: 5px; vertical-align: -1px; }
+  #squad .tx i { width: 2px; background: #ffb340; animation: txp .5s ease-in-out infinite alternate; } #squad .tx i:nth-child(2) { animation-delay: .17s; } #squad .tx i:nth-child(3) { animation-delay: .33s; }
+  @keyframes txp { from { height: 2px; } to { height: 9px; } }
   #squad .dot { width: 8px; height: 8px; border-radius: 0; margin-right: 4px; }
   #bottom { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; align-items: stretch; }
   .slot { background: var(--panel); border: 1px solid var(--line); border-bottom: 2px solid #3a4651; padding: 5px 9px; min-width: 104px; font-size: 12px; white-space: nowrap; }
