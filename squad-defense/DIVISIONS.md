@@ -121,3 +121,32 @@ Stays locked and empty until after the ship hub milestone. Keep it on the list s
 6. **Resource pairing.** Keep two divisions per resource, or give each division a signature resource? Data looks like the bottleneck.
 7. **Division progress reward.** Should finishing a division (all pages) give a cosmetic, a title, or a perk? Warbonds usually do.
 8. **Which weapon tier belongs to which division.** E.g. should the Service Carbine be a Medical item at all, or move to Basic Issue?
+
+## 7. Noise suppression and armor tiers (Doc Tan, 2026-12-06)
+
+**Decided by Doc Tan:** every armor set has its own name, independent of tree branch names but themed to its division. Each division has light, medium and heavy sets, each separately named (a light medic set, a medium and a heavy one). Noise suppression is something R&D provides specializations for.
+
+**Not in code yet.** The game has no noise or alarm system today (no code mentions it), so everything below is a [Proposal] on top of the planned mechanic: each shot raises alarm by distance.
+
+### How suppression could work [Proposal]
+- Each weapon has a **noise radius**. A shot alerts bugs inside it. Suppression shrinks the radius, so fewer nests and patrols wake.
+- Suppression is a **specialization**: a weapon mod or ammo type from R&D, not a stat on every gun.
+- **Tradeoff** so it is never strictly better: a suppressed weapon loses some damage and range (about -10% damage and -15% range as a first guess), and fire from flamers, launchers and strikes cannot be suppressed.
+- Loud tools stay loud on purpose: Explosives and Air Wing are the "wake everything up" divisions.
+
+### Where it lives [Proposal]
+| Division | Suppression offering |
+| --- | --- |
+| **Marksman** (main home) | Suppressed marksman and battle rifles; a sound-dampening ammo drop (blue) |
+| **Field Medical Corps** | Quiet carbine variant; light "quiet step" armor |
+| **Combat Engineers** | Suppressed SMG and machine pistol; quiet sentries that do not draw attention |
+| **Shock Trooper** | None: loud by design |
+| **Explosives / Air Wing** | None: loudest divisions |
+
+### Armor tiers [Proposal]
+Each division gets light, medium and heavy sets with their own names (names are open). Heavier armor means more health and armor but slower and louder footsteps; lighter armor is faster and quieter. So noise could also come from armor, not only guns.
+
+### New open questions
+9. Do footsteps and movement make noise, or only shots?
+10. Should suppression be a weapon mod on any gun you own, or a separate gun in its own division?
+11. Should noise affect only waking bugs (stealth), or also set the pace of the escalating swarm?
