@@ -124,3 +124,6 @@ Personal perk, Explosives page 3. Explosions you cause hurt you 50% less (was 70
 
 ## Clear Zone (approved with tweak 2026-12-06)
 Team perk, Explosives page 5. Friendly explosion damage to squadmates -25% (was -50%). Counts once per squad. No noise.
+
+## SH100 Rampart (approved 2026-12-06)
+Shield (primary slot, one-handed), Shock Trooper page 3. Blocks a 120 degree front arc, durability 400, recharges 10 s after breaking, move speed -10% while raised, noise 10 when hit. Pairs with one-handed guns only; no protection from the sides or rear.
