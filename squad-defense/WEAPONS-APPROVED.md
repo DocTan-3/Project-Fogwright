@@ -225,3 +225,9 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 ### Anvil Turret (automatic anti-armor turret call, Engineers) - APPROVED as pitched
 - Call delay 4 s after beacon. One shell every 1.5 s, 80 damage, pen 4, plate-breaker, range 18, 90-degree arc, 30 shells then spent, 300 health, lasts 60 s. Cooldown 120 s, 2 uses per mission. No friendly fire. Noise 24 per shot.
 - Look: squat armored block, thick short cannon barrel, sloped front plate, shell hatch on top, yellow hazard stripe on base.
+
+### SMG9 Whisper (quiet SMG, primary, two-handed, Engineers) - APPROVED as pitched
+- 550 RPM, damage 8, pen 1, mag 40 / reserve 200 (mags), reload 1.6 s, range 9, noise 4. No tags.
+- Look: boxy matte-black SMG, fat integral barrel shroud, short top rail, yellow grip band.
+
+## Medical guns and drone
