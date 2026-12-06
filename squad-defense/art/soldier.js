@@ -709,9 +709,12 @@ function drawArmsAndWeapon(S) {
   if (S.opts.unarmed) {
     const sw = R.pose === 'walk' || R.pose === 'run' ? Math.sin(S.t * TAU * 1.2) * 8 : 0; // stride swing
     // hands hang nearly straight so the elbows hug the body instead of flaring out
-    const aR = 0.07 + sw * 0.022, aL = -0.07 + sw * 0.022; // arms swing from the shoulder, nearly straight
-    const hR = [shR[0] + 33.5 * Math.cos(aR), shR[1] + 33.5 * Math.sin(aR)], hL = [shL[0] + 33.5 * Math.cos(-aL), shL[1] + 33.5 * Math.sin(-aL)];
-    arm(S, shR, hR, 1); arm(S, shL, hL, -1);
+    // seen from above, arms hang at the sides: a short sleeve and glove by each shoulder that swing
+    // fore and aft with the stride. No elbow, so nothing flares out and nothing reaches forward.
+    const hR = [shR[0] + 3 + sw * 0.9, shR[1] + 5], hL = [shL[0] + 3 - sw * 0.9, shL[1] - 5];
+    for (const [sh, hd] of [[shR, hR], [shL, hL]]) {
+      S.P.part(() => capsule(S.c, sh[0], sh[1], hd[0], hd[1], 5.4, 4.6), S.pal.fabric, (sh[0] + hd[0]) / 2, (sh[1] + hd[1]) / 2, 8);
+    }
     gloveAt(S, hR, 0.2); gloveAt(S, hL, -0.2);
     S.muzzle = [0, 0]; S.eject = [0, 0]; S.gunAng = 0;
     return;
