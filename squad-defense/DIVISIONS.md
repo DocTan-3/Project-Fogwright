@@ -206,3 +206,5 @@ Armor rule (decided 2026-12-06): armor sets have no named effects. Armor is a we
 A division does not need all three armor weight classes (decided 2026-12-06). Each division carries the classes that fit its theme; the rest can come from other divisions.
 
 Two kinds of choosable perks (decided 2026-12-06): a **personal** perk that helps only you, and a **team** perk that helps the whole squad. Steady Breath is a personal perk. Open: whether you pick one of each before a mission, and whether a squad can stack the same team perk.
+
+Team perk stacking (decided 2026-12-06): each player picks a team perk, but the same team perk from two players counts once, so squads diversify.
