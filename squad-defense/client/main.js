@@ -2,10 +2,10 @@
 // The client only builds an input object for the human each tick; the simulation does the rest.
 
 import {
-  CLASSES, CLASS_IDS, DEVICES, DEVICE_IDS, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OBJECTIVE_NAMES, OPS, PERSONALITIES,
+  CLASSES, CLASS_IDS, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OBJECTIVE_NAMES, OPS, PERSONALITIES,
   STRATAGEMS, STRATAGEM_IDS, TICK_RATE, WEAPONS,
 } from '../src/config.js';
-import { canPlace, createMission, deviceCost, step } from '../src/sim.js';
+import { createMission, step } from '../src/sim.js';
 import { makeInputs } from '../src/bots.js';
 import { buildSquad } from '../src/mission.js';
 import { createRenderer } from './render.js';
@@ -18,7 +18,7 @@ const renderer = createRenderer(canvas, $('mini'));
 const choice = {
   cls: 'assault',
   primary: null, secondary: null,
-  devices: ['turret', 'mine'], items: ['frag', 'medkit'], stratagems: ['resupply', 'napalm'],
+  items: ['frag', 'medkit'], stratagems: ['resupply', 'gun_sentry', 'minefield', 'napalm'],
 };
 try { Object.assign(choice, JSON.parse(localStorage.getItem('squad-defense-loadout') || '{}')); } catch { /* ignore */ }
 
@@ -62,11 +62,23 @@ function renderMenu() {
     (id) => `${CLASSES[id].blurb}<br>${CLASSES[id].perkText}`, (id) => id === choice.cls, (id) => { choice.cls = id; });
   optionGrid($('primary'), c.primary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.primary, (id) => { choice.primary = id; });
   optionGrid($('secondary'), c.secondary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.secondary, (id) => { choice.secondary = id; });
-  const devText = { turret: 'Auto-fires at bugs in range. Blocks the path.', mine: 'Explodes when a bug steps close. Hurts squadmates too.', barricade: 'Blocks a tile. Bugs path around or smash through.', tar: 'Slows bugs walking through it.' };
-  optionGrid($('devices'), DEVICE_IDS, (id) => DEVICES[id].name, (id) => `${devText[id]} Cost ${DEVICES[id].cost} scrap.`, (id) => choice.devices.includes(id), (id) => toggle(choice.devices, id, LOADOUT_SLOTS.devices));
   const itemText = { frag: 'Thrown at the cursor. Friendly fire applies.', medkit: 'Heals you and squadmates close by.', ammo: 'Refills ammo for you and squadmates close by.' };
   optionGrid($('items'), ITEM_IDS, (id) => ITEMS[id].name, (id) => `${itemText[id]} ${ITEMS[id].charges} uses.`, (id) => choice.items.includes(id), (id) => toggle(choice.items, id, LOADOUT_SLOTS.items));
-  const stratText = { resupply: 'Pod heals, refills ammo and one charge of each item.', repair: 'Patches 12% of the base.', napalm: 'Big blast after a short delay. Mind your squad.', sentry_drop: 'Drops a heavy sentry for 40 s.' };
+  const stratText = {
+    resupply: 'Pod heals, refills ammo and one charge of each item.',
+    repair: 'Patches the base (or devices near the beacon in operations).',
+    gun_sentry: 'Medium-AP sentry for 60 s. Good against the swarm.',
+    rocket_sentry: 'Anti-tank sentry for 60 s. Saves its rockets for big bugs.',
+    flame_sentry: 'Short-range heavy-AP flamer sentry for 45 s. Holds a chokepoint.',
+    minefield: 'Five mines around the beacon. Hurt squadmates too.',
+    at_mines: 'Three anti-tank mines. Only big bugs set them off.',
+    barricades: 'A row of three barricades across your throw. Bugs path around or smash through.',
+    tar_pit: 'Tar that slows bugs for 45 s.',
+    rocket_drop: 'Drops two single-shot anti-tank rocket tubes. Anyone can grab one; you get your secondary back after firing.',
+    railgun_drop: 'Drops an anti-tank Railgun next to you; it replaces your secondary.',
+    napalm: 'Big anti-tank blast after a short delay. Mind your squad.',
+    sentry_drop: 'Drops a heavy sentry for 40 s.',
+  };
   optionGrid($('strats'), STRATAGEM_IDS, (id) => STRATAGEMS[id].name,
     (id) => `${stratText[id]} ${STRATAGEMS[id].kind === 'charge' ? `${STRATAGEMS[id].charges} charges.` : `Cooldown ${STRATAGEMS[id].cooldown / TICK_RATE} s.`}`,
     (id) => choice.stratagems.includes(id), (id) => toggle(choice.stratagems, id, LOADOUT_SLOTS.stratagems));
@@ -89,14 +101,13 @@ function fullList(list, ids, n) {
 }
 
 function deploy(seed, size, mode) {
-  choice.devices = fullList(choice.devices, DEVICE_IDS, LOADOUT_SLOTS.devices);
   choice.items = fullList(choice.items, ITEM_IDS, LOADOUT_SLOTS.items);
   choice.stratagems = fullList(choice.stratagems, STRATAGEM_IDS, LOADOUT_SLOTS.stratagems);
   try { localStorage.setItem('squad-defense-loadout', JSON.stringify(choice)); } catch { /* storage may be blocked */ }
   lastSeed = seed; lastSize = size; lastMode = mode;
   const players = buildSquad(seed, size, {
     cls: choice.cls,
-    loadout: { primary: choice.primary, secondary: choice.secondary, devices: choice.devices.slice(), items: choice.items.slice(), stratagems: choice.stratagems.slice() },
+    loadout: { primary: choice.primary, secondary: choice.secondary, items: choice.items.slice(), stratagems: choice.stratagems.slice() },
   });
   state = createMission({ seed, mode, players });
   renderer.reset();
@@ -107,8 +118,8 @@ function deploy(seed, size, mode) {
   acc = 0; last = performance.now(); paused = false; running = true;
   $('menu').classList.add('hidden'); $('over').classList.add('hidden'); $('pause').classList.add('hidden');
   $('hud').classList.remove('hidden');
-  if (mode === 'op') showBanner('Boots on the ground', 'Finish every objective (top left), then reach the landing zone. The swarm only gets worse.', 7);
-  else showBanner('Build your defences', 'Bugs come from the pulsing hives. Enter to start the first wave early.', 6);
+  if (mode === 'op') showBanner('Boots on the ground', 'Finish every objective (top left), grab scrap on the way, then reach the landing zone. Only scrap you carry out counts.', 7);
+  else showBanner('Dig in', 'Call in mines, barricades and sentries (1-4) before the wave. Bugs come from the pulsing hives. Enter starts the wave early.', 6);
   requestAnimationFrame(frame);
 }
 
@@ -141,9 +152,8 @@ addEventListener('keydown', (e) => {
   if (k === 'r') pending.reload = true;
   else if (k === 'q') pending.swap = true;
   else if (k === 'enter') pending.ready = true;
-  else if (k === '1' || k === '2') pending.device = { slot: Number(k) - 1, x: wx, y: wy };
-  else if (k === '3' || k === '4') pending.item = Number(k) - 3;
-  else if (k === 'z' || k === 'x') pending.strat = { slot: k === 'z' ? 0 : 1, x: wx, y: wy };
+  else if (k >= '1' && k <= '4') pending.strat = { slot: Number(k) - 1, x: wx, y: wy };
+  else if (k === 'z' || k === 'x') pending.item = k === 'z' ? 0 : 1;
   if (['Tab', 'Space'].includes(e.code)) e.preventDefault();
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
@@ -191,11 +201,9 @@ function frame(now) {
     }
   } else last = now;
   const [mxw, myw] = renderer.toWorld(mouse.sx, mouse.sy);
-  const hovering = human.alive && Math.hypot(Math.floor(mxw) + 0.5 - human.x, Math.floor(myw) + 0.5 - human.y) <= 2.5;
   const view = {
     humanId: human.id,
     mouse: { x: mxw, y: myw },
-    placeOk: hovering ? canPlace(state, human, human.loadout.devices[0], mxw, myw) === null || canPlace(state, human, human.loadout.devices[1], mxw, myw) === null : undefined,
     showExtract: state.op ? true : state.waveIndex >= state.waves.length,
   };
   renderer.draw(state, prev, state.result ? 1 : Math.min(1, acc / STEP_MS), view);
@@ -209,16 +217,17 @@ function announce(s) {
     if (e.type === 'wave') {
       const w = s.waves[e.wave - 1];
       showBanner(`Wave ${e.wave} of ${s.waves.length}`, w.boss ? 'A Broodmother is coming.' : `${w.theme} wave`, 3);
-    } else if (e.type === 'cleared' && e.wave < s.waves.length) showBanner(`Wave ${e.wave} cleared`, '+25 scrap each, +1 reinforcement', 3);
+    } else if (e.type === 'cleared' && e.wave < s.waves.length) showBanner(`Wave ${e.wave} cleared`, '+1 reinforcement', 3);
     else if (e.type === 'extract_open') showBanner('Extraction open', 'Get to the green landing zone. Someone has to stand in it to call the dropship.', 6);
     else if (e.type === 'extract_called') showBanner('Dropship inbound', `Hold the zone for ${Math.round((e.at - s.tick) / TICK_RATE)} seconds. Only those inside get out.`, 4);
-    else if (e.type === 'objective_done') showBanner('Objective complete', `${OBJECTIVE_NAMES[e.kind]}. +1 reinforcement, +40 scrap. The swarm noticed.`, 4);
+    else if (e.type === 'objective_done') showBanner('Objective complete', `${OBJECTIVE_NAMES[e.kind]}. +1 reinforcement, and a scrap cache was left there. The swarm noticed.`, 4);
     else if (e.type === 'upload_start') showBanner('Upload started', 'Keep the terminal alive. If it falls, the upload restarts.', 4);
     else if (e.type === 'terminal_down') showBanner('Terminal destroyed', 'It reboots damaged. The upload starts over.', 4);
     else if (e.type === 'sample_taken' && e.id === human.id) showBanner('You have the sample', 'It slows you and you cannot run. Get it to the landing zone.', 4);
     else if (e.type === 'sample_dropped') showBanner('Sample dropped', 'Pick it back up.', 3);
     else if (e.type === 'breach_warn') { if (!breachShownUntil || performance.now() > breachShownUntil) { breachShownUntil = performance.now() + 8000; showBanner('Bug breach!', 'The ground is opening near you.', 2); } }
     else if (e.type === 'heat' && e.heat >= 4 && e.heat % 2 === 0) showBanner(`Threat level ${e.heat}`, e.heat >= 6 ? 'Broodmothers are on the move.' : 'Breaches come faster now.', 3);
+    else if (e.type === 'pickup' && e.id === human.id) showBanner(`${WEAPONS[e.weapon].name} picked up`, 'It replaces your secondary (Q to swap).', 3);
     else if (e.type === 'player_down' && e.id === human.id) showBanner('You are down', s.reinforcements > 0 ? 'Reinforcing in a few seconds...' : 'No reinforcements left.', 3);
   }
 }
@@ -237,7 +246,7 @@ function drawHud() {
   else if (s.phase === 'op') phase = `Time left <b>${fmtTime(OPS.timeLimit - s.tick)}</b>`;
   else phase = s.extract.calledAt ? `Dropship in <b>${fmtTime(s.extract.arriveAt - s.tick)}</b>` : '<b>Reach the landing zone</b>';
   const baseOrHeat = s.base ? `<span>Base <b>${Math.max(0, Math.round((100 * s.base.hp) / s.base.maxHp))}%</b></span>` : `<span>Threat <b>${s.op.heat}</b>/${OPS.heatMax}</span>`;
-  $('top').innerHTML = `${phase}${baseOrHeat}<span>Reinforcements <b>${s.reinforcements}</b></span><span>Scrap <b>${human.scrap}</b></span>`;
+  $('top').innerHTML = `${phase}${baseOrHeat}<span>Reinforcements <b>${s.reinforcements}</b></span><span>Scrap carried <b>${human.scrap}</b> · squad <b>${s.players.reduce((a, p) => a + p.scrap, 0)}</b></span>`;
   if (s.op) drawObjectives(s);
 
   $('squad').innerHTML = s.players.map((p) => {
@@ -252,17 +261,13 @@ function drawHud() {
   const slots = [];
   slots.push(`<div class="slot"><span class="k">Q</span>${w.name} <span class="n">AP ${w.ap}</span><br><span class="n">${g.mag}/${w.mag} · ${w.infinite ? '∞' : g.reserve}</span>${reload}</div>`);
   slots.push(`<div class="slot"><span class="k">⇧</span>Stamina<div class="meter"><div style="width:${human.stamina}%;background:${human.exhausted ? '#ff6b5a' : '#7fd0ff'}"></div></div></div>`);
-  human.loadout.devices.forEach((id, i) => {
-    const cost = deviceCost(human, id);
-    slots.push(`<div class="slot ${human.scrap < cost ? 'off' : ''}"><span class="k">${i + 1}</span>${DEVICES[id].name}<br><span class="n">${cost} scrap</span></div>`);
-  });
-  human.items.forEach((it, i) => slots.push(`<div class="slot ${it.charges ? '' : 'off'}"><span class="k">${i + 3}</span>${ITEMS[it.id].name}<br><span class="n">${it.charges} left</span></div>`));
+  human.items.forEach((it, i) => slots.push(`<div class="slot ${it.charges ? '' : 'off'}"><span class="k">${i ? 'X' : 'Z'}</span>${ITEMS[it.id].name}<br><span class="n">${it.charges} left</span></div>`));
   human.strats.forEach((st, i) => {
     const def = STRATAGEMS[st.id];
     const cd = st.readyAt - s.tick;
     let status = cd > 0 ? fmtTime(cd) : 'ready';
     if (st.charges !== null) status = `${st.charges} left${cd > 0 && st.charges ? ` · ${fmtTime(cd)}` : ''}`;
-    slots.push(`<div class="slot ${cd > 0 || st.charges === 0 ? 'off' : ''}"><span class="k">${i ? 'X' : 'Z'}</span>${def.name}<br><span class="n">${status}</span></div>`);
+    slots.push(`<div class="slot ${cd > 0 || st.charges === 0 ? 'off' : ''}"><span class="k">${i + 1}</span>${def.name}<br><span class="n">${status}</span></div>`);
   });
   $('bottom').innerHTML = slots.join('');
 
@@ -289,7 +294,8 @@ function gameOver() {
   running = false;
   const s = state;
   $('overTitle').textContent = s.result === 'win' ? 'Extracted' : 'Mission failed';
-  $('overSub').textContent = `${s.endReason}. Seed ${s.seed}, ${s.players.length} players, ${fmtTime(s.tick)} played${s.base ? `, base at ${Math.round((100 * s.base.hp) / s.base.maxHp)}%` : `, ${s.op.objectives.filter((o) => o.done).length}/${s.op.objectives.length} objectives`}.`;
+  const banked = s.scrapBanked;
+  $('overSub').textContent = `${s.endReason}. Seed ${s.seed}, ${s.players.length} players, ${fmtTime(s.tick)} played${s.base ? `, base at ${Math.round((100 * s.base.hp) / s.base.maxHp)}%` : `, ${s.op.objectives.filter((o) => o.done).length}/${s.op.objectives.length} objectives`}. Scrap banked: ${banked}${s.result === 'win' ? '' : ' (scrap only counts if you extract)'}. Spending it on unlocks and ship upgrades comes in a later milestone.`;
   const rows = s.players.map((p) => `<tr><td><span class="dot" style="background:${CLASSES[p.cls].color}"></span> ${p.id === human.id ? 'You' : `${p.name}${p.personality ? ` (${PERSONALITIES[p.personality].name})` : ''}`} · ${CLASSES[p.cls].name}</td><td>${WEAPONS[p.loadout.primary].name}</td><td>${p.stats.kills}</td><td>${Math.round(p.stats.damage + p.stats.deviceDamage)}</td><td>${Math.round(p.stats.teamDamage)}</td><td>${p.stats.deaths}</td><td>${p.extracted ? 'yes' : ''}</td></tr>`);
   $('overStats').innerHTML = `<tr><th>Player</th><th>Main weapon</th><th>Kills</th><th>Damage</th><th>Team damage</th><th>Deaths</th><th>Extracted</th></tr>${rows.join('')}`;
   $('over').classList.remove('hidden');

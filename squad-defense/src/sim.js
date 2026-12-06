@@ -17,13 +17,13 @@
 import { hitMult } from './armor.js';
 import { makeRng, rand, randInt, randPick } from './rng.js';
 import {
-  CLASSES, DEVICES, DEVICE_IDS, ELITE, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, STRATAGEMS,
+  CLASSES, DEVICES, ELITE, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
   STRATAGEM_IDS, TICK_RATE, WEAPONS, headcountScale,
 } from './config.js';
 import { FLOOR, WALL, generateMap, isRock } from './map.js';
 import { generateOpMap } from './opmap.js';
 import { generateWaves } from './waves.js';
-import { computeFlow, computeFlowTo, flowStep } from './pathing.js';
+import { computeFlow, computeFlowTo, distanceTo, flowStep } from './pathing.js';
 import { opFlowSources, setupOperation, updateOperation, onDeviceLost, onEnemyKilled } from './ops.js';
 
 const MAX_TICKS = TICK_RATE * 60 * 30;
@@ -36,16 +36,14 @@ export function validateLoadout(cls, lo) {
   const out = {
     primary: lo?.primary ?? c.primary[0],
     secondary: lo?.secondary ?? c.secondary[0],
-    devices: (lo?.devices ?? DEVICE_IDS.slice(0, LOADOUT_SLOTS.devices)).slice(),
     items: (lo?.items ?? ITEM_IDS.slice(0, LOADOUT_SLOTS.items)).slice(),
-    stratagems: (lo?.stratagems ?? STRATAGEM_IDS.slice(0, LOADOUT_SLOTS.stratagems)).slice(),
+    stratagems: (lo?.stratagems ?? ['resupply', 'gun_sentry', 'minefield', 'napalm']).slice(),
   };
   if (!c.primary.includes(out.primary)) throw new Error(`${cls} cannot carry ${out.primary}`);
   if (!c.secondary.includes(out.secondary)) throw new Error(`${cls} cannot carry ${out.secondary}`);
   const check = (list, ids, n, what) => {
     if (list.length !== n || new Set(list).size !== n || !list.every((x) => ids.includes(x))) throw new Error(`bad ${what}: ${list}`);
   };
-  check(out.devices, DEVICE_IDS, LOADOUT_SLOTS.devices, 'devices');
   check(out.items, ITEM_IDS, LOADOUT_SLOTS.items, 'items');
   check(out.stratagems, STRATAGEM_IDS, LOADOUT_SLOTS.stratagems, 'stratagems');
   return out;
@@ -63,7 +61,6 @@ export function randomLoadout(r, cls) {
   return {
     primary: randPick(r, c.primary),
     secondary: randPick(r, c.secondary),
-    devices: pickN(r, DEVICE_IDS, LOADOUT_SLOTS.devices),
     items: pickN(r, ITEM_IDS, LOADOUT_SLOTS.items),
     stratagems: pickN(r, STRATAGEM_IDS, LOADOUT_SLOTS.stratagems),
   };
@@ -99,6 +96,8 @@ export function createMission(opts) {
     shots: [],
     devices: [],
     calls: [],
+    pickups: [], // scrap caches and dropped support weapons
+    scrapBanked: 0,
     events: [],
     phase: op ? 'op' : 'prep', // defense: prep -> wave -> intermission -> ... -> extract; op: op -> extract
     phaseEndsAt: op ? 0 : RULES.prepTicks,
@@ -115,6 +114,7 @@ export function createMission(opts) {
     _dirty: true,
   };
   if (op) setupOperation(state, opts);
+  scatterScrap(state, op);
   opts.players.forEach((p, i) => {
     const lo = validateLoadout(p.cls, p.loadout);
     const pos = op ? dropPoint(state, i) : spawnPoint(state, i);
@@ -137,7 +137,8 @@ export function createMission(opts) {
       items: lo.items.map((id) => ({ id, charges: itemMax(p.cls, id), max: itemMax(p.cls, id) })),
       strats: lo.stratagems.map((id) => ({ id, readyAt: 0, charges: STRATAGEMS[id].kind === 'charge' ? STRATAGEMS[id].charges : null })),
       itemCd: 0,
-      scrap: RULES.startScrap,
+      scrap: 0, // carried loot: dropped on death, banked on extraction
+      stowed: null, // secondary put away while carrying a disposable tube
       stats: { kills: 0, damage: 0, deviceDamage: 0, teamDamage: 0, deaths: 0, devicesPlaced: 0, itemsUsed: 0, stratsUsed: 0, shots: 0 },
     });
   });
@@ -154,9 +155,6 @@ function itemMax(cls, id) {
   return ITEMS[id].charges + (id === 'frag' ? (CLASSES[cls].perk?.extraFrag ?? 0) : 0);
 }
 
-export function deviceCost(p, type) {
-  return Math.round(DEVICES[type].cost * (perkOf(p).deviceCostMult ?? 1));
-}
 
 // Drop spots in operations: a loose cluster around the drop zone (no trig).
 export function dropPoint(state, i) {
@@ -263,6 +261,7 @@ export function step(state, inputs = {}) {
   for (const p of state.players) updatePlayer(state, p, inputs[p.id] || {});
   if (state.tick % TICK_RATE === 0) medicAura(state);
   updateCalls(state);
+  updatePickups(state);
   refreshCaches(state);
   updateDevices(state);
   for (const e of state.enemies) updateEnemy(state, e);
@@ -299,7 +298,6 @@ function updateWaves(state) {
     spawnEnemy(state, s.type, state.map.spawns[s.spawn], wave.hpMult, s.elite);
   }
   if (state.spawnCursor >= wave.spawns.length && state.enemies.length === 0) {
-    for (const p of state.players) p.scrap += RULES.waveClearScrap;
     state.reinforcements += RULES.reinforceWaveBonus;
     state.events.push({ type: 'cleared', wave: state.waveIndex });
     if (state.waveIndex >= state.waves.length) {
@@ -331,7 +329,7 @@ function updateExtraction(state) {
     spawnEnemy(state, type, state.map.spawns[randInt(state.rng, state.map.spawns.length)], wave.hpMult, false);
   }
   if (ex.calledAt && t >= ex.arriveAt) {
-    for (const p of state.players) if (inZone(p)) { p.extracted = true; state.extracted++; }
+    for (const p of state.players) if (inZone(p)) { p.extracted = true; state.extracted++; state.scrapBanked += p.scrap; }
     endMission(state, state.extracted > 0 ? 'win' : 'lose', state.extracted > 0 ? `${state.extracted} extracted` : 'nobody made the dropship');
   }
 }
@@ -348,7 +346,6 @@ export function spawnEnemy(state, type, at, hpMult, elite = false) {
     id: state.nextId++, type, x, y, elite,
     r: def.radius * (elite ? ELITE.radius : 1),
     dmg: Math.round(def.dmg * (elite ? ELITE.dmg : 1)),
-    scrap: def.scrap * (elite ? ELITE.scrap : 1),
     broodAt: def.brood ? state.tick + def.brood.every : 0,
     heading: 0, // bugs walking to the squad; set by the director for groups sent at an objective
     fx: 0, fy: 1, // facing (unit vector); armor plates depend on it
@@ -397,7 +394,6 @@ function updatePlayer(state, p, inp) {
   }
   if (inp.ready && (state.phase === 'prep' || state.phase === 'intermission')) state.phaseEndsAt = Math.min(state.phaseEndsAt, t + 1);
   if (inp.item === 0 || inp.item === 1) useItem(state, p, inp.item, inp);
-  if (inp.device) placeDevice(state, p, inp.device.slot, inp.device.x, inp.device.y);
   if (inp.strat) callStratagem(state, p, inp.strat.slot, inp.strat.x, inp.strat.y);
 }
 
@@ -467,6 +463,7 @@ function finishReload(g, w) {
 
 function fireWeapon(state, p, g, w, inp) {
   g.mag--;
+  if (w.disposable && g.mag <= 0) unstow(p);
   g.cd = w.rate;
   p.stats.shots++;
   // launchers detonate at the aim point (or at max range)
@@ -517,6 +514,12 @@ function useItem(state, p, slot, inp) {
   p.stats.itemsUsed++;
 }
 
+function unstow(p) {
+  if (!p.stowed) return;
+  p.guns[1] = p.stowed;
+  p.stowed = null;
+}
+
 function refillAmmo(q) {
   for (const g of q.guns) {
     const w = WEAPONS[g.id];
@@ -525,33 +528,6 @@ function refillAmmo(q) {
 }
 
 function dist2(a, b) { return (a.x - b.x) ** 2 + (a.y - b.y) ** 2; }
-
-// Returns a reason string when the spot is not allowed, or null when it is.
-export function canPlace(state, p, type, x, y) {
-  const def = DEVICES[type];
-  if (!def || def.callOnly) return 'unknown device';
-  if (!p.loadout.devices.includes(type)) return 'not in loadout';
-  if (p.scrap < deviceCost(p, type)) return 'not enough scrap';
-  const tx = Math.floor(x), ty = Math.floor(y);
-  const cx = tx + 0.5, cy = ty + 0.5;
-  if (dist2(p, { x: cx, y: cy }) > RULES.placeRange ** 2) return 'too far';
-  if (isRock(state.map, tx, ty)) return 'blocked';
-  if (inBase(state, cx, cy, 0.6)) return 'too close to base';
-  if (state.devices.some((d) => d.tx === tx && d.ty === ty)) return 'occupied';
-  if (state.devices.filter((d) => d.owner === p.id && !DEVICES[d.type].callOnly).length >= RULES.maxDevicesPerPlayer) return 'device limit';
-  if (def.blocks && state.players.some((q) => q.alive && Math.abs(q.x - cx) < 0.5 + RULES.playerRadius && Math.abs(q.y - cy) < 0.5 + RULES.playerRadius)) return 'someone is standing there';
-  return null;
-}
-
-function placeDevice(state, p, slot, x, y) {
-  const type = p.loadout.devices[slot];
-  if (!type || canPlace(state, p, type, x, y)) return;
-  const def = DEVICES[type];
-  p.scrap -= deviceCost(p, type);
-  exert(state, p, RULES.exertion.place);
-  addDevice(state, type, Math.floor(x), Math.floor(y), p.id);
-  p.stats.devicesPlaced++;
-}
 
 export function addDevice(state, type, tx, ty, owner, expiresAt = 0) {
   const def = DEVICES[type];
@@ -571,8 +547,8 @@ function callStratagem(state, p, slot, x, y) {
   const d = norm(x - p.x, y - p.y);
   const reach = Math.min(d.l, def.range);
   const tx = p.x + d.x * reach, ty = p.y + d.y * reach;
-  s.readyAt = state.tick + def.cooldown;
-  state.calls.push({ id: state.nextId++, type: s.id, at: state.tick + def.delay, x: tx, y: ty, owner: p.id, done: false });
+  s.readyAt = state.tick + Math.round(def.cooldown * (def.deploy && def.deploy.type !== 'heavy_sentry' ? perkOf(p).deployCdMult ?? 1 : 1));
+  state.calls.push({ id: state.nextId++, type: s.id, at: state.tick + def.delay, x: tx, y: ty, fx: d.l > 0.01 ? d.x : p.fx, fy: d.l > 0.01 ? d.y : p.fy, owner: p.id, done: false });
   p.stats.stratsUsed++;
   state.events.push({ type: 'call', strat: s.id, x: tx, y: ty });
 }
@@ -600,12 +576,83 @@ function updateCalls(state) {
         for (const d of state.devices) if (!d.dead && dist2(d, c) <= 25) d.hp = Math.min(d.maxHp, d.hp + Math.round(d.maxHp * 0.4));
         state.events.push({ type: 'repair', x: c.x, y: c.y });
       }
-    } else if (c.type === 'sentry_drop') {
-      const spot = freeTileNear(state, c.x, c.y);
-      if (spot) addDevice(state, 'heavy_sentry', spot.tx, spot.ty, c.owner, state.tick + def.life);
+    } else if (def.deploy) {
+      deploy(state, c, def.deploy);
+    } else if (def.weapon) {
+      // disposable tubes are free for anyone; other support weapons are the caller's for 10 s
+      const shared = WEAPONS[def.weapon].disposable;
+      for (let i = 0; i < (def.count ?? 1); i++) {
+        const spot = freeTileNear(state, c.x + i * 0.9, c.y);
+        if (spot) state.pickups.push({ id: state.nextId++, kind: 'weapon', weapon: def.weapon, x: spot.tx + 0.5, y: spot.ty + 0.5, owner: shared ? 0 : c.owner, ownerUntil: shared ? 0 : state.tick + TICK_RATE * 10 });
+      }
+      state.events.push({ type: 'drop', x: c.x, y: c.y });
     }
   }
   state.calls = state.calls.filter((c) => !c.done);
+}
+
+// Drops devices around the call point: one on the spot, a scattered field, or a line across the
+// direction the caller threw the beacon.
+const FIELD = [[0, 0], [1.6, 0.4], [-1.4, 1.0], [0.5, -1.6], [-0.9, -1.2], [1.2, 1.7], [-1.9, -0.3]];
+function deploy(state, c, dep) {
+  const expires = dep.life ? state.tick + dep.life : 0;
+  for (let i = 0; i < dep.count; i++) {
+    let x = c.x, y = c.y;
+    if (dep.pattern === 'field') { x += FIELD[i % FIELD.length][0]; y += FIELD[i % FIELD.length][1]; }
+    else if (dep.pattern === 'line') { const k = i - (dep.count - 1) / 2; x += -c.fy * k * 1.05; y += c.fx * k * 1.05; }
+    const spot = freeTileNear(state, x, y);
+    if (spot) addDevice(state, dep.type, spot.tx, spot.ty, c.owner, expires);
+  }
+}
+
+// ---- Scrap and pickups ----------------------------------------------------------------
+
+// Scrap caches on open, reachable ground away from the start.
+function scatterScrap(state, op) {
+  const { map } = state;
+  const from = op ? map.drop : map.base;
+  const reach = distanceTo(map, Math.floor(from.x), Math.floor(from.y), () => false);
+  const n = op ? SCRAP.opCaches : SCRAP.defenseCaches;
+  const [lo, hi] = op ? SCRAP.opCacheAmount : SCRAP.defenseCacheAmount;
+  const minFrom = op ? 15 : 6;
+  for (let tries = 0, placed = 0; placed < n && tries < 400; tries++) {
+    const tx = randInt(state.rng, map.w), ty = randInt(state.rng, map.h);
+    const k = ty * map.w + tx;
+    if (map.tiles[k] !== FLOOR || !(reach[k] < Infinity) || reach[k] < minFrom) continue;
+    if (state.pickups.some((q) => Math.abs(q.x - tx) + Math.abs(q.y - ty) < 10)) continue;
+    dropScrap(state, tx + 0.5, ty + 0.5, lo + randInt(state.rng, hi - lo + 1));
+    placed++;
+  }
+}
+
+export function dropScrap(state, x, y, amount) {
+  if (amount > 0) state.pickups.push({ id: state.nextId++, kind: 'scrap', amount, x, y });
+}
+
+function updatePickups(state) {
+  const r2 = SCRAP.pickupRadius ** 2;
+  for (const k of state.pickups) {
+    if (k.taken) continue;
+    for (const p of state.players) {
+      if (!p.alive || dist2(p, k) > r2) continue;
+      if (k.kind === 'scrap') {
+        p.scrap += k.amount;
+        k.taken = true;
+        state.events.push({ type: 'scrap', id: p.id, amount: k.amount, x: k.x, y: k.y });
+      } else if (k.kind === 'weapon') {
+        if (p.guns[1].id === k.weapon || (k.owner && k.owner !== p.id && state.tick < k.ownerUntil)) continue;
+        const w = WEAPONS[k.weapon];
+        // a disposable tube is carried over your secondary and you get the secondary back once it is fired
+        if (w.disposable && !WEAPONS[p.guns[1].id].disposable) p.stowed = p.guns[1];
+        else if (!w.disposable) p.stowed = null;
+        p.guns[1] = { id: k.weapon, mag: w.mag, reserve: w.reserve, cd: 0, reloadLeft: 0 };
+        k.taken = true;
+        state.events.push({ type: 'pickup', id: p.id, weapon: k.weapon, x: k.x, y: k.y });
+      }
+      break;
+    }
+  }
+  if (state.pickups.some((k) => k.taken)) state.pickups = state.pickups.filter((k) => !k.taken);
 }
 
 function freeTileNear(state, x, y) {
@@ -630,9 +677,9 @@ function updateDevices(state) {
     if (d.dead) continue;
     const def = DEVICES[d.type];
     if (d.expiresAt && state.tick >= d.expiresAt) { killDevice(state, d); continue; }
-    if (d.type === 'turret' || d.type === 'heavy_sentry') {
+    if (def.dmg && !def.trigger) {
       if (d.cd > 0) { d.cd--; continue; }
-      const target = nearestEnemy(state, d.x, d.y, d.range);
+      const target = (def.prefersArmor && nearestEnemy(state, d.x, d.y, d.range, true)) || nearestEnemy(state, d.x, d.y, d.range);
       if (!target) continue;
       const a = norm(target.x - d.x, target.y - d.y);
       d.fx = a.x; d.fy = a.y;
@@ -642,11 +689,11 @@ function updateDevices(state) {
       state.shots.push({
         id: state.nextId++, team: 'p', owner: d.owner, src: 'device', kind: d.type,
         x: d.x + dir.x * 0.5, y: d.y + dir.y * 0.5, vx: dir.x * v, vy: dir.y * v,
-        life: Math.ceil((d.range + 1) / v), dmg: def.dmg, ap: def.ap, pierce: 0, splash: 0, hit: [], dead: false,
+        life: Math.ceil((d.range + 1) / v), dmg: def.dmg, ap: def.ap, pierce: 0, splash: def.splash || 0, hit: [], dead: false,
       });
       d.cd = def.rate;
-    } else if (d.type === 'mine') {
-      const e = nearestEnemy(state, d.x, d.y, def.trigger + 0.7);
+    } else if (def.trigger) {
+      const e = nearestEnemy(state, d.x, d.y, def.trigger + 0.7, def.ignoreSwarm);
       if (e && Math.sqrt(dist2(e, d)) <= def.trigger + e.r) {
         explode(state, d.x, d.y, def.splash, def.dmg, d.owner, 'device', true, def.ap);
         killDevice(state, d);
@@ -655,10 +702,11 @@ function updateDevices(state) {
   }
 }
 
-function nearestEnemy(state, x, y, range) {
+// bigOnly: skip the swarm (rocket sentries and anti-tank mines save themselves for bigger bugs)
+function nearestEnemy(state, x, y, range, bigOnly = false) {
   let best = null, bd = range * range;
   for (const e of state.enemies) {
-    if (e.dead) continue;
+    if (e.dead || (bigOnly && ENEMIES[e.type].role === 'swarm')) continue;
     const d = (e.x - x) ** 2 + (e.y - y) ** 2;
     if (d <= bd) { bd = d; best = e; }
   }
@@ -870,6 +918,9 @@ function damagePlayer(state, p, dmg) {
   if (p.hp <= 0) {
     p.hp = 0; p.alive = false; p.downAt = state.tick;
     p.stats.deaths++;
+    dropScrap(state, p.x, p.y, p.scrap); // like samples: the squad has to go back for it
+    unstow(p); // an unfired tube is lost
+    p.scrap = 0;
     state.events.push({ type: 'player_down', id: p.id, x: p.x, y: p.y });
   }
 }
@@ -895,7 +946,9 @@ function damageEnemy(state, e, dmg, ownerId, src, explosive = false, hit = null)
   }
   if (e.hp <= 0) {
     e.dead = true;
-    if (owner) { owner.stats.kills++; owner.scrap += e.scrap; }
+    if (owner) owner.stats.kills++;
+    const role = ENEMIES[e.type].role;
+    dropScrap(state, e.x, e.y, role === 'boss' ? SCRAP.dropOnKill.boss : role === 'structure' ? SCRAP.dropOnKill.structure : e.elite ? SCRAP.dropOnKill.elite : 0);
     state.events.push({ type: 'kill', enemy: e.type, x: e.x, y: e.y });
     if (state.mode === 'op') onEnemyKilled(state, e);
   }

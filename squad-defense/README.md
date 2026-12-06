@@ -183,12 +183,49 @@ The target is "impossible odds": bots should lose most missions, but not nearly 
 
 These are bot-played numbers, so they measure what bots do well.
 
+## Crossplay
+
+The game has to be cross-platform: desktop and mobile browsers, playing together with keyboard and mouse, gamepad or touch.
+
+**Already in place**
+- Every player, human or bot, acts through one plain input object: move vector, aim point, fire, run, call slot and target. It doesn't care which device produced it, and an authoritative server only ever sees that object.
+- The simulation is deterministic and separate from rendering, so a phone and a PC run the same rules. Vision is a pure function of the state, so the server can send each squad only what it sees.
+- The client is one HTML page with a canvas that resizes to the window.
+
+**Still to build** (an input layer that turns each device into that object)
+
+| Action | Keyboard and mouse | Gamepad | Touch |
+| --- | --- | --- | --- |
+| Move | WASD | Left stick | Left virtual stick |
+| Aim | Mouse | Right stick | Right virtual stick |
+| Fire | Left click | Right trigger | Aim stick fires automatically (holds fire when a squadmate is in the line) |
+| Run | Shift | Click left stick | Push the move stick to the edge |
+| Support call | Radial wheel (hold, flick, throw); 1 to 5 as shortcuts | Radial wheel | Radial wheel |
+| Backup items | Z / X | Bumpers | Two thumb buttons |
+| Reload / swap | R / Q | X / Y | Buttons |
+
+**Hard on touch or gamepad in the current design, and how to fix it**
+- **Many hotkeyed support calls.** Up to 5 slots plus 2 items is fine on a keyboard, but too many buttons on a phone. Decided: a radial wheel on every platform. Hold, flick to a slot, then aim and throw the beacon. On sticks, the throw distance comes from how far you push the aim.
+- **Precise placement.** Calls land where the cursor is. With a stick, the beacon lands at the aim direction × stick distance (up to the call's range), with a ghost marker showing where.
+- **View cones.** When a touch or gamepad player isn't aiming, the cone follows the move direction, so you never walk blind.
+- **Friendly fire.** Touch aim is coarse. Aim assist never pulls toward squadmates, and touch auto-fire holds fire when a squadmate is in the line, the same check the bots use.
+- **Armor flanking.** Small screens make plate arcs hard to see. They get thicker on small screens, and an optional "weak spot" marker shows where the rear is.
+- **HUD.** It scales with the viewport, respects phone safe areas, and keeps the minimap collapsible. On phones the objectives panel shrinks to icons.
+- **Passive tree UI** (progression milestone). Pinch to zoom and drag to pan, tap a node to preview it and long-press to take it. On a gamepad, a cursor snaps between nodes.
+- **Performance on phones.** The vision fog casts rays for every squadmate. Phones get fewer rays and a capped pixel ratio, and the terrain is pre-rendered once (as now). 20-player lobbies on low-end phones need testing.
+
+**Fair play between inputs.** Decided: aim assist for gamepad and touch only, as gentle slowdown and pull toward visible bugs, never toward squadmates. Mouse gets none. Co-op PvE needs less strict fairness than PvP, but stats and leaderboards (if any) still compare players. Aim assist strength is server-side data, so it can be tuned without a client update.
+
 ## Roadmap
 
-- **Now:** move all support items from scrap-built to called in (stratagem-style cooldowns and charges, no scrap). Add rocket and flame sentries and anti-tank mines.
-- **Next:** leveling and unlocks. A new Cadet starts with a small starter kit per class. Levels unlock the other weapons, support items and backup items, plus extra loadout slots. Unlocks add options, not raw power. The plan, with the level table, is in [PROGRESSION.md](PROGRESSION.md).
-- **Then:** persistent loadouts and each player's personal ship hub, where the profile, unlocks and loadouts live.
-- **Later:** two squads on one map; the Headhunter class (planned for level 15); cybernetics and augments as long-term progression.
+- **Done:** all support is called in (stratagem-style cooldowns and charges, nothing is built), and scrap is mission loot: picked up, dropped when you go down, banked only on extraction.
+- **Next:** progression, see [PROGRESSION.md](PROGRESSION.md).
+  - Levels give points on a shared Path of Exile-style passive tree, with classes as head starts.
+  - Nodes are real power for the soldier; cybernetics and extra slots are big keystones.
+  - Weapons keep fixed stats, and difficulty tiers keep the odds impossible.
+  - Each mission type yields its own resource (scrap, bio-samples, alloy, data cores), which funds ship R&D to unlock gear.
+- **Then:** the personal ship hub, where the tree, R&D and loadouts live.
+- **Later:** two squads on one map; the Headhunter class.
 
 ## Open design questions
 

@@ -11,14 +11,14 @@
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
-import { CLASSES, DEVICES, ITEMS, OBJECTIVE_NAMES, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS } from '../src/config.js';
+import { CLASSES, ITEMS, OBJECTIVE_NAMES, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS } from '../src/config.js';
 import { buildSquad, runMission } from '../src/mission.js';
 
 // ---- worker: play one mission, send back a compact summary ------------------------
 function playOne(seed, size, mode) {
   const s = runMission({ seed, mode, players: buildSquad(seed, size) });
   return {
-    result: s.result, endReason: s.endReason, waveIndex: s.waveIndex, tick: s.tick, extracted: s.extracted,
+    result: s.result, endReason: s.endReason, scrapBanked: s.scrapBanked, waveIndex: s.waveIndex, tick: s.tick, extracted: s.extracted,
     heat: s.op ? s.op.heat : 0,
     objectives: s.op ? s.op.objectives.map((o) => ({ type: o.type, done: o.done })) : [],
     players: s.players.map((p) => ({ cls: p.cls, loadout: p.loadout, stats: p.stats, extracted: p.extracted, personality: p.personality, bot: p.bot })),
@@ -158,14 +158,15 @@ for (const cls of Object.keys(CLASSES)) {
   out.push(table(`${CLASSES[cls].name} secondary`, sec, (k) => WEAPONS[k].name, { shareSpread: true, gap: true }), '');
 }
 out.push(table('Bot personalities', group((r) => r.personality || []), (k) => PERSONALITIES[k].name, { winFlag: false }), '');
-out.push(table('Devices', group((r) => r.lo.devices), (k) => DEVICES[k].name, { gap: true }), '');
 out.push(table('Backup items', group((r) => r.lo.items), (k) => ITEMS[k].name), '');
-out.push(table('Stratagems', group((r) => r.lo.stratagems), (k) => STRATAGEMS[k].name, { gap: true }), '');
+out.push(table('Support calls', group((r) => r.lo.stratagems), (k) => STRATAGEMS[k].name, { gap: true }), '');
 
 // usage checks
-const used = { items: 0, strats: 0, devices: 0 };
-for (const r of rows) { used.items += r.stats.itemsUsed; used.strats += r.stats.stratsUsed; used.devices += r.stats.devicesPlaced; }
-out.push(`Per player per mission: ${(used.devices / rows.length).toFixed(1)} devices placed, ${(used.items / rows.length).toFixed(1)} items used, ${(used.strats / rows.length).toFixed(1)} stratagems called.`, '');
+const used = { items: 0, strats: 0 };
+for (const r of rows) { used.items += r.stats.itemsUsed; used.strats += r.stats.stratsUsed; }
+out.push(`Per player per mission: ${(used.items / rows.length).toFixed(1)} backup items used, ${(used.strats / rows.length).toFixed(1)} support calls.`, '');
+const banked = mainRuns.map((s) => s.scrapBanked);
+out.push(`Scrap banked per mission: ${(banked.reduce((a, b) => a + b, 0) / banked.length).toFixed(0)} on average (${(banked.filter((b) => b > 0).reduce((a, b) => a + b, 0) / Math.max(1, banked.filter((b) => b > 0).length)).toFixed(0)} when the squad extracts).`, '');
 
 // ---- Headcount scaling ---------------------------------------------------------------
 out.push('## Headcount scaling', '', `| Squad size | Missions | Win rate | ${MODE === 'op' ? 'Avg objectives done' : 'Avg waves reached'} | Avg length | Avg extracted |`, '| --- | --- | --- | --- | --- | --- |');

@@ -4,10 +4,10 @@
 
 import { hitMult } from './armor.js';
 import { rand, randInt } from './rng.js';
-import { ENEMIES, ITEMS, PERSONALITIES, RULES, WEAPONS } from './config.js';
+import { ENEMIES, ITEMS, PERSONALITIES, RULES, STRATAGEMS, WEAPONS } from './config.js';
 import { isRock } from './map.js';
 import { distanceTo, tracePath } from './pathing.js';
-import { baseDist, canPlace, deviceCost, flowField, inBase } from './sim.js';
+import { baseDist, flowField, inBase } from './sim.js';
 import { visibleEnemyIds } from './vision.js';
 
 export function botInput(state, p) {
@@ -45,17 +45,13 @@ export function botInput(state, p) {
 
   // --- where to be
   let goal = op ? opGoal(state, p, brain, P) : defenseGoal(state, p, brain, target);
-  if (!target && near > 8 && !hurt) planBuild(state, p, brain, P);
-  if (brain.build && !(op && state.phase === 'extract')) {
-    if (state.tick > brain.buildUntil || canPlaceIgnoringRange(state, p, brain.build) !== null) brain.build = null;
-    else {
-      const b = brain.build;
-      const d = Math.hypot(b.tx + 0.5 - p.x, b.ty + 0.5 - p.y);
-      if (d <= RULES.placeRange - 0.3) {
-        inp.device = { slot: b.slot, x: b.tx + 0.5, y: b.ty + 0.5 };
-        brain.build = null;
-      } else goal = { x: b.tx + 0.5, y: b.ty + 0.5 };
-    }
+  // loot: pick up nearby scrap and support weapons dropped for this bot, when nothing is close
+  if (!target && near > 8 && !hurt && !(op && state.phase === 'extract') && !p.carrying) {
+    const loot = nearestPickup(state, p);
+    if (loot) goal = { x: loot.x, y: loot.y };
+  } else if (!hurt && !p.carrying && !WEAPONS[p.guns[1].id].disposable) {
+    const tube = state.pickups.find((k) => k.kind === 'weapon' && WEAPONS[k.weapon].disposable && dist(k, p) < 5);
+    if (tube) goal = { x: tube.x, y: tube.y };
   }
   // hurt and cautious: fall back to the squad (or the medic) and stay out of melee
   if (hurt && P.caution > 0.4) {
@@ -390,6 +386,20 @@ function bestCluster(state, p, maxRange, r) {
 
 const lowAmmo = (q, f) => { const g = q.guns[0], w = WEAPONS[g.id]; return !w.infinite && g.mag + g.reserve < (w.mag + w.reserve) * f; };
 
+function nearestPickup(state, p) {
+  let best = null, bd = 9;
+  for (const k of state.pickups) {
+    if (k.kind === 'weapon' && ((k.owner && k.owner !== p.id) || p.guns[1].id === k.weapon)) continue;
+    const d = dist(k, p);
+    const reach = k.kind === 'weapon' ? 14 : bd;
+    if (d < reach && (!best || d < dist(best, p))) best = k;
+  }
+  return best;
+}
+
+// where to drop a deployable: part of the way toward the fight
+function toward(p, t, k) { return { x: p.x + (t.x - p.x) * k, y: p.y + (t.y - p.y) * k }; }
+
 function useSupport(state, p, inp, target, P) {
   const mates = state.players.filter((q) => q.alive && q !== p && q.squad === p.squad);
   // items
@@ -426,6 +436,17 @@ function useSupport(state, p, inp, target, P) {
         const hurtDev = state.devices.find((d) => !d.dead && d.hp < d.maxHp * 0.5 && dist(d, p) < 10 && (d.type === 'terminal' || d.type === 'turret' || d.type === 'heavy_sentry'));
         if (hurtDev) inp.strat = { slot, x: hurtDev.x, y: hurtDev.y };
       }
+    } else if (STRATAGEMS[s.id].deploy && s.id !== 'sentry_drop') {
+      const spot = deploySpot(state, p, s.id, target, P);
+      if (spot) inp.strat = { slot, x: spot.x, y: spot.y };
+    } else if (STRATAGEMS[s.id].weapon) {
+      const wid = STRATAGEMS[s.id].weapon;
+      if (p.guns[1].id === wid || p.carrying) return;
+      if (WEAPONS[wid].disposable) {
+        // tubes are called when something big and armored is coming, dropped a little behind us
+        const big = state.enemies.some((e) => dist(e, p) < 16 && (ENEMIES[e.type].armor || [0])[0] >= 2 && ENEMIES[e.type].role !== 'structure');
+        if (big && !state.pickups.some((k) => k.weapon === wid && dist(k, p) < 10)) inp.strat = { slot, x: p.x - p.fx, y: p.y - p.fy };
+      } else if (!target && nearestEnemyDist(state, p) > 10) inp.strat = { slot, x: p.x + p.fx, y: p.y + p.fy };
     } else if (s.id === 'sentry_drop') {
       const busy = state.phase === 'wave' || state.phase === 'extract' || (state.op && state.enemies.length >= 10);
       const crowd = Math.round((state.waveIndex >= 5 || (state.op && state.op.heat >= 4) ? 12 : 20) * (1.4 - 0.8 * P.calls));
@@ -434,60 +455,31 @@ function useSupport(state, p, inp, target, P) {
   });
 }
 
-function canPlaceIgnoringRange(state, p, b) {
-  const type = p.loadout.devices[b.slot];
-  const why = canPlace(state, p, type, b.tx + 0.5, b.ty + 0.5);
-  return why === 'too far' ? null : why;
-}
-
-function planBuild(state, p, brain, P) {
-  if (brain.build) return;
-  if ((state.tick + p.id * 3) % (p.cls === 'engineer' ? 10 : 20) !== 0) return;
-  if (rand(state.rng) > 0.3 + 0.7 * P.builder) return;
-  const affordable = p.loadout.devices.map((t, slot) => ({ t, slot })).filter(({ t }) => deviceCost(p, t) <= p.scrap);
-  if (!affordable.length) return;
-  if (state.mode === 'op') { planOpBuild(state, p, brain, affordable); return; }
-  if (!brain.path || !brain.path.length) return;
-  // keep a little scrap for turrets if the bot carries them
-  const pick = affordable[randInt(state.rng, affordable.length)];
-  const path = brain.path;
-  const n = path.length;
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const k = n - 1 - (4 + randInt(state.rng, Math.min(12, Math.max(1, n - 5))));
-    if (k < 0) continue;
-    let [tx, ty] = path[k];
-    if (pick.t === 'turret') {
-      // beside the path, not on it
-      const side = rand(state.rng) < 0.5 ? 1 : -1;
-      const [nx, ny] = path[Math.min(n - 1, k + 1)];
-      const dx = nx - tx, dy = ny - ty;
-      tx += -dy * side || side; ty += dx * side;
+// Decide whether (and where) to call in a sentry, mines, barricades or tar. Eager "builder" bots
+// call earlier. Returns a point or null.
+function deploySpot(state, p, id, target, P) {
+  const eager = 1.4 - 0.8 * P.builder; // 0.6 (eager) .. 1.4 (reluctant)
+  const zone = state.mode === 'op' && inHoldZone(state, p);
+  // defense build phase: put mines and barricades on the bugs' path before the wave
+  if (!target) {
+    if (state.base && (state.phase === 'prep' || state.phase === 'intermission') && (id === 'minefield' || id === 'barricades' || id === 'at_mines')) {
+      const path = p.brain && p.brain.path;
+      if (path && path.length > 8) { const [tx, ty] = path[path.length - 7]; return { x: tx + 0.5, y: ty + 0.5 }; }
     }
-    const b = { slot: pick.slot, tx, ty };
-    if (inBase(state, tx + 0.5, ty + 0.5, 0.6)) continue;
-    if (canPlaceIgnoringRange(state, p, b) === null) {
-      brain.build = b;
-      brain.buildUntil = state.tick + 200;
-      return;
-    }
+    return null;
   }
-}
-
-// Operations: build only where the squad is holding ground (uplink, terminal, landing zone),
-// in a ring around the spot.
-function planOpBuild(state, p, brain, affordable) {
-  let zone = null;
-  if (state.phase === 'extract' || (state.op.objectives.every((o) => o.done) && dist(p, state.extract) < 10)) zone = state.extract;
-  else for (const o of state.op.objectives) if (!o.done && (o.type === 'uplink' || o.type === 'terminal') && dist(p, o) < 9) zone = o;
-  if (!zone) return;
-  const pick = affordable[randInt(state.rng, affordable.length)];
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const [dx, dy] = SCAN[randInt(state.rng, 8)];
-    const r = (zone.r ?? 3) + 1 + randInt(state.rng, 3);
-    const tx = Math.floor(zone.x + dx * r), ty = Math.floor(zone.y + dy * r);
-    const b = { slot: pick.slot, tx, ty };
-    if (canPlaceIgnoringRange(state, p, b) === null) { brain.build = b; brain.buildUntil = state.tick + 160; return; }
-  }
+  const d = dist(p, target);
+  const crowd = state.enemies.filter((e) => dist(e, p) < 12).length;
+  const big = state.enemies.some((e) => dist(e, p) < 14 && ENEMIES[e.type].role !== 'swarm' && ENEMIES[e.type].role !== 'structure' && (ENEMIES[e.type].armor || [0])[0] >= 2);
+  const clear = (q, r) => state.players.every((m) => !m.alive || dist(m, q) > r);
+  if (id === 'gun_sentry') return crowd >= Math.round(6 * eager) || (zone && crowd >= 3) ? toward(p, target, 0.25) : null;
+  if (id === 'flame_sentry') return state.enemies.filter((e) => dist(e, p) < 7).length >= Math.round(5 * eager) ? toward(p, target, 0.3) : null;
+  if (id === 'rocket_sentry') return big ? toward(p, target, 0.2) : null;
+  if (id === 'minefield') { const q = toward(p, target, 0.55); return d > 5 && crowd >= Math.round(5 * eager) && clear(q, 2.8) ? q : null; }
+  if (id === 'at_mines') { const q = toward(p, target, 0.55); return d > 5 && big && clear(q, 2.2) ? q : null; }
+  if (id === 'barricades') return (zone || state.base) && d > 5 && crowd >= Math.round(6 * eager) ? toward(p, target, 0.4) : null;
+  if (id === 'tar_pit') { const c = bestCluster(state, p, 12, 1.5); return c && c.n >= Math.round(5 * eager) ? c : null; }
+  return null;
 }
 
 export function makeInputs(state, humanInputs = {}) {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RULES, STRATAGEMS, TICK_RATE, WEAPONS } from '../src/config.js';
-import { canPlace, createMission, serialize, stateHash, step, validateLoadout } from '../src/sim.js';
+import { CLASSES, RULES, SCRAP, STRATAGEMS, TICK_RATE, WEAPONS } from '../src/config.js';
+import { createMission, serialize, stateHash, step, validateLoadout } from '../src/sim.js';
 import { makeInputs } from '../src/bots.js';
 import { buildSquad, runMission } from '../src/mission.js';
 import { quiet, testMission } from './helpers.js';
@@ -30,7 +30,8 @@ test('a serialized state resumes identically (what a server would send or store)
 test('classes only carry their own weapon families', () => {
   assert.throws(() => validateLoadout('assault', { primary: 'lmg' }));
   assert.throws(() => validateLoadout('engineer', { secondary: 'rocket' }));
-  assert.throws(() => validateLoadout('medic', { devices: ['turret', 'turret'] }));
+  assert.throws(() => validateLoadout('medic', { stratagems: ['napalm', 'napalm', 'resupply', 'repair'] }));
+  assert.throws(() => validateLoadout('medic', { stratagems: ['napalm'] }), 'four support slots');
   assert.equal(validateLoadout('vanguard', { primary: 'flamer' }).primary, 'flamer');
 });
 
@@ -39,8 +40,8 @@ test('class perks apply', () => {
   const [van, eng, ass, med] = s.players;
   assert.equal(van.maxHp, 150);
   assert.equal(ass.items.find((i) => i.id === 'frag').charges, 4);
-  // engineer turret is cheaper
-  assert.ok(canPlace(s, eng, 'turret', eng.x, eng.y) !== 'not enough scrap' || eng.scrap < 30);
+  // engineer deployables recharge faster
+  assert.ok(CLASSES.engineer.perk.deployCdMult < 1 && eng.cls === 'engineer');
   // medic aura heals a hurt squadmate standing close
   quiet(s);
   ass.x = med.x + 1; ass.y = med.y; ass.hp = 50;
@@ -98,27 +99,59 @@ test('running is faster, drains stamina and exhausts', () => {
   assert.ok(p.running && !p.exhausted, 'rested enough to run again');
 });
 
-test('device placement checks scrap, range, rock and overlap', () => {
-  const s = testMission('dev', 'assault', { devices: ['barricade', 'turret'] });
+test('support items are called in: sentries, mine fields and barricade lines drop at the beacon', () => {
+  const s = testMission('dev', 'engineer', { stratagems: ['gun_sentry', 'minefield', 'barricades', 'rocket_drop'] });
   quiet(s);
   const p = s.players[0];
-  p.x = s.base.x + 4; p.y = s.base.y + 0.5;
-  const tx = p.x + 1.2, ty = p.y;
-  assert.equal(canPlace(s, p, 'mine', tx, ty), 'not in loadout');
-  assert.equal(canPlace(s, p, 'barricade', p.x + 9, ty), 'too far');
-  assert.equal(canPlace(s, p, 'barricade', s.base.x + 1.6, s.base.y), 'too close to base');
-  const before = p.scrap;
-  step(s, { 1: { device: { slot: 0, x: tx, y: ty } } });
-  assert.equal(s.devices.length, 1);
-  assert.equal(p.scrap, before - 10);
-  assert.ok(p.stamina < RULES.stamina, 'placing is exertion');
-  assert.equal(canPlace(s, p, 'turret', tx, ty), 'occupied');
-  p.scrap = 0;
-  assert.equal(canPlace(s, p, 'turret', tx, ty + 1), 'not enough scrap');
+  p.x = s.base.x + 6.5; p.y = s.base.y + 0.5;
+  const call = (slot, x, y) => { step(s, { 1: { strat: { slot, x, y } } }); for (let i = 0; i < TICK_RATE * 3; i++) step(s, {}); };
+  call(0, p.x + 3, p.y);
+  const sentry = s.devices.find((d) => d.type === 'turret');
+  assert.ok(sentry, 'gun sentry landed');
+  assert.ok(sentry.expiresAt > s.tick, 'sentries run out after a while');
+  assert.ok(p.strats[0].readyAt - s.tick < STRATAGEMS.gun_sentry.cooldown, 'engineer cooldown is shorter');
+  call(1, p.x + 6, p.y + 3);
+  assert.equal(s.devices.filter((d) => d.type === 'mine').length, STRATAGEMS.minefield.deploy.count);
+  call(2, p.x, p.y - 4);
+  assert.equal(s.devices.filter((d) => d.type === 'barricade').length, 3);
+  assert.equal(p.scrap, 0, 'nothing costs scrap');
+  // disposable rocket tubes land next to you; picking one up puts your secondary away
+  call(3, p.x, p.y);
+  const drop = s.pickups.find((k) => k.kind === 'weapon');
+  assert.ok(drop);
+  p.x = drop.x; p.y = drop.y;
+  step(s, {});
+  assert.equal(p.guns[1].id, 'eat');
+  assert.equal(s.pickups.filter((k) => k.kind === 'weapon').length, 1, 'the second tube is still there for a squadmate');
+  // one shot, then the tube is gone and the secondary is back
+  const sec = p.stowed.id;
+  s.pickups = []; // walk away from the second tube
+  p.slot = 1;
+  step(s, { 1: { ax: p.x + 8, ay: p.y, fire: true } });
+  assert.equal(p.guns[1].id, sec);
+});
+
+test('scrap is loot: picked up, dropped on death, banked only on extraction', () => {
+  const s = testMission('loot');
+  quiet(s);
+  const p = s.players[0];
+  assert.equal(p.scrap, 0);
+  assert.ok(s.pickups.filter((k) => k.kind === 'scrap').length >= SCRAP.defenseCaches - 1, 'caches on the map');
+  const cache = s.pickups.find((k) => k.kind === 'scrap');
+  p.x = cache.x; p.y = cache.y;
+  step(s, {});
+  assert.equal(p.scrap, cache.amount);
+  // going down drops it on the spot
+  p.hp = 1;
+  s.enemies.push({ id: 998, type: 'warrior', x: p.x + 0.5, y: p.y, fx: -1, fy: 0, ox: 0, oy: 0, hp: 9999, maxHp: 9999, cd: 0, dead: false, elite: false, r: 0.42, dmg: 50, broodAt: 0 });
+  for (let i = 0; i < 40 && p.alive; i++) step(s, {});
+  assert.ok(!p.alive);
+  assert.equal(p.scrap, 0);
+  assert.ok(s.pickups.some((k) => k.kind === 'scrap' && k.amount === cache.amount));
 });
 
 test('charge stratagems run out; utility stratagems recharge', () => {
-  const s = testMission('strat', 'assault', { stratagems: ['napalm', 'resupply'] });
+  const s = testMission('strat', 'assault', { stratagems: ['napalm', 'resupply', 'repair', 'tar_pit'] });
   quiet(s);
   const p = s.players[0];
   const napalm = p.strats[0];

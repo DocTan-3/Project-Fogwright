@@ -2,23 +2,30 @@
 
 Mode: **Hold the base (waves, then extraction)**.
 
-200 all-bot missions, 4-player squads (one of each class), random loadouts, seeds `bal0`..`bal199`. Overall win rate **26%**.
+200 all-bot missions, 4-player squads (one of each class), random loadouts, seeds `bal0`..`bal199`. Overall win rate **38%**.
 
-End reasons: base destroyed 148, extracted 51, squad wiped out 1.
+End reasons: extracted 76, base destroyed 123, squad wiped out 1.
 
-Average mission length 6.2 min.
+Average mission length 6.5 min.
 
 ## Flags
 
-- **Assault** (Classes) deals 159 friendly-fire damage per mission.
-- Classes: **Combat Medic** does 31% of squad damage vs **Engineer** 19%.
-- **Battle Rifle** (Assault main weapon) deals 153 friendly-fire damage per mission.
-- **Assault Rifle** (Assault main weapon) deals 165 friendly-fire damage per mission.
-- **Grenade Launcher** (Assault secondary) deals 239 friendly-fire damage per mission.
-- **Marksman Rifle** (Combat Medic main weapon) wins 40% vs 26% overall: possibly dominant.
-- **Service Carbine** (Combat Medic main weapon) wins 9% vs 26% overall: possibly weak.
-- Combat Medic main weapon: **Marksman Rifle** wins 40% vs **Service Carbine** 9%.
-- **Hothead** (Bot personalities) deals 153 friendly-fire damage per mission.
+- **Assault** (Classes) deals 193 friendly-fire damage per mission.
+- **Combat Medic** (Classes) deals 169 friendly-fire damage per mission.
+- **Assault Rifle** (Assault main weapon) deals 184 friendly-fire damage per mission.
+- **Battle Rifle** (Assault main weapon) deals 203 friendly-fire damage per mission.
+- **Grenade Launcher** (Assault secondary) deals 231 friendly-fire damage per mission.
+- **Magnum** (Assault secondary) deals 158 friendly-fire damage per mission.
+- **Marksman Rifle** (Combat Medic main weapon) deals 189 friendly-fire damage per mission.
+- **Machine Pistol** (Combat Medic secondary) deals 166 friendly-fire damage per mission.
+- **Sidearm** (Combat Medic secondary) deals 172 friendly-fire damage per mission.
+- **Tinkerer** (Bot personalities) deals 152 friendly-fire damage per mission.
+- **Hothead** (Bot personalities) deals 178 friendly-fire damage per mission.
+- **Lone Wolf** (Bot personalities) deals 173 friendly-fire damage per mission.
+- **Frag Grenade** (Backup items) deals 157 friendly-fire damage per mission.
+- **Rocket Sentry** (Support calls) deals 166 friendly-fire damage per mission.
+- **Minefield** (Support calls) deals 220 friendly-fire damage per mission.
+- **Anti-tank Mines** (Support calls) deals 170 friendly-fire damage per mission.
 
 ## Loadout tables
 
@@ -28,112 +35,114 @@ Win rate is the mission win rate when that option is in the squad (bots play it,
 
 | Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
 | --- | --- | --- | --- | --- | --- | --- |
-| Engineer | 200 | 26% | 19% | 82 | 2.48 | 47 |
-| Assault | 200 | 26% | 29% | 118 | 1.28 | 159 |
-| Combat Medic | 200 | 26% | 31% | 130 | 0.76 | 106 |
-| Vanguard | 200 | 26% | 21% | 77 | 1.63 | 93 |
+| Engineer | 200 | 38% | 21% | 83 | 1.93 | 119 |
+| Assault | 200 | 38% | 27% | 101 | 1.30 | 193 |
+| Combat Medic | 200 | 38% | 29% | 112 | 0.95 | 169 |
+| Vanguard | 200 | 38% | 22% | 79 | 1.79 | 105 |
 
 ### Assault main weapon
 
 | Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
 | --- | --- | --- | --- | --- | --- | --- |
-| Battle Rifle | 94 | 31% | 30% | 123 | 0.95 | 153 |
-| Assault Rifle | 106 | 21% | 28% | 114 | 1.58 | 165 |
+| Assault Rifle | 106 | 40% | 26% | 98 | 1.40 | 184 |
+| Battle Rifle | 94 | 36% | 29% | 106 | 1.20 | 203 |
 
 ### Assault secondary
 
 | Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
 | --- | --- | --- | --- | --- | --- | --- |
-| Magnum | 104 | 29% | 29% | 119 | 0.79 | 86 |
-| Grenade Launcher | 96 | 22% | 29% | 118 | 1.82 | 239 |
+| Grenade Launcher | 96 | 41% | 27% | 101 | 1.59 | 231 |
+| Magnum | 104 | 36% | 28% | 102 | 1.04 | 158 |
 
 ### Vanguard main weapon
 
 | Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
 | --- | --- | --- | --- | --- | --- | --- |
-| Flamethrower | 93 | 31% | 21% | 79 | 1.87 | 87 |
-| LMG | 107 | 21% | 20% | 76 | 1.42 | 97 |
+| LMG | 107 | 39% | 23% | 82 | 1.56 | 127 |
+| Flamethrower | 93 | 37% | 22% | 76 | 2.05 | 81 |
 
 ### Vanguard secondary
 
 | Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
 | --- | --- | --- | --- | --- | --- | --- |
-| Breaching Shotgun | 98 | 29% | 20% | 72 | 1.78 | 64 |
-| Rocket Launcher | 102 | 23% | 21% | 83 | 1.49 | 119 |
+| Breaching Shotgun | 98 | 39% | 22% | 76 | 2.19 | 98 |
+| Rocket Launcher | 102 | 37% | 23% | 83 | 1.40 | 112 |
 
 ### Engineer main weapon
 
 | Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
 | --- | --- | --- | --- | --- | --- | --- |
-| SMG | 113 | 27% | 18% | 82 | 1.55 | 48 |
-| Combat Shotgun | 87 | 24% | 19% | 82 | 3.69 | 45 |
+| SMG | 113 | 38% | 21% | 78 | 1.58 | 112 |
+| Combat Shotgun | 87 | 38% | 21% | 89 | 2.38 | 128 |
 
 ### Engineer secondary
 
 | Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
 | --- | --- | --- | --- | --- | --- | --- |
-| Sidearm | 101 | 31% | 18% | 82 | 2.75 | 49 |
-| Machine Pistol | 99 | 20% | 19% | 83 | 2.20 | 44 |
+| Sidearm | 101 | 41% | 22% | 83 | 2.11 | 115 |
+| Machine Pistol | 99 | 35% | 20% | 82 | 1.74 | 123 |
 
 ### Combat Medic main weapon
 
 | Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
 | --- | --- | --- | --- | --- | --- | --- |
-| Marksman Rifle | 108 | 40% | 38% | 160 | 0.59 | 139 |
-| Service Carbine | 92 | 9% | 24% | 95 | 0.95 | 67 |
+| Marksman Rifle | 108 | 42% | 34% | 131 | 0.72 | 189 |
+| Service Carbine | 92 | 34% | 24% | 89 | 1.22 | 146 |
 
 ### Combat Medic secondary
 
 | Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
 | --- | --- | --- | --- | --- | --- | --- |
-| Machine Pistol | 99 | 26% | 31% | 127 | 0.69 | 108 |
-| Sidearm | 101 | 25% | 32% | 132 | 0.82 | 103 |
+| Machine Pistol | 99 | 38% | 29% | 112 | 1.15 | 166 |
+| Sidearm | 101 | 38% | 29% | 112 | 0.75 | 172 |
 
 ### Bot personalities
 
 | Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
 | --- | --- | --- | --- | --- | --- | --- |
-| Tinkerer | 146 | 31% | 25% | 103 | 1.22 | 90 |
-| Steady | 129 | 28% | 24% | 100 | 1.39 | 90 |
-| Guardian | 148 | 26% | 25% | 102 | 1.03 | 93 |
-| Careful | 111 | 24% | 25% | 100 | 0.97 | 89 |
-| Hothead | 141 | 24% | 26% | 107 | 2.77 | 153 |
-| Lone Wolf | 125 | 19% | 25% | 99 | 1.77 | 86 |
-
-### Devices
-
-| Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
-| --- | --- | --- | --- | --- | --- | --- |
-| Sentry Turret | 395 | 28% | 26% | 107 | 1.39 | 93 |
-| Barricade | 403 | 26% | 25% | 103 | 1.48 | 84 |
-| Mine | 411 | 24% | 25% | 102 | 1.69 | 129 |
-| Tar Pit | 391 | 24% | 24% | 96 | 1.58 | 96 |
+| Careful | 111 | 42% | 25% | 87 | 1.06 | 112 |
+| Steady | 129 | 39% | 24% | 91 | 1.18 | 146 |
+| Guardian | 148 | 38% | 25% | 92 | 1.24 | 116 |
+| Tinkerer | 146 | 37% | 26% | 97 | 1.29 | 152 |
+| Hothead | 141 | 37% | 26% | 102 | 2.30 | 178 |
+| Lone Wolf | 125 | 36% | 24% | 92 | 1.82 | 173 |
 
 ### Backup items
 
 | Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
 | --- | --- | --- | --- | --- | --- | --- |
-| Ammo Pack | 551 | 27% | 25% | 103 | 1.49 | 95 |
-| Frag Grenade | 529 | 25% | 25% | 104 | 1.67 | 110 |
-| Med Kit | 520 | 24% | 24% | 99 | 1.46 | 99 |
+| Ammo Pack | 519 | 39% | 25% | 95 | 1.54 | 143 |
+| Frag Grenade | 531 | 38% | 25% | 94 | 1.49 | 157 |
+| Med Kit | 550 | 37% | 25% | 92 | 1.45 | 140 |
 
-### Stratagems
+### Support calls
 
 | Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
 | --- | --- | --- | --- | --- | --- | --- |
-| Supply Pod | 382 | 27% | 24% | 101 | 1.47 | 103 |
-| Napalm Strike | 414 | 25% | 26% | 103 | 1.59 | 108 |
-| Heavy Sentry Drop | 403 | 25% | 26% | 105 | 1.50 | 96 |
-| Field Repair | 401 | 25% | 24% | 98 | 1.58 | 98 |
+| Rocket Sentry | 259 | 46% | 26% | 97 | 1.61 | 166 |
+| Napalm Strike | 247 | 40% | 25% | 94 | 1.41 | 125 |
+| Barricade Drop | 240 | 40% | 25% | 92 | 1.33 | 137 |
+| Field Repair | 236 | 39% | 23% | 86 | 1.68 | 128 |
+| Disposable Rockets | 258 | 38% | 25% | 94 | 1.46 | 146 |
+| Railgun Drop | 240 | 38% | 29% | 104 | 1.01 | 130 |
+| Supply Pod | 222 | 38% | 24% | 91 | 1.32 | 142 |
+| Heavy Sentry Drop | 256 | 38% | 26% | 97 | 1.41 | 139 |
+| Minefield | 246 | 37% | 24% | 96 | 1.60 | 220 |
+| Flame Sentry | 253 | 36% | 24% | 86 | 1.42 | 131 |
+| Anti-tank Mines | 270 | 35% | 26% | 97 | 1.76 | 170 |
+| Gun Sentry | 227 | 35% | 25% | 95 | 1.56 | 130 |
+| Tar Pit | 246 | 34% | 23% | 89 | 1.79 | 137 |
 
-Per player per mission: 16.4 devices placed, 5.1 items used, 4.0 stratagems called.
+Per player per mission: 4.0 backup items used, 12.4 support calls.
+
+Scrap banked per mission: 51 on average (134 when the squad extracts).
 
 ## Headcount scaling
 
 | Squad size | Missions | Win rate | Avg waves reached | Avg length | Avg extracted |
 | --- | --- | --- | --- | --- | --- |
-| 4 | 30 | 30% | 8.0 | 6.2 min | 1.0 |
-| 8 | 30 | 33% | 7.9 | 6.3 min | 2.3 |
-| 12 | 30 | 17% | 7.8 | 6.0 min | 1.3 |
+| 4 | 30 | 33% | 8.0 | 6.6 min | 1.2 |
+| 8 | 30 | 40% | 8.0 | 6.5 min | 1.9 |
+| 12 | 30 | 43% | 7.7 | 7.4 min | 2.6 |
 
-_Run time 55 s._
+_Run time 50 s._

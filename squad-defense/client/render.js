@@ -10,6 +10,13 @@ import { isRock } from '../src/map.js';
 import { visibleEnemyIds } from '../src/vision.js';
 import { buildMiniTerrain, buildTerrain } from './terrain.js';
 
+// [body, barrel, half size in tiles, barrel width]
+const SENTRY_LOOK = {
+  turret: ['#8a96a3', '#dfe7ee', 0.38, 3],
+  heavy_sentry: ['#6c7a89', '#dfe7ee', 0.48, 4],
+  rocket_sentry: ['#7a8a6a', '#ffd27a', 0.42, 5],
+  flame_sentry: ['#8a6a5a', '#ff8a3c', 0.4, 4],
+};
 const ARMOR_COLORS = [null, '#8a9399', '#b4bcc2', '#dfe5ea', '#ffffff'];
 const COLORS = {
   shot: '#ffe58a', spit: '#9cff57', extract: '#58f0a0',
@@ -62,6 +69,8 @@ export function createRenderer(canvas, mini) {
   function addEvents(state) {
     for (const e of state.events) {
       if (e.type === 'deflect') fx.push({ kind: 'spark', x: e.x, y: e.y, t: 0, life: 6, color: '#e8eef5' });
+      else if (e.type === 'scrap') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.7, t: 0, life: 10, color: '#e8c86a' });
+      else if (e.type === 'drop') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 1.2, t: 0, life: 14, color: '#ffd27a' });
       else if (e.type === 'boom') fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#ff9a3c' });
       else if (e.type === 'tank_boom') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 3.2, t: 0, life: 20, color: '#ff5a2a' });
       else if (e.type === 'kill') fx.push({ kind: 'burst', x: e.x, y: e.y, t: 0, life: 10, color: COLORS[e.enemy] || '#fff' });
@@ -101,6 +110,7 @@ export function createRenderer(canvas, mini) {
     drawZones(state);
     for (const t of state.props) if (onScreen(t.x, t.y)) drawTank(t);
     for (const d of state.devices) if (onScreen(d.x, d.y)) drawDevice(d);
+    for (const k of state.pickups) if (onScreen(k.x, k.y)) drawPickup(k);
     const seen = visibleEnemyIds(state, me ? me.squad : 1);
     for (const e of state.enemies) if (seen.has(e.id) && onScreen(e.x, e.y)) drawEnemy(e, lerp(e));
     for (const p of state.players) drawPlayer(p, lerpP(p), view);
@@ -208,19 +218,20 @@ export function createRenderer(canvas, mini) {
   function drawDevice(d) {
     const [sx, sy] = toScreen(d.x, d.y);
     const s = scale;
-    if (d.type === 'turret' || d.type === 'heavy_sentry') {
-      const big = d.type === 'heavy_sentry';
-      const h = s * (big ? 0.48 : 0.38);
+    if (SENTRY_LOOK[d.type]) {
+      const [body, barrel, size, width] = SENTRY_LOOK[d.type];
+      const h = s * size;
       ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(sx - h + 2, sy - h + 3, h * 2, h * 2);
-      ctx.fillStyle = big ? '#6c7a89' : '#8a96a3'; ctx.fillRect(sx - h, sy - h, h * 2, h * 2);
-      ctx.strokeStyle = '#dfe7ee'; ctx.lineWidth = big ? 4 : 3;
+      ctx.fillStyle = body; ctx.fillRect(sx - h, sy - h, h * 2, h * 2);
+      ctx.strokeStyle = barrel; ctx.lineWidth = width;
       ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + d.fx * s * 0.7, sy + d.fy * s * 0.7); ctx.stroke();
     } else if (d.type === 'terminal') {
       ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(sx - s * 0.5 + 2, sy - s * 0.5 + 4, s, s);
       ctx.fillStyle = '#4c5d73'; ctx.fillRect(sx - s * 0.5, sy - s * 0.5, s, s);
       ctx.fillStyle = '#9fe0ff'; ctx.fillRect(sx - s * 0.32, sy - s * 0.34, s * 0.64, s * 0.36);
-    } else if (d.type === 'mine') {
-      ctx.fillStyle = '#ff9a3c';
+    } else if (d.type === 'mine' || d.type === 'at_mine') {
+      ctx.fillStyle = d.type === 'at_mine' ? '#ff5a3c' : '#ff9a3c';
+      if (d.type === 'at_mine') { circle(sx, sy, s * 0.26); ctx.fill(); ctx.fillStyle = '#2a1a12'; circle(sx, sy, s * 0.1); ctx.fill(); return; }
       ctx.beginPath(); ctx.moveTo(sx, sy - s * 0.22); ctx.lineTo(sx + s * 0.22, sy); ctx.lineTo(sx, sy + s * 0.22); ctx.lineTo(sx - s * 0.22, sy); ctx.fill();
     } else if (d.type === 'barricade') {
       ctx.fillStyle = '#4a3622'; ctx.fillRect(sx - s * 0.48, sy - s * 0.4, s * 0.96, s * 0.9);
@@ -228,7 +239,27 @@ export function createRenderer(canvas, mini) {
       ctx.strokeStyle = '#b58a5a'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(sx - s * 0.4, sy - s * 0.4); ctx.lineTo(sx + s * 0.4, sy + s * 0.25); ctx.moveTo(sx + s * 0.4, sy - s * 0.4); ctx.lineTo(sx - s * 0.4, sy + s * 0.25); ctx.stroke();
     }
-    if (d.type !== 'tar' && d.type !== 'mine' && d.hp < d.maxHp) bar(sx - s * 0.45, sy - s * 0.7, s * 0.9, 3, d.hp / d.maxHp, d.type === 'terminal' ? '#9fe0ff' : '#ccc');
+    if (d.type !== 'tar' && d.type !== 'mine' && d.type !== 'at_mine' && d.hp < d.maxHp) bar(sx - s * 0.45, sy - s * 0.7, s * 0.9, 3, d.hp / d.maxHp, d.type === 'terminal' ? '#9fe0ff' : '#ccc');
+  }
+
+  // scrap: a little pile of shards, bigger for bigger caches; support weapons: a crate with a stripe
+  function drawPickup(k) {
+    const [sx, sy] = toScreen(k.x, k.y);
+    const s = scale;
+    if (k.kind === 'scrap') {
+      const n = Math.min(5, 1 + Math.floor(k.amount / 6));
+      const pulse = 0.85 + 0.15 * Math.sin(performance.now() / 250 + k.id);
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; circle(sx + 2, sy + 3, s * 0.3); ctx.fill();
+      for (let i = 0; i < n; i++) {
+        const ox = ((i * 37) % 7 - 3) * s * 0.07, oy = ((i * 53) % 5 - 2) * s * 0.07;
+        ctx.fillStyle = i % 2 ? '#c9a24a' : '#e8c86a';
+        poly(sx + ox, sy + oy, s * 0.16 * pulse, 4, i + k.id); ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(sx - s * 0.4 + 2, sy - s * 0.25 + 3, s * 0.8, s * 0.5);
+      ctx.fillStyle = '#4f5d48'; ctx.fillRect(sx - s * 0.4, sy - s * 0.25, s * 0.8, s * 0.5);
+      ctx.fillStyle = '#ffd27a'; ctx.fillRect(sx - s * 0.4, sy - s * 0.05, s * 0.8, s * 0.1);
+    }
   }
 
   function drawEnemy(e, [x, y]) {
@@ -274,10 +305,6 @@ export function createRenderer(canvas, mini) {
       ctx.strokeStyle = c; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(sx - r, sy - r); ctx.lineTo(sx + r, sy + r); ctx.moveTo(sx + r, sy - r); ctx.lineTo(sx - r, sy + r); ctx.stroke();
       return;
-    }
-    if (p.id === view.humanId) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
-      circle(sx, sy, RULES.placeRange * scale); ctx.stroke();
     }
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; circle(sx + 2, sy + 3, r * 1.15); ctx.fill();
     ctx.fillStyle = c; circle(sx, sy, r * 1.15); ctx.fill();
