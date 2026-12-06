@@ -93,3 +93,6 @@ Mag size is rounds loaded; reserve is spare rounds. Today's guns are the guide.
 | Hammer, Sword | none | none | none |
 | Pistol | 12 (revolvers 6) | unlimited | unlimited |
 | Explosive (secondary) | 1 | 4 | 5 |
+
+## Tags (decided 2026-12-06; replaces the piercing column)
+Instead of a Piercing stat, a gun can carry **tags** for special effects: piercing, incendiary, explosive, electric, and more later (cryo, acid, and so on). Most guns have no tags. Tags are not stats; they are special properties that change how a hit works. Open: can a gun carry more than one tag, and do tags stack with suppression?
