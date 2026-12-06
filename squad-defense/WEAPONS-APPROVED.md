@@ -88,3 +88,6 @@ Throwable, Combat Engineers page 2. 2 charges per mission, throw range 10, fuse 
 
 ## Engineers armor (approved 2026-12-06)
 Fortifier Plate (medium, Engineers page 2) and Forge Frame (heavy, Engineers page 4). No light armor in Engineers. Weight class stats only.
+
+## Quick Hands (approved 2026-12-06)
+Personal perk, Combat Engineers page 3. Your own call delay is 30% shorter (a 2 s drop becomes 1.4 s).
