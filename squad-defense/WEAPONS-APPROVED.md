@@ -106,3 +106,6 @@ Medic Vest (light, Medical page 1) and Surgeon's Coat (medium, Medical page 3). 
 
 ## Adrenaline Link (approved 2026-12-06)
 Personal perk, Field Medical page 2. Healing a squadmate gives you +20% move speed for 5 s; reviving one gives +30% for 8 s. Self healing gives nothing. (Quick Stitch was rejected.)
+
+## Second Chance (approved 2026-12-06)
+Team perk, Field Medical page 5. Revived squadmates return with 60% health instead of 30%; the first revive each mission takes half the time. Counts once per squad. No noise.
