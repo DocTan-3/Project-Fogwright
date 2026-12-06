@@ -244,7 +244,7 @@ plates and a soft glowing rear weak spot (armor per facing, flank or use AP).
 ## Previews
 - `preview.html`: soldiers (serve the folder, open it).
 - `world.html`: bugs, call-ins, structures, terrain, live battle scene.
-- One-file build of `world.html`: `python3 tools/build-art-preview.py out.html`.
+- One-file build of `world.html`: `python3 art/build-preview.py out.html`.
 - Published preview (Doc's account): https://claude.ai/artifact/XRtgfcpYmHAB8JGNbvJia4
 
 Nothing here is wired into `client/render.js` yet.
