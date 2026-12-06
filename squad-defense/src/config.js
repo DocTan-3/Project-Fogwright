@@ -315,3 +315,59 @@ export const PERSONALITIES = {
 };
 export const PERSONALITY_IDS = Object.keys(PERSONALITIES);
 export const BOT_NAMES = ['Hawk', 'Moss', 'Rook', 'Juno', 'Vega', 'Pike', 'Cass', 'Bram', 'Nyx', 'Tarn', 'Iris', 'Odin', 'Wren', 'Kade', 'Lux', 'Sable', 'Flint', 'Echo', 'Rhea'];
+
+// ---- Perks (approved 2026-12-06): one personal and one team perk per loadout ---------------------------
+// Team perks count once per squad: it is enough that one squadmate brings them. Effects live in sim.js.
+export const PERKS = {
+  close_quarters: { name: 'Close Quarters', kind: 'personal', division: 'shock', text: '+20% damage on bugs within 4 tiles, all your weapons.' },
+  smooth_bolt: { name: 'Smooth Bolt', kind: 'personal', division: 'marksman', text: 'Bolt cycle 35% faster. Other Marksman guns fire 8% faster.' },
+  quick_hands: { name: 'Quick Hands', kind: 'personal', division: 'engineers', text: 'Your support calls land 30% sooner.' },
+  adrenaline_link: { name: 'Adrenaline Link', kind: 'personal', division: 'medical', text: 'Healing a squadmate: +20% speed for 5 s. Reviving one: +30% for 8 s.' },
+  safe_fuse: { name: 'Safe Fuse', kind: 'personal', division: 'explosives', text: 'Your explosions hurt you 50% less and your splash is 20% bigger.' },
+  clear_head: { name: 'Clear Head', kind: 'personal', division: 'air', text: 'No bug within 8 tiles: +6% speed.' },
+  pack_tactics: { name: 'Pack Tactics', kind: 'team', division: 'shock', text: 'Squad: +10% damage while within 6 tiles of another squadmate.' },
+  heavy_trace: { name: 'Heavy Trace', kind: 'team', division: 'marksman', text: 'Squad: armor 3+ bugs you have seen stay marked through fog until they die.' },
+  fieldworks: { name: 'Fieldworks', kind: 'team', division: 'engineers', text: 'Squad: deployables +20% health and +15% duration.' },
+  second_chance: { name: 'Second Chance', kind: 'team', division: 'medical', text: 'Squad: revives return 60% health (not 30%); the first revive is twice as fast.' },
+  clear_zone: { name: 'Clear Zone', kind: 'team', division: 'explosives', text: 'Squad: friendly explosion damage -25%.' },
+  aerial_survey: { name: 'Aerial Survey', kind: 'team', division: 'air', text: 'Squad: a 45 tile circle round the drop is scouted on the map at the start.' },
+};
+export const PERK_IDS = Object.keys(PERKS);
+
+// ---- Weapon attachments (approved 2026-12-06): optional sidegrades, one per slot ---------------------
+// mods are multipliers/adders applied to a copy of the gun; `types` are the weapon types they fit.
+export const ATTACHMENTS = {
+  eagle_scope: { code: 'LR4', name: 'Eagle Scope', slot: 'optic', types: ['marksman', 'ar'], division: 'marksman', mods: { view: 4, range: 1.1, aim: 0.05 }, text: 'View +4 tiles, range +10%. -5% move speed while aiming.' },
+  steady_bipod: { code: 'BP6', name: 'Steady Bipod', slot: 'grip', types: ['marksman', 'lmg'], division: 'marksman', mods: { still: 0.3, carry: 0.1 }, text: 'Standing still 1 s: spread -30%. -10% move speed while carried.' },
+  skyline_comp: { code: 'MZ3', name: 'Skyline Compensator', slot: 'muzzle', types: ['ar', 'smg', 'pistol'], division: 'air', mods: { spread: 0.8, noise: 2 }, text: 'Spread -20%, noise +2.' },
+  quickdraw_mag: { code: 'MG5', name: 'Quickdraw Mag', slot: 'magazine', types: ['ar', 'smg', 'pistol', 'marksman'], division: 'air', mods: { reload: 0.75, mag: 0.8 }, text: 'Reload -25%, magazine -20% (same total rounds).' },
+  hushcap: { code: 'SU7', name: 'Hushcap Suppressor', slot: 'muzzle', types: ['ar', 'smg', 'pistol'], division: 'medical', mods: { noiseMult: 0.4, range: 0.85, dmg: 0.95 }, text: 'Noise -60%, range -15%, damage -5%.' },
+};
+export const ATTACHMENT_IDS = Object.keys(ATTACHMENTS);
+
+// The gun as equipped: base stats with its attachments folded in (cached; the sim, vision and HUD all read this).
+const ATT_CACHE = new Map();
+export function weaponFor(id, att) {
+  const base = WEAPONS[id];
+  if (!att || !att.length) return base;
+  const key = id + '|' + att.join(',');
+  let w = ATT_CACHE.get(key);
+  if (w) return w;
+  w = { ...base, view: base.view.slice() };
+  for (const a of att) {
+    const m = ATTACHMENTS[a]?.mods; if (!m) continue;
+    if (m.view) w.view[0] += m.view;
+    if (m.range) w.range = Math.round(w.range * m.range * 100) / 100;
+    if (m.spread) w.spread = w.spread * m.spread;
+    if (m.noise) w.noise += m.noise;
+    if (m.noiseMult) w.noise = Math.round(w.noise * m.noiseMult);
+    if (m.reload) { w.reload = Math.max(1, Math.round(w.reload * m.reload)); if (w.roundReload) w.roundReload = Math.max(1, Math.round(w.roundReload * m.reload)); }
+    if (m.mag) { const nm = Math.max(1, Math.round(w.mag * m.mag)); w.reserve += w.mag - nm; w.mag = nm; }
+    if (m.dmg) w.dmg = w.dmg * m.dmg;
+    if (m.still) w.still = m.still;
+    if (m.carry) w.carry = m.carry;
+    if (m.aim) w.aim = m.aim;
+  }
+  ATT_CACHE.set(key, w);
+  return w;
+}

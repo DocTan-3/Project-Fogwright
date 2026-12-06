@@ -137,7 +137,7 @@ export function createRenderer(canvas, mini) {
     drawWalls(state);
     if (state.base) drawBase(state);
     drawZones(state);
-    drawThrown(state);
+    drawThrown(state, me);
     for (const t of state.props) if (onScreen(t.x, t.y)) drawTank(t);
     for (const d of state.devices) if (onScreen(d.x, d.y)) drawDevice(d);
     drawCalls(state);
@@ -240,8 +240,13 @@ export function createRenderer(canvas, mini) {
   }
 
   // Thrown items on the ground: canister with a fuse blink, then the cloud, decoy rings or mend glow.
-  function drawThrown(state) {
+  function drawThrown(state, me) {
     const t = now() / 1000;
+    for (const n of state.noises || []) { // faint rings where noise is going out (yours only, so the HUD is not a mess)
+      if (!me || Math.hypot(n.x - me.x, n.y - me.y) > 1.5 || !onScreen(n.x, n.y, n.r)) continue;
+      const [nx, ny] = toScreen(n.x, n.y), f = Math.min(1, (n.until - state.tick) / 40);
+      ctx.strokeStyle = `rgba(255,220,120,${0.22 * f})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(nx, ny, n.r * scale, 0, TAU); ctx.stroke();
+    }
     for (const z of state.zones) {
       if (z.kind || !onScreen(z.x, z.y, 12)) continue;
       const def = ITEMS[z.item]; if (!def) continue;
@@ -542,8 +547,14 @@ export function createRenderer(canvas, mini) {
     if (tx < 0 || ty < 0 || tx >= w || ty >= h || explored[ty * w + tx]) return;
     explored[ty * w + tx] = 1; coverCtx.clearRect(tx, ty, 1, 1);
   }
+  let surveyed = false;
   function markExplored(state, squad) {
     if (MAP_RULES.preExplored(state)) return;
+    if (state.survey && !surveyed) { // Aerial Survey: the circle round the drop is scouted at the start
+      surveyed = true;
+      const sv = state.survey;
+      for (let dy = -sv.r; dy <= sv.r; dy++) for (let dx = -sv.r; dx <= sv.r; dx++) if (dx * dx + dy * dy <= sv.r * sv.r) mark(state, sv.x + dx + 0.5, sv.y + dy + 0.5);
+    }
     for (const p of state.players) {
       if (!p.alive || p.squad !== squad) continue;
       const a = Math.atan2(p.fy, p.fx), half = Math.acos(WEAPONS[p.guns[p.slot].id].view[1]);

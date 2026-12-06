@@ -18,7 +18,7 @@ import { hitMult } from './armor.js';
 import { makeRng, rand, randInt, randPick } from './rng.js';
 import {
   BACKPACKS, BACKPACK_IDS, DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TIERS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
-  STRATAGEM_IDS, TICK_RATE, WEAPONS, headcountScale,
+  STRATAGEM_IDS, TICK_RATE, WEAPONS, headcountScale, ATTACHMENTS, PERKS, weaponFor,
 } from './config.js';
 import { FLOOR, WALL, generateMap, isRock, heightAt, blocksShot, fireClear } from './map.js';
 import { generateOpMap } from './opmap.js';
@@ -37,6 +37,8 @@ export function validateLoadout(lo, mods = DEFAULT_MODS) {
     primary: lo?.primary ?? 'assault_rifle',
     secondary: lo?.secondary ?? 'sidearm',
     backpack: lo?.backpack ?? 'none',
+    perk: lo?.perk ?? null, teamPerk: lo?.teamPerk ?? null,
+    attach: { primary: (lo?.attach?.primary ?? []).slice(), secondary: (lo?.attach?.secondary ?? []).slice() },
     support: lo?.support ?? null, // third slot: rocket launcher, railgun or disposable tube (starts empty)
     items: (lo?.items ?? ITEM_IDS.slice(0, mods.itemSlots ?? 2)).slice(),
     stratagems: (lo?.stratagems ?? ['resupply', 'gun_sentry', 'minefield', 'napalm'].slice(0, mods.supportSlots ?? 4)).slice(),
@@ -45,6 +47,16 @@ export function validateLoadout(lo, mods = DEFAULT_MODS) {
   if (!SECONDARIES.includes(out.secondary)) throw new Error(`${out.secondary} is not a secondary`);
   if (!BACKPACK_IDS.includes(out.backpack)) throw new Error(`${out.backpack} is not a backpack`);
   if (out.support && !SUPPORT_WEAPONS.includes(out.support)) throw new Error(`${out.support} is not a support weapon`);
+  if (out.perk && PERKS[out.perk]?.kind !== 'personal') throw new Error(`${out.perk} is not a personal perk`);
+  if (out.teamPerk && PERKS[out.teamPerk]?.kind !== 'team') throw new Error(`${out.teamPerk} is not a team perk`);
+  for (const slot of ['primary', 'secondary']) {
+    const slots = new Set();
+    for (const id of out.attach[slot]) {
+      const a = ATTACHMENTS[id];
+      if (!a || !a.types.includes(WEAPONS[out[slot]].type) || slots.has(a.slot)) throw new Error(`bad attachment ${id} on ${slot}`);
+      slots.add(a.slot);
+    }
+  }
   const check = (list, ids, n, what) => {
     if (list.length > n || new Set(list).size !== list.length || !list.every((x) => ids.includes(x))) throw new Error(`bad ${what}: ${list}`);
   };
@@ -143,7 +155,8 @@ export function createMission(opts) {
       hp: maxHp, maxHp, alive: true, downAt: 0, extracted: false,
       stamina: maxStamina(mods), restAt: 0, exhausted: false, running: false,
       slot: 0,
-      guns: [lo.primary, lo.secondary, lo.support].map((id) => (id ? newGun(id) : null)), // [primary, secondary, support or null]
+      perk: lo.perk, teamPerk: lo.teamPerk, stillTicks: 0, hasteUntil: 0, hasteMult: 0, manning: 0,
+      guns: [lo.primary, lo.secondary, lo.support].map((id, i) => (id ? newGun(id, i < 2 ? lo.attach[i ? 'secondary' : 'primary'] : null) : null)), // [primary, secondary, support or null]
       backpack: lo.backpack, boostUntil: 0, boostReadyAt: 0, boostDx: 0, boostDy: 0,
       items: lo.items.map((id) => ({ id, charges: itemMax(mods, id), max: itemMax(mods, id) })),
       strats: lo.stratagems.map((id) => ({ id, readyAt: 0, charges: STRATAGEMS[id].kind === 'charge' ? STRATAGEMS[id].charges + (mods.charges ?? 0) : null })),
@@ -153,6 +166,7 @@ export function createMission(opts) {
     });
   });
   for (const p of state.players) rigGun(p, p.guns[2]);
+  if (state.players.some((q) => q.teamPerk === 'aerial_survey')) { const q = state.players[0]; state.survey = { x: Math.round(q.x), y: Math.round(q.y), r: 45 }; }
   return state;
 }
 
@@ -162,6 +176,17 @@ for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (Math.max(M
 
 // a player's modifier (0 when absent); see DEFAULT_MODS and src/progression.js
 export function mod(p, k) { return p.mods?.[k] ?? 0; }
+// Team perks count once per squad: one squadmate bringing it is enough.
+const squadHas = (state, perk, squad = 1) => state.players.some((q) => q.squad === squad && q.teamPerk === perk);
+function haste(state, p, mult, secs) {
+  if (p.perk !== 'adrenaline_link') return;
+  p.hasteUntil = state.tick + secs * TICK_RATE; p.hasteMult = mult;
+}
+// A noise bugs can hear (operations): where, how far, for how long.
+function addNoise(state, x, y, r, secs = 3) {
+  if (!(r > 0)) return;
+  (state.noises ||= []).push({ x, y, r, until: state.tick + Math.round(secs * TICK_RATE) });
+}
 function maxStamina(mods) { return RULES.stamina * (1 + (mods.stamina ?? 0)); }
 function itemMax(mods, id) {
   return ITEMS[id].charges + (mods.itemCharges ?? 0) + (id === 'frag' ? (mods.frag ?? 0) : 0);
@@ -282,6 +307,8 @@ export function step(state, inputs = {}) {
   if (state.tick % TICK_RATE === 0) medicAura(state);
   updateDrones(state);
   updateCalls(state);
+  for (const ev of state.events) if (ev.noise && ev.x !== undefined && ev.item !== 'decoy') addNoise(state, ev.x, ev.y, ev.noise, 3);
+  if (state.noises) state.noises = state.noises.filter((n) => n.until > state.tick);
   updateZones(state);
   updatePickups(state);
   refreshCaches(state);
@@ -383,16 +410,55 @@ export function spawnEnemy(state, type, at, hpMult, elite = false) {
 function updatePlayer(state, p, inp) {
   const t = state.tick;
   if (!p.alive) {
+    p.manning = 0;
     if (t >= p.downAt + RULES.reinforceDelay && state.reinforcements > 0) reinforce(state, p);
     return;
   }
   if (p.itemCd > 0) p.itemCd--;
+  // Picket Gun manning: E at your own gun takes the controls; it then fires where you aim.
+  if (inp.interact && !p.manning) {
+    const d = state.devices.find((q) => !q.dead && q.type === 'turret' && q.owner === p.id && !q.manned && dist2(q, p) <= 2.2 ** 2);
+    if (d) { d.manned = p.id; p.manning = d.id; state.events.push({ type: 'man', id: p.id, device: d.id }); }
+  } else if (inp.interact && p.manning) releaseTurret(state, p);
+  if (p.manning) {
+    const d = state.devices.find((q) => q.id === p.manning);
+    if (!d || d.dead) { p.manning = 0; } else {
+      const a = norm((inp.ax ?? p.x + p.fx) - d.x, (inp.ay ?? p.y + p.fy) - d.y);
+      if (a.l > 0.01) { d.fx = a.x; d.fy = a.y; p.fx = a.x; p.fy = a.y; }
+      p.x = d.x - d.fx * 0.7; p.y = d.y - d.fy * 0.7;
+      if (d.cd > 0) d.cd--;
+      const def = DEVICES.turret;
+      if (inp.fire && d.cd === 0) {
+        const s = (rand(state.rng) - 0.5) * 2 * def.spread * 0.6, dir = norm(d.fx - d.fy * s, d.fy + d.fx * s), v = def.speed / TICK_RATE;
+        state.shots.push({
+          id: state.nextId++, team: 'p', owner: p.id, src: 'device', kind: 'turret',
+          x: d.x + dir.x * 0.5, y: d.y + dir.y * 0.5, vx: dir.x * v, vy: dir.y * v,
+          life: Math.ceil((def.range + 4) / v), lvl: shotLevel(state, d.x, d.y, d.x + dir.x * 8, d.y + dir.y * 8).lvl, dmg: def.dmg * 1.25, ap: def.ap, pierce: 0, splash: 0, hit: [], dead: false,
+        });
+        d.cd = def.rate;
+        addNoise(state, d.x, d.y, 16, 2);
+        state.events.push({ type: 'shot', id: p.id, kind: 'turret' });
+      }
+      return; // hands full: no walking, no other gun
+    }
+  }
   // move
   const m = norm(clamp(inp.mx ?? 0, -1, 1), clamp(inp.my ?? 0, -1, 1));
   if (p.exhausted && p.stamina >= RULES.exhaustedUntil) p.exhausted = false;
   p.running = !!inp.run && m.l > 0 && !p.exhausted && p.stamina > 0 && !p.carrying;
-  const sp = (RULES.playerSpeed / TICK_RATE) * (1 + mod(p, 'move')) * (p.running ? RULES.runSpeedMult * (1 + mod(p, 'run')) : 1) * (p.carrying ? Math.min(1, OPS.sample.speedMult + mod(p, 'carry')) : 1);
-  if (m.l > 0) moveWithCollision(state, p, m.x * sp, m.y * sp, RULES.playerRadius, solidForPlayer);
+  // perks and attachments that change speed
+  let extra = 0;
+  if (p.perk === 'clear_head' && t % 5 === 0) p.clearHead = !state.enemies.some((e) => !e.dead && dist2(e, p) <= 64);
+  if (p.perk === 'clear_head' && p.clearHead) extra += 0.06;
+  if (p.hasteUntil > t) extra += p.hasteMult;
+  { const cw = wOf(p.guns[p.slot]); if (cw.carry) extra -= cw.carry; if (cw.aim) extra -= cw.aim; }
+  p.stillTicks = m.l > 0 ? 0 : p.stillTicks + 1;
+  const sp = (RULES.playerSpeed / TICK_RATE) * (1 + mod(p, 'move') + extra) * (p.running ? RULES.runSpeedMult * (1 + mod(p, 'run')) : 1) * (p.carrying ? Math.min(1, OPS.sample.speedMult + mod(p, 'carry')) : 1);
+  if (m.l > 0) {
+    moveWithCollision(state, p, m.x * sp, m.y * sp, RULES.playerRadius, solidForPlayer);
+    // every step makes noise: light armor 4 tiles, medium 8, heavy 14; sprinting is louder
+    if (t % 10 === 0) addNoise(state, p.x, p.y, (p.mods?.footstep ?? 8) * (p.running ? 1.5 : 1), 1);
+  }
   // Wing Pack: boost 6 tiles forward in 0.6 s (12 ticks), 8 s recharge, ground only (walls stop it, no flying)
   if (inp.boost && p.backpack === 'wing' && t >= p.boostReadyAt) {
     const d = m.l > 0 ? m : { x: p.fx, y: p.fy };
@@ -428,7 +494,7 @@ function updatePlayer(state, p, inp) {
     if (p.guns[to] && to !== p.slot) { p.guns[p.slot].reloadLeft = 0; p.slot = to; }
   }
   const g = p.guns[p.slot];
-  const w = WEAPONS[g.id];
+  const w = wOf(g);
   if (g.cd > 0) g.cd--;
   if (inp.reload && !(p.boostUntil > t)) startReload(p, g, w);
   if (g.reloadLeft > 0 && w.roundReload && inp.fire && g.mag > 0 && g.cd === 0) g.reloadLeft = 0; // shell-by-shell reloads can be cut short by firing
@@ -472,8 +538,10 @@ function updateDrones(state) {
     const downed = state.players.find((q) => !q.alive && !q.extracted && dist2(q, d) <= 36);
     if (downed) {
       d.work++; d.target = downed.id;
-      if (d.work >= 60) {
-        downed.alive = true; downed.hp = Math.ceil(downed.maxHp / 2); d.work = 0;
+      const sc = squadHas(state, 'second_chance', p.squad);
+      if (d.work >= (sc && !state.revived ? 30 : 60)) {
+        downed.alive = true; downed.hp = Math.ceil(downed.maxHp * (sc ? 0.6 : 0.3)); d.work = 0; state.revived = (state.revived || 0) + 1;
+        haste(state, p, 0.3, 8);
         state.events.push({ type: 'revive', id: downed.id, x: downed.x, y: downed.y });
       }
       continue;
@@ -482,7 +550,7 @@ function updateDrones(state) {
     if (state.tick % 5 === 0) {
       let best = null;
       for (const q of state.players) if (q.alive && q.hp < q.maxHp && dist2(q, d) <= 36 && (!best || q.hp / q.maxHp < best.hp / best.maxHp)) best = q;
-      if (best) { best.hp = Math.min(best.maxHp, best.hp + 1); d.target = best.id; }
+      if (best) { best.hp = Math.min(best.maxHp, best.hp + 1); d.target = best.id; if (best !== p) haste(state, p, 0.2, 5); }
     }
   }
 }
@@ -512,7 +580,7 @@ function reinforce(state, p) {
 }
 
 function refillGun(g) {
-  const w = WEAPONS[g.id];
+  const w = wOf(g);
   g.mag = w.mag;
   if (!w.infinite) g.reserve = Math.max(g.reserve, Math.floor(w.reserve / 2));
 }
@@ -537,7 +605,7 @@ function healByDart(state, q, s) {
   q.hp += amount;
   log[s.owner] = { at: fresh ? state.tick : rec.at, sum: taken + amount };
   const owner = state.players.find((x) => x.id === s.owner);
-  if (owner) owner.stats.healed = (owner.stats.healed ?? 0) + amount;
+  if (owner) { owner.stats.healed = (owner.stats.healed ?? 0) + amount; if (owner !== q) haste(state, owner, 0.2, 5); }
   state.events.push({ type: 'heal', x: q.x, y: q.y, id: q.id });
 }
 
@@ -547,7 +615,13 @@ function startReload(p, g, w) {
   g.reloadLeft = Math.max(1, Math.round((w.roundReload ?? w.reload) / (1 + mod(p, 'reload'))));
 }
 
-function newGun(id) { return { id, mag: WEAPONS[id].mag, reserve: WEAPONS[id].reserve, cd: 0, reloadLeft: 0, burstLeft: 0 }; }
+function newGun(id, att) {
+  const w = weaponFor(id, att);
+  const g = { id, mag: w.mag, reserve: w.reserve, cd: 0, reloadLeft: 0, burstLeft: 0 };
+  if (att && att.length) g.att = att.slice();
+  return g;
+}
+const wOf = (g) => weaponFor(g.id, g.att);
 // The Pike only has spare rockets while its owner wears a Reload Rig (support weapons that need a rig)
 function rigGun(p, g) { if (g && g.id === 'rocket' && p.backpack !== 'reload_rig') g.reserve = 0; }
 
@@ -576,6 +650,7 @@ function shotLevel(state, x, y, tx, ty) {
 function meleeSwing(state, p, g, w) {
   g.cd = w.rate;
   p.stats.shots++;
+  addNoise(state, p.x, p.y, w.noise);
   const m = w.melee;
   for (const e of state.enemies) {
     if (e.dead) continue;
@@ -591,12 +666,15 @@ function meleeSwing(state, p, g, w) {
 function fireWeapon(state, p, g, w, inp) {
   if (w.melee) { meleeSwing(state, p, g, w); return; }
   g.mag--;
+  addNoise(state, p.x, p.y, w.noise);
   if (w.disposable && g.mag <= 0) { p.guns[2] = null; p.slot = 0; } // the spent tube is dropped
+  let rate = w.rate;
+  if (p.perk === 'smooth_bolt') rate = Math.max(1, Math.round(w.bolt ? rate * 0.65 : w.type === 'marksman' ? rate * 0.92 : rate));
   if (w.burst) {
     // a burst fires its rounds a tick apart, then waits out the full cycle
     g.burstLeft = g.burstLeft > 0 ? g.burstLeft - 1 : w.burst - 1;
-    g.cd = g.burstLeft > 0 ? (w.burstGap ?? 1) : w.rate;
-  } else g.cd = w.rate;
+    g.cd = g.burstLeft > 0 ? (w.burstGap ?? 1) : rate;
+  } else g.cd = rate;
   p.stats.shots++;
   // launchers detonate at the aim point (or at max range)
   const aimX = inp.ax ?? p.x + p.fx * Math.min(w.range, 6), aimY = inp.ay ?? p.y + p.fy * Math.min(w.range, 6);
@@ -608,7 +686,7 @@ function fireWeapon(state, p, g, w, inp) {
     life = Math.max(1, Math.min(life, Math.ceil(d / (w.speed / TICK_RATE))));
   }
   for (let i = 0; i < w.pellets; i++) {
-    const s = (rand(state.rng) - 0.5) * 2 * w.spread * (up ? UP_FIRE.spread : 1) * (1 - Math.min(MOD_CAPS.spread, mod(p, 'spread')));
+    const s = (rand(state.rng) - 0.5) * 2 * w.spread * (w.still && p.stillTicks >= TICK_RATE ? 1 - w.still : 1) * (up ? UP_FIRE.spread : 1) * (1 - Math.min(MOD_CAPS.spread, mod(p, 'spread')));
     const d = norm(p.fx - p.fy * s, p.fy + p.fx * s);
     const v = w.speed / TICK_RATE;
     state.shots.push({
@@ -663,7 +741,7 @@ function useItem(state, p, slot, inp) {
 function refillAmmo(q) {
   for (const g of q.guns) {
     if (!g) continue;
-    const w = WEAPONS[g.id];
+    const w = wOf(g);
     if (!w.infinite) g.reserve = g.id === 'rocket' && q.backpack !== 'reload_rig' ? 0 : w.reserve;
   }
 }
@@ -673,7 +751,9 @@ function dist2(a, b) { return (a.x - b.x) ** 2 + (a.y - b.y) ** 2; }
 export function addDevice(state, type, tx, ty, owner, expiresAt = 0) {
   const def = DEVICES[type];
   const o = state.players[owner - 1];
-  const hp = Math.round(def.hp * (type === 'tar' || !o ? 1 : 1 + mod(o, 'deviceHp')));
+  const fw = o && squadHas(state, 'fieldworks', o.squad);
+  const hp = Math.round(def.hp * (type === 'tar' || !o ? 1 : 1 + mod(o, 'deviceHp') + (fw ? 0.2 : 0)));
+  if (fw && expiresAt) expiresAt = state.tick + Math.round((expiresAt - state.tick) * 1.15);
   const range = def.range ?? 0;
   state.devices.push({ id: state.nextId++, type, tx, ty, x: tx + 0.5, y: ty + 0.5, hp, maxHp: hp, range, owner, cd: 0, fx: 1, fy: 0, expiresAt, dead: false });
   if (def.blocks) state._dirty = true;
@@ -689,7 +769,7 @@ function callStratagem(state, p, slot, x, y) {
   const reach = Math.min(d.l, def.range);
   const tx = p.x + d.x * reach, ty = p.y + d.y * reach;
   s.readyAt = state.tick + Math.round(def.cooldown * cdMult(p, def));
-  state.calls.push({ id: state.nextId++, type: s.id, at: state.tick + def.delay, x: tx, y: ty, fx: d.l > 0.01 ? d.x : p.fx, fy: d.l > 0.01 ? d.y : p.fy, owner: p.id, done: false });
+  state.calls.push({ id: state.nextId++, type: s.id, at: state.tick + Math.round(def.delay * (p.perk === 'quick_hands' ? 0.7 : 1)), x: tx, y: ty, fx: d.l > 0.01 ? d.x : p.fx, fy: d.l > 0.01 ? d.y : p.fy, owner: p.id, done: false });
   p.stats.stratsUsed++;
   state.events.push({ type: 'call', strat: s.id, x: tx, y: ty });
 }
@@ -819,9 +899,16 @@ function freeTileNear(state, x, y) {
 
 // ---- Devices --------------------------------------------------------------------------
 
+function releaseTurret(state, p) {
+  const d = state.devices.find((q) => q.id === p.manning);
+  if (d) d.manned = 0;
+  p.manning = 0;
+}
+
 function updateDevices(state) {
   for (const d of state.devices) {
     if (d.dead) continue;
+    if (d.manned) { const o = state.players[d.manned - 1]; if (!o || !o.alive || o.manning !== d.id) d.manned = 0; else continue; }
     const def = DEVICES[d.type];
     if (d.expiresAt && state.tick >= d.expiresAt) { killDevice(state, d); continue; }
     if (def.dmg && !def.trigger) {
@@ -968,6 +1055,12 @@ function actEnemy(state, e) {
     return;
   }
 
+  // Noise (operations): a bug that has nothing to attack walks toward the loudest thing it can hear
+  if (state.mode === 'op' && state.noises && state.noises.length) {
+    let best = null, bs = 0;
+    for (const n of state.noises) { const dd = dist2(n, e); if (dd <= n.r * n.r && dd > 4) { const sc = n.r / (1 + Math.sqrt(dd)); if (sc > bs) { bs = sc; best = n; } } }
+    if (best) { const d = norm(best.x - e.x, best.y - e.y); moveWithCollision(state, e, d.x * speed, d.y * speed, e.r, solidForEnemy); return; }
+  }
   // Echo Decoy: bugs within its range head for the noise and mill around it while it lasts
   for (const z of state.zones) {
     if (z.item !== 'decoy' || !z.armed || z.until <= state.tick) continue;
@@ -1111,6 +1204,11 @@ function damageEnemy(state, e, dmg, ownerId, src, explosive = false, hit = null)
     const shooter = state.players[ownerId - 1];
     if (shooter && m > 1) dmg *= 1 + mod(shooter, 'rear'); // weak-spot hit
   }
+  { const sh = state.players[ownerId - 1];
+    if (sh && src !== 'device') {
+      if (sh.perk === 'close_quarters' && dist2(sh, e) <= 16) dmg *= 1.2;
+      if (squadHas(state, 'pack_tactics', sh.squad) && state.players.some((q) => q !== sh && q.alive && q.squad === sh.squad && dist2(q, sh) <= 36)) dmg *= 1.1;
+    } }
   { const shooter = state.players[ownerId - 1]; if (shooter && mod(shooter, 'berserk') && src !== 'device') dmg *= 1 + 0.4 * (1 - shooter.hp / shooter.maxHp); }
   if (explosive && ENEMIES[e.type].explosiveMult) dmg *= ENEMIES[e.type].explosiveMult;
   const dealt = Math.min(e.hp, dmg);
@@ -1137,6 +1235,8 @@ function damageEnemy(state, e, dmg, ownerId, src, explosive = false, hit = null)
 
 // Explosions hurt every bug in range, and (friendly fire) every player in range too.
 export function explode(state, x, y, radius, dmg, ownerId, src, hurtsPlayers = true, ap = 3) {
+  const own = state.players[ownerId - 1];
+  if (own && own.perk === 'safe_fuse' && src !== 'strat') radius *= 1.2;
   const hit = { ap, x, y, kind: 'blast' };
   for (const e of state.enemies) {
     if (e.dead) continue;
@@ -1156,7 +1256,7 @@ export function explode(state, x, y, radius, dmg, ownerId, src, hurtsPlayers = t
   if (hurtsPlayers && ff > 0) {
     const rr = radius + RULES.playerRadius;
     for (const p of state.players) {
-      if (p.alive && (p.x - x) ** 2 + (p.y - y) ** 2 <= rr * rr) friendlyHit(state, p, Math.round(dmg * ff), ownerId);
+      if (p.alive && (p.x - x) ** 2 + (p.y - y) ** 2 <= rr * rr) friendlyHit(state, p, Math.round(dmg * ff * (own && own === p && own.perk === 'safe_fuse' ? 0.5 : 1) * (own && own !== p && squadHas(state, 'clear_zone', p.squad) ? 0.75 : 1)), ownerId);
     }
   }
   state.events.push({ type: 'boom', x, y, r: radius });

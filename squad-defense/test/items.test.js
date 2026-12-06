@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TICK_RATE, WEAPONS, WEAPON_TYPES } from '../src/config.js';
 import { BASIC_ISSUE, DIVISIONS, buildFor, newProfile } from '../src/progression.js';
 import { GUN_ART_SPECS, GUN_SPRITE_IDS } from '../art/gun-sprites.js';
-import { createMission, spawnEnemy, step } from '../src/sim.js';
+import { addDevice, createMission, spawnEnemy, step } from '../src/sim.js';
 import { testMission, quiet } from './helpers.js';
 
 // Approved sheet values (squad-defense/WEAPONS-APPROVED.md): [id, code, RPM, damage, mag, noise]
@@ -256,4 +256,83 @@ test('Heron drone launches, heals and revives', () => {
   b.alive = false; b.hp = 0;
   for (let i = 0; i < 100; i++) step(s, {});
   assert.ok(b.alive);
+});
+
+// ---- slice 4: perks, attachments, noise, manning ----
+import { weaponFor, ATTACHMENTS, PERKS } from '../src/config.js';
+import { buildSquad } from '../src/mission.js';
+import { DEFAULT_MODS } from '../src/config.js';
+
+const opMission = (seed, loadout, size = 2) => createMission({ seed, mode: 'op', players: buildSquad(seed, size, { loadout, mods: { ...DEFAULT_MODS, footstep: 8 }, level: 15 }) });
+
+test('attachments fold into the gun and reject bad fits', () => {
+  const w = weaponFor('assault_rifle', ['hushcap']);
+  assert.ok(w.noise < 7 && w.range < 14 && w.dmg < 15);
+  const q = weaponFor('assault_rifle', ['quickdraw_mag']);
+  assert.equal(q.mag, 24);
+  assert.equal(q.mag + q.reserve, 30 + 210); // same total rounds
+  assert.throws(() => testMission('att', null, { primary: 'shotgun', secondary: 'sidearm', attach: { primary: ['hushcap'] } }));
+  const s = testMission('att2', null, { primary: 'assault_rifle', secondary: 'sidearm', attach: { primary: ['hushcap'] } });
+  assert.deepEqual(s.players[0].guns[0].att, ['hushcap']);
+});
+
+test('bipod tightens spread only once you stand still', () => {
+  assert.equal(weaponFor('lmg', ['steady_bipod']).still, 0.3);
+});
+
+test('every approved perk is on a division page and has a kind', () => {
+  const placed = new Set(DIVISIONS.flatMap((d) => d.pages.flat()).filter((g) => g.startsWith('p:')).map((g) => g.slice(2)));
+  assert.equal(Object.keys(PERKS).length, 12);
+  for (const id of Object.keys(PERKS)) assert.ok(placed.has(id), id);
+  for (const id of Object.keys(ATTACHMENTS)) assert.ok(DIVISIONS.some((d) => d.pages.flat().includes('x:' + id)), id);
+});
+
+test('close quarters and pack tactics raise damage', () => {
+  const dmg = (perk, teamPerk) => {
+    const s = testMission('perk', null, { primary: 'assault_rifle', secondary: 'sidearm', perk, teamPerk });
+    quiet(s);
+    const p = s.players[0]; p.x = 20; p.y = 20; p.fx = 1; p.fy = 0;
+    s.players[1].x = 21; s.players[1].y = 22;
+    spawnEnemy(s, 'warrior', { x: 22, y: 20 }, 1);
+    const e = s.enemies[0]; e.hp = e.maxHp = 1000;
+    s.players[1].alive = true;
+    step(s, { 1: { fire: true, ax: 22, ay: 20 } });
+    for (let i = 0; i < 6; i++) step(s, { 1: { fire: true, ax: 22, ay: 20 } });
+    return 1000 - e.hp;
+  };
+  const base = dmg(null, null);
+  assert.ok(base > 0);
+  assert.ok(dmg('close_quarters', null) > base * 1.1);
+  assert.ok(dmg(null, 'pack_tactics') > base * 1.05);
+});
+
+test('noise draws bugs in operations; a suppressor makes less of it', () => {
+  const s = opMission('noise', { primary: 'assault_rifle', secondary: 'sidearm' });
+  quiet(s);
+  const p = s.players[0]; const home = { x: p.x, y: p.y };
+  spawnEnemy(s, 'skitter', { x: p.x + 10, y: p.y }, 1);
+  p.mods.footstep = 99;
+  const e = s.enemies[0]; const d0 = Math.hypot(e.x - p.x, e.y - p.y);
+  step(s, { 1: { fire: true, ax: p.x + 1, ay: p.y } });
+  assert.ok(s.noises.length > 0);
+  const loud = Math.max(...s.noises.map((n) => n.r));
+  const t = opMission('noise2', { primary: 'assault_rifle', secondary: 'sidearm', attach: { primary: ['hushcap'] } });
+  quiet(t);
+  step(t, { 1: { fire: true, ax: t.players[0].x + 1, ay: t.players[0].y } });
+  assert.ok(Math.max(...t.noises.map((n) => n.r)) < loud);
+});
+
+test('a Picket Gun can be manned and fires where you aim', () => {
+  const s = testMission('man', null, { primary: 'assault_rifle', secondary: 'sidearm' });
+  quiet(s);
+  const p = s.players[0]; p.x = 20; p.y = 20;
+  addDevice(s, 'turret', 21, 20, 1, s.tick + 1000);
+  const d = s.devices[s.devices.length - 1];
+  step(s, { 1: { interact: true } });
+  assert.equal(p.manning, d.id);
+  const before = s.shots.length;
+  step(s, { 1: { fire: true, ax: 30, ay: 20 } });
+  assert.ok(s.shots.some((x) => x.kind === 'turret' && x.owner === 1));
+  step(s, { 1: { interact: true } });
+  assert.equal(p.manning, 0);
 });

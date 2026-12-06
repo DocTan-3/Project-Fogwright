@@ -4,11 +4,12 @@
 // everything any of its members sees. A server can use visibleEnemyIds() to send each squad only
 // the bugs it can see.
 
-import { DEVICES, VISION, WEAPONS } from './config.js';
+import { DEVICES, VISION, WEAPONS, weaponFor } from './config.js';
+import { FRONT, armorOf } from './armor.js';
 import { fireClear } from './map.js';
 
 export function viewCone(p) {
-  const [baseRange, cosHalf] = WEAPONS[p.guns[p.slot].id].view;
+  const [baseRange, cosHalf] = weaponFor(p.guns[p.slot].id, p.guns[p.slot].att).view;
   const range = baseRange * (1 + (p.mods?.view ?? 0));
   return { range, cosHalf };
 }
@@ -50,7 +51,13 @@ export function visibleEnemyIds(state, squad = 1) {
   const c = state._vis;
   if (c && c.tick === state.tick && c.squad === squad) return c.ids;
   const ids = new Set();
-  for (const e of state.enemies) if (!e.dead && squadSees(state, squad, e.x, e.y)) ids.add(e.id);
+  const trace = state.players.some((p) => p.squad === squad && p.teamPerk === 'heavy_trace');
+  const marked = (state.marked ||= {});
+  for (const e of state.enemies) if (!e.dead && squadSees(state, squad, e.x, e.y)) {
+    ids.add(e.id);
+    if (trace && armorOf(e, FRONT) >= 3) marked[e.id] = 1; // Heavy Trace: stays marked until it dies
+  }
+  if (trace) for (const e of state.enemies) if (!e.dead && marked[e.id]) ids.add(e.id);
   state._vis = { tick: state.tick, squad, ids };
   return ids;
 }

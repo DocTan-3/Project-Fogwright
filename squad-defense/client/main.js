@@ -3,7 +3,7 @@
 // Menu state lives in the profile (progression.js); the sim only ever sees buildFor's output.
 
 import {
-  BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS,
+  ATTACHMENTS, PERKS, BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS,
 } from '../src/config.js';
 import { createMission, spawnEnemy, step } from '../src/sim.js';
 import { isRock } from '../src/map.js';
@@ -155,8 +155,17 @@ function renderMenu() {
   optionGrid($('support'), av.support, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.support, (id) => { choice.support = choice.support === id ? null : id; }, ['weapon', (id) => id]);
   optionGrid($('backpack'), av.backpack, (id) => BACKPACKS[id].name, (id) => PACK_TEXT[id], (id) => id === choice.backpack, (id) => { choice.backpack = choice.backpack === id ? 'none' : id; }, ['backpack', (id) => id]);
   optionGrid($('secondary'), av.secondary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.secondary, (id) => { choice.secondary = id; }, ['weapon', (id) => id]);
+  optionGrid($('perks'), av.perk, (id) => PERKS[id].name, (id) => PERKS[id].text, (id) => choice.perk === id, (id) => { choice.perk = choice.perk === id ? null : id; });
+  optionGrid($('teamPerks'), av.teamPerk, (id) => PERKS[id].name, (id) => PERKS[id].text, (id) => choice.teamPerk === id, (id) => { choice.teamPerk = choice.teamPerk === id ? null : id; });
+  choice.attach ||= {};
+  for (const [slot, el] of [['primary', 'attPrimary'], ['secondary', 'attSecondary']]) {
+    const type = WEAPONS[choice[slot]].type, fits = av.attachment.filter((a) => ATTACHMENTS[a].types.includes(type));
+    optionGrid($(el), fits, (id) => `${ATTACHMENTS[id].code} ${ATTACHMENTS[id].name}`, (id) => `${ATTACHMENTS[id].slot}: ${ATTACHMENTS[id].text}`,
+      (id) => (choice.attach[slot] || []).includes(id),
+      (id) => { const cur = (choice.attach[slot] ||= []); const i = cur.indexOf(id); if (i >= 0) cur.splice(i, 1); else { for (let k = cur.length - 1; k >= 0; k--) if (ATTACHMENTS[cur[k]].slot === ATTACHMENTS[id].slot) cur.splice(k, 1); cur.push(id); } });
+  }
   optionGrid($('items'), av.items, (id) => ITEMS[id].name, (id) => `${ITEM_TEXT[id]} ${ITEMS[id].charges} uses.`, (id) => choice.items.includes(id), (id) => toggle(choice.items, id, mods.itemSlots), ['item', (id) => id]);
-  $('itemsHint').textContent = `Pick up to ${mods.itemSlots}. Used with Z and X.`;
+  $('itemsHint').textContent = `Pick up to ${mods.itemSlots}. Used with G, X and C.`;
   $('supportHint').textContent = mods.supportSlots
     ? `Pick up to ${mods.supportSlots}. Called in with 1 to ${mods.supportSlots} at the cursor. More slots open at levels 2, 5, 10, 15 and 20.`
     : 'No support slots yet. The first opens at level 2, then 5, 10, 15 and 20.';
@@ -516,6 +525,7 @@ function announce(s) {
     else if (e.type === 'sample_dropped') showBanner('Sample dropped', 'Pick it back up.', 3);
     else if (e.type === 'breach_warn') { if (!breachShownUntil || performance.now() > breachShownUntil) { breachShownUntil = performance.now() + 8000; showBanner('Bug breach!', 'The ground is opening near you.', 2); } }
     else if (e.type === 'heat' && e.heat >= 4 && e.heat % 2 === 0) showBanner(`Threat level ${e.heat}`, e.heat >= 6 ? 'Broodmothers are on the move.' : 'Breaches come faster now.', 3);
+    else if (e.type === 'man' && e.id === human.id) showBanner('Manning the Picket Gun', 'Aim and fire. E to step away.', 2.5);
     else if (e.type === 'pickup' && e.id === human.id) showBanner(`${WEAPONS[e.weapon].name} picked up`, 'Support slot: press 3.', 3);
     else if (e.type === 'player_down' && e.id === human.id) showBanner('You are down', s.reinforcements > 0 ? 'Reinforcing in a few seconds...' : 'No reinforcements left.', 3);
   }
