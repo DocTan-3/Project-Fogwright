@@ -37,3 +37,6 @@ Assault Rifle (carbine), Basic Issue. RPM 400, damage 16, armor pen 2, mag 30, r
 
 ## PS22 Hornet (approved 2026-12-06)
 Machine pistol (secondary pistol, one-handed), Combat Engineers page 2. RPM 600, damage 9, armor pen 1, mag 25, reserve unlimited, reload 1.5 s, range 10, noise 9, bullet S, tags none.
+
+## PS12 Plainsman (approved 2026-12-06; renamed from Sidekick)
+Pistol (secondary, one-handed), Basic Issue. RPM 240, damage 18, armor pen 1, mag 12, reserve unlimited, reload 1.2 s, range 12, noise 12, bullet M, tags none.
