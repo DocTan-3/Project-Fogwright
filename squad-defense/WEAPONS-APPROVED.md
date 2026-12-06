@@ -150,3 +150,7 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 ### TH4 Haze Canister (throwable, modified landing smoke) - APPROVED as pitched (Doc tweak: hallucinogen)
 - Air Wing. 2 charges, throw range 9, fuse 1.0 s, cloud radius 5 tiles for 10 s. Bugs in the cloud turn on the nearest bug and fight it for 6 s after leaving the gas or the cloud ending; they ignore players meanwhile. Armor 3+ not affected. Noise 6 on the pop, no damage, no tags.
 - Look: squat grey can, green-yellow band, warning triangle, pull ring, short chimney vent.
+
+### Wing Pack (backpack, mobility, spacebar) - APPROVED as pitched
+- Air Wing. Boost 6 tiles forward in 0.6 s, 8 s recharge, noise 10 on lift-off. Can fire while boosting, cannot reload. Cannot cross cliff edges, only ramps and flat ground (no flying, no drops).
+- Look: tall narrow pack, two short fins, one nozzle underneath, pale blue shell scuffed with orange.
