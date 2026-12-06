@@ -96,3 +96,8 @@ Mag size is rounds loaded; reserve is spare rounds. Today's guns are the guide.
 
 ## Tags (decided 2026-12-06; replaces the piercing column)
 Instead of a Piercing stat, a gun can carry **tags** for special effects: piercing, incendiary, explosive, electric, and more later (cryo, acid, and so on). Most guns have no tags. Tags are not stats; they are special properties that change how a hit works. Open: can a gun carry more than one tag, and do tags stack with suppression?
+
+## Reload rules (decided 2026-12-06, Helldivers style; not in code)
+- **Magazine waste on every magazine gun.** Reserve ammo is counted in whole magazines. Reloading a partly full magazine throws away the rounds left in it.
+- **Round-by-round reload** for guns that load shells one at a time (shotguns and similar). Each shell loads separately, you can stop mid-reload and fire, and nothing is wasted.
+- Reserve in magazines at baseline: AR 7 mags (30 each), SMG 6 (40), LMG 3 (100), Marksman 6 (15), Pistol unlimited.
