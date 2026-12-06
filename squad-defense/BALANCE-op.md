@@ -2,142 +2,112 @@
 
 Mode: **Operation (procedural map, objectives, extraction)**.
 
-200 all-bot missions, 4-player squads (one of each class), random loadouts, seeds `op0`..`op199`. Overall win rate **35%**.
+160 all-bot missions, 4-player squads at level 15 (tier 5, Hard), preset bot builds and random loadouts from their gear, seeds `op0`..`op159`. Overall win rate **34%**.
 
-End reasons: nobody made the dropship 84, squad wiped out 47, extracted 69.
+End reasons: extracted 54, nobody made the dropship 58, squad wiped out 48.
 
-Average mission length 5.0 min. Average final threat level 5.9.
+Average mission length 4.9 min. Average final threat level 5.8.
 
 | Objective | Times rolled | Completed |
 | --- | --- | --- |
-| Upload from the terminal | 154 | 92% |
-| Retrieve the sample | 138 | 99% |
-| Destroy the bug nests | 152 | 98% |
-| Hold the uplink | 156 | 96% |
+| Upload from the terminal | 122 | 89% |
+| Retrieve the sample | 109 | 100% |
+| Destroy the bug nests | 124 | 98% |
+| Hold the uplink | 125 | 94% |
 
 ## Flags
 
-- **Grenade Launcher** (Assault secondary) deals 151 friendly-fire damage per mission.
-- Vanguard main weapon: **Flamethrower** wins 42% vs **LMG** 27%.
-- Engineer secondary: **Sidearm** wins 41% vs **Machine Pistol** 28%.
-- Support calls: **Railgun Drop** wins 40% vs **Disposable Rockets** 27%.
+- Main weapon: **Battle Rifle** wins 43% vs **Flamethrower** 26%.
+- Main weapon: **Marksman Rifle** does 33% of squad damage vs **Flamethrower** 20%.
+- Armor: **Lifeline field armor** wins 40% vs **Bulwark heavy plate** 25%.
+- Support calls: **Railgun Drop** wins 39% vs **Field Repair** 27%.
 
 ## Loadout tables
 
 Win rate is the mission win rate when that option is in the squad (bots play it, so it measures bot-played strength). Damage share is that player's part of the squad's total damage, devices included.
 
-### Classes
+### Main weapon
 
 | Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
 | --- | --- | --- | --- | --- | --- | --- |
-| Engineer | 200 | 35% | 20% | 79 | 2.03 | 81 |
-| Combat Medic | 200 | 35% | 30% | 112 | 1.75 | 92 |
-| Assault | 200 | 35% | 30% | 112 | 1.76 | 128 |
-| Vanguard | 200 | 35% | 20% | 67 | 1.67 | 76 |
+| Battle Rifle | 74 | 43% | 28% | 106 | 1.81 | 89 |
+| Marksman Rifle | 75 | 43% | 33% | 122 | 1.48 | 74 |
+| LMG | 78 | 36% | 24% | 87 | 1.97 | 77 |
+| Assault Rifle | 94 | 34% | 25% | 87 | 1.86 | 90 |
+| SMG | 91 | 31% | 24% | 85 | 2.31 | 99 |
+| Service Carbine | 79 | 30% | 25% | 90 | 1.99 | 48 |
+| Combat Shotgun | 67 | 28% | 22% | 76 | 2.31 | 100 |
+| Flamethrower | 82 | 26% | 20% | 60 | 2.00 | 73 |
 
-### Assault main weapon
-
-| Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
-| --- | --- | --- | --- | --- | --- | --- |
-| Battle Rifle | 103 | 35% | 33% | 123 | 1.65 | 122 |
-| Assault Rifle | 97 | 34% | 28% | 101 | 1.89 | 135 |
-
-### Assault secondary
+### Secondary
 
 | Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
 | --- | --- | --- | --- | --- | --- | --- |
-| Magnum | 107 | 35% | 30% | 114 | 1.80 | 109 |
-| Grenade Launcher | 93 | 34% | 30% | 111 | 1.72 | 151 |
+| Sidearm | 90 | 39% | 24% | 86 | 1.71 | 68 |
+| Magnum | 108 | 38% | 26% | 95 | 1.71 | 64 |
+| Grenade Launcher | 107 | 37% | 25% | 83 | 1.99 | 116 |
+| Rocket Launcher | 106 | 31% | 25% | 94 | 2.28 | 138 |
+| Machine Pistol | 122 | 30% | 25% | 87 | 1.87 | 61 |
+| Breaching Shotgun | 107 | 28% | 24% | 87 | 2.22 | 43 |
 
-### Vanguard main weapon
-
-| Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
-| --- | --- | --- | --- | --- | --- | --- |
-| Flamethrower | 99 | 42% | 18% | 54 | 1.60 | 59 |
-| LMG | 101 | 27% | 22% | 80 | 1.74 | 93 |
-
-### Vanguard secondary
+### Armor
 
 | Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
 | --- | --- | --- | --- | --- | --- | --- |
-| Rocket Launcher | 107 | 36% | 20% | 70 | 1.60 | 92 |
-| Breaching Shotgun | 93 | 32% | 19% | 63 | 1.75 | 57 |
-
-### Engineer main weapon
-
-| Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
-| --- | --- | --- | --- | --- | --- | --- |
-| Combat Shotgun | 86 | 36% | 19% | 74 | 2.30 | 81 |
-| SMG | 114 | 33% | 21% | 83 | 1.82 | 80 |
-
-### Engineer secondary
-
-| Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
-| --- | --- | --- | --- | --- | --- | --- |
-| Sidearm | 94 | 41% | 21% | 84 | 2.16 | 82 |
-| Machine Pistol | 106 | 28% | 20% | 75 | 1.92 | 79 |
-
-### Combat Medic main weapon
-
-| Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
-| --- | --- | --- | --- | --- | --- | --- |
-| Marksman Rifle | 100 | 38% | 34% | 128 | 1.61 | 116 |
-| Service Carbine | 100 | 31% | 25% | 97 | 1.89 | 69 |
-
-### Combat Medic secondary
-
-| Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
-| --- | --- | --- | --- | --- | --- | --- |
-| Sidearm | 109 | 39% | 30% | 114 | 1.69 | 97 |
-| Machine Pistol | 91 | 29% | 29% | 111 | 1.82 | 87 |
+| Lifeline field armor | 104 | 40% | 24% | 87 | 1.84 | 67 |
+| Logistics load-bearing rig | 91 | 36% | 25% | 90 | 1.87 | 90 |
+| Cadet plate carrier | 118 | 36% | 25% | 87 | 2.00 | 86 |
+| Breacher assault plate | 117 | 33% | 25% | 88 | 1.95 | 99 |
+| Strike Command light armor | 114 | 32% | 26% | 96 | 2.07 | 73 |
+| Bulwark heavy plate | 96 | 25% | 25% | 84 | 2.07 | 72 |
 
 ### Bot personalities
 
 | Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
 | --- | --- | --- | --- | --- | --- | --- |
-| Hothead | 150 | 40% | 27% | 103 | 1.89 | 144 |
-| Careful | 127 | 39% | 25% | 89 | 1.62 | 88 |
-| Lone Wolf | 135 | 35% | 25% | 94 | 1.96 | 90 |
-| Guardian | 130 | 31% | 25% | 88 | 1.76 | 89 |
-| Tinkerer | 127 | 31% | 24% | 95 | 1.87 | 80 |
-| Steady | 131 | 31% | 25% | 86 | 1.69 | 67 |
+| Tinkerer | 90 | 39% | 25% | 84 | 1.83 | 71 |
+| Hothead | 116 | 37% | 27% | 102 | 1.97 | 118 |
+| Careful | 118 | 36% | 25% | 87 | 1.92 | 89 |
+| Lone Wolf | 97 | 31% | 24% | 89 | 2.24 | 69 |
+| Guardian | 115 | 30% | 25% | 84 | 2.04 | 72 |
+| Steady | 104 | 29% | 25% | 85 | 1.80 | 62 |
 
 ### Backup items
 
 | Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
 | --- | --- | --- | --- | --- | --- | --- |
-| Med Kit | 524 | 36% | 25% | 91 | 1.72 | 97 |
-| Frag Grenade | 528 | 35% | 26% | 96 | 1.82 | 98 |
-| Ammo Pack | 548 | 32% | 25% | 91 | 1.87 | 88 |
+| Med Kit | 413 | 34% | 25% | 90 | 1.91 | 83 |
+| Ammo Pack | 434 | 34% | 24% | 86 | 2.00 | 77 |
+| Frag Grenade | 433 | 33% | 26% | 90 | 2.00 | 84 |
 
 ### Support calls
 
 | Option | Samples | Win rate | Damage share | Kills | Deaths | Team damage |
 | --- | --- | --- | --- | --- | --- | --- |
-| Railgun Drop | 241 | 40% | 29% | 106 | 1.54 | 93 |
-| Barricade Drop | 261 | 39% | 24% | 91 | 1.73 | 95 |
-| Heavy Sentry Drop | 262 | 39% | 26% | 98 | 1.71 | 91 |
-| Anti-tank Mines | 265 | 38% | 25% | 90 | 1.74 | 90 |
-| Minefield | 262 | 35% | 25% | 96 | 1.84 | 109 |
-| Flame Sentry | 234 | 35% | 24% | 87 | 1.72 | 81 |
-| Rocket Sentry | 270 | 34% | 27% | 98 | 1.81 | 119 |
-| Field Repair | 241 | 34% | 24% | 88 | 1.88 | 87 |
-| Gun Sentry | 214 | 34% | 25% | 96 | 1.87 | 90 |
-| Supply Pod | 242 | 32% | 24% | 86 | 1.83 | 96 |
-| Napalm Strike | 248 | 30% | 26% | 96 | 1.94 | 96 |
-| Tar Pit | 215 | 30% | 23% | 84 | 1.94 | 85 |
-| Disposable Rockets | 245 | 27% | 24% | 87 | 1.92 | 89 |
+| Railgun Drop | 185 | 39% | 29% | 106 | 1.65 | 60 |
+| Minefield | 196 | 38% | 26% | 92 | 1.79 | 95 |
+| Rocket Sentry | 204 | 36% | 26% | 89 | 1.95 | 107 |
+| Flame Sentry | 207 | 36% | 25% | 88 | 1.86 | 65 |
+| Napalm Strike | 202 | 36% | 25% | 91 | 1.93 | 77 |
+| Anti-tank Mines | 200 | 35% | 26% | 90 | 1.96 | 89 |
+| Barricade Drop | 187 | 34% | 24% | 85 | 2.02 | 69 |
+| Heavy Sentry Drop | 193 | 34% | 26% | 96 | 2.03 | 89 |
+| Gun Sentry | 189 | 32% | 25% | 86 | 2.01 | 80 |
+| Disposable Rockets | 186 | 31% | 24% | 86 | 2.05 | 83 |
+| Supply Pod | 208 | 30% | 24% | 83 | 2.20 | 94 |
+| Tar Pit | 202 | 30% | 23% | 84 | 2.14 | 78 |
+| Field Repair | 201 | 27% | 23% | 80 | 2.00 | 71 |
 
-Per player per mission: 4.0 backup items used, 9.1 support calls.
+Per player per mission: 4.2 backup items used, 8.8 support calls.
 
-Scrap banked per mission: 49 on average (146 when the squad extracts).
+Loot banked per mission, all missions (wins only): scrap 46 (136), bio-samples 8 (23), alloy 4 (12), data cores 5 (15).
 
 ## Headcount scaling
 
 | Squad size | Missions | Win rate | Avg objectives done | Avg length | Avg extracted |
 | --- | --- | --- | --- | --- | --- |
-| 4 | 30 | 37% | 2.9 | 5.2 min | 1.4 |
-| 8 | 30 | 30% | 2.7 | 5.1 min | 2.2 |
-| 12 | 30 | 30% | 2.7 | 5.2 min | 2.5 |
+| 4 | 24 | 42% | 2.9 | 5.0 min | 1.4 |
+| 8 | 24 | 38% | 2.8 | 4.7 min | 2.3 |
+| 12 | 24 | 42% | 2.8 | 4.7 min | 3.1 |
 
-_Run time 433 s._
+_Run time 289 s._

@@ -1,4 +1,6 @@
-# Progression: levels, the passive tree, and ship R&D (plan, not built yet)
+# Progression: levels, the passive tree, and ship R&D
+
+**Built** (first pass) in `src/progression.js`, the Ship tab (tree and R&D) and the Loadout tab. Numbers are first-pass and tunable; the decisions below are Doc's.
 
 A new player starts as a **Cadet** with a small kit and grows in two ways:
 
@@ -26,6 +28,9 @@ Weapons keep fixed stats. The tree makes the soldier stronger, not the gun, so n
 | Level 1 | Basic guns and grenades only, no support calls |
 | Support call slots | Up to 5, opening at fixed levels only (never from the tree); any call fits any slot |
 | Helmets and armor | Small perks each; looks are separate from stats (any look over any gear, like transmog) |
+| Tree size | About 200 nodes (196 built), max level 60, one point per level after 1 |
+| Respec | Scrap per refunded node (15 each, built); refunds must keep the tree connected |
+| Cybernetics | Tree keystones open body-part slots (heart, arms, spine, eyes, legs); the parts are unlocked in R&D divisions |
 | Aim assist | Gamepad and touch only: gentle slowdown and pull toward visible bugs, never toward squadmates; none for mouse |
 | Platforms | Crossplay: desktop and mobile web, keyboard and mouse, gamepad and touch (see the README's Crossplay section) |
 
@@ -38,7 +43,7 @@ Weapons keep fixed stats. The tree makes the soldier stronger, not the gun, so n
 | Mission played, win or lose | 50 |
 | Threat level reached | 10 per level |
 
-Kills give no XP, so nobody farms kills instead of playing the mission. A loss keeps its XP; only carried loot is lost. Each level needs 300 + 100 × level XP, which puts level 10 at about 15 to 20 missions and level 20 at about 50. Ranks run Cadet, Private, Private First Class, Lance Corporal, Corporal, Sergeant, Staff Sergeant, Sergeant First Class, Master Sergeant, First Sergeant, Warrant Officer, Lieutenant, Captain, Major, Colonel. They are labels for level ranges.
+Kills give no XP, so nobody farms kills instead of playing the mission. A loss keeps its XP; only carried loot is lost. Built: each level needs min(2000, 250 + 80 × level) XP and the cap is level 60. A good mission gives 400 to 600 XP, so level 2 comes after one or two missions, level 20 after about 50, and level 60 after about 200 good missions. XP per completed wave (30) also counts in Hold the base. Ranks (one per 4 levels) run Cadet, Private, Private First Class, Lance Corporal, Corporal, Sergeant, Staff Sergeant, Sergeant First Class, Master Sergeant, First Sergeant, Warrant Officer, Lieutenant, Captain, Major, Colonel. They are labels for level ranges.
 
 ## Support call slots
 
@@ -51,7 +56,7 @@ Kills give no XP, so nobody farms kills instead of playing the mission. A loss k
 | 15 | 4 |
 | 20 | 5 (max) |
 
-Any researched call can go in any slot, even four sentries. Cooldowns and charges keep any one call from dominating. The playable prototype gives everyone 4 slots for now, until progression is built.
+Any researched call can go in any slot, even four sentries. Cooldowns and charges keep any one call from dominating. Built. Missions created without modifiers (old tests, tools) still get 4 slots.
 
 ## The passive tree
 
@@ -160,15 +165,19 @@ All resources work the same way as scrap does now: picked up, dropped when you g
 - A mission picks a tier, and each tier recommends a level. Anyone can join. Lower levels have fewer points and less gear, and the tier stays as hard as it is.
 - Bots fill a squad at its median level, with a preset build and gear for that level.
 
-## Where it lives in code (when built)
+## Where it lives in code
 
 - `src/progression.js`: XP and levels, the tree as data (nodes, links, effects) and `statsFor(build)`. That function turns taken nodes into plain modifiers (speed, reload, health, slots...).
 - The simulation receives each player's modifiers and validated loadout at mission start, and never reads the profile. That keeps it deterministic and lets a server check builds.
-- The profile (level, XP, tree points, banked resources, researched gear) is plain JSON. It lives in localStorage in the browser prototype and on the server later. The ship hub becomes the screen for the tree and R&D.
+- The profile (level, XP, tree points, banked resources, researched gear) is plain JSON. It lives in localStorage (`squad-defense-profile`) in the browser prototype and on the server later. For now the Ship tab holds the tree and R&D; the ship hub milestone turns it into a place.
+- Built tree layout: a start node, a gate into each branch, three lanes of 12 nodes per branch (notables every 4th node, cross-links every 3rd), a cybernetic slot keystone at the end of each middle lane, and a trade-off keystone where two branches meet.
+- Built R&D: 6 divisions with 3 pages each (page levels 2, 8 and 15; a page opens once you own half of the one before). Costs: page 1 = 40 scrap + 15 of the division's resource, page 2 = 90 + 35, page 3 = 160 + 70. The Armored division is listed but locked.
+- Difficulty tiers live in `src/config.js` (TIERS).
 
 ## Open questions
 
-1. **Tree size.** About 120 nodes, so a level 40 player fills about a third of it? Or smaller and denser?
-2. **Respec cost.** Scrap per node refunded, or one free full respec per week?
-3. **Resource drops by mission type.** Is the table above the right mapping, and should some resources appear only on higher tiers?
-4. **Cybernetics.** Keystones on the tree as described, or their own system with surgery and resource costs, like RimWorld bionics?
+Answered by Doc on 2026-12-06: tree size (about 200 nodes, level 60), respec (scrap per node), cybernetics (slots on the tree, parts from R&D). Still open:
+
+1. **Resource drops by mission type.** Is the built mapping right (bio-samples from nests and samples, alloy from caches, walls and tanks, data cores from uplinks and terminals), and should some resources appear only on higher tiers?
+2. **Node contents.** Names and numbers of the small nodes, notables and the five trade-off keystones are a first pass.
+3. **R&D contents and prices.** Which item sits in which division and page, and how many missions an unlock should take.

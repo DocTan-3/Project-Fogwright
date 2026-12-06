@@ -389,7 +389,7 @@ function fmtTime(ticks) {
 function drawHud() {
   const s = state;
   let phase;
-  if (s.phase === 'prep') phase = `Build phase <b>${fmtTime(s.phaseEndsAt - s.tick)}</b>`;
+  if (s.phase === 'prep') phase = `Prep <b>${fmtTime(s.phaseEndsAt - s.tick)}</b>`;
   else if (s.phase === 'intermission') phase = `Next wave in <b>${fmtTime(s.phaseEndsAt - s.tick)}</b>`;
   else if (s.phase === 'wave') phase = `Wave <b>${s.waveIndex}/${s.waves.length}</b> · ${s.enemies.length} bugs`;
   else if (s.phase === 'op') phase = `Time left <b>${fmtTime(OPS.timeLimit - s.tick)}</b>`;
