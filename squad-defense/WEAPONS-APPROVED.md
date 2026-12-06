@@ -202,3 +202,7 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 ### Skybolt (Gun Deck Mk III call, purple, ship guns) - APPROVED as pitched
 - Call delay 4 s after beacon; one bolt 150 damage, chains to nearest bug within 4 tiles, up to 12 jumps, -10% damage per jump. Stuns 2 s (armor 3+ not stunned). Pen 2, electric tag. No chain to squadmates. Cooldown 110 s, 3 uses per mission. Noise 40. Scales with armamentMult.
 - Look: jagged white-violet bolt from above, forked branches arc between bugs, flash and blue sparks on each hit.
+
+### Sunsweep (Gun Deck Mk IV call, purple, ship guns) - APPROVED as pitched
+- Call delay 6 s after beacon; beam sweeps a 20 tile line over 8 s, 3 tiles wide. 70 damage/s, pen 4, piercing tag. Cooldown 150 s, 2 uses per mission. Hurts squadmates. Noise 45. Scales with armamentMult.
+- Look: white-blue beam with bright core; glowing scorched trail cooling from orange to black.
