@@ -77,3 +77,19 @@ RPM comes from today's ticks between shots (20 ticks a second). Piercing is a sp
 | Pistol | 240 (revolvers 100) | 1.2 | 18 (revolvers 50) | 1 (revolvers 3) | 12 (revolvers 16) | M (revolvers L) | |
 | Sword | 120 swings | none | 30 | 1 | 4 | wide arc | |
 | Explosive (secondary) | 40 | 2.0 | 60 splash | 3 | 20 | L | |
+
+## Ammo by type (base values; added 2026-12-06)
+Mag size is rounds loaded; reserve is spare rounds. Today's guns are the guide.
+
+| Type | Mag | Reserve | Total |
+| --- | --- | --- | --- |
+| AR | 30 | 210 | 240 |
+| SMG | 40 | 240 | 280 |
+| Shotgun | 8 | 64 | 72 |
+| LMG | 100 | 300 | 400 |
+| Marksman | 15 (snipers 5) | 90 (snipers 30) | 105 (snipers 35) |
+| Spray | 120 | 360 | 480 |
+| Explosive (primary) | 1 | 8 | 9 |
+| Hammer, Sword | none | none | none |
+| Pistol | 12 (revolvers 6) | unlimited | unlimited |
+| Explosive (secondary) | 1 | 4 | 5 |
