@@ -79,3 +79,6 @@ Team perk, Marksman page 5. Any bug with armor 3 or more that the squad has seen
 
 ## Pending in Marksman
 Steady Breath (personal perk, page 3): hold still 1.5 s, next Marksman shot +25% damage. Awaiting approval.
+
+## Tool Rig (approved 2026-12-06)
+Backpack, Combat Engineers page 3. Support call cooldowns -15%, deployables last 10 s longer or have +10% health, move speed -3%. Takes the backpack slot.
