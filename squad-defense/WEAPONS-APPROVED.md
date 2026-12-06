@@ -121,3 +121,6 @@ Blast Plate (medium, Explosives page 2) and Ordnance Suit (heavy, Explosives pag
 
 ## Safe Fuse (approved with tweak 2026-12-06)
 Personal perk, Explosives page 3. Explosions you cause hurt you 50% less (was 70%), and your explosive splash radius is 20% bigger (was 15%). Your own explosives only.
+
+## Clear Zone (approved with tweak 2026-12-06)
+Team perk, Explosives page 5. Friendly explosion damage to squadmates -25% (was -50%). Counts once per squad. No noise.
