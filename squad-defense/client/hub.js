@@ -454,13 +454,6 @@ export function createHub(canvas, opts) {
       c.fillStyle = hot ? '#fff' : ti === 0 ? '#8b959d' : '#dfe4e8'; c.fillText(s.name.toUpperCase(), X, ly + 2);
       if (ti !== null) for (let i = 0; i < 5; i++) { c.fillStyle = i < ti ? AMBER : '#2c343b'; c.fillRect(X - 17 + i * 7, ly + 9, 5, 3); }
     }
-    // name tags for crew you walk up to
-    for (const n of crew) {
-      if (n.civ || Math.hypot(n.x - me.x, n.y - me.y) > 120) continue; // civilians get no name tag
-      const tag = 'Marine guard', X = sx(n.x), Y = sy(n.y) - 40 * cam.z;
-      c.font = '600 11px system-ui, sans-serif'; const w = c.measureText(tag).width + 12;
-      c.fillStyle = 'rgba(8,10,12,0.8)'; c.fillRect(X - w / 2, Y - 11, w, 16); c.fillStyle = n.civ ? '#9fd0e8' : '#e0b070'; c.fillText(tag, X, Y + 1);
-    }
     // minimap, top right
     const mw = 290, mh = Math.round(mw * (WORLD.h / WORLD.w)), mx = W - mw - 18, my = 16, k = mw / WORLD.w;
     c.fillStyle = 'rgba(6,8,10,0.88)'; c.fillRect(mx - 8, my - 8, mw + 16, mh + 16); c.strokeStyle = '#39424b'; c.strokeRect(mx - 7.5, my - 7.5, mw + 15, mh + 15);
