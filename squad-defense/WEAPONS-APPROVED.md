@@ -190,3 +190,7 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 
 ### Implementation note (from ship thread, 08:43Z)
 - Gun Deck (id `armament`) exists as the sixth ship deck, Mk I-V, in src/progression.js on claude/project-thread-qxxefr. armamentMult(profile) = 1.00 at Mk I, +10% per Mk above I (1.40 at Mk V), applied to damage and area. Jet and ship calls (Burn Run, Ironfall, Hailfall, Guard Orbit, Rolling Salvo) use it. It does not use Hangar tier.
+
+### Rolling Salvo (Air Wing strike call, purple, ship guns) - APPROVED as pitched
+- Call delay 6 s after beacon; 12 shells over 10 s in a straight line 24 tiles long (aimed by throw direction). Each 90 damage in a 3 tile blast, pen 3, explosive. Cooldown 150 s, 2 uses per mission. Hurts squadmates. Noise 50. Scales with armamentMult.
+- Look: pale streaks fall one after another, orange blast with shockwave ring each; thin red line marks the path before landing.
