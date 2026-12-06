@@ -396,6 +396,14 @@ export function createRenderer(canvas, mini) {
     ctx.restore();
   }
 
+  // helmet light ring: one role colour per equipped support call, dark segments for the empty slots (max 5)
+  function lightRing(p) {
+    const slots = Math.max(p.strats.length, Math.min(5, p.mods?.supportSlots ?? p.strats.length));
+    const out = p.strats.map((st) => STRATAGEMS[st.id].role || null);
+    while (out.length < slots) out.push(null);
+    return out.slice(0, 5);
+  }
+
   function drawPlayer(p, [x, y], view) {
     if (!onScreen(x, y)) return;
     const [sx, sy] = toScreen(x, y);
@@ -411,7 +419,7 @@ export function createRenderer(canvas, mini) {
       pose, progress,
       facing: Math.atan2(p.fy, p.fx),
       t: now() + p.id * 0.37,
-      loadout: p.strats.map((st) => STRATAGEMS[st.id].role).filter(Boolean),
+      loadout: lightRing(p),
     });
     if (!p.alive) return;
     if (p.id === view.humanId) { const cy = sy - r * 3.3; ctx.fillStyle = '#ffe58a'; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx - 4, cy - 5); ctx.lineTo(sx + 4, cy - 5); ctx.lineTo(sx, cy); ctx.closePath(); ctx.fill(); ctx.stroke(); }

@@ -1161,23 +1161,24 @@ function drawHelmet(S) {
   helmetLight(S, hx, hr);
 }
 
-// Loadout light: a ring round the helmet, one colored segment per support slot,
-// so the squad reads what each cadet brought. opts.loadout: role ids, e.g.
-// ['medical', 'medical', 'antiarmor']. Empty slots show as dark segments.
+// Helmet light ring (Doc, art/README.md): a ring round the helmet split into one segment per support
+// slot (1 to 5), each in the colour of that call's role; empty slots are dark. Mixed loadouts show
+// segment by segment, never blended. opts.loadout: role ids in slot order, null for an empty slot,
+// e.g. ['medical', 'medical', 'antiarmor', null].
 function helmetLight(S, hx, hr) {
-  const { c, P, opts, t } = S;
-  const slots = opts.loadout;
-  if (!slots || !slots.length) return;
-  // small colored pips on the back of the helmet, one per support slot; empty slots are dim
-  const n = slots.length, r = hr * 0.62;
+  const { c, opts } = S;
+  const slots = (opts.loadout || []).slice(0, 5);
+  if (!slots.length) return;
+  const n = slots.length, gap = n === 1 ? 0 : 0.2, seg = TAU / n, r = hr * 1.04;
   c.save();
+  c.lineCap = 'butt';
   for (let i = 0; i < n; i++) {
     const col = LOADOUT_COLORS[slots[i]];
-    const a = Math.PI + (i - (n - 1) / 2) * 0.62;
-    const px = hx + Math.cos(a) * r, py = Math.sin(a) * r;
-    c.beginPath(); c.arc(px, py, 1.25, 0, TAU);
-    c.fillStyle = col ? light(col, 0.15) : 'rgba(60,64,60,0.9)'; c.fill();
-    c.strokeStyle = 'rgba(8,10,8,0.8)'; c.lineWidth = 0.5; c.stroke();
+    const a0 = Math.PI + i * seg + gap / 2, a1 = Math.PI + (i + 1) * seg - gap / 2; // slot 1 starts behind the head
+    c.beginPath(); c.arc(hx, 0, r, a0, a1);
+    c.strokeStyle = 'rgba(8,10,8,0.85)'; c.lineWidth = 2.6; c.stroke();            // dark seat so the ring reads on any ground
+    c.beginPath(); c.arc(hx, 0, r, a0, a1);
+    c.strokeStyle = col ? light(col, 0.1) : 'rgba(58,62,58,0.95)'; c.lineWidth = 1.5; c.stroke();
   }
   c.restore();
 }

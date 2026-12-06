@@ -33,6 +33,13 @@ const renderer = createRenderer(canvas, $('mini'));
 // ---- Profile and loadout choices ---------------------------------------------------
 let profile = loadProfile();
 let status = shipStatus(profile);
+// helmet light ring for a list of call ids: one role colour each, dark segments for empty slots
+function ringFor(ids) {
+  const slots = Math.min(5, Math.max(ids.length, buildFor(profile, choice).mods.supportSlots || 0));
+  const out = ids.map((id) => STRATAGEMS[id].role || null);
+  while (out.length < slots) out.push(null);
+  return out.slice(0, 5);
+}
 const choice = loadChoice({ primary: null, secondary: null, support: null, backpack: 'none', items: ['frag'], stratagems: [], mode: 'op', size: 4 });
 const skillUi = { branch: null, view: 'map' };
 const treeUi = {};
@@ -202,7 +209,7 @@ function drawPreview() {
   c.clearRect(0, 0, cv.width, cv.height);
   const g = c.createRadialGradient(130, 150, 20, 130, 150, 200); g.addColorStop(0, '#2b333b'); g.addColorStop(1, '#14181c'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
   c.strokeStyle = 'rgba(255,255,255,0.06)'; for (let i = 0; i < cv.width; i += 26) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, cv.height); c.stroke(); }
-  drawSoldier(c, 112, 150, 200, { cls: 'cadet', helmet: profile.gear.look.helmet, armor: profile.gear.look.armor, backpack: 'none', weapon: GAME_WEAPON_ART[choice.primary] ?? 'rifle', pose: 'idle', facing: -0.5, t: 0.5, loadout: choice.stratagems.map((id) => STRATAGEMS[id].role).filter(Boolean) });
+  drawSoldier(c, 112, 150, 200, { cls: 'cadet', helmet: profile.gear.look.helmet, armor: profile.gear.look.armor, backpack: 'none', weapon: GAME_WEAPON_ART[choice.primary] ?? 'rifle', pose: 'idle', facing: -0.5, t: 0.5, loadout: ringFor(choice.stratagems) });
   $('previewText').innerHTML = `<b>${WEAPONS[choice.primary].name}</b> · ${WEAPONS[choice.secondary].name}<br><span class="dim">${ARMORS[profile.gear.armor].name} · ${HELMETS[profile.gear.helmet].name}</span>`;
 }
 function changed() { saveProfile(profile); renderMenu(); }
@@ -257,7 +264,7 @@ const hub = createHub($('hub'), {
   getStatus: () => status,
   getLook: () => ({
     helmet: profile.gear.look.helmet, armor: profile.gear.look.armor, weapon: GAME_WEAPON_ART[choice.primary] ?? 'rifle',
-    loadout: choice.stratagems.map((id) => STRATAGEMS[id].role).filter(Boolean),
+    loadout: ringFor(choice.stratagems),
   }),
   onOpen: (target) => go(target),
   onNear: (s) => {
