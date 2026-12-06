@@ -136,3 +136,6 @@ Breacher Plate (medium, Shock page 2) and Juggernaut Suit (heavy, Shock page 4).
 
 ## Close Quarters (approved 2026-12-06)
 Personal perk, Shock Trooper page 3. +20% damage on bugs within 4 tiles, all your weapons. No noise.
+
+## Pack Tactics (approved 2026-12-06)
+Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 tiles of another squadmate. Counts once per squad. No noise. (Frontline was rejected.)
