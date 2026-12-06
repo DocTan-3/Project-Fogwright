@@ -10,7 +10,7 @@ def lancer_side():
     o=[poly('10,64 98,60 98,94 70,100 42,98 10,104',pl),cut(34,70,40,18,8),rect(2,62,10,44,bk,3),poly('52,60 98,58 98,64 52,66',bk,2)+hi(56,60,40),   # skeleton stock, cheek riser
        rect(96,54,112,36,gm,4),hi(100,56,104),rect(142,60,36,12,'#20262b',2,1.8),rect(100,48,100,7,bk,1.5,2),ticks(104,196,49,54,6,'#9aa4ac',1.3,.5),
        rect(106,38,14,10,bk,1.5,1.8),circ(190,76,2.4,st,1),rect(98,60,12,9,st,2,1.8),
-       poly('112,90 138,90 122,134 98,134',pl),stipple_poly('112,90 138,90 122,134 98,134'),path('M140 90 q-2 22 22 20',sw=2.4),rect(152,92,5,12,bk,1.5),
+       poly('112,90 138,90 122,134 98,134',pl),stipple_poly('112,90 138,90 122,134 98,134'),path('M162 90 q2 22 -22 20',sw=2.4),rect(152,92,5,12,bk,1.5),
        poly('164,90 190,90 192,140 168,142',bk),rect(166,138,28,6,st,1.5,1.8),rect(172,98,14,8,'#d6d2b4',1.5,1.4),
        rect(206,58,112,26,gm,3),''.join(rect(218+i*20,64,12,5,'#0a0c0d',1.5,1.2) for i in range(5)),hi(208,60,108),     # slim M-LOK handguard
        rect(316,66,84,9,gm,1.8,2),rect(396,60,22,22,bk,2),ticks(400,414,62,80,5,'#8a949c',1.5,.6),rect(330,56,5,10,bk,1,1.6),    # long barrel + brake + front sight
@@ -80,7 +80,7 @@ def longbolt_side():
        rect(106,50,132,50,gm,4),hi(110,52,124),
        rect(128,36,38,16,grad('#4a5560','#252b31'),5,2.4),rect(172,36,38,16,grad('#4a5560','#252b31'),5,2.4),rect(134,40,26,4,cy,1.5,1),rect(178,40,26,4,cy,1.5,1),   # capacitor cylinders w/ charge strip
        rect(116,92,40,12,bk,2,2),path('M120 104 q-30 22 -70 26 L16 128',sw=6),path('M120 104 q-30 22 -70 26 L16 128',stroke='#e0b234',sw=2.2,extra='stroke-dasharray="4 3"'),  # power cable to the rig
-       poly('126,98 154,98 140,140 114,140',pl),stipple_poly('126,98 154,98 140,140 114,140'),path('M156 98 q-2 22 22 20',sw=2.4),rect(166,94,5,12,bk,1.5),
+       poly('126,98 154,98 140,140 114,140',pl),stipple_poly('126,98 154,98 140,140 114,140'),path('M178 98 q2 22 -22 20',sw=2.4),rect(166,94,5,12,bk,1.5),
        rect(236,52,56,26,gm,3),''.join(rect(262,48,10,34,bk,2,1.8) for _ in (0,)),
        # twin rails with glowing coil rings along the gap
        rect(290,54,126,9,grad('#aeb7bd','#5b646b'),2.2),rect(290,70,126,9,grad('#aeb7bd','#5b646b'),2.2),

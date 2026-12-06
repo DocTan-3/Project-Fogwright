@@ -15,7 +15,7 @@ def vanguard(opts=None):
     # lower receiver + grip
     o+=[poly('108,86 214,86 214,106 196,106 196,112 108,112',pl),
         poly('122,106 150,106 132,148 106,148',pl),stipple_poly('122,106 150,106 132,148 106,148'),
-        path('M148 108 q-2 22 22 20',sw=2.2),  # trigger guard
+        path('M170 108 q2 22 -22 20',sw=2.2),  # trigger guard
         rect(160,100,5,13,bk,1.5), # trigger
         rect(180,96,10,5,st,1.5), # mag release
         circ(130,98,3.5,st,1.4),circ(204,96,3,st,1.2),rect(120,90,14,4,st,1)] # selector
@@ -118,7 +118,7 @@ def scattergun():
         rect(170,58,38,16,'#20262b',2,1.8),rect(180,60,16,5,gm,1,1.2),
         rect(168,82,34,9,bk,2,1.8),circ(185,86.5,2,st,1),
         circ(114,60,2.4,st,1),circ(206,92,2.4,st,1),
-        path('M150 100 q-2 22 22 20',sw=2.4),rect(162,94,5,12,bk,1.5),
+        path('M172 100 q2 22 -22 20',sw=2.4),rect(162,94,5,12,bk,1.5),
         poly('122,98 150,98 134,138 110,138',wd,2.4),stipple_poly('122,98 150,98 134,138 110,138')]
     # side-saddle: shell carrier strap on the receiver side, shells standing in loops
     o+=[rect(110,62,56,20,cv,3,2.2),line(112,64,164,64,'#8fa088',1,.5)]
