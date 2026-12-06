@@ -103,3 +103,6 @@ Throwable, Field Medical page 2. 2 charges per mission, throw range 10, fuse 1 s
 
 ## Medical armor (approved 2026-12-06)
 Medic Vest (light, Medical page 1) and Surgeon's Coat (medium, Medical page 3). No heavy armor in Medical. Weight class stats only.
+
+## Adrenaline Link (approved 2026-12-06)
+Personal perk, Field Medical page 2. Healing a squadmate gives you +20% move speed for 5 s; reviving one gives +30% for 8 s. Self healing gives nothing. (Quick Stitch was rejected.)
