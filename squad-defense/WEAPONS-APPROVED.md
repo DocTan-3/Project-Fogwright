@@ -64,3 +64,6 @@ Sniper rifle (Marksman, two-handed, bolt action), Marksman page 4, needs a data 
 
 ## Echo Decoy (approved 2026-12-06)
 Throwable, Marksman page 2. 2 charges per mission, throw range 14, bugs within 30 tiles head for it for 8 s, no damage, noise 30 while active.
+
+## Lookout Pack (approved with tweak 2026-12-06)
+Backpack, Marksman page 2. While standing still for 1 s: view cone +7 tiles (was 4), spread -20%. No effect when moving. Takes the backpack slot.
