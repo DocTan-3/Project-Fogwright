@@ -5,6 +5,7 @@
 // click a station to walk up and open it, mouse wheel zooms. All drawn in code on canvas.
 
 import { drawSoldier } from '../art/soldier.js';
+import { rbox, led, monitor, crate, hazard, drawJet, drawCarrier, drawMech, drawTank, drawBuggy, drawBunk, drawPad, BUNK_COLS } from '../art/props.js';
 
 const AMBER = '#f2b84b';
 const WORLD = { w: 6700, h: 2000 };
@@ -155,18 +156,8 @@ export function route(ax, ay, bx, by) {
 }
 
 // ---- Drawing helpers ------------------------------------------------------------------------
-const rbox = (c, x, y, w, h, fill, edge = '#59636d', rad = 3) => { c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, rad); c.fill(); c.strokeStyle = edge; c.lineWidth = 1.5; c.stroke(); c.fillStyle = 'rgba(255,255,255,0.09)'; c.fillRect(x + 2, y + 2, w - 4, Math.min(4, h / 3)); };
-const led = (c, x, y, col, t, ph = 0, r = 2.2) => { const on = Math.sin(t * 3 + ph) > -0.3; c.fillStyle = on ? col : '#242a30'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); if (on) { c.globalAlpha = 0.25; c.beginPath(); c.arc(x, y, r * 2.4, 0, 7); c.fill(); c.globalAlpha = 1; } };
-const monitor = (c, x, y, w, h, col, t = 0, seed = 0) => {
-  c.fillStyle = '#05080a'; c.fillRect(x, y, w, h); c.strokeStyle = '#3a444d'; c.lineWidth = 1.5; c.strokeRect(x, y, w, h);
-  c.fillStyle = col; c.globalAlpha = 0.85;
-  for (let i = 4; i < h - 3; i += 5) c.fillRect(x + 3, y + i, (w - 6) * (0.3 + ((i * 13 + seed * 7 + Math.floor(t * 0.7)) % 10) / 14), 1.8);
-  c.globalAlpha = 1;
-};
 const glow = (c, x, y, r, col, a = 0.3) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col.replace('A', a)); g.addColorStop(1, col.replace('A', 0)); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
 const pipe = (c, pts, w = 8, col = '#3d4750') => { c.lineCap = 'round'; c.lineJoin = 'round'; for (const [ww, cc] of [[w + 3, '#14181c'], [w, col]]) { c.strokeStyle = cc; c.lineWidth = ww; c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); } c.strokeStyle = 'rgba(255,255,255,0.12)'; c.lineWidth = 1.5; c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y - w * 0.25) : c.moveTo(x, y - w * 0.25))); c.stroke(); };
-const crate = (c, x, y, w, h, col = '#4a4630') => { rbox(c, x, y, w, h, col, '#7d7550', 2); c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 2; c.strokeRect(x + 6, y + 6, w - 12, h - 12); c.beginPath(); c.moveTo(x + 6, y + 6); c.lineTo(x + w - 6, y + h - 6); c.stroke(); };
-
 function floor(c, o, t) {
   const [x, y, w, h] = o.r;
   c.fillStyle = o.tint; c.fillRect(x, y, w, h);
@@ -305,7 +296,12 @@ const DRESS = {
     rbox(c, 3000, 720, 120, 80, '#1b2d36', '#5ec0d8', 6); c.strokeStyle = 'rgba(120,220,240,0.55)'; c.lineWidth = 1.2; for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(3000 + i * 20, 724); c.lineTo(3000 + i * 20, 796); c.stroke(); } for (let j = 1; j < 4; j++) { c.beginPath(); c.moveTo(3004, 720 + j * 20); c.lineTo(3116, 720 + j * 20); c.stroke(); }
     c.fillStyle = AMBER; c.beginPath(); c.arc(3040, 745, 4 + Math.sin(t * 3), 0, 7); c.fill(); c.fillStyle = '#ff6b5a'; c.beginPath(); c.arc(3090, 775, 3.5, 0, 7); c.fill(); glow(c, 3060, 760, 110, 'rgba(100,210,235,A)', 0.2);
     // chairs
-    for (const [cx, cy] of [[2970, 700], [2970, 820], [3060, 700 - 0]]) { c.fillStyle = '#2a3036'; c.beginPath(); c.roundRect(cx - 16, cy - 16, 32, 32, 9); c.fill(); c.strokeStyle = '#59636d'; c.lineWidth = 2; c.stroke(); }
+    for (const [cx, cy] of [[2970, 700], [2970, 820], [3060, 700 - 0]]) { // command chairs: base, cushion, backrest, armrests
+      c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(cx + 3, cy + 5, 20, 18, 0, 0, 7); c.fill();
+      c.fillStyle = '#1a1f24'; c.beginPath(); c.roundRect(cx - 20, cy - 16, 8, 32, 4); c.fill(); c.beginPath(); c.roundRect(cx - 4, cy - 20, 24, 8, 3); c.fill(); c.beginPath(); c.roundRect(cx - 4, cy + 12, 24, 8, 3); c.fill();
+      const cg = c.createLinearGradient(cx - 12, cy - 14, cx + 14, cy + 14); cg.addColorStop(0, '#46525e'); cg.addColorStop(1, '#232a31'); c.fillStyle = cg; c.beginPath(); c.roundRect(cx - 12, cy - 14, 26, 28, 8); c.fill(); c.strokeStyle = '#6a7682'; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = '#2a3138'; c.beginPath(); c.roundRect(cx - 22, cy - 11, 10, 22, 5); c.fill(); c.strokeStyle = '#6a7682'; c.stroke();
+    }
     c.fillStyle = 'rgba(255,255,255,0.08)'; c.font = '800 24px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('BRIDGE', 3050, 930);
   },
 };
@@ -325,12 +321,9 @@ function corridor(c, r, t) {
 }
 
 // ---- Dressing for the newer rooms, drawn in room-local coordinates ---------------------------------
-const hazard = (c, x, y, w, h, a = 0.9) => { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.globalAlpha = a; for (let i = -h; i < w + h; i += 24) { c.fillStyle = '#e0a93a'; c.beginPath(); c.moveTo(x + i, y + h); c.lineTo(x + i + 12, y + h); c.lineTo(x + i + 12 + h, y); c.lineTo(x + i + h, y); c.fill(); } c.restore(); };
-const bunk = (c, x, y, w, h, blanket, t, i) => { rbox(c, x, y, w, h, '#2c322c', '#5d6a5d'); c.fillStyle = blanket; c.beginPath(); c.roundRect(x + 6, y + 26, w - 12, h - 32, 6); c.fill(); c.fillStyle = '#d8d6cc'; c.beginPath(); c.roundRect(x + 8, y + 6, 38, 22, 7); c.fill(); c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(x + 6, y + h * 0.62, w - 12, 3); led(c, x + w - 12, y + 10, '#62d6ff', t, i, 1.8); };
 const DRESS2 = {
   barracks(c, t, w, h) {
-    const cols = ['#4a5a3d', '#3d4a5a', '#5a4a3d', '#4a4a52'];
-    for (let i = 0; i < 4; i++) { bunk(c, 16, 40 + i * 120, 130, 100, cols[i], t, i); bunk(c, 324, 40 + i * 120, 130, 100, cols[(i + 2) % 4], t, i + 4); }
+    for (let i = 0; i < 4; i++) { drawBunk(c, 16, 40 + i * 120, 130, 100, BUNK_COLS[i], t, i); drawBunk(c, 324, 40 + i * 120, 130, 100, BUNK_COLS[(i + 2) % 4], t, i + 4); }
     // drill mat and briefing table
     c.fillStyle = 'rgba(224,122,95,0.12)'; c.fillRect(160, 330, 150, 250); c.strokeStyle = 'rgba(224,122,95,0.55)'; c.lineWidth = 2; c.setLineDash([10, 8]); c.strokeRect(160, 330, 150, 250); c.setLineDash([]);
     rbox(c, 170, 230, 130, 70, '#2a323a', '#6a7682'); monitor(c, 180, 240, 50, 46, '#e07a5f', t, 1); monitor(c, 240, 240, 50, 46, AMBER, t, 2);
@@ -371,14 +364,7 @@ const DRESS2 = {
     hazard(c, 40, 410, 880, 20, 0.5); hazard(c, 40, 640, 880, 8, 0.4);
     // launch ramp door in the top wall
     c.fillStyle = '#0d1014'; c.fillRect(320, 0, 320, 28); c.strokeStyle = '#59636d'; c.lineWidth = 3; c.strokeRect(320, 0, 320, 28); for (let i = 0; i < 4; i++) { c.fillStyle = '#2a3138'; c.fillRect(326 + i * 78, 4, 70, 20); }
-    // walker mech
-    c.fillStyle = '#3a434c'; for (const [lx, ly] of [[80, 250], [220, 250]]) { c.fillRect(lx, ly, 56, 100); c.fillStyle = '#2a3138'; c.fillRect(lx - 6, ly + 80, 68, 24); c.fillStyle = '#3a434c'; }
-    rbox(c, 90, 140, 180, 120, '#4a5560', '#8a959f', 18); c.fillStyle = '#10161c'; c.beginPath(); c.roundRect(130, 156, 100, 36, 10); c.fill(); c.fillStyle = '#62d6ff'; c.fillRect(142, 166, 76, 6);
-    rbox(c, 60, 170, 36, 86, '#59636d', '#9aa5ae', 8); rbox(c, 264, 170, 36, 86, '#59636d', '#9aa5ae', 8); c.fillStyle = '#15191e'; c.fillRect(70, 252, 14, 36); c.fillRect(276, 252, 14, 36);
-    // tank
-    rbox(c, 360, 190, 250, 160, '#4a5040', '#8a9378', 12); rbox(c, 395, 160, 120, 90, '#58604a', '#9aa584', 18); c.fillStyle = '#15191e'; c.fillRect(515, 198, 130, 14); c.strokeStyle = '#1b2025'; c.lineWidth = 8; for (const ty of [196, 330]) { c.beginPath(); c.moveTo(366, ty); c.lineTo(604, ty); c.stroke(); } c.fillStyle = '#e0a93a'; c.fillRect(380, 280, 30, 8);
-    // buggy
-    rbox(c, 710, 190, 170, 100, '#5a4a3a', '#9b8466', 16); c.fillStyle = '#12161a'; for (const [bx, by] of [[724, 170], [724, 280], [836, 170], [836, 280]]) { c.beginPath(); c.roundRect(bx, by, 40, 26, 8); c.fill(); } c.fillStyle = '#9fd8f0'; c.fillRect(780, 206, 50, 28);
+    c.save(); c.translate(70, 130); drawMech(c, t); c.restore(); c.save(); c.translate(360, 150); drawTank(c, t); c.restore(); c.save(); c.translate(700, 150); drawBuggy(c, t); c.restore();
     // fuel and tool carts, gantry
     crate(c, 20, 560, 140, 70, '#3d4658'); crate(c, 820, 560, 120, 70, '#55503a'); pipe(c, [[20, 20], [320, 20]], 6); pipe(c, [[640, 20], [940, 20]], 6);
     for (let i = 0; i < 3; i++) led(c, 300 + i * 12, 40, '#ffd23a', t, i); c.fillStyle = 'rgba(255,255,255,0.1)'; c.font = '800 26px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('VEHICLE AND MECH BAY', 480, 500);
@@ -388,31 +374,15 @@ const DRESS2 = {
     c.strokeStyle = 'rgba(242,184,75,0.35)'; c.lineWidth = 4; c.setLineDash([26, 20]); c.beginPath(); c.moveTo(60, 450); c.lineTo(w - 60, 450); c.stroke(); c.setLineDash([]);
     for (const dx of [250, 1050]) { c.fillStyle = '#0d1014'; c.fillRect(dx, h - 28, 360, 28); hazard(c, dx, h - 34, 360, 8, 0.8); c.strokeStyle = '#59636d'; c.lineWidth = 3; c.strokeRect(dx, h - 28, 360, 28); }
     c.fillStyle = 'rgba(255,255,255,0.1)'; c.font = '800 26px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('HANGAR', 770, 500);
-    // ground support jet: a swept delta wing, top-down
-    c.save(); c.translate(150, 140);
-    const g = c.createLinearGradient(0, 0, 0, 270); g.addColorStop(0, '#8a949e'); g.addColorStop(1, '#5a646e'); c.fillStyle = g; c.strokeStyle = '#1b2025'; c.lineWidth = 3;
-    c.beginPath(); c.moveTo(370, 135); c.lineTo(280, 112); c.lineTo(90, 6); c.lineTo(26, 24); c.lineTo(120, 118); c.lineTo(100, 150); c.lineTo(26, 246); c.lineTo(90, 264); c.lineTo(280, 158); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = '#9fd8f0'; c.beginPath(); c.ellipse(262, 135, 40, 14, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#e0a93a'; c.fillRect(120, 60, 60, 8); c.fillRect(120, 202, 60, 8);
-    c.fillStyle = '#2b3239'; for (const ey of [112, 158]) { c.beginPath(); c.roundRect(30, ey, 60, 20, 6); c.fill(); } glow(c, 20, 135, 50, 'rgba(255,150,60,A)', 0.25); c.restore();
+    c.save(); c.translate(150, 140); drawJet(c, t); c.restore();
     c.fillStyle = '#9aa5ad'; c.font = '700 12px system-ui, sans-serif'; c.fillText('GROUND SUPPORT JET', 335, 440);
-    // troop carrier: a boxy dropship with a rear ramp
-    c.save(); c.translate(850, 150);
-    rbox(c, 0, 20, 540, 210, '#5a646e', '#9aa5ae', 22); c.fillStyle = '#4a545e'; c.fillRect(60, 0, 70, 250); c.fillRect(300, 0, 70, 250);
-    c.fillStyle = '#9fd8f0'; c.beginPath(); c.roundRect(430, 85, 90, 80, 24); c.fill(); c.strokeStyle = '#1b2025'; c.lineWidth = 3; c.stroke();
-    c.fillStyle = '#2b3239'; c.fillRect(-14, 70, 16, 110); hazard(c, 6, 90, 40, 70, 0.8); for (let i = 0; i < 6; i++) { c.fillStyle = '#e4e0d4'; c.fillRect(120 + i * 50, 60, 18, 18); c.fillRect(120 + i * 50, 172, 18, 18); }
-    c.fillStyle = '#2b3239'; for (const ey of [50, 190]) { c.fillRect(200, ey, 130, 18); } c.restore();
+    c.save(); c.translate(850, 150); drawCarrier(c, t); c.restore();
     c.fillStyle = '#9aa5ad'; c.font = '700 12px system-ui, sans-serif'; c.fillText('TROOP CARRIER', 1120, 428);
     crate(c, 40, 560, 150, 80, '#3d4658'); crate(c, 1340, 560, 150, 80, '#55503a'); pipe(c, [[500, 540], [900, 540]], 6);
     for (let i = 0; i < 5; i++) led(c, 540 + i * 80, 560, i % 2 ? '#ff6b5a' : '#4fe07a', t, i);
   },
   landing(c, t, w, h) {
-    for (let j = 0; j < 2; j++) for (let i = 0; i < 6; i++) {
-      const px = 110 + i * 170, py = 170 + j * 190, n = j * 6 + i + 1;
-      c.fillStyle = '#12304a'; c.fillRect(px, py, 120, 120); c.strokeStyle = '#4a9be0'; c.lineWidth = 3; c.strokeRect(px, py, 120, 120);
-      c.strokeStyle = 'rgba(74,155,224,0.35)'; c.lineWidth = 1.5; c.strokeRect(px + 10, py + 10, 100, 100);
-      c.fillStyle = 'rgba(255,255,255,0.55)'; c.font = '800 34px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(String(n), px + 60, py + 72);
-      led(c, px + 12, py + 12, '#62d6ff', t, n, 2.6);
-    }
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 6; i++) drawPad(c, 110 + i * 170, 170 + j * 190, j * 6 + i + 1, t);
     c.fillStyle = AMBER; c.font = '800 12px system-ui, sans-serif'; c.fillText('ARRIVALS', 170, 160);
     // airlock door label and docking bay in the south wall
     c.fillStyle = '#e5534b'; c.fillRect(480, 8, 160, 8); c.fillStyle = '#e5534b'; c.font = '700 11px system-ui, sans-serif'; c.fillText('AIRLOCK', 560, 32);
