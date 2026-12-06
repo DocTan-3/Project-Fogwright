@@ -1,0 +1,123 @@
+# Squad Defense: R&D divisions (design draft)
+
+Bug faction only. Independent of the ship-hub UI. Design only, no code changes.
+Labels: **[Decided]** is in PROGRESSION.md. **[Built]** is in `src/progression.js` today. **[Proposal]** is my guess, for Doc Tan to accept or change. **[Open]** needs a call.
+
+## 1. What a division is (decided)
+
+- A themed gear collection, like a Helldivers warbond, earned with mission resources and never bought with money. [Decided]
+- Divisions are gear themes, not support colors. One division mixes weapons, armor and calls of several helmet colors. Your tree branch and helmet light come from what you equip. [Decided]
+- Pages open in order. Page 1 of every division opens at level 2. Each page has a minimum level. [Decided]
+- Built rules: page levels 2 / 8 / 15; a page opens when you own half the previous page; page cost is scrap plus the division's main resource (40+15, 90+35, 160+70). [Built]
+- Basic Issue is free: Assault Rifle, Sidearm, Frag, cadet armor and helmet. No calls at level 1. [Decided]
+
+## 2. What the data says today
+
+| Division | Main resource | Items per page | Total |
+| --- | --- | --- | --- |
+| Field Medical Corps | bio | 4 / 3 / 2 | 9 |
+| Combat Engineers | alloy | 3 / 4 / 4 | 11 |
+| Shock Trooper | alloy | 3 / 4 / 1 | 8 |
+| Marksman | data | 3 / 2 / 2 | 7 |
+| Explosives | bio | 2 / 2 / 1 | 5 |
+| Air Wing | data | 2 / 1 / 0 | 3 |
+| Armored | alloy | locked (after the ship hub milestone) | 0 |
+
+Gaps this exposes:
+1. **Pages stop at level 15, but the cap is 60 and tiers recommend levels up to 55.** After level 15 nothing new unlocks except tree points. This is the biggest pacing hole.
+2. **Pages are thin.** The design says 6 to 8 items a page; built pages hold 0 to 4. Air Wing has 3 items total and an empty page 3. Explosives has 5.
+3. **Page cost is the same for every division and every item.** A Flamethrower and a Carbine cost the same share of a page. Cost is per page, not per item. [Open: is that the intent?]
+4. **Resource pairing.** Alloy feeds Engineers and Shock, bio feeds Medical and Explosives, data feeds Marksman and Air Wing. Nothing drains scrap alone, and Armored will drain alloy and data on top. Mission loot is bio from nests, bosses and sample objectives; data from uplink and terminal objectives only; alloy from walls and tanks (2 to 3 each) and some caches. Data is the scarcest, and it gates two divisions and cybernetics, so Marksman and Air Wing will feel slowest. [Built loot values; pacing is my read.]
+5. **Armor and helmet sets are named for tree branches, not divisions.** Marksman hands out the "Logistics rig" and "Logistics cap", which reads wrong. The armor perks are also uneven: Strike Command armor has -10 health.
+6. **Items named in the design but missing from code:** revive drone, medic backpack, tool backpack, riot shield backpack, UAV vision drone, special ammo drops, strafing run, precision strike, orbital barrage, recon flyover, Heavy Sentry in the design table. Several need a **backpack slot** that does not exist yet. [Open]
+7. **No green (medical) support call exists.** Green is "Lifeline", but the only healing is the Med Kit item and the blue Supply Pod / Field Repair. The revive drone is the planned green call.
+
+## 3. Division identities [Proposal]
+
+Each division gets one sentence of identity, one playstyle verb, and a rule of thumb for what belongs in it. The test for any new item: does it fit the verb?
+
+| Division | Verb | Identity | Belongs here | Does not belong here |
+| --- | --- | --- | --- | --- |
+| **Field Medical Corps** | Sustain | The squad doesn't die. You carry the team through mistakes. | Healing, revives, ammo and supply, forgiving mid-range rifles, armor with healing perks | Heavy damage dealers |
+| **Combat Engineers** | Hold | Pick a spot and make the bugs pay for it. Slow and positional. | Sentries, barricades, tar, mines of the swarm kind, SMG and machine pistol (you fight near your stuff) | Anti-armor burst |
+| **Shock Trooper** | Push | Get in close and be the wall. High risk, high pay. | Shotgun, LMG, flamer, breaching shotgun, magnum, heavy armor, riot shield | Anything long range |
+| **Marksman** | See | Win with range, information and clean shots on weak spots. | Marksman rifle, battle rifle, hawk eyes, UAV, special ammo, the Railgun call | Area damage |
+| **Explosives** | Burst | Kill armor and clumps in one big moment, then wait. | Rockets, grenade launcher, minefield, anti-tank mines, later the backpack launcher | Sustained fire |
+| **Air Wing** | Call | Your support calls are the weapon. Teamplay and timing. | Napalm, strafing run, precision strike, orbital barrage, recon flyover, cooldown-themed helmets | Personal guns |
+| **Armored** | Ride | Be the vehicle. Locked until after the ship hub. | Mech, walker, transport | n/a |
+
+Playstyle spread: Medical and Engineers are defensive; Shock is aggressive; Marksman is ranged and informational; Explosives and Air Wing are burst. Between them every helmet color has at least one home.
+
+### Helmet color coverage [Proposal, from the current data]
+
+| Color | Role | Where its calls live |
+| --- | --- | --- |
+| Green (medical) | Medic | Medical (revive drone, planned) |
+| Red (anti-armor) | Anti-armor | Explosives (rockets, anti-tank mines), Marksman (Railgun), Engineers (Rocket Sentry) |
+| Yellow (sentries, mines) | Holding ground | Engineers (most), Explosives (minefield) |
+| Purple (strikes) | Airstrikes | Air Wing only |
+| Blue (supply, recon) | Supply and recon | Medical (Supply Pod, Field Repair), Marksman (UAV, special ammo), Air Wing (recon flyover) |
+
+This is consistent with "divisions are not colors". Two worries: purple lives in only one division, so Strike players must invest in Air Wing; and Rocket Sentry (red) sits in Engineers, which is fine as a deliberate crossover.
+
+## 4. Per-division detail [Proposal]
+
+Items marked **(new)** are guesses beyond the current code. Page 4 and later are described in section 5.
+
+### Field Medical Corps (bio)
+- Page 1: Med Kit, Supply Pod, Service Carbine, Ammo Pack [Built]
+- Page 2: Lifeline field armor, Lifeline helmet, Field Repair [Built]; add a **revive drone** (green) **(new)**
+- Page 3: Nano-heart, Full-visor helmet [Built]; add a **medic backpack** (more med kit charges) **(new)**
+- Pacing: the easiest division to get into, since bio comes from nests and sample runs. It makes new squads survive.
+
+### Combat Engineers (alloy)
+- Page 1: Gun Sentry, Barricade Drop, SMG [Built]
+- Page 2: Flame Sentry, Tar Pit, Machine Pistol, Bulwark heavy plate [Built]
+- Page 3: Rocket Sentry, Heavy Sentry Drop, Spine brace, Bulwark helmet [Built]; add a **tool backpack** (faster call cooldown) **(new)**
+- Pacing: the biggest division (11 items) and an easy first pick. Gun Sentry is the first call a new player buys.
+
+### Shock Trooper (alloy)
+- Page 1: Combat Shotgun, LMG, Magnum [Built]
+- Page 2: Flamethrower, Breaching Shotgun, Breacher plate, Breacher helmet [Built]
+- Page 3: Sprint legs [Built]; add a **riot shield backpack** and a **heavy assault armor** **(new)**
+- Pacing: weapons come early, armor later. Page 3 is nearly empty today.
+
+### Marksman (data)
+- Page 1: Battle Rifle, Marksman Rifle, plus an armor [Built: "Logistics rig", rename or move it]
+- Page 2: Hawk eyes, helmet [Built]; add **armor-piercing and incendiary ammo drops** (blue) and the **UAV** (blue) **(new)**
+- Page 3: Railgun Drop, Stabilizer arms [Built]
+- Pacing: slow, since data only comes from terminal and uplink objectives. Consider letting it also pay out of scrap-heavy caches.
+
+### Explosives (bio)
+- Page 1: Disposable Rockets, Minefield [Built]
+- Page 2: Grenade Launcher, Anti-tank Mines [Built]
+- Page 3: Rocket Launcher with backpack reload [Built, single item]; add a **backpack slot**, a **cluster grenade** and **demolition armor** **(new)**
+- Pacing: the thinnest division. It is the answer to armored bugs, so it matters at higher tiers.
+
+### Air Wing (data)
+- Page 1: Napalm Strike, Strike Command light armor [Built]
+- Page 2: Strike Command helmet [Built]; add **strafing run** (purple) and **recon flyover** (blue) **(new)**
+- Page 3: **precision strike** and **orbital barrage** **(new)**; empty today
+- Pacing: slowest to fill. Its calls are charge-based, so cooldown and charge perks in the tree matter most here.
+
+### Armored (alloy and data)
+Stays locked and empty until after the ship hub milestone. Keep it on the list so the shape of the hub (a tab per division) does not change later.
+
+## 5. Pacing [Proposal; the numbers are guesses to tune]
+
+- Today page levels are 2 / 8 / 15. Proposal: add **page 4 at level 25, page 5 at level 35, page 6 at level 45**, so unlocks keep coming past level 15 and match the tier curve (Challenging at 10, Extreme at 20, Impossible at 36, Helldive at 45). Pages 4 to 6 are mostly new items, upgraded variants and cosmetics.
+- Variants instead of power creep (weapons keep fixed stats): later pages can hold *sidegrades* such as a heavy-barrel version of a rifle that trades rate of fire for damage.
+- Cost: raise page cost per page (as built) and also add a modest per-item multiplier, so rare items such as the Railgun or the backpack launcher cost more than a Med Kit. [Open]
+- Entry order for a new player: Medical or Engineers first (cheap resources, forgiving), Shock and Marksman at levels 8 to 15, Explosives and Air Wing as the resource-hungry specialties.
+- Income is unknown. We have no data on how much a mission pays per resource. Before locking costs, the balance runner should report average loot per mission by tier. [Open]
+
+## 6. Open questions for Doc Tan
+
+1. **Pages after level 15.** Do you want pages 4 to 6 as proposed, or one big endgame page per division at level 30?
+2. **Item cost.** Per page (as built), or per item with rarity multipliers?
+3. **Backpack slot.** Do you want one? Medic, tool, riot shield and the reloadable launcher all assume it. It could also be one of the tree keystone slots.
+4. **Armor sets and divisions.** Should each division own its armor and helmet sets by name (Medical armor, Shock armor, and so on) instead of the branch names, or should sets keep the branch names?
+5. **Purple.** Air Wing is the only home of strikes. Is that fine, or should Explosives also get one strike call?
+6. **Resource pairing.** Keep two divisions per resource, or give each division a signature resource? Data looks like the bottleneck.
+7. **Division progress reward.** Should finishing a division (all pages) give a cosmetic, a title, or a perk? Warbonds usually do.
+8. **Which weapon tier belongs to which division.** E.g. should the Service Carbine be a Medical item at all, or move to Basic Issue?
