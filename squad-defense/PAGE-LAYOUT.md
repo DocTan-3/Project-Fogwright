@@ -19,7 +19,7 @@ Crown: Pounder hammer (E), cosmetic + title
 
 ## Marksman
 1. Lancer (C), Ghillie Wrap (C), Lookout Pack (C), Spotter Hood (U)
-2. Longview (U), Heavy Trace (U), Echo Decoy (R), Steady Breath (R, pending)
+2. Longview (U), Heavy Trace (U), Echo Decoy (R), Smooth Bolt perk (U)
 3. Farsight (R, pack), Eagle Scope attachment (R), Steady Bipod attachment (R)
 Crown: Longbolt railgun (E), cosmetic + title
 

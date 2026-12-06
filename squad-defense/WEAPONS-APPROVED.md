@@ -280,3 +280,7 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 ### Rampart Charge - DROPPED (Doc 09:27Z: crowns are signature list items, not special upgrades)
 - Needs the Rampart shield. Hold shield key + sprint: charge 8 tiles in 1 s. Bugs hit take 40 damage and are knocked back 3 tiles; armor 3+ not knocked back but take 80. Shield loses 100 durability per charge. 12 s cooldown. Noise 18. Cannot fire while charging.
 - Look: shield flashes a bright rim, dust trail behind, thin amber streak at the shield edge.
+
+### Smooth Bolt (Marksman personal perk, page 2, uncommon) - APPROVED as pitched (Doc idea: faster bolt action reload). Replaces Steady Breath (rejected) and Hawk Eye.
+- Bolt-action cycle time -35%; other Marksman-type guns RPM +8%; other types unaffected. Noise unchanged. No item required.
+- Look: small gold bolt-handle icon flashes on the weapon each cycle.
