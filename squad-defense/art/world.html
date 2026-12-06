@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bugs and base art</title>
+<style>
+  /* VOICE: field intel briefing on the enemy and the kit the squad builds.
+     IDEA: a recon table: live battlefield on top, specimen trays below.
+     PICTURE: an animated outpost under attack on rusty alien rock.
+     COLOUR and TYPE: dark olive briefing room, acid green for bugs, hazard yellow for gear; system sans.
+     LAYOUT: battlefield full width, then viewer with controls, then rows of pieces; stacks on phones. */
+  :root { color-scheme: dark; --bg:#0f110e; --panel:#171a15; --line:#2a2f27; --ink:#e7ecdf; --dim:#9aa392; --acc:#9dff3c; --haz:#e0b234; }
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; overflow-x:clip; }
+  .wrap { max-width:1280px; margin:0 auto; padding:20px clamp(12px,3vw,28px) 40px; }
+  h1 { font-size:28px; line-height:1.1; margin:0 0 4px; text-wrap:balance; }
+  h2 { font-size:18px; margin:30px 0 4px; }
+  .sub { color:var(--dim); margin:0 0 14px; max-width:75ch; }
+  .battle { position:relative; background:#2a1f19; border:1px solid var(--line); border-radius:12px; overflow:hidden; aspect-ratio:16/8; min-height:300px; }
+  .battle canvas, .stage canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .top { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:16px; }
+  @media (max-width:820px){ .top { grid-template-columns:1fr; } .battle { aspect-ratio:4/3; } }
+  .stage { position:relative; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; aspect-ratio:1/0.85; }
+  .tag { position:absolute; left:12px; top:10px; font-size:13px; color:var(--dim); pointer-events:none; text-shadow:0 1px 2px #000; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .grp { margin-bottom:14px; }
+  .grp b { display:block; font-size:13px; color:var(--dim); font-weight:600; margin-bottom:6px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chips button { font:inherit; font-size:14px; color:var(--ink); background:#20241e; border:1px solid var(--line); border-radius:8px; padding:7px 11px; min-height:40px; cursor:pointer; }
+  .chips button:hover { border-color:#4a5244; }
+  .chips button[aria-pressed=true] { background:var(--acc); border-color:var(--acc); color:#0c1606; font-weight:600; }
+  .chips.haz button[aria-pressed=true] { background:var(--haz); border-color:var(--haz); color:#1a1405; }
+  .chips button:focus-visible, input:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  .chips button .new { font-size:11px; color:var(--haz); margin-left:4px; }
+  .chips button[aria-pressed=true] .new { color:#3a2a00; }
+  .row { display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
+  .row label { display:flex; align-items:center; gap:8px; color:var(--dim); font-size:14px; }
+  input[type=range] { width:160px; accent-color:var(--acc); }
+  input[type=checkbox] { accent-color:var(--acc); width:18px; height:18px; }
+  .note { color:var(--dim); font-size:13.5px; margin:10px 0 0; }
+  .strip { background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; position:relative; }
+  .strip canvas { display:block; width:100%; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--dim); font-weight:600; font-size:13px; }
+  td.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .scroll { overflow-x:auto; }
+  .pill { display:inline-block; font-size:12px; padding:1px 7px; border-radius:99px; background:#2a3a1a; color:#c8f59a; }
+  .pill.new { background:#3a3010; color:#ffd77a; }
+  @media (prefers-reduced-motion: reduce) { .battle canvas { animation:none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Bugs, defenses and ground, soft-shaded</h1>
+  <p class="sub">Everything here is drawn live with canvas code in the same style as the soldiers: no images or textures. Bugs wear plates on the front and sides and show a soft, glowing weak spot at the rear, so flanking reads at a glance.</p>
+
+  <div class="battle"><canvas id="battle"></canvas><div class="tag">Outpost under attack: sentries, barricades, uplink and extraction on rusty rock, bugs pouring from a nest</div></div>
+
+  <h2>Bug viewer</h2>
+  <p class="sub">Pick a bug, pose and options. Move the mouse over the stage to turn the bug.</p>
+  <div class="top">
+    <div class="stage"><canvas id="hero"></canvas><div class="tag" id="tag"></div></div>
+    <div class="panel">
+      <div class="grp"><b>Bug</b><div class="chips" id="kind"></div></div>
+      <div class="grp"><b>Pose</b><div class="chips" id="pose"></div></div>
+      <div class="grp"><b>Options</b>
+        <div class="row">
+          <label><input id="elite" type="checkbox"> Elite</label>
+          <label><input id="spin" type="checkbox"> Rotate</label>
+          <label><input id="aim" type="checkbox" checked> Turn with mouse</label>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <label>Health <input id="hp" type="range" min="0" max="100" value="100"></label>
+          <label>Zoom <input id="zoom" type="range" min="40" max="420" value="240"></label>
+        </div>
+      </div>
+      <div class="grp"><b>Color scheme</b><div class="chips" id="scheme"></div></div>
+      <p class="note" id="blurb"></p>
+      <p class="note">Elites: darker, redder shell, a raised bone crest, glowing veins and a second layer of front armor. The game also draws them 20% bigger. Below 60% health the shell cracks and leaks glow.</p>
+    </div>
+  </div>
+
+  <h2>Every bug at game size</h2>
+  <p class="sub">Top row normal, bottom row elite, walking. The nest is a structure.</p>
+  <div class="strip"><canvas id="roster" style="height:190px"></canvas></div>
+
+  <h2>Every pose</h2>
+  <p class="sub">The selected bug.</p>
+  <div class="strip"><canvas id="poses" style="height:220px"></canvas></div>
+
+  <h2>Armor and weak spots</h2>
+  <p class="sub">Suggested armor per side, for the build (0 none, 4 only anti-tank). Elites add 1 to front and side. Numbers are a starting point, not tuned.</p>
+  <div class="panel scroll"><table id="armor"></table></div>
+
+  <h2>Call-ins, defenses and objectives</h2>
+  <p class="sub">Every support item arrives by drop pod after a thrown beacon. The three sentries share one body; only the weapon changes. Objectives show their progress ring.</p>
+  <div class="panel" style="margin-bottom:10px">
+    <div class="row">
+      <label><input id="firing" type="checkbox" checked> Firing</label>
+      <label><input id="active" type="checkbox" checked> Objectives active</label>
+      <label>Health <input id="shp" type="range" min="0" max="100" value="100"></label>
+      <label>Progress <input id="prog" type="range" min="0" max="100" value="60"></label>
+    </div>
+  </div>
+  <div class="strip"><canvas id="structs" style="height:640px"></canvas></div>
+
+  <h2>Ground and terrain</h2>
+  <p class="sub">Rocky ground, a raised ledge with its cliff face, boulders, hive creep, a blast crater and scrub.</p>
+  <div class="strip"><canvas id="terrain" style="height:340px"></canvas></div>
+</div>
+
+<script type="module">
+import { drawBug, BUGS, BUG_POSES, BUG_EXTRA_POSES, SCHEMES, BUG_ARMOR, drawAcidPool } from './bugs.js';
+import { drawStructure, STRUCTURES, drawGround, drawPlateau, drawRock, drawCreep, drawCrater, drawScrub } from './base.js';
+{
+const $ = (id) => document.getElementById(id);
+const st = { kind: 'warrior', pose: 'walk', scheme: 'rust', facing: -0.6 };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function chips(el, items, key, cls) {
+  el.innerHTML = items.map(([id, label, extra]) => `<button data-id="${id}" aria-pressed="${st[key] === id}">${label}${extra ? `<span class="new">${extra}</span>` : ''}</button>`).join('');
+  el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; st[key] = b.dataset.id; refresh(); };
+}
+function refresh() {
+  const poses = [...BUG_POSES, ...(BUG_EXTRA_POSES[st.kind] || [])];
+  if (!poses.includes(st.pose)) st.pose = 'idle';
+  chips($('kind'), Object.entries(BUGS).map(([k, b]) => [k, b.name, b.game ? '' : 'new']), 'kind');
+  chips($('pose'), poses.map((p) => [p, p[0].toUpperCase() + p.slice(1)]), 'pose');
+  chips($('scheme'), Object.entries(SCHEMES).map(([k, s]) => [k, s.name]), 'scheme');
+  const b = BUGS[st.kind];
+  $('blurb').textContent = `${b.name} (${b.role}): ${b.blurb}`;
+}
+refresh();
+
+// armor table
+{
+  const rows = Object.entries(BUG_ARMOR).map(([k, a]) => `<tr><td>${BUGS[k].name} <span class="pill ${BUGS[k].game ? '' : 'new'}">${BUGS[k].game ? 'in game' : 'new'}</span></td><td>${BUGS[k].role}</td><td class="n">${a.front}</td><td class="n">${a.side}</td><td class="n">${a.rear}</td></tr>`).join('');
+  $('armor').innerHTML = `<thead><tr><th>Bug</th><th>Role</th><th style="text-align:right">Front</th><th style="text-align:right">Side</th><th style="text-align:right">Rear</th></tr></thead><tbody>${rows}</tbody>`;
+}
+
+function fit(cv) {
+  const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+  const w = Math.round(r.width * d), h = Math.round(r.height * d);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv._bg = null; }
+  const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0);
+  return [c, r.width, r.height];
+}
+// cached ground per canvas
+function ground(cv, c, W, H, draw) {
+  if (!cv._bg) {
+    const o = document.createElement('canvas'); const d = Math.min(2, devicePixelRatio || 1);
+    o.width = cv.width; o.height = cv.height; const g = o.getContext('2d'); g.scale(d, d); draw(g, W, H); cv._bg = o;
+  }
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cv._bg, 0, 0); c.restore();
+}
+
+let mouse = null;
+$('hero').addEventListener('pointermove', (e) => { const r = e.currentTarget.getBoundingClientRect(); mouse = [e.clientX - r.left, e.clientY - r.top]; });
+$('hero').addEventListener('pointerleave', () => { mouse = null; });
+
+// ------------------------------------------------------------ battle ---
+const B = { bugs: [], last: 0 };
+function battleSetup(W, H) {
+  B.W = W; B.H = H;
+  B.base = [W * 0.3, H * 0.55];
+  B.nest = [W * 0.86, H * 0.3];
+  B.turrets = [[W * 0.37, H * 0.36], [W * 0.4, H * 0.7], [W * 0.21, H * 0.33]];
+  B.bugs = [];
+}
+function spawnBug(t) {
+  const r = Math.random();
+  const kind = r < 0.55 ? 'skitter' : r < 0.78 ? 'warrior' : r < 0.9 ? 'spitter' : r < 0.96 ? 'ravager' : 'shrieker';
+  const a = Math.random() * Math.PI * 2;
+  B.bugs.push({ kind, x: B.nest[0] + Math.cos(a) * 20, y: B.nest[1] + Math.sin(a) * 20, hp: 1, elite: Math.random() < 0.12, seed: (Math.random() * 1000) | 0, born: t, dead: 0, speed: { skitter: 40, warrior: 24, spitter: 20, ravager: 14, shrieker: 26 }[kind] });
+}
+function drawBattle(t, dt) {
+  const cv = $('battle'); const [c, W, H] = fit(cv);
+  if (B.W !== W || B.H !== H) battleSetup(W, H);
+  const u = Math.max(0.55, Math.min(1.2, W / 1100));
+  ground(cv, c, W, H, (g) => {
+    drawGround(g, 0, 0, W, H, { seed: 7, unit: 36 * u });
+    drawPlateau(g, [[W * 0.55, -20], [W * 0.75, -20], [W * 0.72, H * 0.12], [W * 0.6, H * 0.18], [W * 0.52, H * 0.08]], { height: 18 * u, seed: 4, unit: 36 * u });
+    drawPlateau(g, [[W * 0.02, H * 0.78], [W * 0.16, H * 0.74], [W * 0.2, H * 0.9], [W * 0.14, H + 30], [W * 0.0, H + 30]], { height: 22 * u, seed: 9, unit: 36 * u });
+    drawCreep(g, B.nest[0], B.nest[1], 230 * u, { seed: 3 });
+    drawCreep(g, W * 0.72, H * 0.52, 130 * u, { seed: 8 });
+    drawCrater(g, W * 0.55, H * 0.78, 90 * u, { seed: 2 });
+    drawRock(g, W * 0.62, H * 0.42, 60 * u, { seed: 5 }); drawRock(g, W * 0.92, H * 0.78, 80 * u, { seed: 11 }); drawRock(g, W * 0.47, H * 0.2, 44 * u, { seed: 2 });
+  });
+  // pieces
+  drawStructure(c, W * 0.1, H * 0.22, 120 * u, { kind: 'extraction', t, active: true, progress: (t * 0.05) % 1 });
+  drawStructure(c, W * 0.5, H * 0.6, 110 * u, { kind: 'uplink', t, active: true });
+  drawStructure(c, W * 0.12, H * 0.62, 64 * u, { kind: 'terminal', t, active: true });
+  drawStructure(c, B.base[0], B.base[1], 96 * u, { kind: 'hq', t, hp: 0.8 });
+  drawStructure(c, W * 0.68, H * 0.68, 40 * u, { kind: 'tank', t });
+  drawStructure(c, W * 0.46, H * 0.42, 70 * u, { kind: 'tar', t });
+  for (const [x, y, a] of [[W * 0.45, H * 0.3, 1.35], [W * 0.47, H * 0.8, 1.9], [W * 0.27, H * 0.22, 0.2]]) drawStructure(c, x, y, 66 * u, { kind: 'barricade', facing: a, t, hp: 0.6 });
+  drawStructure(c, W * 0.58, H * 0.55, 20 * u, { kind: 'mine', t });
+  drawStructure(c, W * 0.62, H * 0.3, 30 * u, { kind: 'at_mine', t });
+  { const q = (t * 0.25) % 1; drawStructure(c, W * 0.25, H * 0.82, 70 * u, q < 0.3 ? { kind: 'beacon', t, progress: q / 0.3 } : q < 0.4 ? { kind: 'droppod', stage: 'falling', progress: (q - 0.3) / 0.1, t } : { kind: 'droppod', stage: 'open', progress: Math.min(1, (q - 0.4) / 0.2), t }); if (q >= 0.6) drawStructure(c, W * 0.25, H * 0.82, 40 * u, { kind: 'sentry', weapon: 'flame', t, facing: -0.3, firing: q > 0.7 }); }
+  drawBug(c, B.nest[0], B.nest[1], 90 * u, { kind: 'nest', pose: 'spawn', t, hp: 0.8 });
+  // bugs move toward the base; turrets shoot the nearest
+  if (!reduce && t - B.last > 0.45 && B.bugs.filter((b) => !b.dead).length < 26) { spawnBug(t); B.last = t; }
+  for (const b of B.bugs) {
+    if (b.dead) continue;
+    const dx = B.base[0] - b.x, dy = B.base[1] - b.y, d = Math.hypot(dx, dy);
+    b.facing = Math.atan2(dy, dx) + Math.sin(t * 2 + b.seed) * 0.15;
+    if (d > 60 * u) { b.x += (dx / d) * b.speed * u * dt; b.y += (dy / d) * b.speed * u * dt; b.pose = 'walk'; } else b.pose = 'attack';
+  }
+  const shots = [];
+  B.turrets.forEach(([x, y], i) => {
+    let best = null, bd = 260 * u;
+    for (const b of B.bugs) { if (b.dead) continue; const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b; } }
+    const f = best ? Math.atan2(best.y - y, best.x - x) : -0.3 + Math.sin(t * 0.5 + i) * 0.6;
+    if (best) { best.hp -= dt * (best.kind === 'ravager' ? 0.12 : 0.45); if (best.hp <= 0) best.dead = t; shots.push([x, y, best.x, best.y]); }
+    drawStructure(c, x, y, 50 * u, { kind: i === 2 ? 'heavy_sentry' : 'sentry', weapon: i === 1 ? 'rocket' : 'gun', facing: f, firing: !!best, t: t + i * 0.13 });
+  });
+  B.bugs = B.bugs.filter((b) => !b.dead || t - b.dead < 6);
+  const size = { skitter: 26, warrior: 40, spitter: 38, ravager: 64, shrieker: 30 };
+  for (const b of B.bugs) if (b.dead) { c.globalAlpha = Math.max(0, 1 - (t - b.dead) / 6); drawBug(c, b.x, b.y, size[b.kind] * u * (b.elite ? 1.2 : 1), { kind: b.kind, pose: 'dead', facing: b.facing, t, seed: b.seed, elite: b.elite }); c.globalAlpha = 1; }
+  for (const b of B.bugs) if (!b.dead) drawBug(c, b.x, b.y, size[b.kind] * u * (b.elite ? 1.2 : 1), { kind: b.kind, pose: b.pose, facing: b.facing, t, seed: b.seed, elite: b.elite, hp: b.hp });
+  c.lineCap = 'round';
+  for (const [x, y, bx, by] of shots) { if (Math.sin(t * 50 + x) < 0) continue; c.strokeStyle = 'rgba(255,220,140,0.8)'; c.lineWidth = 1.4; const k = (t * 7 + x) % 1; c.beginPath(); c.moveTo(x + (bx - x) * k, y + (by - y) * k); c.lineTo(x + (bx - x) * Math.min(1, k + 0.15), y + (by - y) * Math.min(1, k + 0.15)); c.stroke(); }
+  // a boss stalks in from the corner
+  const bx = W * 0.95 - ((t * 9) % (W * 0.4)), by = H * 0.9 - ((t * 3) % (H * 0.2));
+  drawBug(c, bx, by, 120 * u, { kind: 'broodmother', pose: 'walk', facing: Math.PI + 0.35, t, seed: 3 });
+  drawBug(c, W * 0.8, H * 0.12, 34 * u, { kind: 'bomber', pose: 'attack', facing: Math.PI * 0.85, t, seed: 2 });
+}
+
+// ------------------------------------------------------------ viewer ---
+function drawHero(t) {
+  const cv = $('hero'); const [c, W, H] = fit(cv);
+  ground(cv, c, W, H, (g) => drawGround(g, 0, 0, W, H, { seed: 3, unit: 40 }));
+  const size = +$('zoom').value * Math.min(1, W / 520);
+  if ($('spin').checked) st.facing = t * 0.5;
+  else if ($('aim').checked && mouse) st.facing = Math.atan2(mouse[1] - H / 2, mouse[0] - W / 2);
+  const elite = $('elite').checked;
+  drawBug(c, W / 2, H / 2, size * (elite ? 1.1 : 1), { kind: st.kind, pose: st.pose, facing: st.facing, t, elite, hp: +$('hp').value / 100, scheme: st.scheme });
+  $('tag').textContent = `${BUGS[st.kind].name}${elite ? ', elite' : ''}: ${st.pose}`;
+}
+function drawRoster(t) {
+  const cv = $('roster'); const [c, W, H] = fit(cv);
+  ground(cv, c, W, H, (g) => drawGround(g, 0, 0, W, H, { seed: 5, unit: 30 }));
+  const kinds = Object.keys(BUGS), n = kinds.length, step = W / n;
+  const sz = { skitter: 24, warrior: 34, spitter: 34, ravager: 54, broodmother: 90, nest: 70, burrower: 40, bomber: 32, shrieker: 28 };
+  const k = Math.min(1, step / 100);
+  kinds.forEach((kind, i) => {
+    const x = step * (i + 0.5);
+    if (kind === 'nest' || kind === 'broodmother') drawBug(c, x, H / 2, sz[kind] * k, { kind, pose: kind === 'nest' ? 'spawn' : 'walk', facing: -Math.PI / 2, t, scheme: st.scheme });
+    else for (const e of [0, 1]) drawBug(c, x, H * (e ? 0.72 : 0.3), sz[kind] * k * (e ? 1.2 : 1), { kind, pose: 'walk', facing: -Math.PI / 2, t: t + i, elite: !!e, scheme: st.scheme, seed: i });
+  });
+}
+function drawPoses(t) {
+  const cv = $('poses'); const [c, W, H] = fit(cv);
+  ground(cv, c, W, H, (g) => drawGround(g, 0, 0, W, H, { seed: 9, unit: 30 }));
+  const poses = [...BUG_POSES, ...(BUG_EXTRA_POSES[st.kind] || [])], step = W / poses.length;
+  c.font = '13px system-ui'; c.fillStyle = 'rgba(230,236,223,0.85)'; c.textAlign = 'center';
+  poses.forEach((p, i) => {
+    const x = step * (i + 0.5);
+    drawBug(c, x, H * 0.47, Math.min(150, step * 0.75) * (st.kind === 'broodmother' ? 1.2 : 1), { kind: st.kind, pose: p, facing: -Math.PI / 2 + 0.3, t, elite: $('elite').checked, scheme: st.scheme });
+    c.fillText(p, x, H - 10);
+  });
+}
+function drawStructs(t) {
+  const cv = $('structs'); const [c, W, H] = fit(cv);
+  ground(cv, c, W, H, (g) => drawGround(g, 0, 0, W, H, { seed: 12, unit: 36 }));
+  const ks = Object.keys(STRUCTURES).flatMap((k) => k === 'sentry' ? ['sentry:gun', 'sentry:rocket', 'sentry:flame'] : [k]), cols = W < 600 ? 3 : 6, rows = Math.ceil(ks.length / cols);
+  const cw = W / cols, ch = H / rows, s = Math.min(cw, ch) * 0.62;
+  c.font = '13px system-ui'; c.textAlign = 'center';
+  ks.forEach((key, i) => {
+    const [k, weapon] = key.split(':');
+    const x = cw * ((i % cols) + 0.5), y = ch * (Math.floor(i / cols) + 0.45);
+    const big = k === 'uplink' || k === 'extraction' ? 0.8 : k === 'mine' ? 0.4 : k === 'hq' ? 1.05 : 1;
+    drawStructure(c, x, y, s * big, { kind: k, t, facing: k === 'barricade' ? 0.3 : Math.sin(t * 0.7 + i) * 0.9 - 0.4, firing: $('firing').checked, active: $('active').checked, hp: +$('shp').value / 100, progress: k === 'droppod' ? ((t * 0.35) % 1.3) : k === 'beacon' ? null : STRUCTURES[k].group === 'Objectives' && k !== 'sample' && k !== 'hq' ? +$('prog').value / 100 : null, seed: i + 1, links: k === 'wall' ? { e: false, w: false } : null, weapon, stage: 'open' });
+    if (k === 'droppod') drawStructure(c, x, y, s * 0.5, { kind: 'sentry', weapon: 'rocket', t, facing: -0.5 });
+    const label = weapon ? { gun: 'Gun Sentry', rocket: 'Rocket Sentry', flame: 'Flame Sentry' }[weapon] : STRUCTURES[k].name;
+    c.fillStyle = 'rgba(0,0,0,0.55)'; const w = c.measureText(label).width + 12; c.fillRect(x - w / 2, y + ch * 0.42, w, 18);
+    c.fillStyle = 'rgba(235,240,225,0.95)'; c.fillText(label, x, y + ch * 0.42 + 13);
+  });
+}
+function drawTerrainStrip(t) {
+  const cv = $('terrain'); const [c, W, H] = fit(cv);
+  ground(cv, c, W, H, (g) => {
+    drawGround(g, 0, 0, W, H, { seed: 21, unit: 36 });
+    drawPlateau(g, [[W * 0.04, H * 0.15], [W * 0.3, H * 0.1], [W * 0.36, H * 0.55], [W * 0.2, H * 0.75], [W * 0.06, H * 0.6]], { height: 24, seed: 6, unit: 36 });
+    drawRock(g, W * 0.45, H * 0.3, 70, { seed: 4 }); drawRock(g, W * 0.5, H * 0.7, 46, { seed: 9 });
+    drawCrater(g, W * 0.86, H * 0.32, 130, { seed: 3 });
+    for (let k = 0; k < 6; k++) drawScrub(g, W * (0.4 + k * 0.05), H * (0.85 + (k % 2) * 0.06), 16, { seed: k + 2 });
+  });
+  drawCreep(c, W * 0.66, H * 0.55, 200, { seed: 5, t });
+  drawAcidPool(c, W * 0.66, H * 0.2, 60, { t, seed: 3 });
+}
+
+let prev = 0;
+function frame(ms) {
+  const t = ms / 1000, dt = Math.min(0.05, t - prev); prev = t;
+  const tt = reduce ? 0.4 : t;
+  drawBattle(tt, reduce ? 0 : dt); drawHero(tt); drawRoster(tt); drawPoses(tt); drawStructs(tt); drawTerrainStrip(tt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

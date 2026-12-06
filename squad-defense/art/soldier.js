@@ -62,6 +62,11 @@ const BASE = {
 };
 
 export const CLASSES = {
+  // Starting look every cadet wears: plain issue kit. Other looks unlock later.
+  cadet: {
+    name: 'Cadet', accent: '#aab3a2', body: 1, pauldron: 0.9, gear: 'Plain issue helmet and carrier, two pouches',
+    pal: { ...BASE },
+  },
   assault: {
     name: 'Assault', accent: '#4fa3ff', body: 1, pauldron: 1, gear: 'Mag pouches, grenade bandolier, helmet cam',
     pal: { ...BASE },
@@ -90,6 +95,8 @@ export const WEAPONS = {
   lmg: { name: 'LMG', hold: 'hip', rate: 0.085, kick: 2.6, muzzle: 66, grip: [18, 0.6], fore: [36, -3.6], flash: 1.2, eject: 26, mag: [26, -7] },
   marksman: { name: 'Marksman Rifle', hold: 'shoulder', rate: 0.75, kick: 4.2, muzzle: 79, grip: [21, 0.5], fore: [46, -0.6], flash: 1.3, eject: 28, mag: [30, 0] },
   flamethrower: { name: 'Flamethrower', hold: 'hip', rate: 0, kick: 0.5, muzzle: 54, grip: [17, 0.6], fore: [36, -3.2], flash: 0, eject: 0, mag: [6, 0] },
+  rocket: { name: 'Disposable Rocket Tube', hold: 'shoulder', rate: 2.2, kick: 7, muzzle: 64, grip: [22, 1.2], fore: [38, 0.8], flash: 2.2, eject: 0, mag: [0, 0], oneShot: true },
+  railgun: { name: 'Railgun', hold: 'shoulder', rate: 1.6, kick: 6, muzzle: 80, grip: [21, 0.5], fore: [44, -0.6], flash: 1.4, eject: 0, mag: [28, 0] },
   tool: { name: 'Construction Tool', hold: 'tool', rate: 0.5, kick: 1, muzzle: 33, grip: [5, 0], fore: [5, 0], flash: 0, eject: 0, mag: [0, 0] },
 };
 
@@ -103,6 +110,43 @@ export const BACKPACKS = {
   medic: { name: 'Med Pack', pal: { pack: '#4f5c4b' } },
 };
 
+// Look layers (transmog). Each look is cosmetic only; perks live on the gear's
+// stats in the game, not here. Today's looks are the four original class looks.
+// cyber: reserved layer for cybernetics (not drawn yet).
+export const HELMET_LOOKS = {
+  cadet: { name: 'Cadet issue helmet', color: CLASSES.cadet.pal.helmet },
+  assault: { name: 'Combat helmet with cam', color: CLASSES.assault.pal.helmet },
+  vanguard: { name: 'Crested heavy helmet', color: CLASSES.vanguard.pal.helmet },
+  engineer: { name: 'Hard hat with headlamp', color: CLASSES.engineer.pal.helmet },
+  medic: { name: 'White medic helmet', color: CLASSES.medic.pal.helmet },
+  pilot: { name: 'Full-visor pilot helmet', color: '#c9cdc4' },
+  boonie: { name: 'Boonie hat', color: '#6f7556' },
+  lifeline: { name: 'Lifeline helmet', color: '#e2e6df', visor: '#2f8f5a' },
+  breacher: { name: 'Breacher helmet', color: '#3a3533' },
+  bulwark: { name: 'Bulwark helmet', color: '#c9a43a' },
+  strike: { name: 'Strike Command helmet', color: '#3b3848' },
+  logistics: { name: 'Logistics cap', color: '#4c5f6c' },
+};
+export const ARMOR_LOOKS = {
+  cadet: { name: 'Cadet plate carrier', pal: CLASSES.cadet.pal },
+  assault: { name: 'Plate carrier, mag pouches', pal: CLASSES.assault.pal },
+  vanguard: { name: 'Heavy stacked plates', pal: CLASSES.vanguard.pal },
+  engineer: { name: 'Hazard work armor', pal: CLASSES.engineer.pal },
+  medic: { name: 'Medic carrier', pal: CLASSES.medic.pal },
+  // Themed sets, one per tree branch, each with a bold silhouette (no capes).
+  lifeline: { name: 'Lifeline set', set: true, trim: '#4fe07a', K: { body: 0.98, pauldron: 1.2 }, pal: { ...BASE, fabric: '#6a7468', armor: '#d9ddd6', pack: '#cfd4cc' } },
+  breacher: { name: 'Breacher set', set: true, trim: '#ff4a3a', K: { body: 1.08, pauldron: 0.95 }, pal: { ...BASE, fabric: '#4f4a44', armor: '#3d3836', pack: '#3a3634' } },
+  bulwark: { name: 'Bulwark set', set: true, trim: '#ffd23a', K: { body: 1.1, pauldron: 1.5 }, pal: { ...BASE, fabric: '#5a5f4c', armor: '#56604a', pack: '#4f5844' } },
+  strike: { name: 'Strike Command set', set: true, trim: '#b46cff', K: { body: 0.97, pauldron: 1 }, pal: { ...BASE, fabric: '#45434f', armor: '#34323e', pack: '#3a3844' } },
+  logistics: { name: 'Logistics set', set: true, trim: '#4fb2ff', K: { body: 1.02, pauldron: 0.85 }, pal: { ...BASE, fabric: '#5b6656', armor: '#4c5a62', pack: '#56604c' } },
+};
+export const LAYERS = ['body', 'armor', 'backpack', 'helmet', 'light', 'cyber'];
+// Helmet loadout light colors per support role (Doc's pick: five roles, five colors).
+// medical, anti-armor, defenses (sentries, mines, barricades), airstrikes, supply and recon.
+export const LOADOUT_COLORS = {
+  medical: '#4fe07a', antiarmor: '#ff4a3a', defense: '#ffd23a', strike: '#b46cff', supply: '#4fb2ff',
+};
+
 export const POSES = ['idle', 'walk', 'run', 'fire', 'reload', 'build', 'downed', 'revive'];
 
 // The game's weapon ids mapped to the art weapon to draw.
@@ -111,10 +155,10 @@ export const GAME_WEAPON_ART = {
   magnum: 'pistol', sidearm: 'pistol', machine_pistol: 'smg',
   smg: 'smg', shotgun: 'shotgun', breaching_shotgun: 'shotgun',
   lmg: 'lmg', flamer: 'flamethrower', marksman_rifle: 'marksman',
-  grenade_launcher: 'shotgun', rocket: 'lmg', tool: 'tool',
+  grenade_launcher: 'shotgun', rocket: 'rocket', rocket_launcher: 'rocket', railgun: 'railgun', tool: 'tool',
 };
 // Default pack per class, until loadouts pick one.
-export const CLASS_DEFAULT_BACKPACK = { assault: 'radio', vanguard: 'shield', engineer: 'tools', medic: 'medic' };
+export const CLASS_DEFAULT_BACKPACK = { cadet: 'none', assault: 'radio', vanguard: 'shield', engineer: 'tools', medic: 'medic' };
 export const GAME_CLASS_ART = { Assault: 'assault', Vanguard: 'vanguard', Engineer: 'engineer', 'Combat Medic': 'medic' };
 
 // Reload length (seconds) per pose loop; the game can pass progress instead.
@@ -278,7 +322,13 @@ function rig(o, W, K) {
 
 // ================================================================= draw ===
 export function drawSoldier(ctx, x, y, size, opts = {}) {
-  const K = CLASSES[opts.cls] || CLASSES.assault;
+  const clsId = CLASSES[opts.cls] ? opts.cls : 'cadet';
+  // Layers (transmog): the class sets only the accent color; helmet and armor
+  // looks are chosen separately and can go over any class. Defaults match the class.
+  const helmetLook = HELMET_LOOKS[opts.helmet] ? opts.helmet : clsId;
+  const armorLook = ARMOR_LOOKS[opts.armor] ? opts.armor : clsId;
+  const AL = ARMOR_LOOKS[armorLook];
+  const K = AL.K ? { ...CLASSES.cadet, ...AL.K } : CLASSES[armorLook]; // body bulk and pauldron size come from the armor look
   const wName = WEAPONS[opts.weapon] ? opts.weapon : 'rifle';
   const W = WEAPONS[wName];
   const scale = size / UNITS;
@@ -291,9 +341,9 @@ export function drawSoldier(ctx, x, y, size, opts = {}) {
   const c = ctx;
   c.save();
   c.translate(x, y); c.scale(scale, scale);
-  const pal = { ...K.pal, accent: K.accent, ...(opts.palette || {}) };
+  const pal = { ...ARMOR_LOOKS[armorLook].pal, trim: AL.trim || CLASSES[clsId].accent, helmet: HELMET_LOOKS[helmetLook].color, ...(HELMET_LOOKS[helmetLook].visor ? { visor: HELMET_LOOKS[helmetLook].visor } : {}), accent: CLASSES[clsId].accent, ...(opts.palette || {}) };
   const P = painter(c, L, scale, pal.outline);
-  const S = { c, P, K, W, wName, pal, R, L, scale, facing, t: opts.t || 0, opts };
+  const S = { c, P, K, W, wName, pal, R, L, scale, facing, t: opts.t || 0, opts, helmetLook, armorLook, clsId };
 
   if (R.lying) { drawDowned(S); c.restore(); return; }
 
@@ -310,6 +360,7 @@ export function drawSoldier(ctx, x, y, size, opts = {}) {
   c.save(); c.rotate(-R.twist); c.translate(-R.lean, 0); drawLegs(S, 'front'); c.restore();
   drawArmsAndWeapon(S);
   drawPauldrons(S);
+  drawSetExtras(S);
   drawHelmet(S);
   drawEffects(S);
   c.restore();
@@ -536,10 +587,15 @@ function drawTorso(S) {
     c.beginPath(); c.moveTo(-6, -18 * b); c.quadraticCurveTo(10, -17 * b, 11.5, 0);
     c.quadraticCurveTo(10, 17 * b, -6, 18 * b); c.quadraticCurveTo(-1, 0, -6, -18 * b); c.closePath();
   };
-  P.part(plate, pal.armor, 3, 0, 18, { gloss: opts.cls === 'vanguard' });
+  P.part(plate, pal.armor, 3, 0, 18, { gloss: S.armorLook === 'vanguard' });
   P.stitch(() => { c.beginPath(); c.moveTo(-4.5, -16.5 * b); c.quadraticCurveTo(9, -15.5 * b, 10.2, 0); c.quadraticCurveTo(9, 15.5 * b, -4.5, 16.5 * b); });
-  const cls = opts.cls in CLASSES ? opts.cls : 'assault';
-  if (cls === 'assault') {
+  const cls = S.armorLook;
+  if (ARMOR_LOOKS[cls].set) setTorso(S, plate, b);
+  else if (cls === 'cadet') {
+    // basic issue carrier: one pouch each side, a name tape
+    for (const s of [-1, 1]) P.part(() => rr(c, 1.5, s * 12.5 - 2.8, 7.5, 5.6, 1.2), dark(pal.armor, 0.1), 5, s * 12.5, 5, { rim: false, ow: 0.6 });
+    if (P.hi) { c.fillStyle = 'rgba(220,225,210,0.55)'; rr(c, 6.5, -2.2, 2.2, 4.4, 0.4); c.fill(); }
+  } else if (cls === 'assault') {
     // triple mag pouches each side
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
       const py = s * (11 + i * 3.6) * b - (s < 0 ? 3.2 : 0);
@@ -608,7 +664,7 @@ function arm(S, sh, hand, side) {
   // elbow pad
   P.part(() => ell(c, el[0], el[1], 3.4, 3), dark(pal.armor, 0.05), el[0], el[1], 3.5, { rim: false, ow: 0.6 });
   // vanguard forearm shield bracer on the left arm
-  if (opts.cls === 'vanguard' && side < 0) {
+  if (S.armorLook === 'vanguard' && side < 0) {
     const ang = Math.atan2(hand[1] - el[1], hand[0] - el[0]);
     c.save(); c.translate(lerp(el[0], hand[0], 0.45), lerp(el[1], hand[1], 0.45)); c.rotate(ang);
     const br = () => { c.beginPath(); c.moveTo(-6, -5.5); c.lineTo(5, -6.5); c.lineTo(6.5, 0); c.lineTo(5, 6.5); c.lineTo(-6, 5.5); c.closePath(); };
@@ -736,6 +792,55 @@ function drawWeaponGeometry(S, name, o = {}) {
   const accentMark = (u, w = 1.2, h = 2) => { c.fillStyle = alpha(pal.accent, 0.9); c.fillRect(u, -h, w, h * 2); };
 
   switch (name) {
+    case 'railgun': {
+      // self-contained railgun: stock, receiver with a swappable power cell, two long
+      // rails with a glowing gap and coil rings. Charges before each shot.
+      const ph = S.R && S.R.pose === 'fire' ? (S.t % S.W.rate) / S.W.rate : -1;
+      const charge = ph < 0 ? 0.25 : ph < 0.08 ? 1 - ph / 0.08 : Math.min(1, (ph - 0.08) / 0.8);
+      const glowC = '#8fe6ff';
+      part(() => { c.beginPath(); c.moveTo(0, -3); c.lineTo(14, -3.6); c.lineTo(14, 3.6); c.lineTo(0, 3); c.quadraticCurveTo(-1.5, 0, 0, -3); c.closePath(); }, light(m, 0.06), 6, 0, 8, { rim: false, ow: 0.9 });
+      part(() => rr(c, 13, -4.4, 24, 8.8, 2), m, 25, 0, 13, { gloss: true, ow: 0.9 });
+      if (!o.magOut) { // power cell
+        part(() => rr(c, 25, -2.6, 8, 5.2, 1.2), '#2a3a44', 29, 0, 5, { ow: 0.7, rim: false });
+        c.fillStyle = alpha(glowC, 0.5 + 0.5 * charge); rr(c, 26.2, -1.2, 5.6 * (o.slung ? 1 : 0.4 + 0.6 * (1 - Math.max(0, ph < 0 ? 0 : 1 - charge))), 2.4, 0.6); c.fill();
+      }
+      // rails
+      for (const v of [-2.6, 2.6]) part(() => rr(c, 35, v - 1.2, 46, 2.4, 0.8), dark(m, 0.05), 58, v, 20, { ow: 0.8, gloss: true, rim: false });
+      if (!o.slung) { c.save(); P.glow(58, 0, 8 + charge * 6, glowC, 0.12 + charge * 0.35); c.restore(); c.fillStyle = alpha(glowC, 0.25 + charge * 0.6); c.fillRect(37, -0.7, 43, 1.4); }
+      for (const u of [42, 52, 62, 72]) part(() => rr(c, u, -4, 2.6, 8, 1), '#3a4652', u + 1.3, 0, 4, { ow: 0.6, rim: false });
+      optic(17, 9, 4, glowC);
+      accentMark(38, 1, 3.6);
+      if (ph >= 0 && ph < 0.12) { // slug trail: a bright straight line down range
+        const k = 1 - ph / 0.12;
+        c.strokeStyle = alpha('#e8fbff', 0.9 * k); c.lineWidth = 1.4; c.beginPath(); c.moveTo(80, 0); c.lineTo(320, 0); c.stroke();
+        c.strokeStyle = alpha(glowC, 0.35 * k); c.lineWidth = 5; c.stroke();
+      }
+      break;
+    }
+    case 'rocket': {
+      // disposable one-shot tube: olive launch tube, flip-up sight, grip and trigger box,
+      // hazard bands near both ends. Thrown away after the shot (opts.spent hides the warhead).
+      const tube = () => rr(c, -6, -4.6, 70, 9.2, 4.6);
+      part(tube, '#5c6a45', 29, 0, 34, { gloss: true, ow: 1 });
+      if (P.hi) { topLine(-3, 61, -3.2); P.line([[-3, 3.2], [61, 3.2]], 'rgba(0,0,0,0.25)', 0.7); }
+      for (const u of [-2.5, 57]) { c.save(); tube(); c.clip(); c.fillStyle = '#e0b234'; c.fillRect(u, -5, 3.6, 10); c.fillStyle = '#1d1d1b'; for (let i = 0; i < 3; i++) c.fillRect(u + 0.4 + i * 1.2, -5, 0.5, 10); c.restore(); }
+      part(() => rr(c, 14, -2.2, 9, 4.4, 1), '#2b2e31', 18, 0, 5, { ow: 0.8 }); // trigger box
+      part(() => rr(c, 30, -1.6, 5, 3.2, 0.8), '#2b2e31', 32, 0, 3, { ow: 0.7 }); // sight
+      c.fillStyle = alpha('#ff5a3a', 0.9); c.fillRect(33.6, -0.5, 0.9, 1);
+      // muzzle end: warhead tip visible until fired
+      const ph = S.R && S.R.pose === 'fire' ? (S.t % S.W.rate) / S.W.rate : -1;
+      const spent = o.spent || S.opts.spent || ph > 0.12;
+      if (ph >= 0 && ph < 0.35) { // backblast out of the open rear
+        const k = 1 - ph / 0.35;
+        for (let i = 0; i < 5; i++) { const d = 6 + i * 6 * (1.2 - k * 0.4); c.fillStyle = `rgba(${200 - i * 15},${180 - i * 15},${160 - i * 15},${0.45 * k})`; c.beginPath(); c.arc(-6 - d, (i % 2 ? 1 : -1) * i * 1.2, 3 + i * 2.2, 0, TAU); c.fill(); }
+        P.glow(-8, 0, 10 * k, '#ffb34a', 0.7 * k);
+      }
+      c.fillStyle = '#121416'; ell(c, 63.6, 0, 1.4, 3.8); c.fill();
+      if (!spent) { c.fillStyle = '#9a3a2a'; ell(c, 63.8, 0, 0.9, 2.4); c.fill(); }
+      c.fillStyle = '#121416'; ell(c, -5.6, 0, 1.2, 3.6); c.fill(); // open rear
+      if (P.hi) { c.fillStyle = 'rgba(235,235,215,0.7)'; c.font = '3px system-ui'; c.fillText('ONE SHOT', 40, 1.1); }
+      break;
+    }
     case 'pistol': {
       part(() => rr(c, -1, -2.6, 8, 5.2, 1.6), '#2b2e31', 3, 0, 5, { ow: 0.8 }); // grip frame
       part(() => rr(c, 0, -2.2, 16.5, 4.4, 1.2), m, 8, 0, 9, { gloss: true, ow: 0.8 }); // slide
@@ -866,7 +971,7 @@ function drawWeaponGeometry(S, name, o = {}) {
 // -------------------------------------------------------- helmet / head ---
 function drawHelmet(S) {
   const { c, P, pal, K, R, L, opts } = S;
-  const cls = opts.cls in CLASSES ? opts.cls : 'assault';
+  const cls = S.helmetLook;
   const hx = 2 + R.breathe * 0.2 + R.headFwd, hr = 13.2 * (cls === 'vanguard' ? 1.05 : 1);
   // ambient occlusion on the shoulders around the head
   const ao = c.createRadialGradient(hx, 0, hr * 0.8, hx, 0, hr * 1.6);
@@ -874,16 +979,30 @@ function drawHelmet(S) {
   c.fillStyle = ao; c.beginPath(); c.arc(hx, 0, hr * 1.6, 0, TAU); c.fill();
 
   const dome = () => ell(c, hx - 0.6, 0, hr, hr - 0.8);
-  if (cls === 'engineer') {
+  if (cls === 'boonie') {
+    // soft, slightly floppy fabric brim with stitched rings
+    const brim = () => { c.beginPath(); for (let i = 0; i <= 24; i++) { const a = (i / 24) * TAU, r = hr + 5 + Math.sin(a * 3 + 0.7) * 0.9 + Math.sin(a * 5) * 0.5; i ? c.lineTo(hx - 0.5 + Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(hx - 0.5 + Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); };
+    P.part(brim, dark(pal.helmet, 0.08), hx, 0, hr + 5, { rim: true });
+    if (P.hi) for (const k of [2.2, 3.8]) { c.save(); c.setLineDash([1.1, 1.1]); c.strokeStyle = 'rgba(255,255,255,0.22)'; c.lineWidth = 0.45; c.beginPath(); c.arc(hx - 0.5, 0, hr + k, 0, TAU); c.stroke(); c.restore(); }
+  } else if (cls === 'engineer') {
     // hard-hat style full brim
     P.part(() => ell(c, hx - 0.5, 0, hr + 3.2, hr + 2.4), dark(pal.helmet, 0.12), hx, 0, hr + 3, { rim: true });
   } else {
     P.part(() => ell(c, hx, 0, hr + 1.3, hr + 0.6), dark(pal.helmet, 0.15), hx, 0, hr, { rim: false });
   }
-  P.part(dome, pal.helmet, hx, 0, hr, { gloss: true });
+  P.part(dome, pal.helmet, hx, 0, hr, { gloss: cls !== 'boonie' });
 
   c.save(); dome(); c.clip();
-  if (cls === 'assault') {
+  if (cls === 'boonie') {
+    // crown seams and a hat band
+    for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) P.line([[hx, 0], [hx + Math.cos(a) * hr, Math.sin(a) * hr]], 'rgba(0,0,0,0.2)', 0.6);
+    ell(c, hx - 0.6, 0, hr * 0.92, hr * 0.88); c.strokeStyle = dark(pal.helmet, 0.35); c.lineWidth = 2.2; c.stroke();
+  } else if (cls === 'pilot') {
+    c.fillStyle = 'rgba(0,0,0,0.15)'; c.fillRect(hx - hr, -0.4, hr * 2, 0.8);
+  } else if (cls === 'cadet') {
+    // plain issue shell: a thin seam, nothing else
+    c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(hx - hr, -0.5, hr * 2, 1);
+  } else if (cls === 'assault') {
     c.fillStyle = pal.accent; c.fillRect(hx - hr, -1.6, hr * 2, 3.2);
   } else if (cls === 'vanguard') {
     // raised crest ridge
@@ -907,7 +1026,7 @@ function drawHelmet(S) {
   dome(); P.stroke(1);
 
   // side rails with a small light / camera
-  for (const s of [-1, 1]) {
+  if (!['boonie', 'pilot', 'lifeline', 'breacher', 'logistics'].includes(cls)) for (const s of [-1, 1]) {
     P.part(() => rr(c, hx - 5, s * (hr - 3.2) - 1.3, 8, 2.6, 1), pal.metal, hx, s * (hr - 2), 3, { rim: false, ow: 0.6 });
     if (P.hi) for (let i = 0; i < 3; i++) { c.fillStyle = 'rgba(0,0,0,0.5)'; c.fillRect(hx - 4 + i * 2.6, s * (hr - 3.2) - 0.5, 1.1, 1); }
   }
@@ -916,13 +1035,16 @@ function drawHelmet(S) {
     if (P.hi) { c.fillStyle = '#ff4d4d'; c.beginPath(); c.arc(hx + 2.4, hr - 1.8, 0.45, 0, TAU); c.fill(); }
   }
 
-  // visor
-  const vis = () => { c.beginPath(); c.ellipse(hx, 0, hr + 0.6, hr - 0.4, 0, -0.72, 0.72); c.ellipse(hx - 1.6, 0, hr - 3, hr - 3.6, 0, 0.6, -0.6, true); c.closePath(); };
+  // visor (the pilot helmet's wraps far round the front; the boonie has none)
+  const va = cls === 'pilot' ? 1.3 : cls === 'breacher' ? 0.3 : cls === 'lifeline' ? 0.95 : 0.72, vi = cls === 'pilot' ? 1.15 : cls === 'breacher' ? 0.22 : cls === 'lifeline' ? 0.82 : 0.6;
+  const vis = () => { c.beginPath(); c.ellipse(hx, 0, hr + 0.6, hr - 0.4, 0, -va, va); c.ellipse(hx - (cls === 'pilot' ? 4 : 1.6), 0, hr - 3, hr - 3.6, 0, vi, -vi, true); c.closePath(); };
+  if (cls !== 'boonie') {
   vis();
   const vg = c.createLinearGradient(hx + hr - 4, -hr, hx + hr, hr);
   vg.addColorStop(0, '#0d1820'); vg.addColorStop(0.45, pal.visor); vg.addColorStop(1, '#0a1218');
   c.fillStyle = vg; c.fill(); P.stroke(0.9);
   c.save(); vis(); c.clip(); c.fillStyle = 'rgba(220,245,255,0.8)'; c.beginPath(); c.ellipse(hx + hr - 1.6, -hr * 0.45, 1, 2.6, 0.4, 0, TAU); c.fill(); c.restore();
+  }
 
   if (cls === 'vanguard') {
     // face guard grille over the visor
@@ -939,28 +1061,55 @@ function drawHelmet(S) {
     const cg = c.createRadialGradient(lx + 2, 0, 0, lx + 2, 0, 26);
     cg.addColorStop(0, 'rgba(255,240,190,0.28)'); cg.addColorStop(1, 'rgba(255,240,190,0)');
     c.fillStyle = cg; c.beginPath(); c.moveTo(lx + 2, 0); c.arc(lx + 2, 0, 26, -0.32, 0.32); c.closePath(); c.fill();
-  } else {
+  } else if (HELMET_SET_DETAIL[cls]) {
+    HELMET_SET_DETAIL[cls](S, hx, hr);
+  } else if (cls !== 'boonie' && cls !== 'pilot') {
     // NVG mount on the brow
     P.part(() => rr(c, hx + hr - 8, -2.4, 4, 4.8, 1), pal.metal, hx + hr - 6, 0, 3, { rim: false, ow: 0.6 });
   }
 
-  // specular highlight
+  // specular highlight (matte fabric for the boonie)
+  if (cls === 'boonie') { helmetLight(S, hx, hr + 4.5); return; }
   const sx = hx + L[0] * hr * 0.42, sy = L[1] * hr * 0.42;
   const sg2 = c.createRadialGradient(sx, sy, 0, sx, sy, hr * 0.55);
   sg2.addColorStop(0, 'rgba(255,255,255,0.5)'); sg2.addColorStop(1, 'rgba(255,255,255,0)');
   c.fillStyle = sg2; c.beginPath(); c.arc(sx, sy, hr * 0.55, 0, TAU); c.fill();
   c.fillStyle = 'rgba(255,255,255,0.7)'; c.beginPath();
   c.ellipse(hx + L[0] * hr * 0.55, L[1] * hr * 0.55, 1.4, 2.4, Math.atan2(L[1], L[0]) + Math.PI / 2, 0, TAU); c.fill();
+  helmetLight(S, hx, hr);
+}
+
+// Loadout light: a ring round the helmet, one colored segment per support slot,
+// so the squad reads what each cadet brought. opts.loadout: role ids, e.g.
+// ['medical', 'medical', 'antiarmor']. Empty slots show as dark segments.
+function helmetLight(S, hx, hr) {
+  const { c, P, opts, t } = S;
+  const slots = opts.loadout;
+  if (!slots || !slots.length) return;
+  const n = slots.length, gap = n > 1 ? 0.22 : 0, r = hr + 1.6;
+  const pulse = 0.75 + 0.25 * Math.sin(t * 3);
+  c.save(); c.lineCap = 'round';
+  c.beginPath(); c.arc(hx, 0, r, 0, TAU); c.strokeStyle = 'rgba(8,10,8,0.85)'; c.lineWidth = 3.4; c.stroke();
+  for (let i = 0; i < n; i++) {
+    const col = LOADOUT_COLORS[slots[i]];
+    const a0 = -Math.PI / 2 + (i / n) * TAU + gap / 2, a1 = -Math.PI / 2 + ((i + 1) / n) * TAU - gap / 2;
+    c.beginPath(); c.arc(hx, 0, r, a0, a1);
+    if (!col) { c.strokeStyle = 'rgba(60,64,60,0.9)'; c.lineWidth = 1.6; c.stroke(); continue; }
+    c.strokeStyle = alpha(col, 0.35 * pulse); c.lineWidth = 4.6; c.stroke();
+    c.strokeStyle = light(col, 0.25); c.lineWidth = 1.8; c.stroke();
+  }
+  c.restore();
 }
 
 // ----------------------------------------------------------- pauldrons ---
 function drawPauldrons(S) {
   const { c, P, pal, K, R, opts } = S;
-  const cls = opts.cls in CLASSES ? opts.cls : 'assault';
+  const cls = S.armorLook;
   const b = K.body, br = R.breathe * 0.45;
   for (const s of [-1, 1]) {
     const px = -4, py = s * (19.5 * b + br);
     const rx = 7.8 * K.pauldron, ry = 6.4 * K.pauldron;
+    if (ARMOR_LOOKS[cls].set) { setPauldron(S, s, px, py, rx, ry); continue; }
     if (cls === 'vanguard') {
       // three stacked heavy plates, biggest at the bottom
       for (let i = 0; i < 3; i++) {
@@ -1147,3 +1296,107 @@ function progressRing(S, k) {
   c.beginPath(); c.arc(0, 0, 40, 0, TAU); c.strokeStyle = 'rgba(0,0,0,0.4)'; c.lineWidth = 3; c.stroke();
   c.beginPath(); c.arc(0, 0, 40, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(k, 0, 1)); c.strokeStyle = '#78ffaa'; c.lineWidth = 3; c.lineCap = 'round'; c.stroke();
 }
+
+
+// ------------------------------------------------------- themed armor sets ---
+// Bold silhouettes per tree branch (no capes). pal.trim is the set's branch color.
+function setTorso(S, plate, b) {
+  const { c, P, pal, t } = S, cls = S.armorLook;
+  if (cls === 'lifeline') {
+    // rounded white plates, a chest rig of glowing vials, med satchel on the right hip
+    for (let i = 0; i < 5; i++) { const yy = -7.2 + i * 3.6; P.part(() => capsule(c, -1, yy, 7, yy, 1.1, 1.1), '#e8ece6', 3, yy, 3, { rim: false, ow: 0.5 }); c.fillStyle = alpha(pal.trim, 0.65 + 0.25 * Math.sin(t * 3 + i)); c.fillRect(1, yy - 0.6, 4.5, 1.2); }
+    P.part(() => rr(c, -12, 17 * b, 13, 9, 3), '#e4e8e2', -5, 21 * b, 7, { gloss: true });
+    c.fillStyle = pal.trim; c.fillRect(-6.5, 18.6 * b, 2, 6); c.fillRect(-8.5, 20.6 * b, 6, 2);
+  } else if (cls === 'breacher') {
+    // massive forward wedge breastplate with blast scoring
+    const wedge = () => { c.beginPath(); c.moveTo(-4, -19 * b); c.lineTo(12, -12 * b); c.lineTo(17, 0); c.lineTo(12, 12 * b); c.lineTo(-4, 19 * b); c.quadraticCurveTo(2, 0, -4, -19 * b); c.closePath(); };
+    P.part(wedge, pal.armor, 6, 0, 18, { gloss: true, rimW: 1.4 });
+    c.save(); wedge(); c.clip();
+    for (let i = 0; i < 3; i++) P.line([[2 + i * 4, -14 * b + i * 2], [6 + i * 4, 0], [2 + i * 4, 14 * b - i * 2]], 'rgba(0,0,0,0.4)', 0.8);
+    const sc = c.createRadialGradient(13, -4, 0, 13, -4, 8); sc.addColorStop(0, 'rgba(10,6,4,0.6)'); sc.addColorStop(1, 'rgba(10,6,4,0)'); c.fillStyle = sc; c.fillRect(4, -14, 16, 18);
+    c.fillStyle = pal.trim; c.fillRect(14, -1, 3, 2);
+    c.restore();
+    P.rivet(8, -9); P.rivet(8, 9); P.rivet(13, -4); P.rivet(13, 4);
+  } else if (cls === 'bulwark') {
+    // thick slab chest plate with hazard edge
+    const slab = () => rr(c, -6, -16 * b, 18, 32 * b, 3);
+    P.part(slab, pal.armor, 3, 0, 18, { gloss: true });
+    c.save(); slab(); c.clip(); c.fillStyle = '#e0b234'; c.fillRect(9, -20, 3, 40); c.fillStyle = '#1d1d1b'; for (let i = -6; i < 6; i++) { c.save(); c.translate(10.5, i * 3.4); c.rotate(0.6); c.fillRect(-0.7, -3, 1.4, 6); c.restore(); } c.restore();
+    P.rivet(-2, -12); P.rivet(-2, 12); P.rivet(6, -12); P.rivet(6, 12);
+  } else if (cls === 'strike') {
+    // sleek officer carrier: angled chest panels and a map case
+    P.part(() => poly(c, [[-4, -15 * b], [10, -6], [10, 6], [-4, 15 * b], [0, 0]]), light(pal.armor, 0.05), 3, 0, 14, { gloss: true });
+    P.line([[-2, -12 * b], [9, -4]], alpha(pal.trim, 0.9), 1); P.line([[-2, 12 * b], [9, 4]], alpha(pal.trim, 0.9), 1);
+    P.part(() => rr(c, -10, -24 * b, 10, 7, 1.5), '#2a2932', -5, -20.5 * b, 5, { ow: 0.7 });
+    c.fillStyle = alpha(pal.trim, 0.8); c.fillRect(-8.5, -22 * b, 3, 1);
+  } else if (cls === 'logistics') {
+    // cargo rig: bulging pouch stacks on both hips, crossed straps
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
+      const x = -14 + i * 7.5, y = s * (26 + (i === 1 ? 2.5 : 0)) * b;
+      P.part(() => rr(c, x - 3.6, y - 5, 7.2, 10, 1.8), i === 1 ? '#5b6a4e' : '#4f5d45', x, y, 5, { ow: 0.7 });
+      c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(x - 3.6, y - 1, 7.2, 0.8); c.fillStyle = alpha(pal.trim, 0.8); c.fillRect(x - 1, y - s * 3.5, 2, 1.2);
+    }
+    P.line([[-6, -16 * b], [9, 14 * b]], '#2c3329', 2.4); P.line([[-6, 16 * b], [9, -14 * b]], '#2c3329', 2.4);
+    c.fillStyle = pal.trim; ell(c, 2.5, 0, 1.6, 1.6); c.fill();
+  }
+}
+function setPauldron(S, s, px, py, rx, ry) {
+  const { c, P, pal } = S, cls = S.armorLook;
+  if (cls === 'lifeline') {
+    const bld = () => ell(c, px, py + s * 1, rx * 1.05, ry * 1.1, s * 0.1);
+    P.part(bld, pal.armor, px, py, 10, { gloss: true });
+    c.save(); bld(); c.clip(); c.strokeStyle = pal.trim; c.lineWidth = 1.6; ell(c, px, py + s, rx * 0.8, ry * 0.85, s * 0.1); c.stroke(); c.restore();
+    c.fillStyle = pal.trim; c.fillRect(px - 0.8, py + s - 2.5, 1.6, 5); c.fillRect(px - 2.5, py + s - 0.8, 5, 1.6);
+  } else if (cls === 'breacher') {
+    const bld = () => poly(c, [[px + 9, py - s * 3], [px + 6, py + s * 9], [px - 9, py + s * 10], [px - 12, py - s * 2]]);
+    P.part(bld, pal.armor, px, py + s * 3, 12, { gloss: true });
+    c.fillStyle = alpha(pal.trim, 0.9); c.save(); bld(); c.clip(); c.fillRect(px - 13, py + s * 7.5 - 1, 22, 2); c.restore();
+    P.rivet(px - 5, py + s); P.rivet(px + 2, py + s * 0.5);
+  } else if (cls === 'bulwark') {
+    // huge slab pauldrons sticking far out to the sides, two layers
+    for (let i = 1; i >= 0; i--) {
+      const oy = s * (i * 4), w = 23 - i * 4, h = 15 - i * 3;
+      const bld = () => rr(c, px - w / 2 - 1, py + oy - h / 2 + s * 5, w, h, 2.5);
+      P.part(bld, i ? dark(pal.armor, 0.08) : pal.armor, px, py + oy + s * 5, 13, { gloss: true });
+      if (i) { c.save(); bld(); c.clip(); c.fillStyle = '#e0b234'; c.fillRect(px - 14, py + oy + s * 5 + s * (h / 2 - 2.4) - 1.3, 28, 2.6); c.fillStyle = '#1d1d1b'; for (let k = -5; k <= 5; k++) c.fillRect(px + k * 2.6, py + oy + s * 5 + s * (h / 2 - 2.4) - 1.3, 1.1, 2.6); c.restore(); }
+    }
+    P.rivet(px - 5, py + s * 2); P.rivet(px + 4, py + s * 2);
+    c.fillStyle = pal.trim; c.fillRect(px - 1, py + s * 2.2 - 1, 2, 2);
+  } else if (cls === 'strike') {
+    // swept fins pointing back
+    const bld = () => poly(c, [[px + 7, py - s * 2], [px + 3, py + s * 6], [px - 22, py + s * 13], [px - 10, py - s * 1]]);
+    P.part(bld, pal.armor, px - 4, py + s * 4, 12, { gloss: true });
+    P.line([[px + 3, py + s * 6], [px - 22, py + s * 13]], pal.trim, 1.6);
+  } else if (cls === 'logistics') {
+    const bld = () => ell(c, px, py, rx, ry, s * 0.15);
+    P.part(bld, pal.armor, px, py, 8, { gloss: true });
+    c.fillStyle = pal.trim; c.save(); bld(); c.clip(); c.fillRect(px - rx, py + s * ry * 0.6, rx * 2, 1.6); c.restore();
+  }
+}
+function drawSetExtras(S) {
+  const { c, P, pal, R, t } = S, cls = S.armorLook;
+  const hx = 2 + R.breathe * 0.2 + R.headFwd;
+  if (cls === 'breacher') {
+    // thick armored collar ring round the helmet
+    const col = () => { c.beginPath(); c.arc(hx - 1, 0, 22, -2.2, 2.2, true); c.arc(hx - 1, 0, 16.5, 2.2, -2.2); c.closePath(); };
+    P.part(col, dark(pal.armor, 0.1), hx - 10, 0, 16, { gloss: true });
+  } else if (cls === 'strike') {
+    // long whip antenna off the back, blinking tip
+    const sway = Math.sin(t * 2.2) * 2;
+    c.beginPath(); c.moveTo(-16, -12); c.quadraticCurveTo(-30, -18, -44 + sway, -26); c.strokeStyle = '#1b1b20'; c.lineWidth = 2; c.stroke(); c.strokeStyle = 'rgba(255,255,255,0.15)'; c.lineWidth = 0.6; c.stroke();
+    P.part(() => rr(c, -20, -16, 7, 6, 1.2), '#2a2932', -16.5, -13, 4, { ow: 0.7 });
+    P.glow(-44 + sway, -26, 4, pal.trim, (t % 1) < 0.3 ? 0.9 : 0.3);
+  }
+}
+const HELMET_SET_DETAIL = {
+  lifeline: (S, hx, hr) => { const { c, P } = S; c.fillStyle = '#4fe07a'; c.fillRect(hx - 5, -0.9, 4.5, 1.8); c.fillRect(hx - 3.6, -2.3, 1.8, 4.6); },
+  breacher: (S, hx, hr) => { const { P } = S; for (const s of [-1, 1]) P.part(() => rr(S.c, hx + hr - 9, s * 4 - 1.5, 7, 3, 1), '#2a2624', hx + hr - 5, s * 4, 3, { ow: 0.6, rim: false }); },
+  bulwark: (S, hx, hr) => { const { c, P } = S; P.part(() => { c.beginPath(); c.arc(hx, 0, hr + 1.6, -0.95, 0.95); c.arc(hx, 0, hr - 2.2, 0.95, -0.95, true); c.closePath(); }, '#8a7426', hx + hr - 2, 0, 8, { gloss: true }); },
+  strike: (S, hx, hr) => { const { c, P } = S; const mx = hx + hr - 4, my = 4.2; P.part(() => { c.beginPath(); c.arc(mx, my, 2.6, 0, TAU); }, '#1b1a22', mx, my, 3, { ow: 0.6, rim: false }); P.glow(mx + 0.6, my, 5, '#b46cff', 0.7); c.fillStyle = '#e2c6ff'; c.beginPath(); c.arc(mx + 0.6, my, 1.1, 0, TAU); c.fill(); },
+  logistics: (S, hx, hr) => {
+    const { c, P } = S;
+    P.part(() => { c.beginPath(); c.ellipse(hx + hr - 2, 0, 7, hr * 0.85, 0, -Math.PI / 2, Math.PI / 2); c.closePath(); }, '#3d4f5a', hx + hr + 2, 0, 7, { gloss: true }); // cap bill
+    for (const s of [-1, 1]) P.part(() => ell(S.c, hx - 1, s * (hr - 0.5), 3.4, 2.6), '#1f2326', hx - 1, s * hr, 3, { ow: 0.6, rim: false }); // earcups
+    P.line([[hx - 1, hr - 0.5], [hx + 6, hr - 1.5], [hx + 9, hr - 4]], '#1f2326', 0.9);
+  },
+};
