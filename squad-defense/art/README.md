@@ -13,10 +13,11 @@ canvas 2D: paths, gradients, outlines and shading, no images or textures.
 ## API
 
 ```js
-import { drawSoldier, CLASSES, WEAPONS, POSES, GAME_WEAPON_ART, GAME_CLASS_ART } from './art/soldier.js';
+import { drawSoldier, CLASSES, BACKPACKS, WEAPONS, POSES, GAME_WEAPON_ART, GAME_CLASS_ART, CLASS_DEFAULT_BACKPACK } from './art/soldier.js';
 
 drawSoldier(ctx, screenX, screenY, sizePx, {
   cls: 'assault',     // assault | vanguard | engineer | medic
+  backpack: 'radio',  // none | radio | shield | tools | medic  (loadout item, any class)
   weapon: 'rifle',    // pistol | smg | rifle | shotgun | lmg | marksman | flamethrower | tool
   pose: 'idle',       // idle | walk | run | fire | reload | build | downed | revive
   facing: angle,      // world angle in radians, 0 = east, canvas y down
@@ -33,14 +34,31 @@ boots) turns off by itself below about 70 px, so small sprites stay clean.
 The light always comes from the top-left of the screen and the drop shadow
 always falls down-right, whatever way the soldier faces.
 
-## What each class looks like
+## What each class looks like (body only)
 
-| Class | Accent | Gear |
+| Class | Accent | Body gear |
 | --- | --- | --- |
-| Assault | blue `#4fa3ff` | compact radio pack with antenna and ammo can, triple mag pouches, grenade bandolier, helmet cam |
-| Vanguard | orange `#ffb347` | stacked three-plate pauldrons with rivets, folded shield plate on the back over a power unit, forearm bracer, face-guard grille, crest helmet |
-| Engineer | green `#5ee08a` | tool pack with two welding tanks and gauges, toolbox, wrench and hammer, cable coil, hard hat with headlamp, hazard-striped pauldrons |
-| Combat Medic | pink `#ff6b8a` | med pack with cross, IV bag, defib unit, cross on helmet and armbands, glowing stim injectors |
+| Assault | blue `#4fa3ff` | triple mag pouches, grenade bandolier, helmet cam |
+| Vanguard | orange `#ffb347` | stacked three-plate pauldrons with rivets, forearm bracer, face-guard grille, crest helmet |
+| Engineer | green `#5ee08a` | hard hat with headlamp, hazard-striped pauldrons, tool loops, hazard tape |
+| Combat Medic | pink `#ff6b8a` | cross on helmet and armbands, chest pouches, glowing stim injectors |
+
+## Backpacks (loadout layer)
+
+Backpacks are separate from the body so they can be part of the loadout: any
+class can wear any pack, or none (then the back of the plate carrier shows).
+Packs keep their own colors; tags and some parts pick up the wearer's accent.
+
+| Id | Pack |
+| --- | --- |
+| `none` | no pack, carrier back panel with drag handle |
+| `radio` | compact radio pack with antenna, ammo can, side pouches |
+| `shield` | folded shield plate over a power unit, hazard chevrons |
+| `tools` | two welding tanks with gauges, toolbox, wrench and hammer, cable coil |
+| `medic` | med pack with cross, IV bag, defib unit |
+
+`CLASS_DEFAULT_BACKPACK` gives a sensible pack per class until loadouts exist.
+New packs are one function each in `soldier.js` plus an entry in `BACKPACKS`.
 
 ## Poses
 
@@ -68,6 +86,7 @@ line with
 ```js
 drawSoldier(ctx, sx, sy, r * 2 * 2.1, {
   cls: GAME_CLASS_ART[CLASSES[p.cls].name],
+  backpack: p.backpack ?? CLASS_DEFAULT_BACKPACK[GAME_CLASS_ART[CLASSES[p.cls].name]],
   weapon: GAME_WEAPON_ART[p.weapon] ?? 'rifle',
   pose,                 // see below
   facing: Math.atan2(p.fy, p.fx),

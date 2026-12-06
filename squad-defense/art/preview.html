@@ -50,6 +50,7 @@
     <div class="stage"><canvas id="hero"></canvas><div class="tag" id="tag"></div></div>
     <div class="panel">
       <div class="grp"><b>Class</b><div class="chips" id="cls"></div></div>
+      <div class="grp"><b>Backpack (loadout, any class)</b><div class="chips" id="bp"></div></div>
       <div class="grp"><b>Weapon</b><div class="chips" id="wpn"></div></div>
       <div class="grp"><b>Pose</b><div class="chips" id="pose"></div></div>
       <div class="grp"><b>Facing and view</b>
@@ -81,9 +82,9 @@
 </div>
 
 <script type="module">
-import { drawSoldier, CLASSES, WEAPONS, POSES } from './soldier.js';
+import { drawSoldier, CLASSES, WEAPONS, POSES, BACKPACKS } from './soldier.js';
 {
-const st = { cls: 'assault', weapon: 'rifle', pose: 'idle' };
+const st = { cls: 'assault', backpack: 'radio', weapon: 'rifle', pose: 'idle' };
 const POSE_NAMES = { idle: 'Idle', walk: 'Walk', run: 'Run', fire: 'Fire', reload: 'Reload', build: 'Build', downed: 'Downed', revive: 'Revive' };
 const $ = (id) => document.getElementById(id);
 function chips(el, items, key) {
@@ -91,15 +92,16 @@ function chips(el, items, key) {
   el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st[key] = b.dataset.k; sync(); });
 }
 chips($('cls'), Object.entries(CLASSES).map(([k, v]) => [k, v.name]), 'cls');
+chips($('bp'), Object.entries(BACKPACKS).map(([k, v]) => [k, v.name]), 'backpack');
 chips($('wpn'), Object.entries(WEAPONS).map(([k, v]) => [k, v.name]), 'weapon');
 chips($('pose'), POSES.map((p) => [p, POSE_NAMES[p]]), 'pose');
 function sync() {
-  for (const [id, key] of [['cls', 'cls'], ['wpn', 'weapon'], ['pose', 'pose']])
+  for (const [id, key] of [['cls', 'cls'], ['bp', 'backpack'], ['wpn', 'weapon'], ['pose', 'pose']])
     for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === st[key]);
   const K = CLASSES[st.cls];
   document.documentElement.style.setProperty('--acc', K.accent);
   $('gear').textContent = `${K.name}: ${K.gear}.`;
-  $('tag').textContent = `${K.name} · ${WEAPONS[st.weapon].name} · ${POSE_NAMES[st.pose]}`;
+  $('tag').textContent = `${K.name} · ${BACKPACKS[st.backpack].name} · ${WEAPONS[st.weapon].name} · ${POSE_NAMES[st.pose]}`;
 }
 sync();
 
@@ -125,7 +127,7 @@ function label(c, x, y, text) { c.fillStyle = 'rgba(231,236,223,0.75)'; c.font =
 function soldierScene(c, x, y, size, o) {
   if (o.pose === 'revive') {
     const ax = x + Math.cos(o.facing) * size * 0.95, ay = y + Math.sin(o.facing) * size * 0.95;
-    drawSoldier(c, ax, ay, size, { cls: o.cls === 'medic' ? 'assault' : 'medic', weapon: 'smg', pose: 'downed', facing: o.facing + Math.PI * 0.55, t: o.t, progress: (o.t % 4) / 4 });
+    drawSoldier(c, ax, ay, size, { cls: o.cls === 'medic' ? 'assault' : 'medic', weapon: 'smg', backpack: 'radio', pose: 'downed', facing: o.facing + Math.PI * 0.55, t: o.t, progress: (o.t % 4) / 4 });
   }
   drawSoldier(c, x, y, size, o);
 }

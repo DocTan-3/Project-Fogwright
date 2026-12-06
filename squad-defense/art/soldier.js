@@ -63,19 +63,19 @@ const BASE = {
 
 export const CLASSES = {
   assault: {
-    name: 'Assault', accent: '#4fa3ff', body: 1, pauldron: 1, gear: 'Ammo rig, radio pack',
+    name: 'Assault', accent: '#4fa3ff', body: 1, pauldron: 1, gear: 'Mag pouches, grenade bandolier, helmet cam',
     pal: { ...BASE },
   },
   vanguard: {
-    name: 'Vanguard', accent: '#ffb347', body: 1.08, pauldron: 1.25, gear: 'Heavy pauldrons, shield plate',
+    name: 'Vanguard', accent: '#ffb347', body: 1.08, pauldron: 1.25, gear: 'Stacked heavy pauldrons, forearm bracer, face guard',
     pal: { ...BASE, armor: '#3e4346', helmet: '#4b5154', fabric: '#56604f', pack: '#3b4144' },
   },
   engineer: {
-    name: 'Engineer', accent: '#5ee08a', body: 1, pauldron: 0.85, gear: 'Tool pack, welding tanks',
+    name: 'Engineer', accent: '#5ee08a', body: 1, pauldron: 0.85, gear: 'Hard hat with headlamp, hazard pauldrons, tool loops',
     pal: { ...BASE, fabric: '#66705a', armor: '#4a5240', helmet: '#c9a43a', pack: '#57603f' },
   },
   medic: {
-    name: 'Combat Medic', accent: '#ff6b8a', body: 0.97, pauldron: 0.85, gear: 'Med pack, stims, IV',
+    name: 'Combat Medic', accent: '#ff6b8a', body: 0.97, pauldron: 0.85, gear: 'Cross helmet and armbands, stim injectors',
     pal: { ...BASE, fabric: '#5d6a5a', armor: '#45514a', helmet: '#d8dcd6', pack: '#4f5c4b' },
   },
 };
@@ -93,6 +93,16 @@ export const WEAPONS = {
   tool: { name: 'Construction Tool', hold: 'tool', rate: 0.5, kick: 1, muzzle: 33, grip: [5, 0], fore: [5, 0], flash: 0, eject: 0, mag: [0, 0] },
 };
 
+// Backpacks are loadout items, separate from the body: any class can wear any
+// pack. Each pack keeps its own colors; the wearer's class accent shows on tags.
+export const BACKPACKS = {
+  none: { name: 'No backpack' },
+  radio: { name: 'Radio Pack', pal: { pack: '#4b5a44' } },
+  shield: { name: 'Shield Plate', pal: { armor: '#3e4346', pack: '#3b4144' } },
+  tools: { name: 'Tool Pack', pal: { pack: '#57603f' } },
+  medic: { name: 'Med Pack', pal: { pack: '#4f5c4b' } },
+};
+
 export const POSES = ['idle', 'walk', 'run', 'fire', 'reload', 'build', 'downed', 'revive'];
 
 // The game's weapon ids mapped to the art weapon to draw.
@@ -103,6 +113,8 @@ export const GAME_WEAPON_ART = {
   lmg: 'lmg', flamer: 'flamethrower', marksman_rifle: 'marksman',
   grenade_launcher: 'shotgun', rocket: 'lmg', tool: 'tool',
 };
+// Default pack per class, until loadouts pick one.
+export const CLASS_DEFAULT_BACKPACK = { assault: 'radio', vanguard: 'shield', engineer: 'tools', medic: 'medic' };
 export const GAME_CLASS_ART = { Assault: 'assault', Vanguard: 'vanguard', Engineer: 'engineer', 'Combat Medic': 'medic' };
 
 // Reload length (seconds) per pose loop; the game can pass progress instead.
@@ -377,9 +389,12 @@ function drawLegs(S, layer) {
 }
 
 // ---------------------------------------------------------------- packs ---
-function drawPack(S) {
-  ({ assault: packAssault, vanguard: packVanguard, engineer: packEngineer, medic: packMedic })[S.opts.cls in CLASSES ? S.opts.cls : 'assault'](S);
-  // pack shoulder straps (all classes)
+function drawPack(S0) {
+  const id = BACKPACKS[S0.opts.backpack] ? S0.opts.backpack : 'none';
+  if (id === 'none') return; // drawTorso adds the carrier's back panel instead
+  const S = { ...S0, pal: { ...S0.pal, ...BACKPACKS[id].pal, accent: S0.pal.accent } };
+  ({ radio: packAssault, shield: packVanguard, tools: packEngineer, medic: packMedic })[id](S);
+  // pack shoulder straps
   const { c, P, pal, K } = S;
   for (const s of [-1, 1]) {
     const build = () => capsule(c, -16 * K.body, s * 9 * K.body, 6, s * 11 * K.body, 2.6, 2.2);
@@ -387,6 +402,16 @@ function drawPack(S) {
     P.stitch(() => { c.beginPath(); c.moveTo(-15 * K.body, s * 9 * K.body); c.lineTo(5, s * 11 * K.body); });
     if (P.hi) { c.fillStyle = '#8b9196'; rr(c, -9, s * 10 - 1.4, 2.6, 2.8, 0.6); c.fill(); }
   }
+}
+// no pack: the back of the plate carrier, with a drag handle and a name tape
+function backPanel(S) {
+  const { c, P, pal, K } = S;
+  const b = K.body;
+  const plate = () => rr(c, -19 * b, -12 * b, 9, 24 * b, 3.5);
+  P.part(plate, pal.armor, -14.5 * b, 0, 12);
+  P.stitch(() => rr(c, -18 * b, -11 * b, 7, 22 * b, 3));
+  if (P.hi) { rr(c, -17.5 * b, -3, 2.4, 6, 1); c.strokeStyle = '#2a302a'; c.lineWidth = 1; c.stroke(); }
+  c.fillStyle = alpha(pal.accent, 0.85); rr(c, -13.6 * b, -5, 2.2, 10, 0.6); c.fill();
 }
 function antenna(S, ax, ay, len, sway) {
   const { c, P, pal } = S;
@@ -505,6 +530,7 @@ function drawTorso(S) {
   const b = K.body, br = R.breathe;
   const rx = 14 * b + br * 0.15, ry = (25.5 + br * 0.45) * b;
   P.part(() => ell(c, -4, 0, rx, ry), pal.fabric, -4, 0, 26);
+  if (!BACKPACKS[opts.backpack] || opts.backpack === 'none') backPanel(S);
   // plate carrier
   const plate = () => {
     c.beginPath(); c.moveTo(-6, -18 * b); c.quadraticCurveTo(10, -17 * b, 11.5, 0);
@@ -685,7 +711,7 @@ const lerpP = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
 
 function hose(S, to) {
   const { c } = S;
-  const from = [-20, 14];
+  const from = S.opts.backpack && S.opts.backpack !== 'none' ? [-20, 14] : [-12, 17];
   for (const [w, col] of [[3.4, S.pal.outline], [2.4, '#2c2c2a']]) {
     c.beginPath(); c.moveTo(from[0], from[1]);
     c.bezierCurveTo(-12, 26, to[0] - 10, to[1] + 10, to[0], to[1]);
@@ -1068,7 +1094,7 @@ function drawDowned(S) {
   c.save(); c.translate(-10, 26); c.rotate(0.35);
   drawWeaponGeometry(S, wName, { slung: true }); c.restore();
   // pack edges peeking out from under the body
-  P.part(() => rr(c, -26 * b, -16, 26, 32, 6), pal.pack, -13, 0, 18, { rim: false });
+  if (S.opts.backpack && S.opts.backpack !== 'none') P.part(() => rr(c, -26 * b, -16, 26, 32, 6), (BACKPACKS[S.opts.backpack]?.pal || pal).pack, -13, 0, 18, { rim: false });
   // legs stretched out behind (towards -x), one bent
   const hipR = [-22, 6], hipL = [-22, -6];
   const kneeL = [-33, -14], footL = [-46, -12];
