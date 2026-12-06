@@ -58,3 +58,6 @@ Railgun (support weapon, two-handed), Marksman page 3, needs a data pack. Max 1 
 
 ## EX1 Stub (approved 2026-12-06)
 Disposable Rocket (support weapon, two-handed), from the Disposable Rockets call, Explosives page 1. 1 shot then discarded, damage 130 splash, armor pen 4, range 18, noise 24, bullet XL, tags explosive, plate-breaker. Goes in the support slot, so it no longer stows your secondary.
+
+## MR90 Farsight (approved 2026-12-06)
+Sniper rifle (Marksman, two-handed, bolt action), Marksman page 4, needs a data pack. 40 RPM with a bolt cycle, damage 100, armor pen 3, mag 5, reserve 6 spare mags (30), reload 2.6 s, range 30, noise 24, bullet L, tags piercing (1 bug).
