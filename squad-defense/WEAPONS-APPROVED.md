@@ -109,3 +109,9 @@ Personal perk, Field Medical page 2. Healing a squadmate gives you +20% move spe
 
 ## Second Chance (approved 2026-12-06)
 Team perk, Field Medical page 5. Revived squadmates return with 60% health instead of 30%; the first revive each mission takes half the time. Counts once per squad. No noise.
+
+## Cluster Pod (approved 2026-12-06)
+Throwable, Explosives page 2. 2 charges per mission, throw range 9, fuse 1.2 s, splits into 5 bomblets over a 4 tile patch, 35 damage each, armor pen 2, noise 18, tags explosive.
+
+## Rig rule
+Support weapons that need a rig (the Pike) drop with their own rig as a separate pickup. Reloading needs the rig worn by you or a teammate.
