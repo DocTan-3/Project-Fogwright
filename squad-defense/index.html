@@ -38,7 +38,8 @@
   #obj .done { color: var(--dim); text-decoration: line-through; }
   #obj .meter { width: 100%; }
   #mini { position: fixed; top: 8px; right: 8px; width: 176px; height: 176px; z-index: 5; border: 0; background: transparent; image-rendering: pixelated; }
-  #help { position: absolute; bottom: 64px; left: 8px; max-width: 220px; font-size: 11px; color: var(--dim); background: var(--panel); border: 1px solid var(--line); padding: 6px 9px; }
+  #hint { position: absolute; bottom: 76px; left: 50%; transform: translateX(-50%); font-size: 12px; color: var(--text, #ddd); background: var(--panel); border: 1px solid var(--line); padding: 5px 12px; transition: opacity .6s; pointer-events: none; }
+  #hint.faded { opacity: 0; }
   .screen { position: fixed; inset: 0; overflow: auto; background: rgba(8, 10, 8, 0.94); display: flex; justify-content: center; align-items: flex-start; padding: 28px 16px; }
   .card { max-width: 980px; width: 100%; }
   h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: 0.5px; }
@@ -150,7 +151,7 @@
   <div id="ring" class="hidden"></div>
   <div id="obj"></div>
   <canvas id="mini" width="224" height="168"></canvas>
-  <div id="help">WASD move · Shift run · Mouse aim · Click fire · R reload · 1 primary · 2 secondary · 3 support · 4 backpack · G grenade · X backup item · E interact · hold Q support calls, release, click to place · M map · Enter skip timer · Esc pause</div>
+  <div id="hint" class="faded"></div>
 </div>
 
 <div id="menu" class="menu">
@@ -236,6 +237,7 @@
   <div class="card" style="max-width:420px;text-align:center;margin-top:18vh">
     <h1>Paused</h1>
     <p class="sub">Esc to resume.</p>
+    <p class="sub" style="text-align:left;font-size:12px">WASD move · Shift run · Mouse aim · Click fire · R reload · 1 primary · 2 secondary · 3 support · 4 backpack · G grenade · X backup item · E interact · hold Q support calls, release, click to place · M map · Enter skip timer</p>
     <p class="sub">Gore <span class="goreSeg"></span></p>
     <div class="row2" style="justify-content:center">
       <button id="resume" type="button">Resume</button>

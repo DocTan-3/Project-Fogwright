@@ -255,7 +255,7 @@ function deploy(seed, size, mode) {
   lastSeed = seed; lastSize = size; lastMode = mode;
   const players = buildSquad(seed, size, { ...build, name: 'You' });
   state = createMission({ seed, mode, players });
-  renderer.reset();
+  renderer.reset(); hintsSeen.clear(); $('hint').classList.add('faded');
   $('obj').classList.toggle('hidden', mode !== 'op');
   $('mini').classList.toggle('hidden', mode !== 'op');
   human = state.players[0];
@@ -281,6 +281,18 @@ function setPaused(v) {
   last = performance.now();
 }
 
+const hintsSeen = new Set(); let hintTimer = 0;
+function hint(id, text, seconds = 4) {
+  if (hintsSeen.has(id)) return;
+  hintsSeen.add(id);
+  const el = $('hint'); el.textContent = text; el.classList.remove('faded');
+  clearTimeout(hintTimer); hintTimer = setTimeout(() => el.classList.add('faded'), seconds * 1000);
+}
+function contextHints() {
+  const g = human.guns[human.slot], w = WEAPONS[g.id];
+  if (!w.infinite && g.mag === 0 && !g.reloadLeft) hint('reload', 'Press R to reload');
+  if (human.strats.length) hint('calls', 'Support call ready: hold Q, release, click to place');
+}
 function showBanner(text, sub = '', seconds = 3) { banner = { text, sub, until: performance.now() + seconds * 1000 }; }
 
 // ---- Input -----------------------------------------------------------------------
@@ -394,6 +406,7 @@ function frame(now) {
   };
   renderer.draw(state, prev, state.result ? 1 : Math.min(1, acc / STEP_MS), view);
   drawHud();
+  contextHints();
   if (state.result) { gameOver(); return; }
   requestAnimationFrame(frame);
 }
