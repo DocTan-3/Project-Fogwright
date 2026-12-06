@@ -103,3 +103,77 @@ does not already.
 `GAME_WEAPON_ART` maps the game's weapon ids to the drawn weapons. Grenade
 launcher and rocket have no drawing of their own yet and fall back to the
 shotgun and LMG shapes.
+
+# Bugs, defenses and terrain
+
+Same soft-shaded style as the soldiers, same light (top-left) and shadow
+(down-right). `kit.js` holds the shared painter and shape helpers; `bugs.js`
+and `base.js` import it. `world.html` is the viewer for all of it (serve the
+folder as above and open `world.html`).
+
+## Bugs (`bugs.js`)
+
+```js
+import { drawBug, BUGS, BUG_ARMOR, GAME_BUG_ART, drawAcidGlob, drawAcidPool } from './art/bugs.js';
+
+drawBug(ctx, screenX, screenY, sizePx, {
+  kind: 'warrior',  // skitter | warrior | spitter | ravager | broodmother | nest | burrower | bomber | shrieker
+  pose: 'walk',     // idle | walk | attack | dead  (+ emerge for burrower, spawn for nest)
+  facing: angle,    // radians, 0 = east
+  t: seconds,
+  elite: false,     // darker, redder shell, bone crest, glowing veins, doubled front armor
+  hp: 1,            // 0..1, cracks and leaking glow below 0.6
+  scheme: 'rust',   // rust (chosen) | violet | bone
+  seed: e.id,       // gait phase and small variation per bug
+});
+```
+
+Doc's picks: hard-shell arachnid insects, rust chitin with acid green glow,
+elites marked by an armor crest plus glowing veins, the game's roster plus
+three new bugs (Burrower, Bile Bomber, Shrieker).
+
+**Armor and flanking.** Every bug wears plates on its front and sides and has a
+soft, pale, glowing weak spot at the rear (the abdomen tip; the Broodmother's
+is around her ovipositor, the Burrower's is its tail). `BUG_ARMOR` gives
+suggested armor per facing for the build, not tuned yet. Elites draw a second
+layer of front armor and should add +1 front and side.
+
+Size: pass about `radius * 2 * 2.1` like the soldiers, times
+`ELITE.radius` (1.2) for elites. The Broodmother and Ravager are scaled to fit
+their footprint.
+
+`drawAcidGlob` draws a spitter projectile in flight; `drawAcidPool` a puddle
+on the ground.
+
+## Structures and objectives (`base.js`)
+
+```js
+import { drawStructure, STRUCTURES, GAME_STRUCTURE_ART } from './art/base.js';
+
+drawStructure(ctx, screenX, screenY, sizePx, {
+  kind: 'sentry',   // sentry | heavy_sentry | barricade | mine | tar | hq | terminal | uplink | sample | extraction | tank | wall | crate
+  facing: angle,    // turret aim, barricade long axis, sample canister turn
+  t: seconds,
+  hp: 1,            // scorch, smoke, sparks, cracks as it drops
+  firing: false,    // turrets: alternating muzzle flash and recoil
+  progress: null,   // objectives: 0..1 ring
+  active: false,    // objectives: lit / in use (screen on, dish turning, flare smoke)
+  links: { n, e, s, w }, // wall only: which neighbours are wall too
+});
+```
+
+Military prefab look: olive and gunmetal with hazard stripes, concrete,
+sandbags. `GAME_STRUCTURE_ART` maps the game's device and objective ids.
+
+## Terrain (`base.js`)
+
+- `drawGround(ctx, x, y, w, h, { seed, unit })`: mottled rusty rock with
+  cracks, pebbles, dust and scrub. Draw once into an offscreen canvas.
+- `drawPlateau(ctx, outlinePts, { height, seed })`: raised ledge with cast
+  shadow, cliff face on the south side and a lit rim on north and west edges.
+  This can replace the blob plateaus in `client/terrain.js`.
+- `drawRock`, `drawCreep` (hive goo with pulsing veins, for nests and
+  bug-held ground), `drawCrater`, `drawScrub`.
+
+None of this is wired into `client/render.js` yet, on purpose: that belongs to
+the build work, like the soldier hookup above.
