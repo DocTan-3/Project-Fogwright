@@ -41,3 +41,7 @@ status: RULES AND SLOTS APPROVED by Doc 09:41Z. Individual attachments pitched o
 - View +4 tiles in the aim direction, range +10%. Aim-down time +20%, -5% move speed while aiming. No tags, no noise change.
 - Look: long dark tube scope, green-tinted front lens, brass adjuster ring, mounted on the rail.
 - (Snare Line throwable was rejected and removed.)
+
+### BP6 Steady Bipod (grip; Marksman and LMG types; Marksman page 3, rare) - APPROVED as pitched
+- Standing still 1 s: spread -30%, recoil removed. Auto-folds when you move; re-deploying takes 1 s. -10% move speed while carried. No tags, no noise change.
+- Look: two thin steel legs folded under the barrel, rubber feet, small blue light when set.
