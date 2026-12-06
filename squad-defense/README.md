@@ -2,7 +2,7 @@
 
 A top-down co-op horde game in plain shapes: a sci-fi bug war where a squad drops onto a hostile planet against impossible odds, completes its objectives while the swarm escalates, and fights its way to the dropship. Inspired by Helldivers, SAS: Zombie Assault and Orcs Must Die. This folder is a new game, separate from Fogwright and from `war-game/`.
 
-- **Milestone 1:** one defend-then-extract mission ("Hold the base"). You pick one of four classes and bots fill the squad (4, 8 or 12 players).
+- **Milestone 1:** one defend-then-extract mission ("Hold the base"). Everyone starts as a cadet (no classes) and bots fill the squad (4, 8 or 12 players).
 - **Milestone 2:** operations on a big scrolling procedural map with objectives, breakable and buildable parts, an escalating spawn director, weapon view cones with shared squad vision, bot personalities, and organic terrain with ledges. "Operation" is now the default mission; "Hold the base" is still there.
 
 ## Run it
@@ -20,7 +20,7 @@ npm run build            # one self-contained HTML file in dist/squad-defense.ht
 
 `node tools/balance.mjs --missions 60 --sizes 4,12 --size-missions 20` runs a shorter pass. Missions run in parallel worker threads (`--workers N`). The last full reports are [BALANCE-op.md](BALANCE-op.md) (operations) and [BALANCE.md](BALANCE.md) (Hold the base).
 
-**Start screen:** built phone-first. The home tab shows the next mission, your loadout and one big **Deploy** button. The bottom tabs hold everything else: **Loadout** (class, weapons, support, items, each on its own sub-tab), **Mission** (mission type, squad size, seed under Advanced), **Ship** (locked until the progression milestone) and **Help**. Your choices are saved in the browser.
+**The ship hub (start screen):** built phone-first, and the menu *is* the player's ship. The Bridge tab shows a top-down ship whose five decks (Bridge, Armory, R&D Bay, Neural Core, Drop Bay) light up and gain Mk I to V tiers as your profile grows; tap a deck to open it. Under it are the next mission and one big **Deploy** button. Tabs: **Loadout** (weapons, support, items, gear), **Mission** (type, squad size, seed), **Ship** (R&D divisions, the skill tree as a list per branch, deck status) and **Help**. Your profile (level, XP, skill points, research, resources) and loadout are saved in the browser; finishing a mission credits XP and banks loot you carried out (`src/ship.js`, `client/ship.js`, `client/profile.js`).
 
 **Controls:** WASD move · Shift run (uses stamina) · mouse aim · left click fire · R reload · Q swap weapon · 1-4 call in support at the cursor · Z/X use backup items (grenades go to the cursor) · walk over scrap and dropped weapons to pick them up · Enter skip the prep timer · Esc pause. Gamepad and touch come with the crossplay work (see Crossplay).
 

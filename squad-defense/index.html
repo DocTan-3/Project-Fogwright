@@ -84,6 +84,47 @@
   .tabbar button { flex: 1; max-width: 140px; background: transparent; color: var(--dim); border-radius: 10px; padding: 8px 4px; font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 52px; }
   .tabbar button .ic { font-size: 18px; line-height: 1; }
   .tabbar button.on { color: var(--accent); background: #17261b; }
+
+  /* ---- the ship hub ---- */
+  .mhead { flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  .who { display: flex; flex-direction: column; flex: 1; min-width: 150px; }
+  .xp { flex: 1; min-width: 130px; }
+  .xp .meter { height: 7px; margin: 0 0 2px; }
+  .bank { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; width: 100%; }
+  .bank span b { margin-left: 3px; }
+  .dim { color: var(--dim); }
+  .shipcard { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px 10px; margin-top: 6px; }
+  .shipfoot { display: flex; justify-content: space-between; font-size: 12px; padding: 0 4px; }
+  .shipsvg { width: 100%; height: auto; display: block; }
+  .shipsvg .hull { fill: #1a221b; stroke: #3d4a39; stroke-width: 2; }
+  .shipsvg .rib { stroke: #2c3628; stroke-width: 1.5; fill: none; }
+  .shipsvg .exh { fill: #ff9d4a; opacity: .75; stroke: none; }
+  .shipsvg .room { cursor: pointer; outline: none; }
+  .shipsvg .room rect { fill: #121712; stroke: #2f392b; stroke-width: 1.5; }
+  .shipsvg .room.lit rect { stroke: var(--accent); fill: #14231a; }
+  .shipsvg .room:hover rect, .shipsvg .room:focus rect { fill: #1d3524; }
+  .shipsvg text { fill: var(--text); font: 600 9.5px system-ui, sans-serif; pointer-events: none; }
+  .shipsvg .room:not(.lit) text { fill: var(--dim); }
+  .shipsvg .pip { fill: #28322a; } .shipsvg .pip.on { fill: var(--accent); }
+  .mk { color: var(--accent); font-size: 12px; font-weight: 600; margin-left: 6px; }
+  .deck { cursor: pointer; }
+  button.small { padding: 6px 12px; font-size: 13px; min-height: 36px; }
+  button:disabled { opacity: .4; cursor: default; }
+  .div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+  .div .dh { display: flex; flex-direction: column; margin-bottom: 4px; }
+  .page { margin-top: 8px; } .page.shut { opacity: .55; }
+  .ph { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); display: flex; flex-direction: column; margin-bottom: 4px; }
+  .ph .dim { text-transform: none; letter-spacing: 0; }
+  .gear { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); }
+  .pts { padding: 10px 2px; } .pts b { color: var(--accent); font-size: 20px; }
+  .pills { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 10px; }
+  .pills button { flex: none; background: transparent; color: var(--text); border: 1px solid var(--c); padding: 8px 12px; border-radius: 20px; font-weight: 600; }
+  .pills button.on { background: var(--c); color: #0b0d0a; }
+  .node { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
+  .node .d { grid-column: 1; } .node button { grid-column: 2; grid-row: 1 / span 2; }
+  .node.off { opacity: .5; } .node.notable { border-color: #5b6a4e; } .node.keystone { border-color: #b8923a; }
+  .gain { color: var(--accent); font-size: 15px; margin: 4px 0 10px; line-height: 1.6; }
+  .gain .up { color: #ffe58a; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -96,13 +137,21 @@
   <div id="bottom"></div>
   <div id="obj"></div>
   <canvas id="mini" width="224" height="168"></canvas>
-  <div id="help">WASD move · Shift run · Mouse aim · Click fire · R reload · Q swap · 1-4 call support at cursor · Z/X backup items · Enter skip timer · Esc pause · walk over scrap to pick it up</div>
+  <div id="help">WASD move · Shift run · Mouse aim · Click fire · R reload · Q swap · 1-5 call support at cursor · Z/X backup items · Enter skip timer · Esc pause · walk over scrap to pick it up</div>
 </div>
 
 <div id="menu" class="menu">
-  <header class="mhead"><span class="logo">Squad Defense</span><span class="tag">working title · prototype</span></header>
+  <header class="mhead">
+    <div class="who"><span class="logo" id="shipName">Squad Defense</span><span class="tag" id="rankLine"></span></div>
+    <div class="xp"><div class="meter"><div id="xpFill" style="width:0"></div></div><span class="tag" id="xpText"></span></div>
+    <div class="bank" id="bank"></div>
+  </header>
   <main class="mbody">
     <section id="tab-home" class="tab">
+      <div class="shipcard">
+        <div id="shipArt"></div>
+        <div class="shipfoot"><span id="shipReady"></span><span class="dim">Tap a deck to open it</span></div>
+      </div>
       <div class="hero">
         <div class="kicker">Next drop</div>
         <div class="mtitle" id="sumMission"></div>
@@ -113,17 +162,17 @@
         <div class="kicker">Your loadout <span class="edit">Change ›</span></div>
         <div id="sumLoadout"></div>
       </div>
-      <p class="hint">Complete the objectives while the swarm escalates, then reach the landing zone. Armored bugs show grey plates: flank them or bring heavier guns. Scrap only counts if you carry it out.</p>
+      <p class="hint" id="homeHint">Complete the objectives while the swarm escalates, then reach the landing zone. Armored bugs show grey plates: flank them or bring heavier guns. Loot only counts if you carry it out.</p>
     </section>
 
     <section id="tab-loadout" class="tab hidden">
       <nav class="seg" id="loadoutSeg">
-        <button data-sub="class" class="on">Class<span></span></button><button data-sub="weapons">Weapons<span></span></button><button data-sub="support">Support <span id="cntSupport"></span></button><button data-sub="items">Items <span id="cntItems"></span></button>
+        <button data-sub="weapons" class="on">Weapons<span></span></button><button data-sub="support">Support <span id="cntSupport"></span></button><button data-sub="items">Items <span id="cntItems"></span></button><button data-sub="gear">Gear<span></span></button>
       </nav>
-      <div class="sub-page" data-sub="class"><div class="list" id="classes"></div></div>
-      <div class="sub-page hidden" data-sub="weapons"><h2>Main weapon</h2><div class="list" id="primary"></div><h2>Secondary</h2><div class="list" id="secondary"></div></div>
-      <div class="sub-page hidden" data-sub="support"><p class="hint">Pick 4. Called in with 1 to 4 at the cursor.</p><div class="list" id="strats"></div></div>
-      <div class="sub-page hidden" data-sub="items"><p class="hint">Pick 2. Used with Z and X.</p><div class="list" id="items"></div></div>
+      <div class="sub-page" data-sub="weapons"><h2>Main weapon</h2><div class="list" id="primary"></div><h2>Secondary</h2><div class="list" id="secondary"></div></div>
+      <div class="sub-page hidden" data-sub="support"><p class="hint" id="supportHint"></p><div class="list" id="strats"></div></div>
+      <div class="sub-page hidden" data-sub="items"><p class="hint" id="itemsHint"></p><div class="list" id="items"></div></div>
+      <div class="sub-page hidden" data-sub="gear"><p class="hint">Armor and helmet give small perks. Implants fit the slots you open on the skill tree.</p><h2>Armor</h2><div class="list" id="armors"></div><h2>Helmet</h2><div class="list" id="helmets"></div><h2>Implants</h2><div class="list" id="cybers"></div></div>
     </section>
 
     <section id="tab-mission" class="tab hidden">
@@ -131,17 +180,20 @@
       <div class="list" id="modes"></div>
       <h2>Squad size</h2>
       <nav class="seg" id="sizes"><button data-size="4">4</button><button data-size="8">8</button><button data-size="12">12</button></nav>
-      <p class="hint">Bots fill every empty slot. Bigger squads face bigger swarms.</p>
+      <p class="hint">Bots fill every empty slot, at your level. Bigger squads face bigger swarms.</p>
       <details class="adv"><summary>Advanced</summary>
         <div class="row2"><label>Seed <input id="seed" size="10"></label><button class="ghost" id="reroll" type="button">New seed</button></div>
+        <div class="row2" style="margin-top:12px"><button class="ghost" id="resetProfile" type="button">Reset my profile</button></div>
       </details>
     </section>
 
     <section id="tab-ship" class="tab hidden">
-      <div class="locked">
-        <div class="mtitle">Ship and R&amp;D</div>
-        <p class="hint">Your ship, the passive tree and the R&amp;D divisions arrive with the progression milestone. Scrap you extract with is already counted at the end of each mission.</p>
-      </div>
+      <nav class="seg" id="shipSeg">
+        <button data-sub="rnd" class="on">R&amp;D<span></span></button><button data-sub="skills">Skills <span id="cntPoints"></span></button><button data-sub="decks">Decks<span></span></button>
+      </nav>
+      <div class="sub-page" data-sub="rnd"><p class="hint">Research gear with what you bring back. Resources only count if you extract with them. Pages open in order.</p><div id="rndList"></div></div>
+      <div class="sub-page hidden" data-sub="skills"><div id="skillList"></div></div>
+      <div class="sub-page hidden" data-sub="decks"><p class="hint">Your ship upgrades itself as you rank up, research and train.</p><div class="list" id="deckList"></div></div>
     </section>
 
     <section id="tab-help" class="tab hidden">
@@ -149,16 +201,16 @@
       <div class="list">
         <div class="opt"><div class="t">Move and aim</div><div class="d">WASD to move, Shift to run (uses stamina), mouse to aim, click to fire.</div></div>
         <div class="opt"><div class="t">Weapons</div><div class="d">R reload, Q swap. Your view cone comes from the weapon in your hands.</div></div>
-        <div class="opt"><div class="t">Support and items</div><div class="d">1 to 4 call in support at the cursor. Z and X use backup items.</div></div>
+        <div class="opt"><div class="t">Support and items</div><div class="d">1 to 5 call in support at the cursor. Z and X use backup items.</div></div>
         <div class="opt"><div class="t">Other</div><div class="d">Enter starts the wave early (Hold the base). Esc pauses. Gamepad and touch controls come with the crossplay milestone.</div></div>
       </div>
     </section>
   </main>
   <nav class="tabbar" id="tabbar">
-    <button data-tab="home" class="on"><span class="ic">▶</span>Deploy</button>
+    <button data-tab="home" class="on"><span class="ic">▶</span>Bridge</button>
     <button data-tab="loadout"><span class="ic">⚙</span>Loadout</button>
     <button data-tab="mission"><span class="ic">◎</span>Mission</button>
-    <button data-tab="ship"><span class="ic">🔒</span>Ship</button>
+    <button data-tab="ship"><span class="ic">✦</span>Ship</button>
     <button data-tab="help"><span class="ic">?</span>Help</button>
   </nav>
 </div>
@@ -177,11 +229,12 @@
 <div id="over" class="screen hidden">
   <div class="card" style="max-width:760px">
     <h1 id="overTitle"></h1>
+    <div id="overGain" class="gain"></div>
     <p class="sub" id="overSub"></p>
     <table id="overStats"></table>
     <div class="row2" style="margin-top:16px">
       <button id="again" type="button">Replay this seed</button>
-      <button class="ghost" id="newMission" type="button">Back to loadout</button>
+      <button class="ghost" id="newMission" type="button">Back to the ship</button>
     </div>
   </div>
 </div>

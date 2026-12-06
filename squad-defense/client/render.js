@@ -4,7 +4,7 @@
 // The darkness outside your squad's view cones is drawn here from the same rules as src/vision.js;
 // bugs outside the squad's sight are not drawn at all.
 
-import { CLASSES, DEVICES, ENEMIES, OPS, RULES, STRATAGEMS, VISION, WEAPONS } from '../src/config.js';
+import { DEVICES, ENEMIES, OPS, RULES, STRATAGEMS, VISION, WEAPONS } from '../src/config.js';
 import { drawSoldier, GAME_WEAPON_ART } from '../art/soldier.js';
 import { drawBug } from '../art/bugs.js';
 import { drawCreep, drawStructure } from '../art/base.js';
@@ -20,6 +20,8 @@ const SENTRY_LOOK = {
   rocket_sentry: ['#7a8a6a', '#ffd27a', 0.42, 5],
   flame_sentry: ['#8a6a5a', '#ff8a3c', 0.4, 4],
 };
+// loot tint pairs by resource (pickups are kind 'loot' with a res)
+const LOOT_COLORS = { scrap: ['#e8c86a', '#c9a24a'], bio: ['#9cff57', '#6fc23a'], alloy: ['#b4c4d4', '#8296a8'], data: ['#62d6ff', '#3a9cc4'] };
 const ARMOR_COLORS = [null, '#8a9399', '#b4bcc2', '#dfe5ea', '#ffffff'];
 const COLORS = {
   shot: '#ffe58a', spit: '#9cff57', extract: '#58f0a0',
@@ -76,7 +78,7 @@ export function createRenderer(canvas, mini) {
   function addEvents(state) {
     for (const e of state.events) {
       if (e.type === 'deflect') fx.push({ kind: 'spark', x: e.x, y: e.y, t: 0, life: 6, color: '#e8eef5' });
-      else if (e.type === 'scrap') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.7, t: 0, life: 10, color: '#e8c86a' });
+      else if (e.type === 'scrap') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.7, t: 0, life: 10, color: LOOT_COLORS[e.res]?.[0] ?? '#e8c86a' });
       else if (e.type === 'drop') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 1.2, t: 0, life: 14, color: '#ffd27a' });
       else if (e.type === 'boom') fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#ff9a3c' });
       else if (e.type === 'tank_boom') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 3.2, t: 0, life: 20, color: '#ff5a2a' });
@@ -260,13 +262,14 @@ export function createRenderer(canvas, mini) {
   function drawPickup(k) {
     const [sx, sy] = toScreen(k.x, k.y);
     const s = scale;
-    if (k.kind === 'scrap') {
+    if (k.kind === 'loot') {
+    const tint = LOOT_COLORS[k.res] ?? LOOT_COLORS.scrap;
       const n = Math.min(5, 1 + Math.floor(k.amount / 6));
       const pulse = 0.85 + 0.15 * Math.sin(performance.now() / 250 + k.id);
       ctx.fillStyle = 'rgba(0,0,0,0.3)'; circle(sx + 2, sy + 3, s * 0.3); ctx.fill();
       for (let i = 0; i < n; i++) {
         const ox = ((i * 37) % 7 - 3) * s * 0.07, oy = ((i * 53) % 5 - 2) * s * 0.07;
-        ctx.fillStyle = i % 2 ? '#c9a24a' : '#e8c86a';
+        ctx.fillStyle = i % 2 ? tint[1] : tint[0];
         poly(sx + ox, sy + oy, s * 0.16 * pulse, 4, i + k.id); ctx.fill();
       }
     } else {
@@ -466,7 +469,7 @@ export function createRenderer(canvas, mini) {
       dot(state.extract.x, state.extract.y, 4, COLORS.extract);
     } else if (state.base) dot(state.base.x, state.base.y, 4, COLORS.baseInner);
     for (const e of state.enemies) if (seen.has(e.id)) dot(e.x, e.y, e.type === 'nest' ? 3 : 1.3, '#ff6b5a');
-    for (const p of state.players) if (p.alive) dot(p.x, p.y, p.id === view.humanId ? 3 : 2, CLASSES[p.cls].color);
+    for (const p of state.players) if (p.alive) dot(p.x, p.y, p.id === view.humanId ? 3 : 2, p.id === view.humanId ? '#58f0a0' : '#9fb0a0');
     if (state.mode === 'op') {
       const [x0, y0] = toWorld(0, 48), [x1, y1] = toWorld(W, H - 62);
       mctx.strokeStyle = 'rgba(255,255,255,0.5)'; mctx.lineWidth = 1;
