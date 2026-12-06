@@ -80,7 +80,7 @@ export function createRenderer(canvas, mini) {
   const toWorld = (sx, sy) => [(sx - ox) / scale, (sy - oy) / scale];
   const onScreen = (x, y, pad = 2) => { const [sx, sy] = toScreen(x, y); return sx > -pad * scale && sy > -pad * scale && sx < W + pad * scale && sy < H + pad * scale; };
 
-  function reset() { cam.ready = false; fx.length = 0; terrainFor = null; pendingCalls.clear(); lastPos.clear(); }
+  function reset() { exploredFor = null; cam.ready = false; fx.length = 0; terrainFor = null; pendingCalls.clear(); lastPos.clear(); }
 
   function addEvents(state) {
     for (const e of state.events) {
@@ -136,7 +136,11 @@ export function createRenderer(canvas, mini) {
     drawFx();
     drawFog(state, me, lerpP);
     drawCursor(view);
+    if (live) focusAt = lerpP(live);
+    if (!explored || explored.length !== state.map.w * state.map.h || terrainFor !== exploredFor) { setupExplored(state); exploredFor = terrainFor; }
+    markExplored(state, me ? me.squad : 1);
     if (mctx) drawMini(state, view, seen);
+    drawBigMap(state, view, seen);
   }
 
   // ---- world ---------------------------------------------------------------------------
@@ -454,34 +458,113 @@ export function createRenderer(canvas, mini) {
     ctx.stroke();
   }
 
-  // ---- minimap ------------------------------------------------------------------------------
+  // ---- radar minimap + full map (M) ----------------------------------------------------------
+  // Prototype rules (my guesses, tune in MAP_RULES): the minimap is a round radar centred on you that
+  // shows bugs within RADAR_RANGE tiles even in the dark (client-only; the sim's sight is unchanged).
+  // Press M for the whole map: only explored ground is drawn. Defend missions start fully explored.
+  // Operation objectives show on the map once found (touched) or done; extraction shows once all are done.
+  const MAP_RULES = { radarRange: 24, preExplored: (state) => state.mode !== 'op', objectives: 'found' };
+  let exploredFor = null, explored = null, cover = null, coverCtx = null, mapOpen = false, big = null, focusAt = [0, 0];
+
+  function setupExplored(state) {
+    const { w, h } = state.map;
+    explored = new Uint8Array(w * h);
+    cover = document.createElement('canvas'); cover.width = w; cover.height = h;
+    coverCtx = cover.getContext('2d');
+    coverCtx.fillStyle = 'rgba(5,7,5,1)'; coverCtx.fillRect(0, 0, w, h);
+  }
+  function mark(state, x, y) {
+    const tx = Math.floor(x), ty = Math.floor(y), { w, h } = state.map;
+    if (tx < 0 || ty < 0 || tx >= w || ty >= h || explored[ty * w + tx]) return;
+    explored[ty * w + tx] = 1; coverCtx.clearRect(tx, ty, 1, 1);
+  }
+  function markExplored(state, squad) {
+    if (MAP_RULES.preExplored(state)) return;
+    for (const p of state.players) {
+      if (!p.alive || p.squad !== squad) continue;
+      const a = Math.atan2(p.fy, p.fx), half = Math.acos(WEAPONS[p.guns[p.slot].id].view[1]);
+      const range = viewCone(p).range;
+      const ray = (ang, len) => {
+        const dx = Math.cos(ang), dy = Math.sin(ang);
+        for (let d = 0; d <= len; d += 0.5) {
+          const x = p.x + dx * d, y = p.y + dy * d;
+          mark(state, x, y);
+          if (isRock(state.map, Math.floor(x), Math.floor(y))) break;
+        }
+      };
+      for (let i = 0; i < 36; i++) ray((i / 36) * Math.PI * 2, VISION.around);
+      for (let i = 0; i <= 64; i++) ray(a - half + (2 * half * i) / 64, range);
+    }
+  }
+  const objShown = (o) => MAP_RULES.objectives === 'always' || o.done || o.touched;
+  const knownTile = (state, x, y) => MAP_RULES.preExplored(state) || !!explored[Math.floor(y) * state.map.w + Math.floor(x)];
+
+  // draw blips in tile units into ctx2d (already transformed so 1 unit = 1 tile); px = pixel size in tiles
+  function mapMarkers(c, state, view, seen, px, radarRange, at) {
+    const dot = (x, y, r, color) => { c.fillStyle = color; c.beginPath(); c.arc(x, y, r * px, 0, Math.PI * 2); c.fill(); };
+    const inR = (x, y) => !radarRange || Math.hypot(x - at[0], y - at[1]) <= radarRange;
+    if (state.op) {
+      for (const o of state.op.objectives) {
+        const q = o.type === 'sample' ? o.item : o;
+        if (objShown(o) && inR(q.x, q.y)) dot(q.x, q.y, 4, o.done ? '#5a6a55' : '#ffd34d');
+      }
+      for (const b of state.op.breaches) if (inR(b.x, b.y)) dot(b.x, b.y, 4, '#ff4a3a');
+      if (state.op.objectives.every((o) => o.done) && inR(state.extract.x, state.extract.y)) dot(state.extract.x, state.extract.y, 4, COLORS.extract);
+    } else if (state.base) dot(state.base.x, state.base.y, 4, COLORS.baseInner);
+    for (const e of state.enemies) {
+      if (e.dead) continue;
+      if (radarRange ? Math.hypot(e.x - at[0], e.y - at[1]) <= radarRange : seen.has(e.id)) dot(e.x, e.y, e.type === 'nest' ? 3.2 : 1.6, '#ff6b5a');
+    }
+    for (const p of state.players) if (p.alive) dot(p.x, p.y, p.id === view.humanId ? 3.4 : 2.4, CLASSES[p.cls]?.color || '#9fe');
+  }
+
   function drawMini(state, view, seen) {
     const mw = mini.clientWidth, mh = mini.clientHeight;
     if (!mw) return;
     const dpr = window.devicePixelRatio || 1;
     if (mini.width !== Math.round(mw * dpr)) { mini.width = Math.round(mw * dpr); mini.height = Math.round(mh * dpr); }
     mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const k = Math.min(mw / state.map.w, mh / state.map.h);
-    const mx = (x) => x * k, my = (y) => y * k;
-    mctx.imageSmoothingEnabled = false;
     mctx.clearRect(0, 0, mw, mh);
-    mctx.drawImage(miniTerrain, 0, 0, state.map.w * k, state.map.h * k);
-    const dot = (x, y, r, color) => { mctx.fillStyle = color; mctx.beginPath(); mctx.arc(mx(x), my(y), r, 0, Math.PI * 2); mctx.fill(); };
-    if (state.op) {
-      for (const o of state.op.objectives) {
-        const at = o.type === 'sample' ? o.item : o;
-        dot(at.x, at.y, 4, o.done ? '#5a6a55' : '#ffd34d');
-      }
-      for (const b of state.op.breaches) dot(b.x, b.y, 4, '#ff4a3a');
-      dot(state.extract.x, state.extract.y, 4, COLORS.extract);
-    } else if (state.base) dot(state.base.x, state.base.y, 4, COLORS.baseInner);
-    for (const e of state.enemies) if (seen.has(e.id)) dot(e.x, e.y, e.type === 'nest' ? 3 : 1.3, '#ff6b5a');
-    for (const p of state.players) if (p.alive) dot(p.x, p.y, p.id === view.humanId ? 3 : 2, CLASSES[p.cls].color);
-    if (state.mode === 'op') {
-      const [x0, y0] = toWorld(0, 48), [x1, y1] = toWorld(W, H - 62);
-      mctx.strokeStyle = 'rgba(255,255,255,0.5)'; mctx.lineWidth = 1;
-      mctx.strokeRect(mx(x0), my(y0), (x1 - x0) * k, (y1 - y0) * k);
+    const R = MAP_RULES.radarRange, k = Math.min(mw, mh) / 2 / R;
+    mctx.save();
+    mctx.beginPath(); mctx.arc(mw / 2, mh / 2, Math.min(mw, mh) / 2 - 1, 0, Math.PI * 2); mctx.clip();
+    mctx.fillStyle = '#050805'; mctx.fillRect(0, 0, mw, mh);
+    mctx.translate(mw / 2, mh / 2); mctx.scale(k, k); mctx.translate(-focusAt[0], -focusAt[1]);
+    mctx.imageSmoothingEnabled = false;
+    mctx.drawImage(miniTerrain, 0, 0, state.map.w, state.map.h);
+    if (cover && !MAP_RULES.preExplored(state)) mctx.drawImage(cover, 0, 0, state.map.w, state.map.h);
+    mapMarkers(mctx, state, view, seen, 1 / k, R, focusAt);
+    // sweep line
+    const sw = (performance.now() / 1800) * Math.PI * 2;
+    mctx.strokeStyle = 'rgba(120,255,160,0.35)'; mctx.lineWidth = 1 / k;
+    mctx.beginPath(); mctx.moveTo(focusAt[0], focusAt[1]); mctx.lineTo(focusAt[0] + Math.cos(sw) * R, focusAt[1] + Math.sin(sw) * R); mctx.stroke();
+    mctx.restore();
+    mctx.strokeStyle = 'rgba(120,255,160,0.5)'; mctx.lineWidth = 1.5;
+    mctx.beginPath(); mctx.arc(mw / 2, mh / 2, Math.min(mw, mh) / 2 - 1, 0, Math.PI * 2); mctx.stroke();
+  }
+
+  function drawBigMap(state, view, seen) {
+    if (!big) {
+      big = document.createElement('canvas');
+      big.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;pointer-events:none;border:1px solid #6a6;background:rgba(0,0,0,0.88);display:none';
+      canvas.parentElement.appendChild(big);
     }
+    big.style.display = mapOpen ? 'block' : 'none';
+    if (!mapOpen) return;
+    const { w, h } = state.map;
+    const k = Math.max(2, Math.floor(Math.min((window.innerWidth - 80) / w, (window.innerHeight - 140) / h) * 4) / 4);
+    const pw = Math.round(w * k), ph = Math.round(h * k) + 22;
+    if (big.width !== pw || big.height !== ph) { big.width = pw; big.height = ph; }
+    const c = big.getContext('2d');
+    c.clearRect(0, 0, pw, ph);
+    c.imageSmoothingEnabled = false;
+    c.drawImage(miniTerrain, 0, 0, pw, ph - 22);
+    if (cover && !MAP_RULES.preExplored(state)) c.drawImage(cover, 0, 0, pw, ph - 22);
+    c.save(); c.scale(k, k);
+    mapMarkers(c, state, view, seen, 1 / k, 0, focusAt);
+    c.restore();
+    c.fillStyle = '#9c9'; c.font = '12px monospace';
+    c.fillText(MAP_RULES.preExplored(state) ? 'Surveyed ground  ·  M to close' : 'Explored ground only  ·  M to close', 8, ph - 7);
   }
 
   function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, Math.max(0.5, r), 0, Math.PI * 2); }
@@ -495,5 +578,5 @@ export function createRenderer(canvas, mini) {
     ctx.fillStyle = color; ctx.fillRect(x, y, w * Math.max(0, Math.min(1, f)), h);
   }
 
-  return { draw, addEvents, toWorld, reset };
+  return { draw, addEvents, toWorld, reset, toggleMap: () => { mapOpen = !mapOpen; } };
 }

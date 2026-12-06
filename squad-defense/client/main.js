@@ -191,6 +191,7 @@ addEventListener('keydown', (e) => {
   keys.add(e.code);
   const [wx, wy] = renderer.toWorld(mouse.sx, mouse.sy);
   if (k === 'r') pending.reload = true;
+  else if (k === 'm') renderer.toggleMap();
   else if (k === 'q') pending.swap = true;
   else if (k === 'enter') pending.ready = true;
   else if (k >= '1' && k <= '4') pending.strat = { slot: Number(k) - 1, x: wx, y: wy };
