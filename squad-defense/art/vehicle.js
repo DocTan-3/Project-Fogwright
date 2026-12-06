@@ -2,6 +2,7 @@
 // armor, utilities and a paint scheme, so parts can be swapped (and later unlocked and bought) independently.
 //   drawVehicle(c, t, spec, state)   draws centered on (0,0), facing +x
 //   state: { move -1..1 (scrolls tracks/wheels), steer (radians), aim (turret angle), fire (bool), hp 0..1 }
+//   tracks/wheels scroll from state.dist (distance driven, px) if given, else from t x move; state.turn adds the left/right belt difference
 //   VEHICLE_PARTS lists every part by slot; VEHICLES holds the stock builds; vehicleSize(spec) gives {w, h}.
 import { rbox, led, glass, hazard, shade, fan } from './props.js';
 
@@ -33,14 +34,30 @@ const hash = (s) => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.ch
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
 
 // ---- drives -------------------------------------------------------------------------------
-function driveTracks(c, t, H, st) {
-  const off = (((t * 60 * (st.move || 0)) % 9) + 9) % 9;
+function driveTracks(c, t, H, st, P) {
+  // Seen from above you only see the TOP RUN of each belt: a band of cleat plates with guide teeth, curving down at both ends.
+  // In the hull's frame the top run moves FORWARD when the vehicle drives forward. Steering = the two belts run at different speeds.
+  const base = st.dist ?? t * 60 * (st.move || 0), turn = st.turn ?? t * 60 * (st.steer || 0) * 0.6, pitch = 10, BW = 44;
   for (const s of [-1, 1]) {
-    const y = s * (H.W / 2 + 4) - 19, x = -H.L / 2 - 10, w = H.L + 20;
-    c.fillStyle = 'rgba(0,0,0,0.3)'; rr(c, x + 6, y + 8, w, 38, 12); c.fill(); c.fillStyle = '#14181c'; rr(c, x, y, w, 38, 12); c.fill(); c.strokeStyle = '#59636d'; c.lineWidth = 2; c.stroke();
-    c.strokeStyle = '#3a434c'; c.lineWidth = 3; for (let i = x + 8 - off; i < x + w - 6; i += 9) { if (i < x + 6) continue; c.beginPath(); c.moveTo(i, y + 3); c.lineTo(i, y + 35); c.stroke(); }
-    const n = Math.floor(H.L / 38) + 1; for (let k = 0; k < n; k++) { const wx = x + 20 + (k * (w - 40)) / (n - 1), r = k === 0 || k === n - 1 ? 13 : 11; c.fillStyle = '#2f373e'; c.beginPath(); c.arc(wx, y + 19, r, 0, 7); c.fill(); c.strokeStyle = '#69737d'; c.lineWidth = 2; c.stroke(); c.strokeStyle = '#12161a'; const a = t * 8 * (st.move || 0); c.beginPath(); c.moveTo(wx + Math.cos(a) * (r - 3), y + 19 + Math.sin(a) * (r - 3)); c.lineTo(wx - Math.cos(a) * (r - 3), y + 19 - Math.sin(a) * (r - 3)); c.stroke(); }
-    c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(x + 6, y + 3, w - 12, 3);
+    const ph = (((base + turn * -s) % pitch) + pitch) % pitch, y = s * (H.W / 2 + 10) - 22, x = -H.L / 2 - 12, w = H.L + 24;
+    c.fillStyle = 'rgba(0,0,0,0.32)'; rr(c, x + 6, y + 8, w, BW, 13); c.fill();
+    c.fillStyle = '#0c0f12'; rr(c, x, y, w, BW, 13); c.fill();
+    c.save(); rr(c, x, y, w, BW, 13); c.clip();
+    for (let px = x - pitch + ph; px < x + w + pitch; px += pitch) { // cleat plates
+      const g = c.createLinearGradient(px, y, px + 7, y); g.addColorStop(0, '#6a747e'); g.addColorStop(0.45, '#4a535c'); g.addColorStop(1, '#2c333a');
+      c.fillStyle = g; c.fillRect(px, y + 2, 7.5, BW - 4); c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(px, y + 2, 7.5, 1.5);
+      c.fillStyle = '#12161a'; c.fillRect(px + 2.4, y + 5, 2.6, 2.6); c.fillRect(px + 2.4, y + BW - 8, 2.6, 2.6); // link pins
+      c.fillStyle = '#7d8790'; c.fillRect(px + 2.6, y + BW / 2 - 3, 2.4, 6); // guide tooth along the centre line
+    }
+    const eg = c.createLinearGradient(x, 0, x + w, 0); // the belt curves away at both ends: darken and shorten the cleats there
+    eg.addColorStop(0, 'rgba(0,0,0,0.75)'); eg.addColorStop(0.08, 'rgba(0,0,0,0.12)'); eg.addColorStop(0.92, 'rgba(0,0,0,0.12)'); eg.addColorStop(1, 'rgba(0,0,0,0.75)');
+    c.fillStyle = eg; c.fillRect(x, y, w, BW);
+    c.restore();
+    c.strokeStyle = '#59636d'; c.lineWidth = 2; rr(c, x, y, w, BW, 13); c.stroke();
+    // side skirt (fender) over the inner edge of the belt, painted in the hull colour
+    const sk = s * (H.W / 2 + 1) - (s > 0 ? 0 : 9); c.fillStyle = shade(P.base, -0.22); rr(c, -H.L / 2 + 6, sk, H.L - 12, 9, 3); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 1.5; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(-H.L / 2 + 10, sk + 1.5, H.L - 20, 1.5);
+    c.fillStyle = '#14181c'; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(-H.L / 2 + 20 + i * ((H.L - 40) / 5), sk + 4.5, 1.6, 0, 7); c.fill(); }
   }
 }
 function driveWheels(c, t, H, st) {
@@ -119,7 +136,7 @@ export function drawVehicle(c, t, spec, st = {}) {
   const H = HULLS[spec.hull] || HULLS.medium, P = PAINTS[spec.paint] || PAINTS.olive, vib = Math.sin(t * 38) * (spec.drive === 'tracks' ? 0.6 : 0.8) + (st.move && spec.drive === 'wheels' ? Math.sin(t * 17) * 1.2 : 0);
   c.save(); c.translate(0, vib);
   for (let k = 0; k < 4; k++) { const ph = (t * 0.9 + k * 0.25) % 1; c.fillStyle = `rgba(150,150,150,${0.26 * (1 - ph)})`; c.beginPath(); c.arc(-H.L / 2 - 4 - ph * 24, (k % 2 ? 1 : -1) * H.W * 0.28 + ph * (k % 2 ? 6 : -6), 5 + ph * 9, 0, 7); c.fill(); }
-  (spec.drive === 'tracks' ? driveTracks : spec.drive === 'hover' ? driveHover : driveWheels)(c, t, H, st);
+  (spec.drive === 'tracks' ? driveTracks : spec.drive === 'hover' ? driveHover : driveWheels)(c, t, H, st, P);
   hullBody(c, t, spec, H, P, st); armorLayer(c, t, spec, H, P); pylonLayer(c, t, spec, H, P, st); utilityLayer(c, t, spec, H, P); turretLayer(c, t, spec, H, P, st);
   c.restore();
 }
