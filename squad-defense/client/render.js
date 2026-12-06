@@ -4,7 +4,7 @@
 // The darkness outside your squad's view cones is drawn here from the same rules as src/vision.js;
 // bugs outside the squad's sight are not drawn at all.
 
-import { DEVICES, ENEMIES, OPS, RULES, STRATAGEMS, VISION, WEAPONS } from '../src/config.js';
+import { DEVICES, ENEMIES, ITEMS, OPS, RULES, STRATAGEMS, VISION, WEAPONS } from '../src/config.js';
 import { drawSoldier, GAME_WEAPON_ART } from '../art/soldier.js';
 import { drawBug } from '../art/bugs.js';
 import { drawCreep, drawStructure } from '../art/base.js';
@@ -137,6 +137,7 @@ export function createRenderer(canvas, mini) {
     drawWalls(state);
     if (state.base) drawBase(state);
     drawZones(state);
+    drawThrown(state);
     for (const t of state.props) if (onScreen(t.x, t.y)) drawTank(t);
     for (const d of state.devices) if (onScreen(d.x, d.y)) drawDevice(d);
     drawCalls(state);
@@ -235,6 +236,38 @@ export function createRenderer(canvas, mini) {
       } else if (o.type === 'nests' && !o.done) {
         zoneRing(o.x, o.y, 5.5, 'rgba(255,211,77,0.35)', 0);
       }
+    }
+  }
+
+  // Thrown items on the ground: canister with a fuse blink, then the cloud, decoy rings or mend glow.
+  function drawThrown(state) {
+    const t = now() / 1000;
+    for (const z of state.zones) {
+      if (z.kind || !onScreen(z.x, z.y, 12)) continue;
+      const def = ITEMS[z.item]; if (!def) continue;
+      const [sx, sy] = toScreen(z.x, z.y), k = scale / 20;
+      if (z.armed && (z.item === 'haze' || z.item === 'mend')) {
+        const col = z.item === 'haze' ? [150, 90, 200] : [90, 210, 130], R = def.radius * scale;
+        const life = Math.min(1, (z.until - state.tick) / 20);
+        for (let i = 0; i < 7; i++) {
+          const a = t * (0.35 + i * 0.05) + i * 2.4, rr = R * (0.35 + 0.25 * ((i * 37) % 5) / 5);
+          const cx = sx + Math.cos(a) * rr * 0.6, cy = sy + Math.sin(a) * rr * 0.6, pr = R * (0.55 + 0.1 * Math.sin(t + i));
+          const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, pr);
+          g.addColorStop(0, `rgba(${col},${0.28 * life})`); g.addColorStop(1, `rgba(${col},0)`);
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, pr, 0, TAU); ctx.fill();
+        }
+        if (z.item === 'haze') { ctx.strokeStyle = 'rgba(190,140,230,0.35)'; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.arc(sx, sy, R, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+      }
+      if (z.item === 'decoy' && z.armed) {
+        for (let i = 0; i < 3; i++) { const f = ((t * 0.8 + i / 3) % 1); ctx.strokeStyle = `rgba(255,190,70,${0.6 * (1 - f)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, (6 + f * 40) * k, 0, TAU); ctx.stroke(); }
+      }
+      if (z.item === 'foam') continue; // the barricade is a device
+      // the canister itself
+      const col = { haze: '#8a5fb0', mend: '#4fbf7a', decoy: '#d9a03a', stun: '#d8d8c8', cluster: '#b8573a' }[z.item] || '#aaa';
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(sx + 1, sy + 3 * k, 5 * k, 2 * k, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#3d4247'; ctx.fillRect(sx - 3 * k, sy - 4 * k, 6 * k, 8 * k);
+      ctx.fillStyle = col; ctx.fillRect(sx - 3 * k, sy - 1.5 * k, 6 * k, 3 * k);
+      if (!z.armed && Math.floor(t * 8) % 2 === 0) { ctx.fillStyle = '#ff4030'; ctx.beginPath(); ctx.arc(sx, sy - 5 * k, 1.5 * k, 0, TAU); ctx.fill(); }
     }
   }
 

@@ -413,7 +413,7 @@ addEventListener('keydown', (e) => {
   } else if (k === '4') { if (human.backpack === 'heron') { pending.pack = true; showBanner('Heron drone', human.drone ? 'Recalled' : 'Launched', 1.2); } else showBanner('No pack action', 'Wing Pack boosts with Space', 1.5); }
   else if (e.code === 'Space') { e.preventDefault(); pending.boost = true; }
   else if (k === 'g') { const i = human.items.findIndex((it) => it.id === 'frag'); if (i >= 0) pending.item = i; }
-  else if (k === 'x') { const i = human.items.findIndex((it) => it.id !== 'frag'); if (i >= 0) pending.item = i; }
+  else if (k === 'x' || (k === 'c' && !lab)) { const idx = human.items.map((it, i) => (it.id !== 'frag' ? i : -1)).filter((i) => i >= 0); const i = idx[k === 'x' ? 0 : 1]; if (i !== undefined) pending.item = i; }
   else if (k === 'e') pending.interact = true;
   else if (k === 'q') {
     if (armed !== null) { cancelArmed(); }
@@ -555,7 +555,8 @@ function drawHud() {
   slots.push(human.guns[2] ? gunSlot(2, '3') : '<div class="slot off"><span class="k">3</span>Support weapon<br><span class="n">none</span></div>');
   slots.push('<div class="slot off"><span class="k">4</span>Backpack<br><span class="n">none</span></div>');
   slots.push(`<div class="slot"><span class="k">⇧</span>Stamina<div class="meter"><div style="width:${human.stamina}%;background:${human.exhausted ? '#ff6b5a' : '#7fd0ff'}"></div></div></div>`);
-  human.items.forEach((it) => slots.push(`<div class="slot ${it.charges ? '' : 'off'}"><span class="k">${it.id === 'frag' ? 'G' : 'X'}</span>${ITEMS[it.id].name}<br><span class="n">${it.charges} left</span></div>`));
+  let extraKey = 0;
+  human.items.forEach((it) => slots.push(`<div class="slot ${it.charges ? '' : 'off'}"><span class="k">${it.id === 'frag' ? 'G' : 'XC'[extraKey++] || 'X'}</span>${ITEMS[it.id].name}<br><span class="n">${it.charges} left</span></div>`));
   const ready = human.strats.filter(stratOk).length;
   if (human.strats.length) slots.push(`<div class="slot ${ready ? '' : 'off'}"><span class="k">Q</span>Support calls<br><span class="n">${ready}/${human.strats.length} ready · hold</span></div>`);
   $('bottom').innerHTML = slots.join('');
@@ -658,6 +659,7 @@ function labKey(k) {
 }
 if (location.hash === '#lab' || globalThis.SD_LAB) {
   deploy('lab', 1, 'op');
+  globalThis.SD_DEBUG = () => ({ state, human, spawnEnemy, labSpawn });
   lab = true; labWeapon = 0; labGive();
   $('obj').classList.add('hidden');
 }
