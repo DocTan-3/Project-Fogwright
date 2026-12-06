@@ -25,11 +25,12 @@ function download(url, dest, hops = 0) {
 }
 
 async function main() {
-  let host, port = 8080;
-  for (; port < 8100; port++) {
-    try { host = await startHost({ port, getHtml: () => getAsset('game.html', 'utf8'), log: (s) => console.log(`[host] ${s}`) }); break; } catch (e) { if (e.code !== 'EADDRINUSE') throw e; }
+  // Always port 8080: the browser keeps saves per address, so the address must not change between sessions.
+  let host;
+  try { host = await startHost({ port: 8080, getHtml: () => getAsset('game.html', 'utf8'), log: (s) => console.log(`[host] ${s}`) }); } catch (e) {
+    if (e.code === 'EADDRINUSE') throw new Error('Port 8080 is already in use. Is Squad Defense Host already open in another window?');
+    throw e;
   }
-  if (!host) throw new Error('No free port between 8080 and 8099.');
   const lan = lanAddresses().map((a) => `http://${a}:${host.port}`);
   console.log(banner({ port: host.port, lan, tunnelUrl: null, tunnelWanted: false }));
   openBrowser(`http://localhost:${host.port}/#host`);
