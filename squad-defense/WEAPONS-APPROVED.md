@@ -146,3 +146,7 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 - Air Wing page 2. 3-round burst (~90 bursts/min, 900 RPM inside a burst), damage 12 per round, armor pen 2, mag 18 / reserve 72 (counted in mags), reload 1.4 s, range 13, noise 11. No tags.
 - Look: slim angular pistol, long slide, matte grey with pale blue stripe, small folding wing-shaped front grip tab, no rails.
 - (FL6 Skyflare flare pistol was rejected and removed.)
+
+### TH4 Haze Canister (throwable, modified landing smoke) - APPROVED as pitched (Doc tweak: hallucinogen)
+- Air Wing. 2 charges, throw range 9, fuse 1.0 s, cloud radius 5 tiles for 10 s. Bugs in the cloud turn on the nearest bug and fight it for 6 s after leaving the gas or the cloud ending; they ignore players meanwhile. Armor 3+ not affected. Noise 6 on the pop, no damage, no tags.
+- Look: squat grey can, green-yellow band, warning triangle, pull ring, short chimney vent.
