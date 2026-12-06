@@ -1,64 +1,52 @@
 ---
-title: Page layout draft (pages 1-6 per division)
-status: DRAFT, my proposal, awaiting Doc
+title: Page layout draft v2 (3 pages + crowning upgrade)
+status: DRAFT, my proposal after Doc's 09:25Z change, awaiting Doc
 ---
-# Page layout draft
+# Page layout draft v2
 
-Page 1 is free. Pages open in order (levels 2 / 8 / 15 / 25 / 35 / 45 for pages 2-6). Opening a page needs that division's data packs. Rarity (C common, U uncommon, R rare, E epic) is my guess and sets the resource price. Items marked (pack) also need packs. Gaps are marked "TBD".
+Doc's change (09:25Z): each division gets 3 pages (levels 2 / 8 / 15) plus ONE crowning upgrade, instead of 6 pages. This replaces the old pages 4-6 at levels 25/35/45. Page 1 is free. Opening a page needs that division's data packs. The crowning upgrade needs all 3 pages opened, a big pile of packs, and (my guess) level 25. Finishing it gives the cosmetic and title. C/U/R/E = common/uncommon/rare/epic (my guess).
 
-## Basic Issue (everyone, free)
-AR98 Vanguard, AR54 Garrison, PS12 Plainsman. (Service Carbine moved here earlier.)
+## Basic Issue (free)
+Vanguard AR98, Garrison AR54, Plainsman PS12.
 
 ## Shock Trooper
-1. SW30 Saber (C), SG12 Scattergun (C), Stun Grenade (C), Close Quarters perk (C)
-2. Bulwark Helm (U), Breacher Plate medium (U), RV50 Marshal (U), Pack Tactics perk (U)
-3. HM90 Pounder (R, pack), LMG20 Warhorse (R)
-4. SG8 Doorkicker (R, pack), SH100 Rampart (R)
-5. SP5 Cinder (E, pack), Juggernaut Visor (U)
-6. Juggernaut Suit heavy (E, pack), finish cosmetic + title
+1. Saber (C), Scattergun (C), Stun Grenade (C), Close Quarters (C), Bulwark Helm (U)
+2. Breacher Plate (U), Marshal (U), Warhorse (R), Rampart (R), Pack Tactics (U)
+3. Pounder (R, pack), Doorkicker (R, pack), Cinder (E, pack), Juggernaut Visor (U)
+Crown: Juggernaut Suit (heavy), cosmetic + title
 
 ## Marksman
-1. MR31 Lancer (C), Ghillie Wrap light (C), Lookout Pack (C)
-2. Spotter Hood (U), MR44 Longview (U), Heavy Trace team perk (U)
-3. Echo Decoy (R), Steady Breath personal perk (R, pending)
-4. MR90 Farsight (R, pack)
-5. RG150 Longbolt support weapon (E, pack)
-6. TBD item, finish cosmetic + title
+1. Lancer (C), Ghillie Wrap (C), Lookout Pack (C), Spotter Hood (U)
+2. Longview (U), Heavy Trace (U), Echo Decoy (R), Steady Breath (R, pending)
+3. Farsight (R, pack)  [thin page, needs one more item]
+Crown: Longbolt railgun (E), cosmetic + title
 
 ## Combat Engineers
-1. SMG15 Trencher (C), Hardhat Mk (C), Quick Hands (C)
-2. Fortifier Plate medium (U), PS22 Hornet (U), Foam Charge (U)
-3. Picket Gun call (R), Fieldworks team perk (R)
-4. SMG9 Whisper (R, pack), Burner Turret call (R)
-5. Anvil Turret call (E, pack), Tool Rig backpack (R)
-6. Forge Frame heavy (E, pack), Forge Cowl (U), finish cosmetic + title
+1. Trencher (C), Hardhat Mk (C), Quick Hands (C), Fortifier Plate (U)
+2. Hornet (U), Foam Charge (U), Picket Gun call (R), Fieldworks (R), Burner Turret call (R)
+3. Whisper SMG (R, pack), Anvil Turret call (E, pack), Tool Rig (R), Forge Cowl (U)
+Crown: Forge Frame (heavy), cosmetic + title
 
 ## Explosives
-1. EX40 Thumper (C), Reload Rig backpack (C), Safe Fuse perk (C)
-2. Blast Plate medium (U), Blast Cap (U), Cluster Pod throwable (U), Clear Zone team perk (U)
-3. Mine Spread call (R)
-4. EX110 Pike support weapon (R, pack)
-5. Plate-Cracker Mines call (E, pack), EX1 Stub (R)
-6. Ordnance Suit heavy (E, pack), Ordnance Helm (U), finish cosmetic + title
+1. Thumper (C), Reload Rig (C), Safe Fuse (C), Blast Cap (U)
+2. Blast Plate (U), Cluster Pod (U), Clear Zone (U), Mine Spread call (R)
+3. Pike (R, pack), Stub (R), Plate-Cracker Mines call (E, pack), Ordnance Helm (U)
+Crown: Ordnance Suit (heavy), cosmetic + title
 
 ## Field Medical
-1. PS18 Syringe (C), Medic Vest light (C), Medic Cap (C), Triage Pack backpack (C)
-2. AR31 Sparrow (U), Mend Canister throwable (U), Adrenaline Link perk (U)
-3. Care Crate call (R), Second Chance perk (R)
-4. Surgeon's Coat medium (R), Surgeon's Helm (U)
-5. Heron Pack drone backpack (E, pack)
-6. TBD item, finish cosmetic + title
+1. Syringe (C), Medic Vest (C), Medic Cap (C), Triage Pack (C)
+2. Sparrow (U), Mend Canister (U), Adrenaline Link (U), Care Crate call (R)
+3. Second Chance (R), Surgeon's Coat (R), Surgeon's Helm (U)
+Crown: Heron Pack drone backpack (E), cosmetic + title
 
 ## Air Wing
-1. PS30 Kestrel (C), Skyrunner Flight Suit light (C), Skyrunner Visor (C)
-2. TH4 Haze Canister (U), Clear Head personal perk (U)
-3. Wing Pack backpack (R)
-4. Burn Run strike (R)
-5. Hailfall strike (R, pack), Aerial Survey team perk (R)
-6. Ironfall strike (E, pack), finish cosmetic + title
+1. Kestrel (C), Skyrunner Flight Suit (C), Skyrunner Visor (C)
+2. Haze Canister (U), Clear Head (U), Wing Pack (R), Burn Run strike (R)
+3. Hailfall strike (R, pack), Aerial Survey (R)
+Crown: Ironfall strike (E), cosmetic + title
 
-## Gun Deck (ship, not R&D)
+## Gun Deck (ship)
 Mk I Guard Orbit, Mk II Rolling Salvo, Mk III Skybolt, Mk IV Sunsweep, Mk V Sundering Volley.
 
-## Gaps to fill
-Marksman page 6, Medical page 6, a spare Air Wing gun, and more throwables/backpacks for Marksman and Shock Trooper.
+## Gaps
+Marksman page 3 and Air Wing page 1/3 are thin; Medical page 3 is light.
