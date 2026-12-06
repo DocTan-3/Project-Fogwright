@@ -248,3 +248,15 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 
 ### Bulwark Helm (Shock Trooper, page 2, uncommon) - APPROVED as pitched
 - Rounded gray steel dome, thick brow ridge, narrow amber-lit visor slit, short neck guard, two dents on crown, dull red stripe along the top. Top-down: gray round cap with a red front-to-back stripe.
+
+### Rule (Doc 09:18Z): helmets match the approved armor sets; no per-helmet approval needed. One helmet per armor set, look only.
+
+### Spotter Hood (Marksman, with Ghillie Wrap, light) - olive soft hood, short brim, sand-colored scope-lens clip on one side, stitched brown/green patches. Top-down: rounded olive cap with a small glinting lens dot.
+### Juggernaut Visor (Shock Trooper, with Juggernaut Suit, heavy) - wide blast-visor helm, thick gray plates, red stripe, amber slit. Top-down: broad gray cap with a red stripe.
+### Hardhat Mk (Engineers, with Fortifier Plate, medium) - yellow shell helmet, rear neck flap, clip lamp on the front, black grip tape. Top-down: yellow round cap with a small lamp dot.
+### Forge Cowl (Engineers, with Forge Frame, heavy) - dark welding-style helm with a flip-down amber lens, yellow trim. Top-down: dark cap with a yellow rim.
+### Blast Cap (Explosives, with Blast Plate, medium) - orange-trimmed shell helmet, fire-resistant neck skirt, black goggles pushed up. Top-down: tan cap with an orange rim.
+### Ordnance Helm (Explosives, with Ordnance Suit, heavy) - thick bomb-disposal helm, big dark faceplate, orange stripes. Top-down: wide tan-orange cap.
+### Medic Cap (Medical, with Medic Vest, light) - white soft cap with a small red cross on the front and a clear visor clip. Top-down: white cap with a red cross.
+### Surgeon's Helm (Medical, with Surgeon's Coat, medium) - white shell helmet with a green-tinted half visor and red cross, thin neck guard. Top-down: white cap with a green rim and a red cross.
+### Skyrunner Visor (Air Wing, with Skyrunner Flight Suit, light) - round pale-blue flight helmet with a tinted visor and a small wing mark, white padded rim. Top-down: pale-blue cap with a white rim.
