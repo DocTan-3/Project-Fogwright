@@ -46,7 +46,7 @@ export function generateWaves(seed, players, spawnCount, opts = {}) {
     const bossWave = wave === count || (wave === Math.ceil(count / 2) + 1 && rand(r) < 0.5);
     if (bossWave) {
       const bosses = 1 + Math.floor(Math.max(0, players - 4) / 8); // 1 at 4-11 players, 2 at 12-19, 3 at 20
-      for (let b = 0; b < bosses; b++) spawns.push({ type: 'broodmother', at: Math.floor(duration * 0.4) + b * sec(3), spawn: spawnOrder[b % spawnOrder.length], elite: false });
+      for (let b = 0; b < bosses; b++) spawns.push({ type: 'broodmother', at: Math.floor(duration * 0.4) + b * sec(3), spawn: spawnOrder[b % spawnOrder.length], elite: false, hp: opts.bossHp ?? 1 });
     }
     spawns.sort((a, b) => a.at - b.at || a.type.localeCompare(b.type));
     waves.push({ wave, theme, budget, boss: bossWave, spawns, activeSpawns: spawnOrder, hpMult: scale.enemyHp * (1 + 0.04 * (wave - 1)) });

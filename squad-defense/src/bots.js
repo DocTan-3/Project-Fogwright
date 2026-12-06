@@ -103,6 +103,7 @@ export function botInput(state, p) {
     inp.mx = mx - inp.my * sd; inp.my = inp.my + mx * sd;
   }
   brain.lastX = p.x; brain.lastY = p.y;
+  if (brain.interact) inp.interact = true;
   // with nothing to shoot, look where you walk, or scan away from the squad (cones matter now)
   if (!target) {
     if (l > 0.1) { inp.ax = p.x + inp.mx * 6; inp.ay = p.y + inp.my * 6; }
@@ -124,6 +125,8 @@ export function traits(p) {
 
 function defenseGoal(state, p, brain, target) {
   let goal = brain.post;
+  const side = sideGoal(state, p, target);
+  if (side) { goal = side.goal; brain.interact = side.interact; } else brain.interact = false;
   // end of a wave: hunt down the last few bugs instead of waiting at the post
   const wave = state.waves[state.waveIndex - 1];
   if (!target && state.phase === 'wave' && state.spawnCursor >= wave.spawns.length && state.enemies.length <= 6 && state.enemies.length) {
@@ -133,13 +136,34 @@ function defenseGoal(state, p, brain, target) {
   }
   // bugs at the base: fall back and defend it
   const threat = baseThreat(state);
-  if (threat && dist(p, threat) > 3) goal = { x: (threat.x + state.base.x) / 2, y: (threat.y + state.base.y) / 2 };
+  if (threat && dist(p, threat) > 3 && !(side && dist(threat, state.base) > 9)) goal = { x: (threat.x + state.base.x) / 2, y: (threat.y + state.base.y) / 2 };
   if (state.phase === 'extract') {
     // everyone heads for the landing zone, spread around its centre
     goal = zoneSpot(state.extract, p, 1.6);
     brain.build = null;
   }
   return goal;
+}
+
+// Optional side objectives (Hold the base, difficulty 2 and 3): every second bot repairs the nearest
+// derelict turret or takes the nearest outpost, but only while no bug is near the base or the bot.
+function sideGoal(state, p, target) {
+  const sd = state.sides;
+  if (!sd || !p.bot || p.id % 2 || state.phase === 'extract' || target) return null;
+  if (state.enemies.some((e) => baseDist(state, e.x, e.y) < 12)) return null;
+  let best = null, bd = Infinity;
+  for (const id of sd.turrets) {
+    const d = state.devices.find((q) => q.id === id);
+    if (!d || d.dead || !d.dormant || (d.repairBy && d.repairBy !== p.id)) continue;
+    const dd = dist(d, p);
+    if (dd < bd) { bd = dd; best = { goal: { x: d.x + 1, y: d.y }, interact: dd < 2.2 }; }
+  }
+  for (const o of sd.outposts) {
+    if (o.done) continue;
+    const dd = dist(o, p) + 6; // turrets first: they help defend
+    if (dd < bd) { bd = dd; best = { goal: { x: o.x, y: o.y }, interact: false }; }
+  }
+  return best;
 }
 
 function zoneSpot(z, p, spread) {

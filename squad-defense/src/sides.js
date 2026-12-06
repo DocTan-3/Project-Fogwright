@@ -22,7 +22,6 @@ export const SIDES = {
 
 export function setupSides(state, lv) {
   state.sides = { outposts: [], turrets: [], done: 0 };
-  if (!lv.outposts && !lv.turrets) return;
   const { map } = state;
   const r = makeRng(`sides:${state.seed}`);
   const dist = bfs(map, Math.floor(map.base.x), Math.floor(map.base.y));
@@ -44,6 +43,10 @@ export function setupSides(state, lv) {
       taken.push({ x, y }); make(x, y); n++;
     }
   };
+  // old emplacements that still work, close to the base (they come with the easier difficulties)
+  place(4.5, 8, 1, 4, lv.ready ?? 0, (x, y) => {
+    addDevice(state, 'turret', Math.floor(x), Math.floor(y), 0);
+  });
   const reach = Math.min(map.w, map.h) / 2 - 4;
   place(14, reach + 8, 3, 14, lv.outposts, (x, y) => state.sides.outposts.push({ id: state.nextId++, x, y, r: SIDES.outpostRadius, progress: 0, done: false }));
   place(7, reach, 1, 8, lv.turrets, (x, y) => {

@@ -100,7 +100,7 @@ export function createMission(opts) {
   if (n < 1 || n > RULES.maxPlayerCap) throw new Error(`player count ${n} out of range`);
   const scale = headcountScale(n);
   const tier = opts.tier != null ? TIERS[opts.tier] : null;
-  const waves = op ? [] : generateWaves(seed, n, map.spawns.length, { difficulty: (opts.difficulty == null ? 1 : dl.budget) * (tier ? tier.budget : 1), waves: opts.waves ?? dl.waves });
+  const waves = op ? [] : generateWaves(seed, n, map.spawns.length, { difficulty: (opts.difficulty == null ? 1 : dl.budget * (n > 6 ? 0.4 : 1)) * (tier ? tier.budget : 1), waves: opts.waves ?? dl.waves, bossHp: opts.difficulty == null ? 1 : dl.boss });
   const baseHp = Math.round(RULES.baseHp * scale.baseHp * (op || opts.difficulty == null ? 1 : dl.baseHp));
   const state = {
     version: 2,
@@ -141,7 +141,7 @@ export function createMission(opts) {
     _blocked: null,
     _dirty: true,
   };
-  if (op) setupOperation(state, opts); else setupSides(state, dl);
+  if (op) setupOperation(state, opts); else setupSides(state, opts.difficulty == null ? {} : dl);
   scatterScrap(state, op);
   opts.players.forEach((p, i) => {
     const mods = { ...DEFAULT_MODS, ...(p.mods || {}) };
@@ -354,7 +354,7 @@ function updateWaves(state) {
   const wave = state.waves[state.waveIndex - 1];
   while (state.spawnCursor < wave.spawns.length && wave.spawns[state.spawnCursor].at <= t - state.waveStart) {
     const s = wave.spawns[state.spawnCursor++];
-    spawnEnemy(state, s.type, state.map.spawns[s.spawn], wave.hpMult, s.elite);
+    spawnEnemy(state, s.type, state.map.spawns[s.spawn], wave.hpMult * (s.hp ?? 1), s.elite);
   }
   if (state.spawnCursor >= wave.spawns.length && state.enemies.length === 0) {
     state.reinforcements += RULES.reinforceWaveBonus;
@@ -365,6 +365,10 @@ function updateWaves(state) {
     } else {
       state.phase = 'intermission';
       state.phaseEndsAt = t + RULES.intermissionTicks;
+      state.base.hp = Math.min(state.base.maxHp, state.base.hp + Math.round(state.base.maxHp * 0.12)); // crews patch the base
+      // the base restocks the squad between waves: spare magazines back to full
+      for (const p of state.players) for (const g of p.guns.slice(0, 2)) if (g) g.reserve = Math.max(g.reserve, wOf(g).reserve);
+      state.events.push({ type: 'restock' });
     }
   }
 }
