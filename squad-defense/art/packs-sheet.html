@@ -1,0 +1,20 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#1d2620">
+<canvas id=c width=1400 height=1500></canvas><script type=module>
+import {drawSoldier} from './soldier.js';
+import {drawPackSide} from './packs.js';
+const IDS=[['lookout','Lookout Pack'],['tool_rig','Tool Rig'],['triage','Triage Pack'],['reload_rig','Reload Rig'],['wing','Wing Pack'],['heron','Heron Pack']];
+const c=document.getElementById('c').getContext('2d');
+const q=new URLSearchParams(location.search);
+c.fillStyle='#1d2620';c.fillRect(0,0,1400,1500);
+IDS.forEach(([id,n],i)=>{const y=i*245+10;
+ c.fillStyle='#26332a';c.fillRect(10,y,1380,235);
+ c.fillStyle='#f0c24a';c.font='bold 26px system-ui';c.fillText(n,30,y+36);
+ c.fillStyle='#9fb09a';c.font='16px system-ui';c.fillText('side view',30,y+62);c.fillText('top-down, facing right/up/left',250,y+62);c.fillText('in-game size 48px + 2x',950,y+62);
+ c.save();c.translate(120,y+135);drawPackSide(c,id,150);c.restore();
+ c.fillStyle='#2f4a30';c.fillRect(240,y+72,680,155);
+ [[0,'idle',-Math.PI],[1,'run',-Math.PI/2],[2,'fire',Math.PI]].forEach(([k,pose,f])=>drawSoldier(c,340+k*210,y+150,150,{backpack:id,weapon:'rifle',pose,facing:[Math.PI,-Math.PI/2+0.2,Math.PI*0.75][k],t:1+k}));
+ c.fillStyle='#2f4a30';c.fillRect(940,y+72,430,155);
+ for(let k=0;k<4;k++)drawSoldier(c,985+k*60,y+150,48,{backpack:id,weapon:'rifle',pose:k%2?'run':'idle',facing:Math.PI*(0.6+k*0.45),t:k*.3});
+ drawSoldier(c,1250,y+150,110,{backpack:id,weapon:'rifle',pose:'idle',facing:Math.PI*0.5,t:0.5});
+});
+</script>

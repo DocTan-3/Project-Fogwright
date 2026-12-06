@@ -2,6 +2,7 @@
 // only a row of stats. Weapons reuse the soldier art's own gun drawings; armor and helmets draw the
 // soldier wearing them; items, support calls and implants are drawn here. Everything is canvas.
 
+import { drawPackSide } from '../art/packs.js';
 import { drawGunIcon, drawSoldier, GAME_WEAPON_ART } from '../art/soldier.js';
 
 const TAU = Math.PI * 2;
@@ -92,7 +93,7 @@ export function drawGear(ctx, kind, id, w, h) {
     const size = kind === 'armor' ? Math.min(w, h) * 1.25 : Math.min(w, h) * 2;
     drawSoldier(ctx, 0, kind === 'helmet' ? 2 : 0, size, { cls: 'cadet', [kind]: id, backpack: 'none', unarmed: true, pose: 'idle', facing: -Math.PI / 2, t: 0 });
   } else {
-    const draw = { item: ITEM, strat: STRAT, cyber: CYBER, backpack: PACK }[kind]?.[id];
+    const draw = kind === 'backpack' && drawPackSide(ctx, id, 0.001) ? (c) => drawPackSide(c, id, 56) : { item: ITEM, strat: STRAT, cyber: CYBER, backpack: PACK }[kind]?.[id];
     const s = Math.min(w / 56, h / 44);
     ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     if (['stun', 'foam', 'mend', 'cluster', 'haze', 'decoy'].includes(id) || kind === 'backpack') { ctx.translate(0, 1); ctx.scale(0.8, 0.8); }
