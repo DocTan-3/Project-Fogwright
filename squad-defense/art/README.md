@@ -16,7 +16,7 @@ canvas 2D: paths, gradients, outlines and shading, no images or textures.
 import { drawSoldier, CLASSES, BACKPACKS, WEAPONS, POSES, GAME_WEAPON_ART, GAME_CLASS_ART, CLASS_DEFAULT_BACKPACK } from './art/soldier.js';
 
 drawSoldier(ctx, screenX, screenY, sizePx, {
-  cls: 'assault',     // assault | vanguard | engineer | medic
+  cls: 'cadet',       // cadet (default, plain issue kit) | assault | vanguard | engineer | medic: now only legacy look ids
   backpack: 'radio',  // none | radio | shield | tools | medic  (loadout item, any class)
   weapon: 'rifle',    // pistol | smg | rifle | shotgun | lmg | marksman | flamethrower | tool
   pose: 'idle',       // idle | walk | run | fire | reload | build | downed | revive

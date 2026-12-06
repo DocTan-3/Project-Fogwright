@@ -62,6 +62,11 @@ const BASE = {
 };
 
 export const CLASSES = {
+  // Starting look every cadet wears: plain issue kit. Other looks unlock later.
+  cadet: {
+    name: 'Cadet', accent: '#aab3a2', body: 1, pauldron: 0.9, gear: 'Plain issue helmet and carrier, two pouches',
+    pal: { ...BASE },
+  },
   assault: {
     name: 'Assault', accent: '#4fa3ff', body: 1, pauldron: 1, gear: 'Mag pouches, grenade bandolier, helmet cam',
     pal: { ...BASE },
@@ -107,12 +112,14 @@ export const BACKPACKS = {
 // stats in the game, not here. Today's looks are the four original class looks.
 // cyber: reserved layer for cybernetics (not drawn yet).
 export const HELMET_LOOKS = {
+  cadet: { name: 'Cadet issue helmet', color: CLASSES.cadet.pal.helmet },
   assault: { name: 'Combat helmet with cam', color: CLASSES.assault.pal.helmet },
   vanguard: { name: 'Crested heavy helmet', color: CLASSES.vanguard.pal.helmet },
   engineer: { name: 'Hard hat with headlamp', color: CLASSES.engineer.pal.helmet },
   medic: { name: 'White medic helmet', color: CLASSES.medic.pal.helmet },
 };
 export const ARMOR_LOOKS = {
+  cadet: { name: 'Cadet plate carrier', pal: CLASSES.cadet.pal },
   assault: { name: 'Plate carrier, mag pouches', pal: CLASSES.assault.pal },
   vanguard: { name: 'Heavy stacked plates', pal: CLASSES.vanguard.pal },
   engineer: { name: 'Hazard work armor', pal: CLASSES.engineer.pal },
@@ -136,7 +143,7 @@ export const GAME_WEAPON_ART = {
   grenade_launcher: 'shotgun', rocket: 'lmg', tool: 'tool',
 };
 // Default pack per class, until loadouts pick one.
-export const CLASS_DEFAULT_BACKPACK = { assault: 'radio', vanguard: 'shield', engineer: 'tools', medic: 'medic' };
+export const CLASS_DEFAULT_BACKPACK = { cadet: 'none', assault: 'radio', vanguard: 'shield', engineer: 'tools', medic: 'medic' };
 export const GAME_CLASS_ART = { Assault: 'assault', Vanguard: 'vanguard', Engineer: 'engineer', 'Combat Medic': 'medic' };
 
 // Reload length (seconds) per pose loop; the game can pass progress instead.
@@ -300,7 +307,7 @@ function rig(o, W, K) {
 
 // ================================================================= draw ===
 export function drawSoldier(ctx, x, y, size, opts = {}) {
-  const clsId = CLASSES[opts.cls] ? opts.cls : 'assault';
+  const clsId = CLASSES[opts.cls] ? opts.cls : 'cadet';
   // Layers (transmog): the class sets only the accent color; helmet and armor
   // looks are chosen separately and can go over any class. Defaults match the class.
   const helmetLook = HELMET_LOOKS[opts.helmet] ? opts.helmet : clsId;
@@ -566,7 +573,11 @@ function drawTorso(S) {
   P.part(plate, pal.armor, 3, 0, 18, { gloss: S.armorLook === 'vanguard' });
   P.stitch(() => { c.beginPath(); c.moveTo(-4.5, -16.5 * b); c.quadraticCurveTo(9, -15.5 * b, 10.2, 0); c.quadraticCurveTo(9, 15.5 * b, -4.5, 16.5 * b); });
   const cls = S.armorLook;
-  if (cls === 'assault') {
+  if (cls === 'cadet') {
+    // basic issue carrier: one pouch each side, a name tape
+    for (const s of [-1, 1]) P.part(() => rr(c, 1.5, s * 12.5 - 2.8, 7.5, 5.6, 1.2), dark(pal.armor, 0.1), 5, s * 12.5, 5, { rim: false, ow: 0.6 });
+    if (P.hi) { c.fillStyle = 'rgba(220,225,210,0.55)'; rr(c, 6.5, -2.2, 2.2, 4.4, 0.4); c.fill(); }
+  } else if (cls === 'assault') {
     // triple mag pouches each side
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
       const py = s * (11 + i * 3.6) * b - (s < 0 ? 3.2 : 0);
@@ -910,7 +921,10 @@ function drawHelmet(S) {
   P.part(dome, pal.helmet, hx, 0, hr, { gloss: true });
 
   c.save(); dome(); c.clip();
-  if (cls === 'assault') {
+  if (cls === 'cadet') {
+    // plain issue shell: a thin seam, nothing else
+    c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(hx - hr, -0.5, hr * 2, 1);
+  } else if (cls === 'assault') {
     c.fillStyle = pal.accent; c.fillRect(hx - hr, -1.6, hr * 2, 3.2);
   } else if (cls === 'vanguard') {
     // raised crest ridge
