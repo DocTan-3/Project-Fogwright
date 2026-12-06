@@ -402,6 +402,7 @@ export function createRenderer(canvas, mini) {
   // Darkness everywhere except what the squad sees: each member's cone (from the active weapon)
   // and small all-around circle, ray-cast against solid tiles, plus sentry ranges.
   function drawFog(state, me, lerpP) {
+    if (globalThis.SD_NOFOG) return; // gore lab only: F toggles the darkness
     fctx.globalCompositeOperation = 'source-over';
     fctx.clearRect(0, 0, W, H);
     fctx.fillStyle = 'rgba(4,6,4,0.66)';

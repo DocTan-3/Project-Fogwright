@@ -472,10 +472,11 @@ function labGive() {
   const id = LAB_WEAPONS[labWeapon];
   human.guns[0] = { id, mag: WEAPONS[id].mag, reserve: 9999, cd: 0, reloadLeft: 0 };
   human.slot = 0;
-  showBanner(WEAPONS[id].name, 'N next weapon · B bug pack · V big bug · Z grenade · G gore level · C clear ground', 3);
+  showBanner(WEAPONS[id].name, 'N next weapon · B bug pack · V big bug · Z grenade · G gore level · F fog · C clear ground', 3);
 }
 function labTick() {
-  human.hp = human.maxHp;
+  human.alive = true; human.hp = human.maxHp;
+  for (const e of state.enemies) e.dmg = 0; // the lab is for looking: bugs cannot hurt
   const g = human.guns[0]; if (g.mag < 2) g.mag = WEAPONS[g.id].mag;
   for (const it of human.items || []) if (it.charges !== undefined && it.charges < 2) it.charges = 3;
 }
@@ -495,6 +496,7 @@ function labKey(k) {
   else if (k === 'v') labSpawn(['ravager']);
   else if (k === 'g') { const order = ['off', 'low', 'high']; setGore(order[(order.indexOf(renderer.gore.getLevel()) + 1) % 3]); showBanner(`Gore: ${renderer.gore.getLevel()}`, '', 1.5); }
   else if (k === 'c') renderer.gore.clear();
+  else if (k === 'f') globalThis.SD_NOFOG = !globalThis.SD_NOFOG;
 }
 if (location.hash === '#lab' || globalThis.SD_LAB) {
   deploy('lab', 1, 'op');
