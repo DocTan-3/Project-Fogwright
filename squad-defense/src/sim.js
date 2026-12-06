@@ -936,7 +936,9 @@ function friendlyHit(state, p, dmg, ownerId) {
 
 function damagePlayer(state, p, dmg) {
   if (!p.alive) return;
-  p.hp -= dmg * (1 - Math.min(MOD_CAPS.armor, mod(p, 'armor')));
+  const taken = dmg * (1 - Math.min(MOD_CAPS.armor, mod(p, 'armor')));
+  p.hp -= taken;
+  state.events.push({ type: 'player_hit', x: p.x, y: p.y, dmg: taken, max: p.maxHp }); // look-only (client blood)
   if (p.hp <= 0) {
     p.hp = 0; p.alive = false; p.downAt = state.tick;
     p.stats.deaths++;

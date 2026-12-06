@@ -15,7 +15,7 @@
 
 import { ENEMIES } from '../src/config.js';
 import { SCHEMES, drawBug } from '../art/bugs.js';
-import { isRock } from '../src/map.js';
+import { heightAt, isRock } from '../src/map.js';
 
 const TAU = Math.PI * 2;
 const PPT = 40; // pixels per tile in the cached corpse sprites
@@ -37,6 +37,8 @@ const ICHOR = {
   broodmother: ['#a35fd6', '#4a2468', '#e0b0ff'],
   nest: ['#b0507f', '#5a2040', '#ffb0d6'],
 };
+// human blood
+const RED = ['#a8262a', '#4a0e10', '#e8685c'];
 const SOOT = ['rgba(26,18,12,0.7)', 'rgba(12,8,5,0.8)'];
 const OUTLINE = 'rgba(14,5,2,0.85)';
 
@@ -58,7 +60,19 @@ export function createGore() {
   let budget = 0;
   let trailClock = 0;
 
-  const ichorOf = (type) => ICHOR[type] || ICHOR.skitter;
+  const ichorOf = (type) => (type === 'player' ? RED : ICHOR[type] || ICHOR.skitter);
+
+  // Elevation rules: blood falls but does not climb. A drop only lands on ground at or below the
+  // height it was shed from, and never inside rock (a cliff face stops it).
+  let srcH = 0;
+  const hAt = (x, y) => (map ? heightAt(map, x, y) : 0);
+  const lands = (x, y) => !map || (!isRock(map, Math.floor(x), Math.floor(y)) && hAt(x, y) <= srcH);
+  // how far a straight run from (x,y) along (dx,dy) gets before blood is blocked, in tiles
+  function reach(x, y, dx, dy, max) {
+    let d = 0;
+    for (; d < max; d += 0.15) if (!lands(x + dx * (d + 0.15), y + dy * (d + 0.15))) break;
+    return d;
+  }
 
   // ---- ground layer -----------------------------------------------------------------------
   function makeLayer(oldLayer) {
@@ -142,6 +156,10 @@ export function createGore() {
   function splatter(d, lethal) {
     const ich = ichorOf(d.enemy);
     const u = ENEMIES[d.enemy]?.radius ?? 0.4;
+    srcH = hAt(d.x, d.y);
+    // shooting off a ledge: the spray carries further because the ground falls away
+    const down = map && hAt(d.x + d.dx * 1.6, d.y + d.dy * 1.6) < srcH && !isRock(map, Math.floor(d.x + d.dx * 1.6), Math.floor(d.y + d.dy * 1.6)) ? 1.4 : 1;
+    d = { ...d, dmg: d.dmg * down };
     const ratio = Math.max(0.05, d.dmg / d.max);
     const k = Math.min(3, ratio) * cfg.spray;
     const dir = Math.atan2(d.dy, d.dx);
@@ -152,12 +170,13 @@ export function createGore() {
         const dist = reach * Math.pow(rnd(), 1.5) + u * 0.5;
         const w = w0 * (0.4 + rnd() * 0.8) * (1.15 - 0.6 * Math.min(1, dist / (reach + u)));
         const x = d.x + Math.cos(a) * dist, y = d.y + Math.sin(a) * dist;
+        if (!lands(x, y)) continue;
         wetDrop(x, y, a, Math.min(dist * 0.9, w * (2 + rnd() * 3.5)), w, ich, w > 0.05);
         // the odd flick trails a thin line back to the wound
         if (rnd() < 0.3 && dist > u * 1.5) smear(d.x + Math.cos(a) * u * 0.4, d.y + Math.sin(a) * u * 0.4, x - Math.cos(a) * w, y - Math.sin(a) * w, w * 0.18, w * 0.1, ich[1]);
       }
       // back-spatter: a few tiny drops thrown out the way the shot came from
-      for (let i = 0; i < backN; i++) { const a = dir + Math.PI + gauss() * 0.7; const dist = u * (0.5 + rnd() * 0.9); wetDrop(d.x + Math.cos(a) * dist, d.y + Math.sin(a) * dist, a, 0.04, 0.018 + rnd() * 0.02, ich, false); }
+      for (let i = 0; i < backN; i++) { const a = dir + Math.PI + gauss() * 0.7; const dist = u * (0.5 + rnd() * 0.9); if (!lands(d.x + Math.cos(a) * dist, d.y + Math.sin(a) * dist)) continue; wetDrop(d.x + Math.cos(a) * dist, d.y + Math.sin(a) * dist, a, 0.04, 0.018 + rnd() * 0.02, ich, false); }
     };
     const kind = d.kind;
     if (kind === 'flamer') {
@@ -172,6 +191,7 @@ export function createGore() {
         const a = (rnd() < 0.55 ? dir + gauss() * 0.9 : rnd() * TAU);
         const dist = u * 0.6 + (1.0 + 2.6 * k) * Math.pow(rnd(), 1.3);
         const w = (0.035 + rnd() * 0.07) * (1 + k * 0.3);
+        if (!lands(d.x + Math.cos(a) * dist, d.y + Math.sin(a) * dist)) continue;
         wetDrop(d.x + Math.cos(a) * dist, d.y + Math.sin(a) * dist, a, rnd() < 0.4 ? 0.01 : Math.min(dist * 0.8, w * (1.6 + rnd() * 2.2)), w, ich);
       }
       cost(n);
@@ -197,6 +217,7 @@ export function createGore() {
         const a = dir + gauss() * 0.04;
         const dist = u + t * len;
         const w = (0.075 - t * 0.04) * (0.6 + rnd() * 0.7);
+        if (!lands(d.x + Math.cos(a) * dist, d.y + Math.sin(a) * dist)) continue;
         wetDrop(d.x + Math.cos(a) * dist, d.y + Math.sin(a) * dist, a, w * 2.6, Math.max(0.018, w), ich, i < 3);
       }
       smear(d.x, d.y, d.x + Math.cos(dir) * len * 0.45, d.y + Math.sin(dir) * len * 0.45, 0.05 + 0.03 * k, 0.008, ich[1]);
@@ -310,7 +331,7 @@ export function createGore() {
       vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: 4 + rnd() * 5 * (0.7 + 0.2 * power),
       rot: rnd() * TAU, spin: (rnd() - 0.5) * 22, size: Math.max(0.8, u * 2) * (0.75 + rnd() * 0.5),
       len: 0.55 + rnd() * 0.35, bend: rnd() < 0.5 ? -1 : 1, alt: rnd() < 0.5, r1: rnd(), r2: rnd(),
-      ich: ichorOf(d.enemy), bounces: 0, trail: 0,
+      ich: ichorOf(d.enemy), bounces: 0, trail: 0, gh: hAt(d.x, d.y),
     };
   }
 
@@ -347,12 +368,36 @@ export function createGore() {
         if (e.kind === 'flamer' && rnd() > 0.15) continue; // a flame hits every tick; most leave nothing
         splatter(e, false);
       } else if (e.type === 'kill') onKill(e);
+      else if (e.type === 'player_hit') playerBlood(e);
+      else if (e.type === 'player_down') playerDown(e);
     }
+  }
+
+  // soldiers bleed red: a small splash per hit, a pool when they go down (no direction in the event)
+  function playerBlood(e) {
+    if (budget < 0) return;
+    srcH = hAt(e.x, e.y);
+    const ich = RED;
+    const k = Math.min(2, e.dmg / 25);
+    const n = 2 + Math.round(4 * k);
+    for (let i = 0; i < n; i++) {
+      const a = rnd() * TAU, dist = 0.5 + rnd() * 0.8 * (0.6 + k);
+      const x = e.x + Math.cos(a) * dist, y = e.y + Math.sin(a) * dist;
+      if (lands(x, y)) wetDrop(x, y, a, 0.1, 0.03 + rnd() * 0.03, ich, false);
+    }
+    budget -= n;
+    if (rnd() < 0.6) wetBlob(e.x + gauss() * 0.3, e.y + gauss() * 0.3, 0.12 + 0.08 * k, ich, 0.6);
+  }
+  function playerDown(e) {
+    srcH = hAt(e.x, e.y);
+    wetBlob(e.x, e.y, 0.85, RED, 0.7);
+    for (let i = 0; i < 14; i++) { const a = rnd() * TAU, dist = 0.7 + rnd() * 1.4; const x = e.x + Math.cos(a) * dist, y = e.y + Math.sin(a) * dist; if (lands(x, y)) wetDrop(x, y, a, 0.1, 0.03 + rnd() * 0.03, RED); }
   }
 
   function onKill(e) {
     const def = ENEMIES[e.enemy];
     if (!def) return;
+    srcH = hAt(e.x, e.y);
     const u = def.radius;
     const ratio = e.dmg / e.max;
     const structure = def.role === 'structure';
@@ -383,7 +428,7 @@ export function createGore() {
     let dx = e.dx, dy = e.dy;
     if (blast) slide *= 1.2;
     let tx = e.x, ty = e.y;
-    for (let s = 0.1; s <= slide; s += 0.1) { const nx = e.x + dx * s, ny = e.y + dy * s; if (isRock(map, Math.floor(nx), Math.floor(ny))) break; tx = nx; ty = ny; }
+    for (let s = 0.1; s <= slide; s += 0.1) { const nx = e.x + dx * s, ny = e.y + dy * s; if (isRock(map, Math.floor(nx), Math.floor(ny)) || hAt(nx, ny) !== srcH) break; tx = nx; ty = ny; }
     const dist = Math.hypot(tx - e.x, ty - e.y);
     if (g && dist > 0.2 && budget > -200) wetSmear(e.x, e.y, tx, ty, u * 0.55, u * 0.3, ichorOf(e.enemy));
     const ang = Math.atan2(e.fy, e.fx) + (rnd() - 0.5) * 0.9 + (blast ? (rnd() - 0.5) * 2 : 0);
@@ -405,8 +450,11 @@ export function createGore() {
       const gb = air[i];
       gb.vz -= 26 * dt;
       let nx = gb.x + gb.vx * dt, ny = gb.y + gb.vy * dt;
-      if (map && isRock(map, Math.floor(nx), Math.floor(gb.y))) { gb.vx *= -0.4; nx = gb.x; }
-      if (map && isRock(map, Math.floor(gb.x), Math.floor(ny))) { gb.vy *= -0.4; ny = gb.y; }
+      // rock and higher ground stop a gib unless it is flying well above the ledge
+      const blocked = (tx, ty) => isRock(map, Math.floor(tx), Math.floor(ty)) || (hAt(tx, ty) > gb.gh && gb.z < 0.5 * (hAt(tx, ty) - gb.gh) + 0.2);
+      if (map && blocked(nx, gb.y)) { gb.vx *= -0.4; nx = gb.x; }
+      if (map && blocked(gb.x, ny)) { gb.vy *= -0.4; ny = gb.y; }
+      if (map) { const nh = hAt(nx, ny); if (nh < gb.gh) { gb.z += 0.5 * (gb.gh - nh); gb.gh = nh; } else if (nh > gb.gh) gb.gh = nh; }
       gb.x = nx; gb.y = ny; gb.z += gb.vz * dt; gb.rot += gb.spin * dt;
       if (cfg.trails && gb.z > 0.1 && g) {
         gb.trail -= dt;
