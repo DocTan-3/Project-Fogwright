@@ -13,3 +13,6 @@ Patriot became Vanguard; Breaker became Scattergun; support calls and gear renam
 
 ## SG12 Scattergun (approved 2026-12-06)
 Shotgun, Shock Trooper page 1. RPM 85, damage 13 x 8 pellets, armor pen 1, mag 8, reserve 64, shell-by-shell reload about 0.5 s each, range 7, noise 20, bullet S pellets, tags none.
+
+## LMG20 Warhorse (approved 2026-12-06)
+LMG, Shock Trooper page 1. RPM 600, damage 13, armor pen 2, mag 100, reserve 3 spare mags (300), reload 4.0 s, range 13, noise 22, bullet M, tags none.
