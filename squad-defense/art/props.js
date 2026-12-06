@@ -69,32 +69,63 @@ export function drawCarrier(c, t) { // troop carrier, 540 x 250, nose (cockpit) 
   c.fillStyle = '#2b3239'; c.beginPath(); c.arc(300, 125, 20, 0, 7); c.fill(); c.strokeStyle = '#8a959f'; c.lineWidth = 3; c.stroke(); c.strokeStyle = '#161b20'; c.lineWidth = 7; c.beginPath(); c.moveTo(300, 125); c.lineTo(340, 125); c.stroke(); led(c, 300, 125, '#ff4a3a', t, 1, 4);
   c.fillStyle = 'rgba(255,255,255,0.6)'; c.font = '800 14px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('TC-1', 90, 130);
 }
-export function drawMech(c, t) { // walker mech, 210 x 230 footprint
-  for (const x of [28, 128]) { rbox(c, x, 150, 54, 64, '#3a434c', '#69737d', 6); rbox(c, x + 6, 96, 42, 62, '#59636d', '#8a959f', 8); c.fillStyle = '#12161a'; c.beginPath(); c.arc(x + 27, 150, 12, 0, 7); c.fill(); c.strokeStyle = '#8a959f'; c.lineWidth = 3; c.stroke(); c.strokeStyle = '#2a3138'; c.lineWidth = 3; c.beginPath(); c.moveTo(x + 14, 100); c.lineTo(x + 14, 148); c.moveTo(x + 40, 100); c.lineTo(x + 40, 148); c.stroke(); rbox(c, x - 6, 198, 66, 28, '#2a3138', '#59636d', 6); hazard(c, x - 2, 218, 58, 6, 0.8); }
-  rbox(c, 58, 76, 94, 40, '#4a5560', '#8a959f', 8);
-  rbox(c, 30, 14, 150, 88, '#5a6672', '#9aa5ae', 18); c.strokeStyle = 'rgba(0,0,0,0.3)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(105, 18); c.lineTo(105, 100); c.moveTo(34, 58); c.lineTo(176, 58); c.stroke();
-  c.fillStyle = '#12161a'; c.beginPath(); c.roundRect(62, 24, 86, 26, 10); c.fill(); const vg = c.createLinearGradient(62, 0, 148, 0); vg.addColorStop(0, '#2a8fc0'); vg.addColorStop(0.5, '#7fdcff'); vg.addColorStop(1, '#2a8fc0'); c.fillStyle = vg; c.fillRect(68, 32, 74, 8);
-  for (const x of [-6, 172]) { rbox(c, x, 22, 44, 78, '#4a5560', '#8a959f', 10); c.fillStyle = '#12161a'; c.fillRect(x + 16, 92, 12, 40); c.fillStyle = '#9aa5ae'; c.fillRect(x + 18, 124, 8, 14); }
-  for (const x of [70, 126]) { c.fillStyle = '#12161a'; c.fillRect(x, 66, 14, 8); } c.fillStyle = '#e0a93a'; c.fillRect(44, 82, 16, 5); c.fillRect(150, 82, 16, 5);
-  c.fillStyle = 'rgba(255,255,255,0.5)'; c.font = '800 12px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('W-07', 105, 98);
+export function drawMech(c, t) { // walker mech, 210 x 230 footprint, facing the viewer (south)
+  c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(112, 130, 104, 104, 0, 0, 7); c.fill();
+  for (const x of [26, 130]) { // legs: foot, shin with piston, knee joint, thigh
+    rbox(c, x - 6, 196, 66, 30, '#2a3138', '#59636d', 6); hazard(c, x - 2, 218, 58, 6, 0.85); c.fillStyle = '#12161a'; for (const tx of [x + 2, x + 22, x + 42]) c.fillRect(tx, 200, 10, 10);
+    rbox(c, x + 4, 140, 46, 62, '#4a5560', '#8a959f', 8); c.strokeStyle = '#c9d0d6'; c.lineWidth = 4; c.beginPath(); c.moveTo(x + 14, 146); c.lineTo(x + 14, 196); c.stroke(); c.strokeStyle = '#1b2025'; c.lineWidth = 3; c.beginPath(); c.moveTo(x + 40, 146); c.lineTo(x + 40, 196); c.stroke();
+    c.fillStyle = '#12161a'; c.beginPath(); c.arc(x + 27, 138, 15, 0, 7); c.fill(); c.strokeStyle = '#9aa5ae'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#59636d'; c.beginPath(); c.arc(x + 27, 138, 6, 0, 7); c.fill();
+    rbox(c, x + 6, 92, 42, 50, '#59636d', '#9aa5ae', 8);
+  }
+  rbox(c, 56, 78, 98, 34, '#3a434c', '#69737d', 6); // pelvis
+  rbox(c, 34, 14, 142, 94, '#5f6b78', '#a5b0ba', 20); // torso
+  c.strokeStyle = 'rgba(0,0,0,0.3)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(105, 18); c.lineTo(105, 104); c.moveTo(38, 64); c.lineTo(172, 64); c.stroke();
+  glass(c, 66, 24, 78, 34, 14); c.fillStyle = 'rgba(0,0,0,0.45)'; c.fillRect(98, 34, 14, 14); // canopy with the pilot's seat
+  for (let i = 0; i < 4; i++) { c.fillStyle = '#12161a'; c.fillRect(48 + i * 8, 80, 5, 18); c.fillRect(146 + i * 5, 80, 5, 18); }
+  c.fillStyle = '#e0a93a'; c.fillRect(46, 70, 18, 5); c.fillRect(146, 70, 18, 5);
+  for (const [x, flip] of [[-8, 1], [174, 1]]) { // shoulder missile pod + arm with autocannon pointing forward
+    rbox(c, x, 18, 44, 66, '#4a5560', '#8a959f', 10); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { c.fillStyle = '#0b0e11'; c.beginPath(); c.arc(x + 12 + j * 20, 30 + i * 18, 6, 0, 7); c.fill(); c.fillStyle = '#cf3a2a'; c.beginPath(); c.arc(x + 12 + j * 20, 30 + i * 18, 2.5, 0, 7); c.fill(); }
+    rbox(c, x + 8, 84, 28, 44, '#3a434c', '#69737d', 6); c.fillStyle = '#12161a'; c.fillRect(x + 12, 126, 20, 22); c.strokeStyle = '#161b20'; c.lineWidth = 9; c.beginPath(); c.moveTo(x + 22, 128); c.lineTo(x + 22, 186); c.stroke(); c.strokeStyle = '#7d8790'; c.lineWidth = 5; c.stroke(); c.fillStyle = '#0b0e11'; c.beginPath(); c.arc(x + 22, 186, 5, 0, 7); c.fill();
+  }
+  c.fillStyle = 'rgba(255,255,255,0.55)'; c.font = '800 12px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('W-07', 105, 100);
+  led(c, 54, 30, '#4fe07a', t, 0); led(c, 156, 30, '#ff4a3a', t, 2);
 }
 export function drawTank(c, t) { // 250 x 210, barrel to the right
-  for (const y of [4, 164]) { c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.roundRect(10, y + 8, 236, 44, 10); c.fill(); c.fillStyle = '#1b2025'; c.beginPath(); c.roundRect(2, y, 236, 44, 10); c.fill(); c.strokeStyle = '#59636d'; c.lineWidth = 2; c.stroke(); c.strokeStyle = '#363f47'; c.lineWidth = 2; for (let x = 10; x < 232; x += 10) { c.beginPath(); c.moveTo(x, y + 4); c.lineTo(x, y + 40); c.stroke(); } for (const x of [24, 78, 132, 186, 224]) { c.fillStyle = '#3a434c'; c.beginPath(); c.arc(x, y + 22, 12, 0, 7); c.fill(); c.strokeStyle = '#59636d'; c.lineWidth = 1.5; c.stroke(); } }
-  rbox(c, 14, 36, 214, 138, '#5a6446', '#9aa584', 14); c.strokeStyle = 'rgba(0,0,0,0.3)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(160, 40); c.lineTo(160, 170); c.stroke();
-  c.fillStyle = '#12161a'; for (let i = 0; i < 6; i++) c.fillRect(22 + i * 14, 56, 9, 38), c.fillRect(22 + i * 14, 116, 9, 38);
-  const tg = c.createRadialGradient(100, 85, 6, 108, 105, 70); tg.addColorStop(0, '#8a9a6a'); tg.addColorStop(1, '#3f4932'); c.fillStyle = tg; c.beginPath(); c.moveTo(60, 70); c.lineTo(150, 60); c.lineTo(170, 105); c.lineTo(150, 150); c.lineTo(60, 140); c.lineTo(46, 105); c.closePath(); c.fill(); c.strokeStyle = '#161b20'; c.lineWidth = 3; c.stroke();
-  c.fillStyle = '#2b3239'; c.beginPath(); c.arc(88, 92, 15, 0, 7); c.fill(); c.strokeStyle = '#9aa584'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#12161a'; c.beginPath(); c.arc(88, 92, 7, 0, 7); c.fill(); c.fillStyle = '#10161a'; c.fillRect(138, 74, 14, 6); c.fillRect(138, 130, 14, 6);
-  c.strokeStyle = '#161b20'; c.lineWidth = 16; c.lineCap = 'butt'; c.beginPath(); c.moveTo(168, 105); c.lineTo(246, 105); c.stroke(); c.strokeStyle = '#59636d'; c.lineWidth = 11; c.stroke(); c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 3; c.beginPath(); c.moveTo(168, 101); c.lineTo(240, 101); c.stroke(); c.fillStyle = '#161b20'; c.fillRect(228, 94, 18, 22);
-  c.fillStyle = '#e0a93a'; c.fillRect(28, 102, 22, 6); c.strokeStyle = '#9aa584'; c.lineWidth = 2; c.beginPath(); c.moveTo(60, 138); c.lineTo(36, 190); c.stroke();
+  for (const y of [2, 166]) { // tracks with links, road wheels and a fender
+    c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.roundRect(10, y + 8, 236, 44, 12); c.fill(); c.fillStyle = '#14181c'; c.beginPath(); c.roundRect(2, y, 236, 44, 12); c.fill(); c.strokeStyle = '#59636d'; c.lineWidth = 2; c.stroke();
+    c.strokeStyle = '#3a434c'; c.lineWidth = 3; for (let x = 10; x < 232; x += 9) { c.beginPath(); c.moveTo(x, y + 3); c.lineTo(x, y + 41); c.stroke(); }
+    for (const x of [24, 66, 108, 150, 192, 222]) { c.fillStyle = '#2f373e'; c.beginPath(); c.arc(x, y + 22, 13, 0, 7); c.fill(); c.strokeStyle = '#69737d'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#12161a'; c.beginPath(); c.arc(x, y + 22, 4, 0, 7); c.fill(); }
+    c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(6, y + 3, 228, 3);
+  }
+  rbox(c, 10, 36, 222, 138, '#5d6847', '#a0ad88', 14); c.strokeStyle = 'rgba(0,0,0,0.3)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(170, 40); c.lineTo(214, 62); c.moveTo(170, 170); c.lineTo(214, 148); c.stroke();
+  c.fillStyle = '#12161a'; for (let i = 0; i < 6; i++) { c.fillRect(20 + i * 14, 52, 9, 36); c.fillRect(20 + i * 14, 122, 9, 36); }
+  rbox(c, 196, 90, 28, 30, '#2f3a2a', '#8a9a70', 5); glass(c, 204, 96, 12, 18, 3); // driver hatch and vision block
+  c.fillStyle = '#fff2b0'; c.fillRect(224, 46, 8, 10); c.fillRect(224, 154, 8, 10);
+  const tg = c.createRadialGradient(92, 86, 6, 104, 106, 74); tg.addColorStop(0, '#93a472'); tg.addColorStop(1, '#3f4932');
+  c.fillStyle = tg; c.beginPath(); c.moveTo(56, 66); c.lineTo(146, 58); c.lineTo(172, 105); c.lineTo(146, 152); c.lineTo(56, 144); c.lineTo(40, 105); c.closePath(); c.fill(); c.strokeStyle = '#161b20'; c.lineWidth = 3; c.stroke();
+  c.strokeStyle = 'rgba(0,0,0,0.3)'; c.lineWidth = 1.5; c.beginPath(); c.arc(100, 105, 44, 0, 7); c.stroke();
+  for (const y of [70, 130]) for (let i = 0; i < 3; i++) { c.fillStyle = '#12161a'; c.fillRect(118 + i * 9, y + (y > 100 ? 4 : -2), 6, 10); } // smoke launchers
+  c.fillStyle = '#2b3239'; c.beginPath(); c.arc(84, 90, 16, 0, 7); c.fill(); c.strokeStyle = '#a0ad88'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#12161a'; c.beginPath(); c.arc(84, 90, 8, 0, 7); c.fill(); c.strokeStyle = '#7d8790'; c.lineWidth = 3; c.beginPath(); c.moveTo(84, 90); c.lineTo(104, 80); c.stroke(); c.strokeStyle = '#161b20'; c.lineWidth = 5; c.beginPath(); c.moveTo(104, 80); c.lineTo(116, 76); c.stroke(); // commander hatch with MG
+  c.fillStyle = '#2b3239'; c.fillRect(56, 112, 26, 18); c.strokeStyle = '#a0ad88'; c.lineWidth = 2; c.strokeRect(56, 112, 26, 18); // sight
+  c.strokeStyle = '#161b20'; c.lineWidth = 17; c.lineCap = 'butt'; c.beginPath(); c.moveTo(168, 105); c.lineTo(246, 105); c.stroke(); c.strokeStyle = '#59636d'; c.lineWidth = 12; c.stroke(); c.strokeStyle = 'rgba(255,255,255,0.28)'; c.lineWidth = 3; c.beginPath(); c.moveTo(168, 101); c.lineTo(242, 101); c.stroke(); c.fillStyle = '#6a7580'; c.fillRect(190, 95, 22, 20); c.fillStyle = '#161b20'; c.fillRect(230, 93, 18, 24); c.fillStyle = '#0b0e11'; c.fillRect(244, 101, 5, 8);
+  c.fillStyle = '#e0a93a'; c.fillRect(22, 100, 26, 6); rbox(c, 14, 158, 34, 12, '#3a4430', '#8a9a70', 2); c.strokeStyle = '#8a9a70'; c.lineWidth = 2; c.beginPath(); c.moveTo(60, 145); c.lineTo(38, 196); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,0.5)'; c.font = '800 11px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('T-3', 120, 168);
 }
 export function drawBuggy(c, t) { // 190 x 200, nose to the right
-  for (const [x, y] of [[10, 0], [10, 174], [128, 0], [128, 174]]) wheel(c, x, y, 52, 28);
-  rbox(c, 6, 26, 178, 148, '#6a5744', '#a68a68', 18);
-  c.fillStyle = '#2a2018'; for (const y of [48, 112]) { c.beginPath(); c.roundRect(40, y, 38, 40, 8); c.fill(); c.strokeStyle = '#6a5744'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#3c2e22'; c.fillRect(34, y + 6, 8, 28); c.fillStyle = '#2a2018'; }
-  glass(c, 118, 52, 50, 96, 8); c.strokeStyle = '#161b20'; c.lineWidth = 4; for (const [a, b, d, e] of [[30, 36, 118, 36], [30, 164, 118, 164], [30, 36, 30, 164], [118, 36, 118, 164]]) { c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); }
-  c.strokeStyle = '#aab4bc'; c.lineWidth = 2; for (const [a, b, d, e] of [[30, 36, 118, 36], [30, 164, 118, 164]]) { c.beginPath(); c.moveTo(a, b - 1); c.lineTo(d, e - 1); c.stroke(); }
-  c.fillStyle = '#2b3239'; c.beginPath(); c.arc(22, 100, 12, 0, 7); c.fill(); c.strokeStyle = '#161b20'; c.lineWidth = 6; c.beginPath(); c.moveTo(22, 100); c.lineTo(-10, 100); c.stroke();
-  c.fillStyle = '#ffd23a'; c.fillRect(174, 40, 8, 14); c.fillRect(174, 146, 8, 14); c.fillStyle = '#3a434c'; c.beginPath(); c.arc(52, 100, 0.1, 0, 7); c.fill();
+  for (const [x, y] of [[10, 0], [10, 172], [128, 0], [128, 172]]) wheel(c, x, y, 54, 30);
+  rbox(c, 6, 28, 180, 144, '#6e5a46', '#aa8f6c', 18); c.strokeStyle = 'rgba(0,0,0,0.28)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(120, 34); c.lineTo(120, 166); c.stroke();
+  rbox(c, 128, 70, 52, 60, '#4a3d30', '#8a7458', 6); c.fillStyle = '#12161a'; for (let i = 0; i < 5; i++) c.fillRect(136, 78 + i * 10, 36, 4); // hood vents
+  for (const y of [44, 114]) { // bucket seats with headrests and belts
+    c.fillStyle = '#1e1812'; c.beginPath(); c.roundRect(52, y, 44, 44, 9); c.fill(); c.strokeStyle = '#8a7458'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#2c241b'; c.beginPath(); c.roundRect(44, y + 6, 12, 32, 5); c.fill(); c.strokeStyle = '#c9b88a'; c.lineWidth = 3; c.beginPath(); c.moveTo(56, y + 6); c.lineTo(84, y + 40); c.stroke();
+  }
+  rbox(c, 100, 52, 10, 88, '#2a3138', '#69737d', 3); glass(c, 112, 56, 12, 80, 3); // windshield
+  c.strokeStyle = '#161b20'; c.lineWidth = 6; for (const [a, b, d, e] of [[28, 34, 112, 34], [28, 166, 112, 166], [28, 34, 28, 166], [112, 34, 112, 166]]) { c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); } c.strokeStyle = '#b9c2ca'; c.lineWidth = 2.5; for (const [a, b, d, e] of [[28, 34, 112, 34], [28, 166, 112, 166], [28, 34, 28, 166]]) { c.beginPath(); c.moveTo(a, b - 1); c.lineTo(d, e - 1); c.stroke(); }
+  c.fillStyle = '#3a434c'; c.beginPath(); c.arc(18, 100, 16, 0, 7); c.fill(); c.strokeStyle = '#9aa5ae'; c.lineWidth = 3; c.stroke(); // gunner ring mount and twin machine guns
+  c.strokeStyle = '#161b20'; c.lineWidth = 6; for (const dy of [-5, 5]) { c.beginPath(); c.moveTo(18, 100 + dy); c.lineTo(-20, 100 + dy); c.stroke(); } c.strokeStyle = '#7d8790'; c.lineWidth = 3; for (const dy of [-5, 5]) { c.beginPath(); c.moveTo(18, 100 + dy); c.lineTo(-20, 100 + dy); c.stroke(); }
+  rbox(c, 0, 138, 22, 18, '#3d4658', '#8a959f', 3);
+  rbox(c, 180, 48, 10, 104, '#2a3138', '#7d8790', 3); // bull bar
+  c.fillStyle = '#fff2b0'; c.beginPath(); c.arc(184, 44, 6, 0, 7); c.fill(); c.beginPath(); c.arc(184, 156, 6, 0, 7); c.fill(); c.fillStyle = 'rgba(255,242,176,0.18)'; c.beginPath(); c.moveTo(188, 38); c.lineTo(230, 20); c.lineTo(230, 80); c.closePath(); c.fill(); c.beginPath(); c.moveTo(188, 162); c.lineTo(230, 180); c.lineTo(230, 120); c.closePath(); c.fill();
+  c.fillStyle = '#e0a93a'; c.fillRect(66, 24, 40, 6); c.strokeStyle = '#aab4bc'; c.lineWidth = 2; c.beginPath(); c.moveTo(36, 36); c.lineTo(20, 4); c.stroke();
 }
 export const BUNK_COLS = ['#4a5a3d', '#3d4a5a', '#5a4a3d', '#4a4a52'];
 export function drawBunk(c, x, y, w, h, blanket, t, i) { // frame, mattress, folded blanket, pillow, locker
