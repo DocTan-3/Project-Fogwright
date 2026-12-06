@@ -99,7 +99,7 @@ New packs are one function each in `soldier.js` plus an entry in `BACKPACKS`.
 
 ## Hooking it into the game
 
-Not wired in yet, on purpose: `client/render.js` belongs to the build work.
+Wired in on PR 6 (`client/render.js`). How it was done:
 The change there is small: in `drawPlayer`, replace the circle and the facing
 line with
 
@@ -195,8 +195,7 @@ sandbags. `GAME_STRUCTURE_ART` maps the game's device and objective ids.
 - `drawRock`, `drawCreep` (hive goo with pulsing veins, for nests and
   bug-held ground), `drawCrater`, `drawScrub`.
 
-None of this is wired into `client/render.js` yet, on purpose: that belongs to
-the build work, like the soldier hookup above.
+This is wired into `client/render.js` too (PR 6).
 
 # Design decisions so far (Doc's picks, 2026-12-06)
 
