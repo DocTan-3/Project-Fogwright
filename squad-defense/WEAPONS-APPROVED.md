@@ -187,3 +187,6 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 
 ### Scaling rule (Doc 08:42Z): jet strike calls scale with ship armament upgrades
 - Guard Orbit uses the table above. Burn Run, Ironfall and Hailfall also scale: my guess +10% damage and +10% area per Armament tier above Mk I. CONFIRMED by Doc 08:42Z.
+
+### Implementation note (from ship thread, 08:43Z)
+- Gun Deck (id `armament`) exists as the sixth ship deck, Mk I-V, in src/progression.js on claude/project-thread-qxxefr. armamentMult(profile) = 1.00 at Mk I, +10% per Mk above I (1.40 at Mk V), applied to damage and area. Jet and ship calls (Burn Run, Ironfall, Hailfall, Guard Orbit, Rolling Salvo) use it. It does not use Hangar tier.
