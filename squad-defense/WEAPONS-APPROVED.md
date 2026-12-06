@@ -206,3 +206,8 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 ### Sunsweep (Gun Deck Mk IV call, purple, ship guns) - APPROVED as pitched
 - Call delay 6 s after beacon; beam sweeps a 20 tile line over 8 s, 3 tiles wide. 70 damage/s, pen 4, piercing tag. Cooldown 150 s, 2 uses per mission. Hurts squadmates. Noise 45. Scales with armamentMult.
 - Look: white-blue beam with bright core; glowing scorched trail cooling from orange to black.
+
+### Sundering Volley (Gun Deck Mk V call, purple, ship guns) - APPROVED as pitched
+- Call delay 8 s after beacon; 5 heavy shells over 3 s in a 5 tile spread, each 300 damage in a 5 tile blast, pen 4, explosive, plate-breaker. Cooldown 240 s, 1 use per mission. Hurts squadmates. Noise 80. Scales with armamentMult.
+- Look: five thick white streaks, five huge orange-black blasts in a ring, rolling ground shockwave.
+- Gun Deck ladder complete: Mk I Guard Orbit, Mk II Rolling Salvo, Mk III Skybolt, Mk IV Sunsweep, Mk V Sundering Volley.
