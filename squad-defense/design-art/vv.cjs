@@ -1,1 +1,1 @@
-const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1500,height:1380}});await p.goto('file://'+process.cwd()+'/vv.svg');await p.screenshot({path:'vv.png'});await b.close();})();
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1000,height:440}});await p.goto('file://'+process.cwd()+'/vv.svg');await p.screenshot({path:'vv.png'});await b.close();})();
