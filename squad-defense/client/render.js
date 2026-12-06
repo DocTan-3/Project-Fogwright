@@ -10,7 +10,7 @@ import { drawBug } from '../art/bugs.js';
 import { drawCreep, drawStructure } from '../art/base.js';
 import { armorOf } from '../src/armor.js';
 import { isRock } from '../src/map.js';
-import { visibleEnemyIds } from '../src/vision.js';
+import { viewCone, visibleEnemyIds } from '../src/vision.js';
 import { buildMiniTerrain, buildTerrain } from './terrain.js';
 
 // [body, barrel, half size in tiles, barrel width]
@@ -37,12 +37,16 @@ export function createRenderer(canvas, mini) {
   let scale = 20, ox = 0, oy = 0, W = 0, H = 0;
   let terrain = null, miniTerrain = null, terrainFor = null;
   const cam = { x: 0, y: 0, ready: false };
+  // Prototype: operation-map zoom follows the active weapon's view range (perks via mods.view).
+  // Add ?fixedzoom to the URL to get the old constant zoom back.
+  const ZOOM = { enabled: !/fixedzoom/.test(location.search), fill: 0.75, minHalf: 9, maxHalf: 20, ease: 0.06 };
+  let zoomHalf = 12; // visible half-height in tiles, eased
   const pendingCalls = new Map(); // call id -> call, to open a pod when it lands
   const lastPos = new Map(); // player id -> [x, y] at the last tick, for walk poses
   const now = () => performance.now() / 1000;
   let state0 = null;
 
-  function layout(state, focus) {
+  function layout(state, focus, viewRange) {
     const dpr = window.devicePixelRatio || 1;
     W = canvas.clientWidth; H = canvas.clientHeight;
     if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
@@ -53,7 +57,12 @@ export function createRenderer(canvas, mini) {
     fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const top = 48, bottom = 62;
     if (state.mode === 'op') {
-      scale = Math.max(18, Math.min(40, Math.min(W, H - top - bottom) / 24));
+      if (ZOOM.enabled && viewRange) {
+        const want = Math.max(ZOOM.minHalf, Math.min(ZOOM.maxHalf, viewRange * ZOOM.fill));
+        zoomHalf += (want - zoomHalf) * ZOOM.ease;
+      } else zoomHalf = 12;
+      const viewH = H - top - bottom;
+      scale = ZOOM.enabled ? Math.max(14, Math.min(48, Math.min(W / 1.6, viewH) / (2 * zoomHalf))) : Math.max(18, Math.min(40, Math.min(W, viewH) / 24));
       const tx = focus ? focus.x : state.map.drop.x, ty = focus ? focus.y : state.map.drop.y;
       if (!cam.ready) { cam.x = tx; cam.y = ty; cam.ready = true; }
       cam.x += (tx - cam.x) * 0.18; cam.y += (ty - cam.y) * 0.18;
@@ -102,7 +111,8 @@ export function createRenderer(canvas, mini) {
     const lerpP = (p) => { const q = prev.get(`p${p.id}`); return q ? [q[0] + (p.x - q[0]) * alpha, q[1] + (p.y - q[1]) * alpha] : [p.x, p.y]; };
     const live = me && me.alive ? me : state.players.find((p) => p.alive);
     const focus = live ? { x: lerpP(live)[0], y: lerpP(live)[1] } : null;
-    layout(state, focus);
+    const viewRange = live ? viewCone(live).range : 0;
+    layout(state, focus, viewRange);
     const lerp = (ent) => {
       const p = prev.get(ent.id);
       return p ? [p[0] + (ent.x - p[0]) * alpha, p[1] + (ent.y - p[1]) * alpha] : [ent.x, ent.y];
