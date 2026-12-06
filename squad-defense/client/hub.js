@@ -88,7 +88,7 @@ const NEW_BLOCKS = {
   mess: [[14, 14, 442, 70], [100, 150, 270, 60], [100, 300, 270, 60], [100, 450, 270, 60]],
   cargo: [[20, 30, 120, 110], [20, 160, 120, 110], [20, 290, 120, 110], [330, 30, 120, 110], [330, 160, 120, 110], [330, 290, 120, 110], [20, 430, 90, 70], [360, 430, 90, 70]],
   medbay: [[16, 40, 120, 86], [16, 150, 120, 86], [16, 260, 120, 86], [340, 40, 110, 140], [190, 470, 270, 60], [20, 500, 120, 110]],
-  vehicle: [[70, 130, 210, 230], [360, 150, 250, 210], [700, 150, 190, 200], [20, 560, 140, 70], [820, 560, 120, 70]],
+  vehicle: [[60, 136, 238, 222], [360, 150, 250, 210], [700, 150, 190, 200], [20, 560, 140, 70], [820, 560, 120, 70]],
   hangar: [[150, 140, 370, 270], [850, 150, 540, 250], [40, 560, 150, 80], [1340, 560, 150, 80]],
   landing: [[470, 8, 180, 30]],
   muster: [[480, 95, 160, 70]],
@@ -364,7 +364,7 @@ const DRESS2 = {
     hazard(c, 40, 410, 880, 20, 0.5); hazard(c, 40, 640, 880, 8, 0.4);
     // launch ramp door in the top wall
     c.fillStyle = '#0d1014'; c.fillRect(320, 0, 320, 28); c.strokeStyle = '#59636d'; c.lineWidth = 3; c.strokeRect(320, 0, 320, 28); for (let i = 0; i < 4; i++) { c.fillStyle = '#2a3138'; c.fillRect(326 + i * 78, 4, 70, 20); }
-    c.save(); c.translate(70, 130); drawMech(c, t); c.restore(); c.save(); c.translate(360, 150); drawTank(c, t); c.restore(); c.save(); c.translate(700, 150); drawBuggy(c, t); c.restore();
+    c.save(); c.translate(62, 140); drawMech(c, t); c.restore(); c.save(); c.translate(360, 150); drawTank(c, t); c.restore(); c.save(); c.translate(700, 150); drawBuggy(c, t); c.restore();
     // fuel and tool carts, gantry
     crate(c, 20, 560, 140, 70, '#3d4658'); crate(c, 820, 560, 120, 70, '#55503a'); pipe(c, [[20, 20], [320, 20]], 6); pipe(c, [[640, 20], [940, 20]], 6);
     for (let i = 0; i < 3; i++) led(c, 300 + i * 12, 40, '#ffd23a', t, i); c.fillStyle = 'rgba(255,255,255,0.1)'; c.font = '800 26px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('VEHICLE AND MECH BAY', 480, 500);
