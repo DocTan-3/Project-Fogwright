@@ -119,6 +119,8 @@ export const HELMET_LOOKS = {
   vanguard: { name: 'Crested heavy helmet', color: CLASSES.vanguard.pal.helmet },
   engineer: { name: 'Hard hat with headlamp', color: CLASSES.engineer.pal.helmet },
   medic: { name: 'White medic helmet', color: CLASSES.medic.pal.helmet },
+  pilot: { name: 'Full-visor pilot helmet', color: '#c9cdc4' },
+  boonie: { name: 'Boonie hat', color: '#6f7556' },
 };
 export const ARMOR_LOOKS = {
   cadet: { name: 'Cadet plate carrier', pal: CLASSES.cadet.pal },
@@ -963,16 +965,27 @@ function drawHelmet(S) {
   c.fillStyle = ao; c.beginPath(); c.arc(hx, 0, hr * 1.6, 0, TAU); c.fill();
 
   const dome = () => ell(c, hx - 0.6, 0, hr, hr - 0.8);
-  if (cls === 'engineer') {
+  if (cls === 'boonie') {
+    // soft, slightly floppy fabric brim with stitched rings
+    const brim = () => { c.beginPath(); for (let i = 0; i <= 24; i++) { const a = (i / 24) * TAU, r = hr + 5 + Math.sin(a * 3 + 0.7) * 0.9 + Math.sin(a * 5) * 0.5; i ? c.lineTo(hx - 0.5 + Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(hx - 0.5 + Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); };
+    P.part(brim, dark(pal.helmet, 0.08), hx, 0, hr + 5, { rim: true });
+    if (P.hi) for (const k of [2.2, 3.8]) { c.save(); c.setLineDash([1.1, 1.1]); c.strokeStyle = 'rgba(255,255,255,0.22)'; c.lineWidth = 0.45; c.beginPath(); c.arc(hx - 0.5, 0, hr + k, 0, TAU); c.stroke(); c.restore(); }
+  } else if (cls === 'engineer') {
     // hard-hat style full brim
     P.part(() => ell(c, hx - 0.5, 0, hr + 3.2, hr + 2.4), dark(pal.helmet, 0.12), hx, 0, hr + 3, { rim: true });
   } else {
     P.part(() => ell(c, hx, 0, hr + 1.3, hr + 0.6), dark(pal.helmet, 0.15), hx, 0, hr, { rim: false });
   }
-  P.part(dome, pal.helmet, hx, 0, hr, { gloss: true });
+  P.part(dome, pal.helmet, hx, 0, hr, { gloss: cls !== 'boonie' });
 
   c.save(); dome(); c.clip();
-  if (cls === 'cadet') {
+  if (cls === 'boonie') {
+    // crown seams and a hat band
+    for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) P.line([[hx, 0], [hx + Math.cos(a) * hr, Math.sin(a) * hr]], 'rgba(0,0,0,0.2)', 0.6);
+    ell(c, hx - 0.6, 0, hr * 0.92, hr * 0.88); c.strokeStyle = dark(pal.helmet, 0.35); c.lineWidth = 2.2; c.stroke();
+  } else if (cls === 'pilot') {
+    c.fillStyle = 'rgba(0,0,0,0.15)'; c.fillRect(hx - hr, -0.4, hr * 2, 0.8);
+  } else if (cls === 'cadet') {
     // plain issue shell: a thin seam, nothing else
     c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(hx - hr, -0.5, hr * 2, 1);
   } else if (cls === 'assault') {
@@ -999,7 +1012,7 @@ function drawHelmet(S) {
   dome(); P.stroke(1);
 
   // side rails with a small light / camera
-  for (const s of [-1, 1]) {
+  if (cls !== 'boonie' && cls !== 'pilot') for (const s of [-1, 1]) {
     P.part(() => rr(c, hx - 5, s * (hr - 3.2) - 1.3, 8, 2.6, 1), pal.metal, hx, s * (hr - 2), 3, { rim: false, ow: 0.6 });
     if (P.hi) for (let i = 0; i < 3; i++) { c.fillStyle = 'rgba(0,0,0,0.5)'; c.fillRect(hx - 4 + i * 2.6, s * (hr - 3.2) - 0.5, 1.1, 1); }
   }
@@ -1008,13 +1021,16 @@ function drawHelmet(S) {
     if (P.hi) { c.fillStyle = '#ff4d4d'; c.beginPath(); c.arc(hx + 2.4, hr - 1.8, 0.45, 0, TAU); c.fill(); }
   }
 
-  // visor
-  const vis = () => { c.beginPath(); c.ellipse(hx, 0, hr + 0.6, hr - 0.4, 0, -0.72, 0.72); c.ellipse(hx - 1.6, 0, hr - 3, hr - 3.6, 0, 0.6, -0.6, true); c.closePath(); };
+  // visor (the pilot helmet's wraps far round the front; the boonie has none)
+  const va = cls === 'pilot' ? 1.3 : 0.72, vi = cls === 'pilot' ? 1.15 : 0.6;
+  const vis = () => { c.beginPath(); c.ellipse(hx, 0, hr + 0.6, hr - 0.4, 0, -va, va); c.ellipse(hx - (cls === 'pilot' ? 4 : 1.6), 0, hr - 3, hr - 3.6, 0, vi, -vi, true); c.closePath(); };
+  if (cls !== 'boonie') {
   vis();
   const vg = c.createLinearGradient(hx + hr - 4, -hr, hx + hr, hr);
   vg.addColorStop(0, '#0d1820'); vg.addColorStop(0.45, pal.visor); vg.addColorStop(1, '#0a1218');
   c.fillStyle = vg; c.fill(); P.stroke(0.9);
   c.save(); vis(); c.clip(); c.fillStyle = 'rgba(220,245,255,0.8)'; c.beginPath(); c.ellipse(hx + hr - 1.6, -hr * 0.45, 1, 2.6, 0.4, 0, TAU); c.fill(); c.restore();
+  }
 
   if (cls === 'vanguard') {
     // face guard grille over the visor
@@ -1031,12 +1047,13 @@ function drawHelmet(S) {
     const cg = c.createRadialGradient(lx + 2, 0, 0, lx + 2, 0, 26);
     cg.addColorStop(0, 'rgba(255,240,190,0.28)'); cg.addColorStop(1, 'rgba(255,240,190,0)');
     c.fillStyle = cg; c.beginPath(); c.moveTo(lx + 2, 0); c.arc(lx + 2, 0, 26, -0.32, 0.32); c.closePath(); c.fill();
-  } else {
+  } else if (cls !== 'boonie' && cls !== 'pilot') {
     // NVG mount on the brow
     P.part(() => rr(c, hx + hr - 8, -2.4, 4, 4.8, 1), pal.metal, hx + hr - 6, 0, 3, { rim: false, ow: 0.6 });
   }
 
-  // specular highlight
+  // specular highlight (matte fabric for the boonie)
+  if (cls === 'boonie') { helmetLight(S, hx, hr + 4.5); return; }
   const sx = hx + L[0] * hr * 0.42, sy = L[1] * hr * 0.42;
   const sg2 = c.createRadialGradient(sx, sy, 0, sx, sy, hr * 0.55);
   sg2.addColorStop(0, 'rgba(255,255,255,0.5)'); sg2.addColorStop(1, 'rgba(255,255,255,0)');

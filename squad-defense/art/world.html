@@ -94,8 +94,8 @@
   <p class="sub">Suggested armor per side, for the build (0 none, 4 only anti-tank). Elites add 1 to front and side. Numbers are a starting point, not tuned.</p>
   <div class="panel scroll"><table id="armor"></table></div>
 
-  <h2>Defenses and objectives</h2>
-  <p class="sub">Turrets track and fire; objectives show their progress ring.</p>
+  <h2>Call-ins, defenses and objectives</h2>
+  <p class="sub">Every support item arrives by drop pod after a thrown beacon. The three sentries share one body; only the weapon changes. Objectives show their progress ring.</p>
   <div class="panel" style="margin-bottom:10px">
     <div class="row">
       <label><input id="firing" type="checkbox" checked> Firing</label>
@@ -104,7 +104,7 @@
       <label>Progress <input id="prog" type="range" min="0" max="100" value="60"></label>
     </div>
   </div>
-  <div class="strip"><canvas id="structs" style="height:560px"></canvas></div>
+  <div class="strip"><canvas id="structs" style="height:640px"></canvas></div>
 
   <h2>Ground and terrain</h2>
   <p class="sub">Rocky ground, a raised ledge with its cliff face, boulders, hive creep, a blast crater and scrub.</p>
@@ -197,6 +197,8 @@ function drawBattle(t, dt) {
   drawStructure(c, W * 0.46, H * 0.42, 70 * u, { kind: 'tar', t });
   for (const [x, y, a] of [[W * 0.45, H * 0.3, 1.35], [W * 0.47, H * 0.8, 1.9], [W * 0.27, H * 0.22, 0.2]]) drawStructure(c, x, y, 66 * u, { kind: 'barricade', facing: a, t, hp: 0.6 });
   drawStructure(c, W * 0.58, H * 0.55, 20 * u, { kind: 'mine', t });
+  drawStructure(c, W * 0.62, H * 0.3, 30 * u, { kind: 'at_mine', t });
+  { const q = (t * 0.25) % 1; drawStructure(c, W * 0.25, H * 0.82, 70 * u, q < 0.3 ? { kind: 'beacon', t, progress: q / 0.3 } : q < 0.4 ? { kind: 'droppod', stage: 'falling', progress: (q - 0.3) / 0.1, t } : { kind: 'droppod', stage: 'open', progress: Math.min(1, (q - 0.4) / 0.2), t }); if (q >= 0.6) drawStructure(c, W * 0.25, H * 0.82, 40 * u, { kind: 'sentry', weapon: 'flame', t, facing: -0.3, firing: q > 0.7 }); }
   drawBug(c, B.nest[0], B.nest[1], 90 * u, { kind: 'nest', pose: 'spawn', t, hp: 0.8 });
   // bugs move toward the base; turrets shoot the nearest
   if (!reduce && t - B.last > 0.45 && B.bugs.filter((b) => !b.dead).length < 26) { spawnBug(t); B.last = t; }
@@ -212,7 +214,7 @@ function drawBattle(t, dt) {
     for (const b of B.bugs) { if (b.dead) continue; const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b; } }
     const f = best ? Math.atan2(best.y - y, best.x - x) : -0.3 + Math.sin(t * 0.5 + i) * 0.6;
     if (best) { best.hp -= dt * (best.kind === 'ravager' ? 0.12 : 0.45); if (best.hp <= 0) best.dead = t; shots.push([x, y, best.x, best.y]); }
-    drawStructure(c, x, y, 50 * u, { kind: i === 2 ? 'heavy_sentry' : 'sentry', facing: f, firing: !!best, t: t + i * 0.13 });
+    drawStructure(c, x, y, 50 * u, { kind: i === 2 ? 'heavy_sentry' : 'sentry', weapon: i === 1 ? 'rocket' : 'gun', facing: f, firing: !!best, t: t + i * 0.13 });
   });
   B.bugs = B.bugs.filter((b) => !b.dead || t - b.dead < 6);
   const size = { skitter: 26, warrior: 40, spitter: 38, ravager: 64, shrieker: 30 };
@@ -263,15 +265,18 @@ function drawPoses(t) {
 function drawStructs(t) {
   const cv = $('structs'); const [c, W, H] = fit(cv);
   ground(cv, c, W, H, (g) => drawGround(g, 0, 0, W, H, { seed: 12, unit: 36 }));
-  const ks = Object.keys(STRUCTURES), cols = W < 600 ? 3 : 5, rows = Math.ceil(ks.length / cols);
+  const ks = Object.keys(STRUCTURES).flatMap((k) => k === 'sentry' ? ['sentry:gun', 'sentry:rocket', 'sentry:flame'] : [k]), cols = W < 600 ? 3 : 6, rows = Math.ceil(ks.length / cols);
   const cw = W / cols, ch = H / rows, s = Math.min(cw, ch) * 0.62;
   c.font = '13px system-ui'; c.textAlign = 'center';
-  ks.forEach((k, i) => {
+  ks.forEach((key, i) => {
+    const [k, weapon] = key.split(':');
     const x = cw * ((i % cols) + 0.5), y = ch * (Math.floor(i / cols) + 0.45);
     const big = k === 'uplink' || k === 'extraction' ? 0.8 : k === 'mine' ? 0.4 : k === 'hq' ? 1.05 : 1;
-    drawStructure(c, x, y, s * big, { kind: k, t, facing: k === 'barricade' ? 0.3 : Math.sin(t * 0.7 + i) * 0.9 - 0.4, firing: $('firing').checked, active: $('active').checked, hp: +$('shp').value / 100, progress: STRUCTURES[k].group === 'Objectives' && k !== 'sample' && k !== 'hq' ? +$('prog').value / 100 : null, seed: i + 1, links: k === 'wall' ? { e: false, w: false } : null });
-    c.fillStyle = 'rgba(0,0,0,0.55)'; const w = c.measureText(STRUCTURES[k].name).width + 12; c.fillRect(x - w / 2, y + ch * 0.42, w, 18);
-    c.fillStyle = 'rgba(235,240,225,0.95)'; c.fillText(STRUCTURES[k].name, x, y + ch * 0.42 + 13);
+    drawStructure(c, x, y, s * big, { kind: k, t, facing: k === 'barricade' ? 0.3 : Math.sin(t * 0.7 + i) * 0.9 - 0.4, firing: $('firing').checked, active: $('active').checked, hp: +$('shp').value / 100, progress: k === 'droppod' ? ((t * 0.35) % 1.3) : k === 'beacon' ? null : STRUCTURES[k].group === 'Objectives' && k !== 'sample' && k !== 'hq' ? +$('prog').value / 100 : null, seed: i + 1, links: k === 'wall' ? { e: false, w: false } : null, weapon, stage: 'open' });
+    if (k === 'droppod') drawStructure(c, x, y, s * 0.5, { kind: 'sentry', weapon: 'rocket', t, facing: -0.5 });
+    const label = weapon ? { gun: 'Gun Sentry', rocket: 'Rocket Sentry', flame: 'Flame Sentry' }[weapon] : STRUCTURES[k].name;
+    c.fillStyle = 'rgba(0,0,0,0.55)'; const w = c.measureText(label).width + 12; c.fillRect(x - w / 2, y + ch * 0.42, w, 18);
+    c.fillStyle = 'rgba(235,240,225,0.95)'; c.fillText(label, x, y + ch * 0.42 + 13);
   });
 }
 function drawTerrainStrip(t) {

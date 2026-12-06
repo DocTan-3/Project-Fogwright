@@ -34,6 +34,7 @@ export const STRUCTURES = {
   heavy_sentry: { name: 'Heavy Sentry', group: 'Defenses', game: 'heavy_sentry', blurb: 'Stratagem drop: autocannon behind a shield plate, ammo belt.' },
   barricade: { name: 'Barricade', group: 'Defenses', game: 'barricade', blurb: 'Concrete barrier faced with steel plate and hazard paint.' },
   mine: { name: 'Mine', group: 'Defenses', game: 'mine', blurb: 'Pressure mine with prongs and a blinking arm light.' },
+  at_mine: { name: 'Anti-Tank Mine', group: 'Defenses', game: null, blurb: 'Heavy plate mine: only big bugs set it off; cracks armor plates.' },
   tar: { name: 'Tar Pit', group: 'Defenses', game: 'tar', blurb: 'Sticky black pool that slows bugs; bubbles and drag rings.' },
   hq: { name: 'Command Bunker', group: 'Objectives', game: 'base', blurb: 'Hold-the-base core: armored bunker, generator, comms mast.' },
   terminal: { name: 'Uplink Terminal', group: 'Objectives', game: 'terminal', blurb: 'Console with a glowing screen and cable runs; upload ring.' },
@@ -383,6 +384,20 @@ DRAW.mine = (S) => {
   for (let k = 0; k < 3; k++) { const a = k * TAU / 3 - Math.PI / 2; P.line([[Math.cos(a) * 3, Math.sin(a) * 3], [Math.cos(a) * 6, Math.sin(a) * 6]], '#a9b2ba', 1.2); }
   lamp(S, 0, 0, MIL.lamp, (t % 1) < 0.2, 1.6);
   for (let k = 0; k < 6; k++) P.rivet(Math.cos(k * TAU / 6) * 9, Math.sin(k * TAU / 6) * 9, 0.55);
+};
+
+// ---------------------------------------------------------------- AT mine ---
+DRAW.at_mine = (S) => {
+  const { c, P, t } = S;
+  blob(c, 3, 4, 20, 18, 0.5);
+  // half-buried: a ring of kicked-up dirt
+  for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; c.fillStyle = 'rgba(60,40,30,0.55)'; ell(c, Math.cos(a) * 18, Math.sin(a) * 18, 3, 2, a); c.fill(); }
+  P.part(() => ell(c, 0, 0, 16, 16), '#4b5240', 0, 0, 16, { gloss: 0.4, rimW: 1.2 });
+  P.hazard(() => { c.beginPath(); c.arc(0, 0, 16, 0, TAU); c.moveTo(12.5, 0); c.arc(0, 0, 12.5, 0, TAU); }, -16, -16, 32, 32, 2.8);
+  P.part(() => ell(c, 0, 0, 9, 9), '#3a4033', 0, 0, 9, { ow: 0.8, gloss: 0.6 }); // pressure plate
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; P.rivet(Math.cos(a) * 10.8, Math.sin(a) * 10.8, 0.8); }
+  c.fillStyle = 'rgba(235,235,215,0.85)'; c.font = 'bold 6px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('AT', 0, 0.4);
+  lamp(S, 6, -5, MIL.lamp, (t % 1.4) < 0.25, 1.2);
 };
 
 // -------------------------------------------------------------------- tar ---
