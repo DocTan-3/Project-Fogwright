@@ -34,3 +34,6 @@ Battle rifle, semi-auto, Marksman page 1. RPM 200, damage 32, armor pen 2, mag 2
 
 ## AR54 Garrison (approved 2026-12-06)
 Assault Rifle (carbine), Basic Issue. RPM 400, damage 16, armor pen 2, mag 30, reserve 6 spare mags (180), reload 1.6 s, range 13, noise 13, bullet M, tags none.
+
+## PS22 Hornet (approved 2026-12-06)
+Machine pistol (secondary pistol, one-handed), Combat Engineers page 2. RPM 600, damage 9, armor pen 1, mag 25, reserve unlimited, reload 1.5 s, range 10, noise 9, bullet S, tags none.
