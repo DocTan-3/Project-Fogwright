@@ -22,3 +22,9 @@ Decided by Doc Tan, 2026-12-06. Bug faction only.
 | Explosive | Disposable Rockets (tube), later small launchers | |
 
 Open: which primary types fit each division; stat ranges per type; noise radius per type (shotgun 20, rifle about 14 as baseline).
+
+## Melee (decided 2026-12-06; numbers are first guesses)
+| Weapon | Slot | Damage | Speed | Penetration | Noise | Role |
+| --- | --- | --- | --- | --- | --- | --- |
+| Power Hammer | Primary | 90 | slow | 4 | loud | Breaks armor, short stagger |
+| Arming Sword | Secondary | 30 | quick, wide arc | 1 | quiet | Clears swarms |
