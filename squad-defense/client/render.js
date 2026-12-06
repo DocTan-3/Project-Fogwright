@@ -61,23 +61,22 @@ export function createRenderer(canvas, mini) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const top = 48, bottom = 62;
-    if (state.mode === 'op') {
+    {
       if (ZOOM.enabled && viewRange) {
         const want = Math.max(ZOOM.minHalf, Math.min(ZOOM.maxHalf, viewRange * ZOOM.fill));
         zoomHalf += (want - zoomHalf) * ZOOM.ease;
       } else zoomHalf = 12;
       const viewH = H - top - bottom;
       scale = ZOOM.enabled ? Math.max(14, Math.min(48, Math.min(W / 1.6, viewH) / (2 * zoomHalf))) : Math.max(18, Math.min(40, Math.min(W, viewH) / 24));
-      const tx = focus ? focus.x : state.map.drop.x, ty = focus ? focus.y : state.map.drop.y;
+      const home = state.map.drop || state.base || { x: state.map.w / 2, y: state.map.h / 2 };
+      const tx = focus ? focus.x : home.x, ty = focus ? focus.y : home.y;
       if (!cam.ready) { cam.x = tx; cam.y = ty; cam.ready = true; }
       cam.x += (tx - cam.x) * 0.18; cam.y += (ty - cam.y) * 0.18;
       const halfW = W / 2 / scale, halfH = (H - top - bottom) / 2 / scale;
-      const cx = Math.max(halfW, Math.min(state.map.w - halfW, cam.x));
-      const cy = Math.max(halfH, Math.min(state.map.h - halfH, cam.y));
+      // a map smaller than the view (Hold the base) stays centred instead of sticking to a corner
+      const cx = state.map.w <= 2 * halfW ? state.map.w / 2 : Math.max(halfW, Math.min(state.map.w - halfW, cam.x));
+      const cy = state.map.h <= 2 * halfH ? state.map.h / 2 : Math.max(halfH, Math.min(state.map.h - halfH, cam.y));
       ox = W / 2 - cx * scale; oy = top + (H - top - bottom) / 2 - cy * scale;
-    } else {
-      scale = Math.min(W / state.map.w, (H - top - bottom) / state.map.h);
-      ox = (W - state.map.w * scale) / 2; oy = top + (H - top - bottom - state.map.h * scale) / 2;
     }
   }
 

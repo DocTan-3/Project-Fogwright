@@ -311,7 +311,7 @@ function deploy(seed, size, mode) {
   state = createMission({ seed, mode, difficulty: choice.difficulty || 'normal', players });
   renderer.reset(); hintsSeen.clear(); $('hint').classList.add('faded');
   $('obj').classList.toggle('hidden', mode !== 'op');
-  $('mini').classList.toggle('hidden', mode !== 'op');
+  $('mini').classList.remove('hidden');
   human = state.players[0];
   globalThis.SD_GAME = () => ({ state, human, sfx }); // read-only peek for browser tests
   prev = new Map();
@@ -346,7 +346,7 @@ function startOnline(m, net) {
   state = createMission({ seed: m.seed, mode: m.mode, difficulty: m.difficulty, players: m.players });
   renderer.reset(); hintsSeen.clear(); $('hint').classList.add('faded');
   $('obj').classList.toggle('hidden', m.mode !== 'op');
-  $('mini').classList.toggle('hidden', m.mode !== 'op');
+  $('mini').classList.remove('hidden');
   human = state.players.find((p) => p.id === m.you);
   globalThis.SD_GAME = () => ({ state, human, sfx }); // read-only peek for browser tests
   prev = new Map();
