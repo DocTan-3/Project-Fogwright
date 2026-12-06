@@ -7,3 +7,5 @@
 6. Is the style consistent with the rest of the set and not generic? Does it fit the weapon's role?
 7. Crop and look at close-ups. If a crop or label is wrong, or part of the image is cut off, fix it first.
 8. Say honestly what is still weak when presenting.
+
+- Mags must continue the grip/well rake (no crooked mags); pouches/accessories mount on sensible parts (not on the barrel/handguard heat zone); grip texture dots must stay inside the grip outline (use stipple_poly).
