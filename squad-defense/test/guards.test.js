@@ -43,8 +43,10 @@ test('patrols walk their route while unaware', () => {
 
 test('an operation gives 20 reinforcements and difficulty scales the bug budget', () => {
   assert.equal(make().reinforcements, OPS.reinforcements);
-  assert.ok(make('g3', 4, 1).op.scale < make('g3', 4, 2).op.scale);
-  assert.ok(make('g3', 4, 3).op.scale > make('g3', 4, 2).op.scale);
+  const a = make('g3', 4, 1), b = make('g3', 4, 2), c = make('g3', 4, 3);
+  assert.ok(a.map.w < b.map.w && b.map.w < c.map.w);
+  assert.ok(a.op.objectives.length < b.op.objectives.length && b.op.objectives.length < c.op.objectives.length);
+  assert.ok(a.timeLimit < b.timeLimit && b.timeLimit < c.timeLimit);
 });
 
 test('bunched squads past 6 draw +5% bugs per extra player', () => {
