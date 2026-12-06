@@ -158,9 +158,10 @@ export function buildTerrain(map) {
           if (bv >= vo && (bl > 0 || isCliff(tx, ty))) { // cliff face: lit at the plateau edge, dark at the foot
             const l = bl || Math.max(1, lv);
             const t = clamp01((smp(topV[l], wx, wy) - 0.5) / 0.45);
-            const lo = t < 0.55 ? t / 0.55 : 1, hi = t < 0.55 ? 0 : (t - 0.55) / 0.45, lc = litC[Math.min(3, l)];
-            r = mix(mix(footC[0], midC[0], lo), lc[0], hi) * grain; gg = mix(mix(footC[1], midC[1], lo), lc[1], hi) * grain; b = mix(mix(footC[2], midC[2], lo), lc[2], hi) * grain;
-            if (t > 0.85) { const m = 0.3 * (t - 0.85) / 0.15; r = mix(r, glow[0], m); gg = mix(gg, glow[1], m); b = mix(b, glow[2], m); }
+            // a sheer wall: dark body, a narrow bright rim only at the very top edge
+            const lc = litC[Math.min(3, l)], hi = clamp01((t - 0.72) / 0.28), body = clamp01(t / 0.72);
+            const strata = 0.9 + 0.1 * Math.sin((wy * 5 + hashCell(21, Math.floor(wx * 2), 0) * 3) * 3.1);
+            r = mix(mix(footC[0], midC[0], body), lc[0], hi) * grain * strata; gg = mix(mix(footC[1], midC[1], body), lc[1], hi) * grain * strata; b = mix(mix(footC[2], midC[2], body), lc[2], hi) * grain * strata;
           } else { // rock outcrop
             const t = Math.min(1, (va - THR) / 0.3), gr = 0.92 + 0.16 * hashCell(13, Math.floor(wx * 5), Math.floor(wy * 5));
             r = mix(rim[0], body[0], t) * gr; gg = mix(rim[1], body[1], t) * gr; b = mix(rim[2], body[2], t) * gr;

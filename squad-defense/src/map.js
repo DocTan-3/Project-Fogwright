@@ -145,14 +145,14 @@ export function buildFine(map) {
   const fine = new Uint8Array(FW * FH);
   for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
     const n = 0.65 * vn(sd + 11, x, y, FS * 2.6) + 0.35 * vn(sd + 12, x, y, FS * 1.1);
-    if (a[y * FW + x] + (n - 0.5) * 0.55 > 0.5) fine[y * FW + x] = 1;
+    if (a[y * FW + x] + (n - 0.5) * 0.4 > 0.5) fine[y * FW + x] = 1;
   }
   const fill = (x0, y0, x1, y1, v) => { // cell box in tile units, half open
     const ax = Math.max(0, Math.round(x0 * FS)), bx = Math.min(FW, Math.round(x1 * FS));
     const ay = Math.max(0, Math.round(y0 * FS)), by = Math.min(FH, Math.round(y1 * FS));
     for (let y = ay; y < by; y++) for (let x = ax; x < bx; x++) fine[y * FW + x] = v;
   };
-  const SC = 0.2, OC = 0.38; // solid core and open core half widths (tiles)
+  const SC = 0.3, OC = 0.38; // solid core and open core half widths (tiles)
   // 2. solid cores, links, and the diagonal pinch fill
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if (!solidT(x, y)) continue;
