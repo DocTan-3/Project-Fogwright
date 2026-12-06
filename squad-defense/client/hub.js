@@ -63,7 +63,7 @@ const pt = (id, fx, fy) => { const [x, y, w, h] = ROOMS[id].r; return [x + fx * 
 const OLD_STATIONS = [
   { id: 'neural', room: 'cyber', name: 'Neural Link', hint: 'Skill tree', x: 640, y: 560, go: 'ship:skills', deck: 'neural', hit: [590, 380, 100, 130] },
   { id: 'rnd', room: 'rnd', name: 'R&D Lab', hint: 'Research gear', x: 1220, y: 548, go: 'ship:rnd', deck: 'rnd', hit: [1090, 470, 260, 56] },
-  { id: 'drop', room: 'drop', name: 'Drop Pods', hint: 'Deploy', x: 1910, y: 470, go: 'deploy', deck: 'drop', hit: [1820, 510, 180, 50] },
+  { id: 'drop', room: 'drop', name: 'Drop Pods', hint: 'Deploy or play online', x: 1910, y: 470, go: 'deploy', deck: 'drop', hit: [1820, 510, 180, 50] },
   { id: 'comms', room: 'obs', name: 'Info Terminal', hint: 'Controls', x: 2480, y: 462, go: 'help', hit: [2340, 396, 280, 36] },
   { id: 'eng', room: 'engine', name: 'Engineering', hint: 'Upgrade the ship', x: 900, y: 1130, go: 'ship:decks', hit: [820, 1160, 160, 44] },
   { id: 'armory', room: 'armory', name: 'Armory', hint: 'Weapons and items', x: 1350, y: 1110, go: 'loadout:weapons', deck: 'armory', hit: [1230, 1000, 240, 70] },
