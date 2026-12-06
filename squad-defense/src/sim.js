@@ -960,7 +960,9 @@ function friendlyHit(state, p, dmg, ownerId) {
 
 function damagePlayer(state, p, dmg) {
   if (!p.alive) return;
-  p.hp -= dmg * (1 - Math.min(MOD_CAPS.armor, mod(p, 'armor')));
+  const taken = dmg * (1 - Math.min(MOD_CAPS.armor, mod(p, 'armor')));
+  p.hp -= taken;
+  state.events.push({ type: 'player_hit', x: p.x, y: p.y, dmg: taken, max: p.maxHp }); // look-only (client blood)
   if (p.hp <= 0) {
     p.hp = 0; p.alive = false; p.downAt = state.tick;
     p.stats.deaths++;
@@ -989,6 +991,9 @@ function damageEnemy(state, e, dmg, ownerId, src, explosive = false, hit = null)
   if (explosive && ENEMIES[e.type].explosiveMult) dmg *= ENEMIES[e.type].explosiveMult;
   const dealt = Math.min(e.hp, dmg);
   e.hp -= dmg;
+  // look-only data for the client's gore effects (direction of the hit, how hard, what hit): never read by the sim
+  const ddx = hit ? e.x - hit.x : e.fx || 0, ddy = hit ? e.y - hit.y : e.fy || 0, dl = Math.hypot(ddx, ddy) || 1;
+  const fxHit = { enemy: e.type, id: e.id, x: e.x, y: e.y, dx: ddx / dl, dy: ddy / dl, fx: e.fx || 1, fy: e.fy || 0, dmg, max: e.maxHp, kind: explosive ? 'blast' : hit?.kind || 'bullet' };
   const owner = state.players[ownerId - 1];
   if (owner) {
     if (src === 'device') owner.stats.deviceDamage += dealt; else owner.stats.damage += dealt;
@@ -1000,15 +1005,15 @@ function damageEnemy(state, e, dmg, ownerId, src, explosive = false, hit = null)
     dropScrap(state, e.x, e.y, role === 'boss' ? SCRAP.dropOnKill.boss : role === 'structure' ? SCRAP.dropOnKill.structure : e.elite ? SCRAP.dropOnKill.elite : 0);
     if (role === 'structure') dropLoot(state, e.x + 0.4, e.y, 'bio', LOOT.nest.bio);
     if (role === 'boss') dropLoot(state, e.x + 0.4, e.y, 'bio', LOOT.boss.bio);
-    state.events.push({ type: 'kill', enemy: e.type, x: e.x, y: e.y });
+    state.events.push({ type: 'kill', ...fxHit });
     if (state.mode === 'op') onEnemyKilled(state, e);
-  }
+  } else state.events.push({ type: 'hit', ...fxHit });
   return true;
 }
 
 // Explosions hurt every bug in range, and (friendly fire) every player in range too.
 export function explode(state, x, y, radius, dmg, ownerId, src, hurtsPlayers = true, ap = 3) {
-  const hit = { ap, x, y };
+  const hit = { ap, x, y, kind: 'blast' };
   for (const e of state.enemies) {
     if (e.dead) continue;
     const rr = radius + e.r;
@@ -1082,7 +1087,7 @@ function updateShots(state) {
             (s.hitP || (s.hitP = [])).push(e.id);
           } else {
             // the hit comes from back along the shot's path: that decides which armor plate it meets
-            const from = { ap: s.ap ?? 1, x: x0 + s.vx * t - (s.vx / len) * 3, y: y0 + s.vy * t - (s.vy / len) * 3 };
+            const from = { ap: s.ap ?? 1, x: x0 + s.vx * t - (s.vx / len) * 3, y: y0 + s.vy * t - (s.vy / len) * 3, kind: s.kind };
             s.hit.push(e.id);
             if (!damageEnemy(state, e, s.dmg, s.owner, s.src, false, from)) { s.dead = true; s.x = x0 + s.vx * t; s.y = y0 + s.vy * t; break; }
           }
