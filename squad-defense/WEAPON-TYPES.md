@@ -41,3 +41,22 @@ A hit from the Power Hammer or a heavy weapon (rockets, Railgun, anti-tank mines
 | LMG | 22 |
 | Arming Sword | quiet |
 | Power Hammer | loud |
+
+## Base values per type (proposal; per-gun feel comes later)
+These are the type baselines. Each gun adjusts them. Shotgun 20, LMG 22, AR 14 and SMG 10 are already decided; the rest are my guesses.
+
+| Type | Slot | Noise (tiles) | Damage class | Penetration | Range band | Role |
+| --- | --- | --- | --- | --- | --- | --- |
+| AR | Primary | 14 | medium | 2 | mid | All-rounder |
+| SMG | Primary | 10 | low | 1 | short | Mobile close fire |
+| Shotgun | Primary | 20 | high burst (pellets) | 1 | short | Crowd breaker |
+| LMG | Primary | 22 | low per shot, high volume | 2 | mid | Lane holder |
+| Marksman (incl. snipers) | Primary | 18 (snipers 24) | high single shot | 3 (snipers 3 to 4) | long | Weak spots, range |
+| Spray | Primary | 12 | low per tick, area | 3 | very short | Burning and area control |
+| Explosive | Primary | 24 | very high splash | 4 | long arc | Armor, clumps; can break plates |
+| Melee: hammer | Primary | 16 | high | 4 | contact | Armor breaker |
+| Pistol (incl. revolvers) | Secondary | 12 (revolvers 16) | low to medium | 1 (revolvers 3) | short to mid | Backup |
+| Melee: sword | Secondary | 4 | low | 1 | contact | Swarm clearer, quiet |
+| Explosive | Secondary | 20 | high splash | 3 | mid arc | Emergency burst |
+
+Suppressed variants: -35% noise, -10% damage, -15% range (the cost decided for quiet guns). Heavy weapons (Explosive, Hammer) and Spray cannot be suppressed.
