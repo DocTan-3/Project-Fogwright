@@ -701,7 +701,7 @@ function labKey(k) {
 }
 
 // ---- R&D item detail: what you are getting, before you research it ----
-function pickRnd(gid) { rndSel = gid; renderRnd($('rndList'), profile, changed, rndSel, pickRnd, rndDiv, openDiv, drawTile); renderRndDetail(); $('rndDetail').scrollIntoView?.({ block: 'start', behavior: 'smooth' }); }
+function pickRnd(gid) { rndSel = gid; renderRnd($('rndList'), profile, changed, rndSel, pickRnd, rndDiv, openDiv, drawTile); renderRndDetail(); if (!matchMedia('(min-width: 900px)').matches) $('rndDetail').scrollIntoView?.({ block: 'start', behavior: 'smooth' }); }
 function openDiv(id) { rndDiv = id; rndSel = null; renderRnd($('rndList'), profile, changed, rndSel, pickRnd, rndDiv, openDiv, drawTile); renderRndDetail(); $('rndDetail').parentElement.scrollIntoView?.({ block: 'start' }); }
 const PAGE_TIER = ['Page 1', 'Page 2', 'Page 3', 'Crowning unlock'];
 function gearInfo(gid) {
@@ -733,7 +733,7 @@ function drawTile(c, gid, w, h) {
 }
 function renderRndDetail() {
   const el = $('rndDetail');
-  el.classList.toggle('hidden', !rndDiv);
+  el.classList.toggle('hidden', !rndDiv); el.parentElement.classList.toggle('rndopen', !!rndDiv);
   if (!rndSel) { el.innerHTML = '<p class="hint">Tap any item below to see exactly what you get.</p>'; return; }
   const gid = rndSel, f = findGear(gid), info = gearInfo(gid), have = owns(profile, gid);
   const cost = gearCost(f.div, f.page, profile);
