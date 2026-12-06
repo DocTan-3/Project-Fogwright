@@ -166,3 +166,7 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 ### Aerial Survey (Air Wing team perk) - APPROVED as pitched
 - At mission start a 45-tile radius around the drop point is scouted on the full map: terrain, ramps and cliffs, objectives where the mission type allows. Bugs not shown. Does not stack. Needs no item held. Replaces the rejected Eyes Above.
 - Look: pale blue sweeping scan line on the map at mission start, small plane glyph on squad HUD.
+
+### Burn Run (Air Wing strike call, purple) - APPROVED (Doc tweak: jet = the ship's ground support jet)
+- Throw a beacon; call delay 3 s; a fighter makes a low strafing pass and drops a line of fire 4 tiles wide x 20 long burning 10 s. Burn 8/s, incendiary, pen 3, bugs panic and path around it. Cooldown 100 s, 3 uses per mission. Hurts squadmates. Noise 18 at the pass.
+- Look: the jet is the SAME model as the ground support jet in the ship hangar (the ship's jet performs all Air Wing strafing runs). Orange ribbon of flame fading to red embers.
