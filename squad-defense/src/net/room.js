@@ -40,7 +40,7 @@ export class Room {
     this.members = []; // { conn, name, build, ready, seat, connected }
     this.leader = null;
     this.phase = 'lobby'; // lobby | running
-    this.settings = { size: 4, mode: 'op', difficulty: 'normal' };
+    this.settings = { size: 4, mode: 'op', difficulty: 2 };
     this.state = null;
     this.seatOf = new Map(); // connId -> player id in the running mission
     this.held = new Map(); // player id -> held input fields
@@ -95,7 +95,7 @@ export class Room {
   setSettings(conn, s) {
     if (conn !== this.leader || this.phase !== 'lobby') return;
     if (SIZES.includes(s?.size)) this.settings.size = s.size;
-    if (['easy', 'normal', 'hard'].includes(s?.difficulty)) this.settings.difficulty = s.difficulty;
+    if ([1, 2, 3].includes(s?.difficulty)) this.settings.difficulty = s.difficulty;
     this.pushLobby();
   }
 

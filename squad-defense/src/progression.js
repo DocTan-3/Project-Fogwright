@@ -11,7 +11,7 @@ import { makeRng, randInt, randPick } from './rng.js';
 // ---- Levels and ranks -----------------------------------------------------------------
 export const MAX_LEVEL = 60;
 export const SUPPORT_SLOT_LEVELS = [2, 5, 10, 15, 20]; // one support call slot opens at each
-export const XP = { mission: 50, objective: 100, extracted: 150, perThreat: 10, perWave: 30 };
+export const XP = { mission: 50, objective: 100, extracted: 150, perThreat: 10, perWave: 30, side: 60 };
 // XP needed to go from `level` to level + 1. Level 20 takes about 60 missions, level 60 about 250.
 export function xpToNext(level) { return Math.min(2000, 250 + 80 * level); }
 export const RANKS = [
@@ -431,7 +431,7 @@ export function buildFor(profile, choice) {
 // summary: { result, extracted (this player), objectivesDone, threat, waves, loot: {scrap, bio...} }
 // A loss keeps its XP; loot only counts when this player extracted.
 export function missionXp(summary) {
-  let xp = XP.mission + XP.objective * (summary.objectivesDone ?? 0) + XP.perThreat * (summary.threat ?? 0) + XP.perWave * (summary.waves ?? 0);
+  let xp = XP.mission + XP.objective * (summary.objectivesDone ?? 0) + XP.perThreat * (summary.threat ?? 0) + XP.perWave * (summary.waves ?? 0) + XP.side * (summary.sides ?? 0);
   if (summary.extracted) xp += XP.extracted;
   return xp;
 }

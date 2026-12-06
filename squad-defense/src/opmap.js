@@ -46,7 +46,7 @@ export function generateOpMap(seed, opts = {}) {
   const flip = rand(r) < 0.5; // drop on the left or the right
   const drop = pick(flip ? w - 16 : 8, flip ? w - 8 : 16, 0); places.push(drop);
   const extract = pick(flip ? 8 : w - 16, flip ? 16 : w - 8, 40); places.push(extract);
-  const types = shuffled(r, OBJECTIVE_TYPES).slice(0, OPS.objectives);
+  const types = shuffled(r, OBJECTIVE_TYPES).slice(0, opts.objectives ?? OPS.objectives);
   const objSites = types.map((type) => { const p = pick(22, w - 22, 22); places.push(p); return { type, ...p }; });
 
   // 3. flatten the ground around each place to the level at its centre

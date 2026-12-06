@@ -19,7 +19,7 @@ export function opScale(n) {
 
 export function setupOperation(state, opts) {
   const n = opts.players.length;
-  const scale = opScale(n) * (state.tierBudget ?? 1) * (OPS.difficulty[opts.difficulty] ?? (typeof opts.difficulty === 'number' ? opts.difficulty : 1));
+  const scale = opScale(n) * (state.tierBudget ?? 1) * OPS.levels[state.level].scale;
   state.op = {
     heat: 1,
     nextHeatAt: OPS.heatEvery,
@@ -132,7 +132,7 @@ export function updateOperation(state) {
     endMission(state, state.extracted > 0 ? 'win' : 'lose', state.extracted > 0 ? `${state.extracted} extracted` : 'nobody made the dropship');
     return;
   }
-  if (t >= OPS.timeLimit) { endMission(state, 'lose', 'out of time'); return; }
+  if (t >= state.timeLimit) { endMission(state, 'lose', 'out of time'); return; }
 
   director(state, alive);
 }

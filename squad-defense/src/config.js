@@ -299,8 +299,24 @@ export const OPS = {
   reinforcePerObjective: 1,
   reinforcements: 20, // for the whole squad, per mission
   blob: { from: 6, perExtra: 0.05, radius: 12 }, // +5% bugs per player past 6 bunched together
-  difficulty: { easy: 0.7, normal: 1, hard: 1.3 },
+  // difficulty 1, 2, 3 (demo): bigger map, more places, more bugs, more time
+  levels: {
+    1: { name: 'Difficulty 1', w: 96, h: 72, objectives: 2, time: sec(15 * 60), packs: 9, patrols: 3, scale: 0.8 },
+    2: { name: 'Difficulty 2', w: 144, h: 108, objectives: 3, time: sec(25 * 60), packs: 16, patrols: 5, scale: 1 },
+    3: { name: 'Difficulty 3', w: 192, h: 144, objectives: 4, time: sec(35 * 60), packs: 22, patrols: 7, scale: 1.1 },
+  },
 };
+// Hold the base by difficulty: map size, waves, base toughness, optional side objectives
+export const DEFENSE_LEVELS = {
+  1: { w: 48, h: 36, waves: 8, budget: 0.55, baseHp: 1.6, outposts: 0, turrets: 0 },
+  2: { w: 72, h: 54, waves: 9, budget: 0.7, baseHp: 1.9, outposts: 2, turrets: 3 },
+  3: { w: 96, h: 72, waves: 10, budget: 0.85, baseHp: 2.3, outposts: 3, turrets: 5 },
+};
+// old saved settings used words; 1, 2, 3 are the real values now
+export function difficultyLevel(d) {
+  const n = { easy: 1, normal: 2, hard: 3 }[d] ?? Number(d);
+  return n >= 1 && n <= 3 ? Math.round(n) : 2;
+}
 export const OBJECTIVE_TYPES = ['nests', 'uplink', 'terminal', 'sample'];
 export const OBJECTIVE_NAMES = { nests: 'Destroy the bug nests', uplink: 'Hold the uplink', terminal: 'Upload from the terminal', sample: 'Retrieve the sample', extract: 'Extract' };
 

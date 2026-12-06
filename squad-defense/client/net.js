@@ -84,7 +84,7 @@ export function createLobby(el, hooks) {
       </table>
       <p class="hint">Mission: Operation. Squad of <b>${lobby.settings.size}</b>${lobby.members.length < lobby.settings.size ? `, bots fill the other ${lobby.settings.size - lobby.members.length}` : ''}.</p>
       ${lead ? `<div class="seg" id="lbSize" style="position:static">${sizes.map((n) => `<button data-n="${n}" class="${lobby.settings.size === n ? 'on' : ''}">${n}</button>`).join('')}</div>
-      <div class="seg" id="lbDiff" style="position:static;margin-top:8px">${['easy', 'normal', 'hard'].map((d) => `<button data-d="${d}" class="${lobby.settings.difficulty === d ? 'on' : ''}">${d[0].toUpperCase() + d.slice(1)}</button>`).join('')}</div>` : `<p class="hint">Difficulty: <b>${lobby.settings.difficulty ?? 'normal'}</b></p>`}
+      <div class="seg" id="lbDiff" style="position:static;margin-top:8px">${[1, 2, 3].map((d) => `<button data-d="${d}" class="${lobby.settings.difficulty === d ? 'on' : ''}">Difficulty ${d}</button>`).join('')}</div>` : `<p class="hint">Difficulty: <b>${lobby.settings.difficulty ?? 2}</b></p>`}
       <p class="lberr">${esc(err)}</p>
       <div class="row2" style="margin-top:12px">
         ${lead ? `<button id="lbStart" type="button" ${all ? '' : 'disabled'}>${all ? 'Start mission' : 'Waiting for ready'}</button>`
@@ -92,7 +92,7 @@ export function createLobby(el, hooks) {
         <button id="lbLeave" type="button" class="ghost">Leave room</button></div></div>`;
     if (lead) {
       q('#lbStart').onclick = () => { err = ''; net.send({ t: 'build', build: hooks.getBuild() }); net.send({ t: 'start' }); };
-      for (const b of el.querySelectorAll('#lbDiff button')) b.onclick = () => net.send({ t: 'settings', settings: { difficulty: b.dataset.d } });
+      for (const b of el.querySelectorAll('#lbDiff button')) b.onclick = () => net.send({ t: 'settings', settings: { difficulty: Number(b.dataset.d) } });
       for (const b of el.querySelectorAll('#lbSize button')) b.onclick = () => net.send({ t: 'settings', settings: { size: Number(b.dataset.n) } });
     } else q('#lbReady').onclick = () => { net.send({ t: 'build', build: hooks.getBuild() }); net.send({ t: 'ready', ready: !me?.ready }); };
     q('#lbLeave').onclick = () => { leave(); view(); };

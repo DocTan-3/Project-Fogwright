@@ -43,8 +43,8 @@ test('patrols walk their route while unaware', () => {
 
 test('an operation gives 20 reinforcements and difficulty scales the bug budget', () => {
   assert.equal(make().reinforcements, OPS.reinforcements);
-  assert.ok(make('g3', 4, 'easy').op.scale < make('g3', 4, 'normal').op.scale);
-  assert.ok(make('g3', 4, 'hard').op.scale > make('g3', 4, 'normal').op.scale);
+  assert.ok(make('g3', 4, 1).op.scale < make('g3', 4, 2).op.scale);
+  assert.ok(make('g3', 4, 3).op.scale > make('g3', 4, 2).op.scale);
 });
 
 test('bunched squads past 6 draw +5% bugs per extra player', () => {
@@ -52,4 +52,29 @@ test('bunched squads past 6 draw +5% bugs per extra player', () => {
   assert.equal(blobMult(at(6, 1)), 1);
   assert.ok(Math.abs(blobMult(at(10, 1)) - 1.2) < 1e-9);
   assert.equal(blobMult(at(10, 30)), 1);
+});
+
+test('Hold the base grows with difficulty and adds optional outposts and derelict turrets', async () => {
+  const mk = (d) => createMission({ seed: 'd1', mode: 'defense', difficulty: d, players: buildSquad('d1', 4, null, 1) });
+  const a = mk(1), b = mk(2), c = mk(3);
+  assert.ok(a.map.w < b.map.w && b.map.w < c.map.w);
+  assert.equal(a.sides.outposts.length + a.sides.turrets.length, 0);
+  assert.equal(b.sides.outposts.length, 2); assert.equal(b.sides.turrets.length, 3);
+  assert.equal(c.sides.outposts.length, 3); assert.equal(c.sides.turrets.length, 5);
+  assert.ok(b.waves.length < c.waves.length);
+  // repair: press E beside a derelict turret and stay a few seconds
+  const t = b.devices.find((d) => d.dormant);
+  b.phaseEndsAt = 1e9; b.enemies = [];
+  b.players.forEach((p) => { p.x = t.x + 1; p.y = t.y; });
+  const inputs = (press) => (press ? { 1: { interact: true } } : {});
+  step(b, inputs(true));
+  for (let i = 0; i < 70; i++) step(b, inputs(false));
+  assert.equal(t.dormant, false);
+  assert.equal(b.sides.done, 1);
+  // outpost: standing in the ring long enough takes it
+  const o = b.sides.outposts[0], before = b.reinforcements;
+  b.players.forEach((p) => { p.x = o.x; p.y = o.y; });
+  for (let i = 0; i < 12 * 20 + 5; i++) step(b, inputs(false));
+  assert.ok(o.done);
+  assert.equal(b.reinforcements, before + 1);
 });

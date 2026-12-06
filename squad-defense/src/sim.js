@@ -17,13 +17,13 @@
 import { hitMult } from './armor.js';
 import { makeRng, rand, randInt, randPick } from './rng.js';
 import {
-  BACKPACKS, BACKPACK_IDS, DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TIERS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
-  STRATAGEM_IDS, TICK_RATE, WEAPONS, headcountScale, ATTACHMENTS, PERKS, weaponFor,
-} from './config.js';
+  BACKPACKS, BACKPACK_IDS, DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TIERS, DEFENSE_LEVELS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
+  STRATAGEM_IDS, TICK_RATE, WEAPONS, headcountScale, ATTACHMENTS, PERKS, weaponFor, difficultyLevel } from './config.js';
 import { FLOOR, WALL, generateMap, isRock, heightAt, blocksShot, fireClear } from './map.js';
 import { generateOpMap } from './opmap.js';
 import { generateWaves } from './waves.js';
 import { computeFlow, computeFlowTo, distanceTo, flowStep } from './pathing.js';
+import { setupSides, startRepair, updateSides } from './sides.js';
 import { maybeStandDown, updateUnaware } from './guards.js';
 import { opFlowSources, setupOperation, updateOperation, onDeviceLost, onEnemyKilled } from './ops.js';
 
@@ -91,15 +91,20 @@ export function createMission(opts) {
   const seed = String(opts.seed ?? 1);
   const mode = opts.mode ?? 'defense';
   const op = mode === 'op';
-  const map = op ? generateOpMap(seed) : generateMap(seed);
+  const level = opts.difficulty == null ? (op ? 2 : 1) : difficultyLevel(opts.difficulty);
+  const lv = OPS.levels[level];
+  const dl = DEFENSE_LEVELS[level];
+  const map = op ? generateOpMap(seed, { w: lv.w, h: lv.h, objectives: lv.objectives }) : generateMap(seed, { w: dl.w, h: dl.h });
   const n = opts.players.length;
   if (n < 1 || n > RULES.maxPlayerCap) throw new Error(`player count ${n} out of range`);
   const scale = headcountScale(n);
   const tier = opts.tier != null ? TIERS[opts.tier] : null;
-  const waves = op ? [] : generateWaves(seed, n, map.spawns.length, { difficulty: (opts.difficulty ?? 1) * (tier ? tier.budget : 1), waves: opts.waves });
-  const baseHp = Math.round(RULES.baseHp * scale.baseHp);
+  const waves = op ? [] : generateWaves(seed, n, map.spawns.length, { difficulty: (opts.difficulty == null ? 1 : dl.budget) * (tier ? tier.budget : 1), waves: opts.waves ?? dl.waves });
+  const baseHp = Math.round(RULES.baseHp * scale.baseHp * (op || opts.difficulty == null ? 1 : dl.baseHp));
   const state = {
     version: 2,
+    level,
+    timeLimit: lv.time,
     mode,
     seed,
     tick: 0,
@@ -135,7 +140,7 @@ export function createMission(opts) {
     _blocked: null,
     _dirty: true,
   };
-  if (op) setupOperation(state, opts);
+  if (op) setupOperation(state, opts); else setupSides(state, dl);
   scatterScrap(state, op);
   opts.players.forEach((p, i) => {
     const mods = { ...DEFAULT_MODS, ...(p.mods || {}) };
@@ -334,6 +339,7 @@ export function endMission(state, result, reason) {
 
 function updateWaves(state) {
   if (state.mode === 'op') { updateOperation(state); return; }
+  updateSides(state);
   const t = state.tick;
   if ((state.phase === 'prep' || state.phase === 'intermission') && t >= state.phaseEndsAt) {
     state.waveIndex++;
@@ -419,7 +425,7 @@ function updatePlayer(state, p, inp) {
   }
   if (p.itemCd > 0) p.itemCd--;
   // Picket Gun manning: E at your own gun takes the controls; it then fires where you aim.
-  if (inp.interact && !p.manning) {
+  if (inp.interact && !p.manning && startRepair(state, p)) { /* repairing a derelict turret */ } else if (inp.interact && !p.manning) {
     const d = state.devices.find((q) => !q.dead && q.type === 'turret' && q.owner === p.id && !q.manned && dist2(q, p) <= 2.2 ** 2);
     if (d) { d.manned = p.id; p.manning = d.id; state.events.push({ type: 'man', id: p.id, device: d.id }); }
   } else if (inp.interact && p.manning) releaseTurret(state, p);
@@ -917,7 +923,7 @@ function releaseTurret(state, p) {
 
 function updateDevices(state) {
   for (const d of state.devices) {
-    if (d.dead) continue;
+    if (d.dead || d.dormant) continue;
     if (d.manned) { const o = state.players[d.manned - 1]; if (!o || !o.alive || o.manning !== d.id) d.manned = 0; else continue; }
     const def = DEVICES[d.type];
     if (d.expiresAt && state.tick >= d.expiresAt) { killDevice(state, d); continue; }

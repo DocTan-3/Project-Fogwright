@@ -42,6 +42,7 @@ export function missionSummary(state, player) {
     objectivesDone: state.op ? state.op.objectives.filter((o) => o.done).length : 0,
     threat: state.op ? state.op.heat : 0,
     waves: state.op ? 0 : state.waveIndex,
+    sides: state.sides ? state.sides.done : 0,
     loot: { ...player.loot },
   };
 }

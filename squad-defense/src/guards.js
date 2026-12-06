@@ -10,7 +10,7 @@ import { FLOOR } from './map.js';
 import { makeRng, rand, randInt, randWeighted } from './rng.js';
 
 export const GUARDS = {
-  packs: 16, // static packs scattered over the map (more near objectives, on top of this)
+  packs: 16, // default; the difficulty level sets the real number. static packs scattered over the map (more near objectives, on top of this)
   objectivePacks: 1, // an extra pack around every objective
   patrols: 5,
   minFromDrop: 24, // no pack closer than this to the drop
@@ -21,7 +21,7 @@ export const GUARDS = {
   mix: (heatless) => [['skitter', 4], ['warrior', 4], ['spitter', 1.5], ['ravager', 0.5]],
 };
 
-function bfs(map, sx, sy) {
+export function bfs(map, sx, sy) {
   const { w, h, tiles } = map;
   const dist = new Int32Array(w * h).fill(-1);
   const q = [sy * w + sx]; dist[q[0]] = 0;
@@ -83,13 +83,13 @@ export function placeGuards(state, spawnFn, scale) {
     }
   }
   // scattered packs
-  for (let t = 0, n = 0; t < 1500 && n < GUARDS.packs; t++) {
+  for (let t = 0, n = 0; t < 1500 && n < OPS.levels[state.level].packs; t++) {
     const k = open[randInt(r, open.length)], p = toXY(k);
     if (!awayFromKey(p) || !clear(k, 1) || !offRamp(p) || !farFromPacks(p, 12)) continue;
     taken.push(p); spawnPack(p, sizeFor()); n++;
   }
   // patrols: a loop of three or four waypoints within about 18 tiles of the start
-  for (let t = 0, n = 0; t < 800 && n < GUARDS.patrols; t++) {
+  for (let t = 0, n = 0; t < 800 && n < OPS.levels[state.level].patrols; t++) {
     const k = open[randInt(r, open.length)], p = toXY(k);
     if (!awayFromKey(p) || !clear(k, 1) || !offRamp(p)) continue;
     const route = [p];

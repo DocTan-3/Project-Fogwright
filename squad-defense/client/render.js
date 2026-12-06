@@ -138,7 +138,7 @@ export function createRenderer(canvas, mini) {
     drawZones(state);
     drawThrown(state, me);
     for (const t of state.props) if (onScreen(t.x, t.y)) drawTank(t);
-    for (const d of state.devices) if (onScreen(d.x, d.y)) drawDevice(d);
+    for (const d of state.devices) if (onScreen(d.x, d.y)) { if (d.dormant) { ctx.save(); ctx.globalAlpha = 0.45; drawDevice(d); ctx.restore(); drawDerelict(d); } else drawDevice(d); }
     drawCalls(state);
     for (const k of state.pickups) if (onScreen(k.x, k.y)) drawPickup(k);
     const seen = visibleEnemyIds(state, me ? me.squad : 1);
@@ -192,6 +192,26 @@ export function createRenderer(canvas, mini) {
     bar(cx - bs / 2, cy - bs / 2 - 10, bs, 5, b.hp / b.maxHp, '#5ad1ff');
   }
 
+  // a derelict turret: dark, with a repair ring while someone works on it
+  function drawDerelict(d) {
+    const [sx, sy] = toScreen(d.x, d.y);
+    ctx.strokeStyle = 'rgba(255,211,77,0.55)'; ctx.lineWidth = 2; ctx.setLineDash([3, 4]);
+    circle(sx, sy, 0.95 * scale); ctx.stroke(); ctx.setLineDash([]);
+    if (d.repairBy) { ctx.strokeStyle = '#7dff9a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(sx, sy, 1.15 * scale, -Math.PI / 2, -Math.PI / 2 + Math.min(1, d.repair / (3 * 20)) * Math.PI * 2); ctx.stroke(); }
+    ctx.fillStyle = '#ffd34d'; ctx.font = '600 10px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(d.repairBy ? 'REPAIRING' : 'DERELICT TURRET', sx, sy - 1.25 * scale);
+  }
+  function drawSides(state) {
+    if (!state.sides) return;
+    for (const o of state.sides.outposts) {
+      const [sx, sy] = toScreen(o.x, o.y);
+      const col = o.done ? '#58f0a0' : '#ffd34d';
+      zoneRing(o.x, o.y, o.r, col, o.done ? 1 : o.progress / (12 * 20));
+      ctx.fillStyle = col; ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(o.done ? 'OUTPOST HELD' : 'OUTPOST', sx, sy - o.r * scale - 10);
+      ctx.fillRect(sx - 2, sy - 7, 4, 14); ctx.fillRect(sx - 7, sy - 2, 14, 4);
+    }
+  }
   function zoneRing(x, y, r, color, progress, dashed = true) {
     const [sx, sy] = toScreen(x, y);
     if (dashed) ctx.setLineDash([6, 6]);
@@ -213,6 +233,7 @@ export function createRenderer(canvas, mini) {
       const [sx, sy] = toScreen(d.x, d.y);
       drawStructure(ctx, sx, sy, DEVICES.tar.radius * 2.2 * scale, { kind: 'tar', t, seed: d.id });
     }
+    drawSides(state);
     if (exOpen) {
       const f = ex.calledAt ? Math.min(1, (state.tick - ex.calledAt) / (ex.arriveAt - ex.calledAt)) : 0;
       const [sx, sy] = toScreen(ex.x, ex.y);
@@ -625,7 +646,10 @@ export function createRenderer(canvas, mini) {
       }
       for (const b of state.op.breaches) if (inR(b.x, b.y)) dot(b.x, b.y, 4, '#ff4a3a');
       if (state.op.objectives.every((o) => o.done) && inR(state.extract.x, state.extract.y)) dot(state.extract.x, state.extract.y, 4, COLORS.extract);
-    } else if (state.base) dot(state.base.x, state.base.y, 4, COLORS.baseInner);
+    } else if (state.base) {
+      dot(state.base.x, state.base.y, 4, COLORS.baseInner);
+      if (state.sides) for (const o of state.sides.outposts) dot(o.x, o.y, 3, o.done ? '#58f0a0' : '#ffd34d');
+    }
     if (radarRange) {
       // radar blips: only where the sweep last passed, fading until it comes round again
       const t = performance.now();

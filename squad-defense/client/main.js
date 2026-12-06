@@ -4,7 +4,7 @@
 
 import { CROWN_TITLES } from '../src/progression.js';
 import {
-  ATTACHMENTS, PERKS, BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS,
+  difficultyLevel, ATTACHMENTS, PERKS, BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS,
 } from '../src/config.js';
 import { addDevice, createMission, spawnEnemy, step } from '../src/sim.js';
 import { isRock } from '../src/map.js';
@@ -223,8 +223,8 @@ function renderMenuMore() {
   if (![4, 8, 12].includes(choice.size)) choice.size = 4;
   optionGrid($('modes'), Object.keys(MODES), (id) => MODES[id].name, (id) => MODES[id].desc, (id) => id === choice.mode, (id) => { choice.mode = id; });
   for (const b of $('sizes').querySelectorAll('button')) b.classList.toggle('on', Number(b.dataset.size) === choice.size);
-  if (!['easy', 'normal', 'hard'].includes(choice.difficulty)) choice.difficulty = 'normal';
-  for (const b of $('diffs').querySelectorAll('button')) b.classList.toggle('on', b.dataset.d === choice.difficulty);
+  choice.difficulty = difficultyLevel(choice.difficulty);
+  for (const b of $('diffs').querySelectorAll('button')) b.classList.toggle('on', Number(b.dataset.d) === choice.difficulty);
   const slots = statsFor(profile);
   $('cntSupport').textContent = `${choice.stratagems.length}/${slots.supportSlots}`;
   $('cntItems').textContent = `${choice.items.length}/${slots.itemSlots}`;
@@ -258,7 +258,7 @@ function showSub(page, seg, name) {
 }
 for (const b of $('loadoutSeg').querySelectorAll('button')) b.onclick = () => showSub('#tab-loadout', '#loadoutSeg', b.dataset.sub);
 for (const b of $('shipSeg').querySelectorAll('button')) b.onclick = () => showSub('#tab-ship', '#shipSeg', b.dataset.sub);
-for (const b of $('diffs').querySelectorAll('button')) b.onclick = () => { choice.difficulty = b.dataset.d; renderMenu(); };
+for (const b of $('diffs').querySelectorAll('button')) b.onclick = () => { choice.difficulty = Number(b.dataset.d); renderMenu(); };
 for (const b of $('sizes').querySelectorAll('button')) b.onclick = () => { choice.size = Number(b.dataset.size); renderMenu(); };
 $('panelClose').onclick = closePanel;
 $('panel').addEventListener('pointerdown', (e) => { if (e.target === $('panel')) closePanel(); });
@@ -308,9 +308,9 @@ function deploy(seed, size, mode) {
   saveChoice(choice);
   lastSeed = seed; lastSize = size; lastMode = mode;
   const players = buildSquad(seed, size, { ...build, name: 'You' });
-  state = createMission({ seed, mode, difficulty: choice.difficulty || 'normal', players });
+  state = createMission({ seed, mode, difficulty: choice.difficulty, players });
   renderer.reset(); hintsSeen.clear(); $('hint').classList.add('faded');
-  $('obj').classList.toggle('hidden', mode !== 'op');
+  $('obj').classList.toggle('hidden', mode !== 'op' && !(state.sides && (state.sides.outposts.length || state.sides.turrets.length)));
   $('mini').classList.remove('hidden');
   human = state.players[0];
   globalThis.SD_GAME = () => ({ state, human, sfx }); // read-only peek for browser tests
@@ -345,7 +345,7 @@ function startOnline(m, net) {
   saveChoice(choice);
   state = createMission({ seed: m.seed, mode: m.mode, difficulty: m.difficulty, players: m.players });
   renderer.reset(); hintsSeen.clear(); $('hint').classList.add('faded');
-  $('obj').classList.toggle('hidden', m.mode !== 'op');
+  $('obj').classList.toggle('hidden', m.mode !== 'op' && !(state.sides && (state.sides.outposts.length || state.sides.turrets.length)));
   $('mini').classList.remove('hidden');
   human = state.players.find((p) => p.id === m.you);
   globalThis.SD_GAME = () => ({ state, human, sfx }); // read-only peek for browser tests
@@ -553,6 +553,8 @@ function announce(s) {
     else if (e.type === 'sample_dropped') showBanner('Sample dropped', 'Pick it back up.', 3);
     else if (e.type === 'breach_warn') { if (!breachShownUntil || performance.now() > breachShownUntil) { breachShownUntil = performance.now() + 8000; showBanner('Bug breach!', 'The ground is opening near you.', 2); } }
     else if (e.type === 'heat' && e.heat >= 4 && e.heat % 2 === 0) showBanner(`Threat level ${e.heat}`, e.heat >= 6 ? 'Broodmothers are on the move.' : 'Breaches come faster now.', 3);
+    else if (e.type === 'side_done') showBanner(e.what === 'outpost' ? 'Outpost taken' : 'Turret repaired', e.what === 'outpost' ? '+1 reinforcement and a scrap cache.' : 'It will shoot bugs near the base now.', 3);
+    else if (e.type === 'repair_start' && e.id === human.id) showBanner('Repairing', 'Stay beside the turret for a few seconds.', 2);
     else if (e.type === 'alert') hint('alert', 'Bugs heard that. Shots carry far; a whole pack wakes together.', 5);
     else if (e.type === 'objective_found') hint('found', 'Objective found. It is marked on the map (M).', 4);
     else if (e.type === 'man' && e.id === human.id) showBanner('Manning the Picket Gun', 'Aim and fire. E to step away.', 2.5);
@@ -572,11 +574,11 @@ function drawHud() {
   if (s.phase === 'prep') phase = `Build phase <b>${fmtTime(s.phaseEndsAt - s.tick)}</b>`;
   else if (s.phase === 'intermission') phase = `Next wave in <b>${fmtTime(s.phaseEndsAt - s.tick)}</b>`;
   else if (s.phase === 'wave') phase = `Wave <b>${s.waveIndex}/${s.waves.length}</b> · ${s.enemies.length} bugs`;
-  else if (s.phase === 'op') phase = `Time left <b>${fmtTime(OPS.timeLimit - s.tick)}</b>`;
+  else if (s.phase === 'op') phase = `Time left <b>${fmtTime((s.timeLimit ?? OPS.timeLimit) - s.tick)}</b>`;
   else phase = s.extract.calledAt ? `Dropship in <b>${fmtTime(s.extract.arriveAt - s.tick)}</b>` : '<b>Reach the landing zone</b>';
   const baseOrHeat = s.base ? `<span>Base <b>${Math.max(0, Math.round((100 * s.base.hp) / s.base.maxHp))}%</b></span>` : `<span>Threat <b>${s.op.heat}</b>/${OPS.heatMax}</span>`;
   $('top').innerHTML = `<span>${phase}</span>${baseOrHeat}<span>Reinforcements <b>${s.reinforcements}</b></span><span>Carrying <b>${fmtRes(human.loot) || 'nothing'}</b></span>`;
-  if (s.op) drawObjectives(s);
+  if (s.op) drawObjectives(s); else drawSideObjectives(s);
 
   $('squad').innerHTML = s.players.map((p) => {
     const st = p.alive ? `${Math.round(p.hp)}/${p.maxHp}` : 'down';
@@ -620,6 +622,16 @@ function drawHud() {
 
   const show = performance.now() < banner.until;
   $('banner').innerHTML = show ? `${banner.text}<small>${banner.sub}</small>` : '';
+}
+
+function drawSideObjectives(s) {
+  const sd = s.sides;
+  if (!sd || (!sd.outposts.length && !sd.turrets.length)) { $('obj').classList.add('hidden'); return; }
+  $('obj').classList.remove('hidden');
+  const op = sd.outposts.filter((o) => o.done).length;
+  const tu = sd.turrets.filter((id) => { const d = s.devices.find((q) => q.id === id); return d && !d.dead && !d.dormant; }).length;
+  const row = (done, n, label) => `<div class="${n === done ? 'done' : ''}">${n === done ? '■' : '□'} ${label} <span style="color:var(--dim)">${done}/${n}</span></div>`;
+  $('obj').innerHTML = `<div style="color:var(--dim);text-transform:uppercase;font-size:11px;letter-spacing:1px">Optional</div>${sd.outposts.length ? row(op, sd.outposts.length, 'Take outposts') : ''}${sd.turrets.length ? row(tu, sd.turrets.length, 'Repair old turrets') : ''}`;
 }
 
 function drawObjectives(s) {
@@ -668,7 +680,7 @@ function gameOver() {
   const kills = s.players.reduce((a, p) => a + p.stats.kills, 0), downs = s.players.reduce((a, p) => a + p.stats.deaths, 0);
   const sq = `Squad: ${kills} bugs killed · ${downs} down${downs === 1 ? '' : 's'} · ${s.reinforcements} reinforcements left · ${s.extracted}/${s.players.length} extracted`;
   $('overObjs').innerHTML = `${objRows}${objRows ? '<br>' : ''}<span style="color:var(--dim)">${sq}</span>`;
-  $('overSub').textContent = `${s.endReason}. ${s.op ? (choice.difficulty || 'normal') + ', ' : ''}Seed ${s.seed}, ${s.players.length} players, ${fmtTime(s.tick)} played${s.base ? `, base at ${Math.round((100 * s.base.hp) / s.base.maxHp)}%` : `, ${s.op.objectives.filter((o) => o.done).length}/${s.op.objectives.length} objectives`}.`;
+  $('overSub').textContent = `${s.endReason}. ${s.op ? `difficulty ${s.level}, ` : ''}Seed ${s.seed}, ${s.players.length} players, ${fmtTime(s.tick)} played${s.base ? `, base at ${Math.round((100 * s.base.hp) / s.base.maxHp)}%` : `, ${s.op.objectives.filter((o) => o.done).length}/${s.op.objectives.length} objectives`}.`;
   const rows = s.players.map((p) => `<tr><td><span class="dot" style="background:${p.id === human.id ? '#58f0a0' : '#9fb0a0'}"></span> ${p.id === human.id ? 'You' : `${p.name}${p.personality ? ` (${PERSONALITIES[p.personality].name})` : ''}`}${p.level ? ` · L${p.level}` : ''}</td><td>${WEAPONS[p.loadout.primary].name}</td><td>${p.stats.kills}</td><td>${Math.round(p.stats.damage + p.stats.deviceDamage)}</td><td>${Math.round(p.stats.teamDamage)}</td><td>${p.stats.deaths}</td><td>${p.extracted ? 'yes' : ''}</td></tr>`);
   $('overStats').innerHTML = `<tr><th>Player</th><th>Main weapon</th><th>Kills</th><th>Damage</th><th>Team damage</th><th>Deaths</th><th>Extracted</th></tr>${rows.join('')}`;
   $('over').classList.remove('hidden');
