@@ -270,3 +270,7 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 ### Plate-Cracker Mines (deployable call, Explosives) - APPROVED as pitched
 - Call delay 2 s after beacon; 6 mines in a 5 tile radius, arm after 2 s, last 60 s. Triggers within 1 tile: 260 damage to that target, 1 tile blast, pen 4, plate-breaker, explosive. Squadmates don't trigger. Cooldown 120 s, 2 uses per mission. Noise 26.
 - Look: flat dark mines with a red center disc and a short cone nose, faint red ring.
+
+### Care Crate (deployable call, Medical) - APPROVED as pitched
+- Call delay 4 s after beacon; crate stays 60 s; each player can take 3 times: restores 1 healing charge and 30 health, no ammo. 200 health, bugs can break it. Cooldown 130 s, 2 uses per mission. Noise 10 on landing.
+- Look: white metal crate, big red cross, green latches, green beacon light on top that turns gray when empty.
