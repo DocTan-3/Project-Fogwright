@@ -28,3 +28,6 @@ Shotgun, Shock Trooper page 2. RPM about 67, damage 16 x 9 pellets, armor pen 3,
 
 ## MR44 Longview (approved 2026-12-06)
 Marksman rifle, semi-auto, Marksman page 1. RPM 150, damage 48, armor pen 3, mag 15, reserve 6 spare mags (90), reload 2.0 s, range 20, noise 18, bullet L, tags none.
+
+## MR31 Lancer (approved 2026-12-06)
+Battle rifle, semi-auto, Marksman page 1. RPM 200, damage 32, armor pen 2, mag 20, reserve 7 spare mags (140), reload 2.0 s, range 16, noise 16, bullet M, tags none.
