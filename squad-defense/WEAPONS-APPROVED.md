@@ -284,3 +284,31 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 ### Smooth Bolt (Marksman personal perk, page 2, uncommon) - APPROVED as pitched (Doc idea: faster bolt action reload). Replaces Steady Breath (rejected) and Hawk Eye.
 - Bolt-action cycle time -35%; other Marksman-type guns RPM +8%; other types unaffected. Noise unchanged. No item required.
 - Look: small gold bolt-handle icon flashes on the weapon each cycle.
+
+
+## Real-world inspirations (Doc rule 2026-12-06: every gun has one; layout/plausibility only, names stay original)
+Full table with what we copy: GUN-REFERENCES.md. Each drawing is built from the real gun's layout, verified by search before redraw.
+- AR98 Vanguard (AR): inspired by AR-15 / M4 carbine (copy: flat-top rail, magwell in front of guard, A2-style stock, 30-rd mag, forward assist)
+- AR54 Garrison (AR): inspired by Galil ARM / AKS-74 (copy: carry handle, folding stock, steel curved mag, piston gas tube)
+- AR31 Sparrow (AR): inspired by HK G36C (copy: short barrel, folding stock, polymer body, carry rail)
+- PS12 Plainsman (pistol): inspired by Glock 19 / Beretta M9 (copy: slide, frame rails, mag inside grip, guard)
+- SMG15 Trencher (SMG): inspired by CZ Scorpion EVO / MP5 (copy: wire folding stock, top rail, long straight mag, vertical grip)
+- SMG9 Whisper (SMG): inspired by HK MP5SD (copy: fat integral suppressor, boxy receiver, retractable stock)
+- PS22 Hornet (machine pistol): inspired by Glock 18 / Stechkin APS (copy: extended mag, compensator, selector)
+- SG12 Scattergun (pump): inspired by Remington 870 / Mossberg 500 (copy: tube mag under barrel, pump forend, side-saddle shells ON the receiver)
+- SG8 Doorkicker (breaking double): inspired by Coach gun (side-by-side) (copy: hinge, top lever, no pump)
+- LMG20 Warhorse (LMG): inspired by M249 SAW / M60 (copy: belt feed tray, ammo box under, carry handle, bipod)
+- RV50 Marshal (revolver): inspired by Colt Python / S&W 686 (copy: six-shot cylinder, shrouded barrel, ejector rod, exposed hammer)
+- SP5 Cinder (spray): inspired by M2 flamethrower / LPO-50 (copy: pressure tank UNDER, hose, wand, pilot flame)
+- MR31 Lancer (marksman): inspired by Mk 14 EBR / SCAR-H (copy: chassis stock, M-LOK handguard, 20-rd box mag)
+- MR44 Longview (heavy marksman): inspired by Bullpup DMR (Desert Tech MDR / Steyr AUG) (copy: grip ahead of mag, port by face, receiver is the stock)
+- MR90 Farsight (sniper): inspired by Remington 700 / AI AXMC (copy: bolt handle with knob, skeleton stock, monopod, scope)
+- RG150 Longbolt (railgun): inspired by M82 anti-materiel rifle + US Navy EMRL railgun (copy: big receiver, twin rails, capacitor banks (no real handheld railgun exists))
+- PS18 Syringe (dart pistol): inspired by Pneu-Dart / Dan-Inject tranquilizer pistol (copy: dart chamber on top, CO2/gas feel)
+- PS30 Kestrel (burst pistol): inspired by Beretta 93R (copy: burst selector, folding foregrip)
+- EX40 Thumper (grenade launcher): inspired by M79 / Milkor MGL (copy: break-open single or revolving cylinder)
+- EX110 Pike (rocket): inspired by RPG-7 / Carl Gustaf M4 (copy: tube, shoulder fire, venturi backblast)
+- EX1 Stub (disposable rocket): inspired by M72 LAW / AT4 (copy: one-shot tube, telescoping, flip sights)
+- SW30 Saber (melee): inspired by M1913 cavalry saber hilt (copy: guard, grip; plus energy edge (sci-fi))
+- Pounder (power hammer): inspired by Sledgehammer + pneumatic demolition hammer (copy: long haft, powered head)
+- Steady Bipod BP6: inspired by Harris bipod / Magpul M-LOK bipod (copy: rail clamp, legs fold forward)
