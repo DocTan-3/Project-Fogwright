@@ -62,9 +62,10 @@ export const BUGS = {
 // Suggested armor per facing (for the build). 0 = none .. 4 = only anti-tank.
 // Front and sides are plated; the rear is the soft weak spot. Elites add +1 front/side.
 export const BUG_ARMOR = {
-  skitter: { front: 0, side: 0, rear: 0 }, warrior: { front: 1, side: 1, rear: 0 },
-  spitter: { front: 1, side: 0, rear: 0 }, ravager: { front: 3, side: 2, rear: 0 },
-  broodmother: { front: 4, side: 3, rear: 1 }, nest: { front: 2, side: 2, rear: 2 },
+  // Game bugs match ENEMIES[*].armor in src/config.js (front, side, rear); keep them in step.
+  skitter: { front: 0, side: 0, rear: 0 }, warrior: { front: 1, side: 0, rear: 0 },
+  spitter: { front: 0, side: 0, rear: 0 }, ravager: { front: 2, side: 1, rear: 0 },
+  broodmother: { front: 3, side: 2, rear: 1 }, nest: { front: 2, side: 2, rear: 2 },
   burrower: { front: 2, side: 1, rear: 0 }, bomber: { front: 1, side: 0, rear: 0 }, shrieker: { front: 1, side: 0, rear: 0 },
 };
 export const BUG_POSES = ['idle', 'walk', 'attack', 'dead'];

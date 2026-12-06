@@ -155,7 +155,7 @@ export const GAME_WEAPON_ART = {
   magnum: 'pistol', sidearm: 'pistol', machine_pistol: 'smg',
   smg: 'smg', shotgun: 'shotgun', breaching_shotgun: 'shotgun',
   lmg: 'lmg', flamer: 'flamethrower', marksman_rifle: 'marksman',
-  grenade_launcher: 'shotgun', rocket: 'rocket', rocket_launcher: 'rocket', railgun: 'railgun', tool: 'tool',
+  grenade_launcher: 'shotgun', rocket: 'rocket', eat: 'rocket', rocket_launcher: 'rocket', railgun: 'railgun', tool: 'tool',
 };
 // Default pack per class, until loadouts pick one.
 export const CLASS_DEFAULT_BACKPACK = { cadet: 'none', assault: 'radio', vanguard: 'shield', engineer: 'tools', medic: 'medic' };

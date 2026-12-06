@@ -4,7 +4,10 @@
 // The darkness outside your squad's view cones is drawn here from the same rules as src/vision.js;
 // bugs outside the squad's sight are not drawn at all.
 
-import { CLASSES, DEVICES, ENEMIES, OPS, RULES, VISION, WEAPONS } from '../src/config.js';
+import { CLASSES, DEVICES, ENEMIES, OPS, RULES, STRATAGEMS, VISION, WEAPONS } from '../src/config.js';
+import { drawSoldier, GAME_WEAPON_ART } from '../art/soldier.js';
+import { drawBug } from '../art/bugs.js';
+import { drawCreep, drawStructure } from '../art/base.js';
 import { armorOf } from '../src/armor.js';
 import { isRock } from '../src/map.js';
 import { visibleEnemyIds } from '../src/vision.js';
@@ -34,6 +37,10 @@ export function createRenderer(canvas, mini) {
   let scale = 20, ox = 0, oy = 0, W = 0, H = 0;
   let terrain = null, miniTerrain = null, terrainFor = null;
   const cam = { x: 0, y: 0, ready: false };
+  const pendingCalls = new Map(); // call id -> call, to open a pod when it lands
+  const lastPos = new Map(); // player id -> [x, y] at the last tick, for walk poses
+  const now = () => performance.now() / 1000;
+  let state0 = null;
 
   function layout(state, focus) {
     const dpr = window.devicePixelRatio || 1;
@@ -64,7 +71,7 @@ export function createRenderer(canvas, mini) {
   const toWorld = (sx, sy) => [(sx - ox) / scale, (sy - oy) / scale];
   const onScreen = (x, y, pad = 2) => { const [sx, sy] = toScreen(x, y); return sx > -pad * scale && sy > -pad * scale && sx < W + pad * scale && sy < H + pad * scale; };
 
-  function reset() { cam.ready = false; fx.length = 0; terrainFor = null; }
+  function reset() { cam.ready = false; fx.length = 0; terrainFor = null; pendingCalls.clear(); lastPos.clear(); }
 
   function addEvents(state) {
     for (const e of state.events) {
@@ -75,7 +82,6 @@ export function createRenderer(canvas, mini) {
       else if (e.type === 'tank_boom') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 3.2, t: 0, life: 20, color: '#ff5a2a' });
       else if (e.type === 'kill') fx.push({ kind: 'burst', x: e.x, y: e.y, t: 0, life: 10, color: COLORS[e.enemy] || '#fff' });
       else if (e.type === 'place') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.8, t: 0, life: 8, color: '#9fe' });
-      else if (e.type === 'call') fx.push({ kind: 'beacon', x: e.x, y: e.y, t: 0, life: 40, color: e.strat === 'napalm' ? '#ff5a3c' : '#5ad1ff' });
       else if (e.type === 'reinforce') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 1.4, t: 0, life: 16, color: '#7fd0ff' });
       else if (e.type === 'heal' || e.type === 'resupply') fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#7dff9a' });
       else if (e.type === 'ammo') fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#ffe58a' });
@@ -110,9 +116,11 @@ export function createRenderer(canvas, mini) {
     drawZones(state);
     for (const t of state.props) if (onScreen(t.x, t.y)) drawTank(t);
     for (const d of state.devices) if (onScreen(d.x, d.y)) drawDevice(d);
+    drawCalls(state);
     for (const k of state.pickups) if (onScreen(k.x, k.y)) drawPickup(k);
     const seen = visibleEnemyIds(state, me ? me.squad : 1);
     for (const e of state.enemies) if (seen.has(e.id) && onScreen(e.x, e.y)) drawEnemy(e, lerp(e));
+    state0 = state;
     for (const p of state.players) drawPlayer(p, lerpP(p), view);
     for (const s of state.shots) if (onScreen(s.x, s.y)) drawShot(s, lerp(s));
     drawFx();
@@ -122,39 +130,38 @@ export function createRenderer(canvas, mini) {
   }
 
   // ---- world ---------------------------------------------------------------------------
+  // art size factor: world.html draws at about 48 px per soldier; the game soldier is r * 2 * 2.1
+  const art = (px) => px * (RULES.playerRadius * 2 * 2.1 * scale) / 48;
+
   function drawWalls(state) {
     const { map } = state;
     const [x0, y0] = toWorld(0, 0), [x1, y1] = toWorld(W, H);
+    const wall = (x, y) => x >= 0 && y >= 0 && x < map.w && y < map.h && map.tiles[y * map.w + x] === 2;
     for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(map.h - 1, Math.floor(y1)); y++) {
       for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(map.w - 1, Math.floor(x1)); x++) {
-        if (map.tiles[y * map.w + x] !== 2) continue;
-        const [sx, sy] = toScreen(x, y);
+        if (!wall(x, y)) continue;
+        const [sx, sy] = toScreen(x + 0.5, y + 0.5);
         const hp = state.wallHp[y * map.w + x];
-        ctx.fillStyle = '#3a3128'; ctx.fillRect(sx, sy + scale * 0.12, scale, scale * 0.88);
-        ctx.fillStyle = hp ? '#7a6550' : '#8d765d'; ctx.fillRect(sx + 1, sy, scale - 2, scale * 0.72);
-        ctx.fillStyle = 'rgba(0,0,0,0.25)';
-        ctx.fillRect(sx + scale * 0.48, sy, 1.5, scale * 0.72);
+        drawStructure(ctx, sx, sy, scale, { kind: 'wall', hp: hp ? Math.min(1, hp / 200) : 1, seed: x * 31 + y, links: { n: wall(x, y - 1), e: wall(x + 1, y), s: wall(x, y + 1), w: wall(x - 1, y) } });
       }
     }
   }
 
   function drawBase(state) {
     const b = state.base;
-    state.map.spawns.forEach((s, i) => {
-      const [sx, sy] = toScreen(s.x, s.y);
+    const t = now();
+    state.map.spawns.forEach((sp, i) => {
+      const [sx, sy] = toScreen(sp.x, sp.y);
       const waveIdx = state.phase === 'wave' ? state.waveIndex - 1 : Math.min(state.waveIndex, state.waves.length - 1);
       const active = state.waves[waveIdx].activeSpawns.includes(i) && state.phase !== 'extract';
-      ctx.fillStyle = COLORS.hive; circle(sx, sy, scale * 1.3); ctx.fill();
-      ctx.strokeStyle = active ? `rgba(255,80,60,${0.5 + 0.5 * Math.sin(state.tick / 4)})` : '#3b1a1a';
-      ctx.lineWidth = 3; circle(sx, sy, scale * 1.6); ctx.stroke();
+      drawCreep(ctx, sx, sy, scale * 3.6, { seed: i + 3, t });
+      drawBug(ctx, sx, sy, scale * 2.2, { kind: 'nest', pose: active ? 'spawn' : 'idle', t: t + i, seed: i });
+      if (active) { ctx.strokeStyle = `rgba(255,80,60,${0.5 + 0.5 * Math.sin(state.tick / 4)})`; ctx.lineWidth = 3; circle(sx, sy, scale * 1.8); ctx.stroke(); }
     });
-    const [bx, by] = toScreen(b.x - RULES.baseHalf, b.y - RULES.baseHalf);
+    const [cx, cy] = toScreen(b.x, b.y);
     const bs = RULES.baseHalf * 2 * scale;
-    ctx.fillStyle = '#16323f'; ctx.fillRect(bx + 3, by + 5, bs, bs);
-    ctx.fillStyle = COLORS.base; ctx.fillRect(bx, by, bs, bs);
-    ctx.fillStyle = COLORS.baseInner; ctx.fillRect(bx + bs * 0.3, by + bs * 0.3, bs * 0.4, bs * 0.4);
-    ctx.strokeStyle = '#cfefff'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bs, bs);
-    bar(bx, by - 8, bs, 5, b.hp / b.maxHp, '#5ad1ff');
+    drawStructure(ctx, cx, cy, bs * 1.15, { kind: 'hq', t, hp: b.hp / b.maxHp });
+    bar(cx - bs / 2, cy - bs / 2 - 10, bs, 5, b.hp / b.maxHp, '#5ad1ff');
   }
 
   function zoneRing(x, y, r, color, progress, dashed = true) {
@@ -171,75 +178,82 @@ export function createRenderer(canvas, mini) {
 
   function drawZones(state) {
     const ex = state.extract;
+    const t = now();
     const exOpen = state.mode === 'op' ? true : state.phase === 'extract';
+    for (const d of state.devices) {
+      if (d.type !== 'tar' || !onScreen(d.x, d.y)) continue;
+      const [sx, sy] = toScreen(d.x, d.y);
+      drawStructure(ctx, sx, sy, DEVICES.tar.radius * 2.2 * scale, { kind: 'tar', t, seed: d.id });
+    }
     if (exOpen) {
       const f = ex.calledAt ? Math.min(1, (state.tick - ex.calledAt) / (ex.arriveAt - ex.calledAt)) : 0;
-      zoneRing(ex.x, ex.y, ex.r, COLORS.extract, f);
       const [sx, sy] = toScreen(ex.x, ex.y);
-      ctx.fillStyle = 'rgba(88,240,160,0.08)'; circle(sx, sy, ex.r * scale); ctx.fill();
+      if (onScreen(ex.x, ex.y, 5)) drawStructure(ctx, sx, sy, ex.r * 2 * scale, { kind: 'extraction', t, active: !!ex.calledAt, progress: f || null });
+      zoneRing(ex.x, ex.y, ex.r, COLORS.extract, f);
       ctx.fillStyle = COLORS.extract; ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('EXTRACTION', sx, sy - ex.r * scale - 8);
     }
     if (state.op) for (const o of state.op.objectives) {
       const col = o.done ? '#5a6a55' : '#ffd34d';
       if (o.type === 'uplink') {
-        zoneRing(o.x, o.y, o.r, col, o.progress / o.need);
         const [sx, sy] = toScreen(o.x, o.y);
-        ctx.fillStyle = col; poly(sx, sy, scale * 0.6, 3, -Math.PI / 2); ctx.fill();
-        ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx, sy - scale * 0.6); ctx.lineTo(sx, sy - scale * 1.6); ctx.stroke();
+        if (onScreen(o.x, o.y, 5)) drawStructure(ctx, sx, sy, art(110), { kind: 'uplink', t, active: o.progress > 0 && !o.done, progress: o.done ? 1 : o.progress / o.need });
+        zoneRing(o.x, o.y, o.r, col, o.progress / o.need);
       } else if (o.type === 'terminal') {
         zoneRing(o.x, o.y, o.r, col, o.progress / o.need);
       } else if (o.type === 'sample' && !o.done && !o.carrier) {
         const [sx, sy] = toScreen(o.item.x, o.item.y);
-        const pulse = 0.6 + 0.4 * Math.sin(state.tick / 5);
-        ctx.fillStyle = `rgba(120,230,255,${pulse})`;
-        poly(sx, sy, scale * 0.35, 4, 0); ctx.fill();
-        ctx.strokeStyle = '#d8f8ff'; ctx.lineWidth = 1.5; ctx.stroke();
+        drawStructure(ctx, sx, sy, art(44), { kind: 'sample', t, facing: 0.4 });
       } else if (o.type === 'nests' && !o.done) {
         zoneRing(o.x, o.y, 5.5, 'rgba(255,211,77,0.35)', 0);
       }
     }
-    for (const d of state.devices) {
-      if (d.type !== 'tar' || !onScreen(d.x, d.y)) continue;
-      const [sx, sy] = toScreen(d.x, d.y);
-      ctx.fillStyle = 'rgba(70,30,90,0.55)'; circle(sx, sy, DEVICES.tar.radius * scale); ctx.fill();
-    }
   }
 
-  function drawTank(t) {
-    const [sx, sy] = toScreen(t.x, t.y);
-    const r = t.r * scale;
-    ctx.fillStyle = '#5a1f12'; circle(sx + 2, sy + 3, r); ctx.fill();
-    ctx.fillStyle = '#c4492a'; circle(sx, sy, r); ctx.fill();
-    ctx.fillStyle = '#f0c040'; ctx.fillRect(sx - r, sy - r * 0.18, r * 2, r * 0.36);
-    if (t.hp < OPS.tank.hp) bar(sx - r, sy - r - 5, r * 2, 3, t.hp / OPS.tank.hp, '#ff9a3c');
+  function drawTank(k) {
+    const [sx, sy] = toScreen(k.x, k.y);
+    drawStructure(ctx, sx, sy, k.r * 2.4 * scale, { kind: 'tank', t: now(), hp: k.hp / OPS.tank.hp, seed: k.id });
+    if (k.hp < OPS.tank.hp) bar(sx - k.r * scale, sy - k.r * scale - 5, k.r * 2 * scale, 3, k.hp / OPS.tank.hp, '#ff9a3c');
   }
 
+  const SENTRY_WEAPON = { turret: 'gun', rocket_sentry: 'rocket', flame_sentry: 'flame' };
   function drawDevice(d) {
+    if (d.type === 'tar') return; // drawn under everything in drawZones
     const [sx, sy] = toScreen(d.x, d.y);
-    const s = scale;
-    if (SENTRY_LOOK[d.type]) {
-      const [body, barrel, size, width] = SENTRY_LOOK[d.type];
-      const h = s * size;
-      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(sx - h + 2, sy - h + 3, h * 2, h * 2);
-      ctx.fillStyle = body; ctx.fillRect(sx - h, sy - h, h * 2, h * 2);
-      ctx.strokeStyle = barrel; ctx.lineWidth = width;
-      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + d.fx * s * 0.7, sy + d.fy * s * 0.7); ctx.stroke();
-    } else if (d.type === 'terminal') {
-      ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(sx - s * 0.5 + 2, sy - s * 0.5 + 4, s, s);
-      ctx.fillStyle = '#4c5d73'; ctx.fillRect(sx - s * 0.5, sy - s * 0.5, s, s);
-      ctx.fillStyle = '#9fe0ff'; ctx.fillRect(sx - s * 0.32, sy - s * 0.34, s * 0.64, s * 0.36);
-    } else if (d.type === 'mine' || d.type === 'at_mine') {
-      ctx.fillStyle = d.type === 'at_mine' ? '#ff5a3c' : '#ff9a3c';
-      if (d.type === 'at_mine') { circle(sx, sy, s * 0.26); ctx.fill(); ctx.fillStyle = '#2a1a12'; circle(sx, sy, s * 0.1); ctx.fill(); return; }
-      ctx.beginPath(); ctx.moveTo(sx, sy - s * 0.22); ctx.lineTo(sx + s * 0.22, sy); ctx.lineTo(sx, sy + s * 0.22); ctx.lineTo(sx - s * 0.22, sy); ctx.fill();
-    } else if (d.type === 'barricade') {
-      ctx.fillStyle = '#4a3622'; ctx.fillRect(sx - s * 0.48, sy - s * 0.4, s * 0.96, s * 0.9);
-      ctx.fillStyle = '#7a5a3a'; ctx.fillRect(sx - s * 0.48, sy - s * 0.48, s * 0.96, s * 0.8);
-      ctx.strokeStyle = '#b58a5a'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(sx - s * 0.4, sy - s * 0.4); ctx.lineTo(sx + s * 0.4, sy + s * 0.25); ctx.moveTo(sx + s * 0.4, sy - s * 0.4); ctx.lineTo(sx - s * 0.4, sy + s * 0.25); ctx.stroke();
+    const t = now() + d.id * 0.13;
+    const hp = d.hp / d.maxHp;
+    const facing = Math.atan2(d.fy || 0, d.fx || 1);
+    const firing = d.cd > 0 && DEVICES[d.type].rate && d.cd > DEVICES[d.type].rate - 3;
+    if (SENTRY_WEAPON[d.type]) drawStructure(ctx, sx, sy, art(50), { kind: 'sentry', weapon: SENTRY_WEAPON[d.type], facing, firing, t, hp, seed: d.id });
+    else if (d.type === 'heavy_sentry') drawStructure(ctx, sx, sy, art(58), { kind: 'heavy_sentry', facing, firing, t, hp, seed: d.id });
+    else if (d.type === 'terminal') drawStructure(ctx, sx, sy, art(64), { kind: 'terminal', t, hp, active: true, seed: d.id });
+    else if (d.type === 'mine') drawStructure(ctx, sx, sy, art(22), { kind: 'mine', t, seed: d.id });
+    else if (d.type === 'at_mine') drawStructure(ctx, sx, sy, art(32), { kind: 'at_mine', t, seed: d.id });
+    else if (d.type === 'barricade') drawStructure(ctx, sx, sy, scale * 1.35, { kind: 'barricade', facing: facing + Math.PI / 2, t, hp, seed: d.id });
+    if (d.type !== 'mine' && d.type !== 'at_mine' && d.hp < d.maxHp) bar(sx - scale * 0.45, sy - scale * 0.8, scale * 0.9, 3, hp, d.type === 'terminal' ? '#9fe0ff' : '#ccc');
+  }
+
+  // called-in support: a blinking beacon while the pod is inbound, the pod falling in the last
+  // half second, then the petals opening (renderer-only, after the call lands)
+  function drawCalls(state) {
+    const t = now();
+    const live = new Set();
+    for (const c of state.calls) {
+      live.add(c.id);
+      pendingCalls.set(c.id, c);
+      if (!onScreen(c.x, c.y)) continue;
+      const [sx, sy] = toScreen(c.x, c.y);
+      const def = STRATAGEMS[c.type];
+      const left = c.at - state.tick;
+      const fall = 10;
+      if (c.type !== 'napalm' && left <= fall) drawStructure(ctx, sx, sy, art(70), { kind: 'droppod', stage: 'falling', progress: 1 - left / fall, t });
+      else drawStructure(ctx, sx, sy, art(52), { kind: 'beacon', t, progress: 1 - left / def.delay });
     }
-    if (d.type !== 'tar' && d.type !== 'mine' && d.type !== 'at_mine' && d.hp < d.maxHp) bar(sx - s * 0.45, sy - s * 0.7, s * 0.9, 3, d.hp / d.maxHp, d.type === 'terminal' ? '#9fe0ff' : '#ccc');
+    for (const [id, c] of pendingCalls) {
+      if (live.has(id)) continue;
+      pendingCalls.delete(id);
+      if (c.type !== 'napalm') fx.push({ kind: 'pod', x: c.x, y: c.y, t: 0, life: 50 });
+    }
   }
 
   // scrap: a little pile of shards, bigger for bigger caches; support weapons: a crate with a stripe
@@ -256,27 +270,19 @@ export function createRenderer(canvas, mini) {
         poly(sx + ox, sy + oy, s * 0.16 * pulse, 4, i + k.id); ctx.fill();
       }
     } else {
-      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(sx - s * 0.4 + 2, sy - s * 0.25 + 3, s * 0.8, s * 0.5);
-      ctx.fillStyle = '#4f5d48'; ctx.fillRect(sx - s * 0.4, sy - s * 0.25, s * 0.8, s * 0.5);
-      ctx.fillStyle = '#ffd27a'; ctx.fillRect(sx - s * 0.4, sy - s * 0.05, s * 0.8, s * 0.1);
+      drawStructure(ctx, sx, sy, art(30), { kind: 'crate', t: now(), seed: k.id });
+      ctx.fillStyle = '#ffd27a'; ctx.font = '600 10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(WEAPONS[k.weapon].name.toUpperCase(), sx, sy - s * 0.6);
     }
   }
 
   function drawEnemy(e, [x, y]) {
     const [sx, sy] = toScreen(x, y);
     const r = e.r * scale;
-    ctx.fillStyle = 'rgba(0,0,0,0.3)'; circle(sx + 2, sy + 3, r); ctx.fill();
-    ctx.fillStyle = COLORS[e.type] || '#f0f';
-    if (e.type === 'nest') {
-      const k = 1 + 0.06 * Math.sin((performance.now() / 300) + e.id);
-      poly(sx, sy, r * 1.1 * k, 9, e.id); ctx.fill();
-      ctx.fillStyle = '#c05a96'; circle(sx, sy, r * 0.45 * k); ctx.fill();
-    } else {
-      const sides = { skitter: 3, warrior: 0, spitter: 4, ravager: 6, broodmother: 8 }[e.type] ?? 0;
-      if (sides === 0) circle(sx, sy, r); else poly(sx, sy, r, sides, e.id * 0.7);
-      ctx.fill();
-    }
-    if (e.elite || e.type === 'broodmother') { ctx.strokeStyle = COLORS.elite; ctx.lineWidth = 2; ctx.stroke(); }
+    const pose = e.type === 'nest' ? 'spawn' : e.cd > 0 && e.cd > ENEMIES[e.type].rate - 6 ? 'attack' : 'walk';
+    if (e.type === 'nest') drawCreep(ctx, sx, sy, r * 4.5, { seed: e.id, t: now() });
+    drawBug(ctx, sx, sy, r * 2 * 2.1, { kind: e.type, pose, facing: Math.atan2(e.fy || 0, e.fx || 1), t: now() + e.id * 0.37, elite: e.elite, hp: e.hp / e.maxHp, seed: e.id });
+    if (e.elite || e.type === 'broodmother') { ctx.strokeStyle = 'rgba(255,211,77,0.55)'; ctx.lineWidth = 1.5; circle(sx, sy, r * 1.25); ctx.stroke(); }
     drawArmor(e, sx, sy, r);
     if (e.hp < e.maxHp) bar(sx - r, sy - r - 5, r * 2, 3, e.hp / e.maxHp, '#ff6b5a');
   }
@@ -291,30 +297,48 @@ export function createRenderer(canvas, mini) {
     for (const [lv, a0, a1] of plates) {
       if (!lv) continue;
       ctx.strokeStyle = ARMOR_COLORS[Math.min(lv, 4)];
-      ctx.lineWidth = 1 + lv * 1.3;
-      ctx.beginPath(); ctx.arc(sx, sy, r + 1 + lv * 0.6, a + a0 + 0.08, a + a1 - 0.08); ctx.stroke();
+      ctx.globalAlpha = 0.7; ctx.lineWidth = 0.6 + lv * 0.9;
+      ctx.beginPath(); ctx.arc(sx, sy, r * 1.15 + 1 + lv * 0.6, a + a0 + 0.08, a + a1 - 0.08); ctx.stroke();
     }
+    ctx.globalAlpha = 1;
+  }
+
+  function playerPose(p, x, y) {
+    const lp = lastPos.get(p.id);
+    lastPos.set(p.id, [x, y]);
+    const moving = lp && Math.hypot(x - lp[0], y - lp[1]) > 0.004;
+    const g = p.guns[p.slot];
+    const w = WEAPONS[g.id];
+    if (!p.alive) return ['downed', null];
+    if (g.reloadLeft > 0) return ['reload', 1 - g.reloadLeft / w.reload];
+    if (g.cd > 0 && g.cd > w.rate - 3) return ['fire', null];
+    if (p.running) return ['run', null];
+    return [moving ? 'walk' : 'idle', null];
   }
 
   function drawPlayer(p, [x, y], view) {
     if (!onScreen(x, y)) return;
     const [sx, sy] = toScreen(x, y);
     const r = RULES.playerRadius * scale;
-    const c = CLASSES[p.cls].color;
-    if (!p.alive) {
-      ctx.strokeStyle = c; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(sx - r, sy - r); ctx.lineTo(sx + r, sy + r); ctx.moveTo(sx + r, sy - r); ctx.lineTo(sx - r, sy + r); ctx.stroke();
-      return;
-    }
-    ctx.fillStyle = 'rgba(0,0,0,0.35)'; circle(sx + 2, sy + 3, r * 1.15); ctx.fill();
-    ctx.fillStyle = c; circle(sx, sy, r * 1.15); ctx.fill();
-    ctx.strokeStyle = p.id === view.humanId ? '#fff' : '#111'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(sx + p.fx * r * 0.6, sy + p.fy * r * 0.6); ctx.lineTo(sx + p.fx * r * 1.9, sy + p.fy * r * 1.9); ctx.stroke();
-    if (p.carrying) { ctx.fillStyle = '#9fefff'; poly(sx, sy - r * 2.4, r * 0.6, 4, 0); ctx.fill(); }
-    bar(sx - r * 1.3, sy - r * 2.1, r * 2.6, 3, p.hp / p.maxHp, '#7dff9a');
-    ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(p.id === view.humanId ? 'YOU' : p.name, sx, sy + r * 2.9);
+    const [pose, progress] = playerPose(p, x, y);
+    if (p.extracted) return;
+    if (!p.alive && state0 && state0.tick - p.downAt > 100) return; // the body clears once the reinforcement is called
+    const g = p.guns[p.slot];
+    drawSoldier(ctx, sx, sy, r * 2 * 2.1, {
+      cls: 'cadet',
+      helmet: p.look?.helmet, armor: p.look?.armor, backpack: p.look?.backpack ?? 'none',
+      weapon: GAME_WEAPON_ART[g.id] ?? 'rifle',
+      pose, progress,
+      facing: Math.atan2(p.fy, p.fx),
+      t: now() + p.id * 0.37,
+      loadout: p.strats.map((st) => STRATAGEMS[st.id].role).filter(Boolean),
+    });
+    if (!p.alive) return;
+    if (p.id === view.humanId) { ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]); circle(sx, sy, r * 2.3); ctx.stroke(); ctx.setLineDash([]); }
+    if (p.carrying) drawStructure(ctx, sx, sy - r * 2.8, art(26), { kind: 'sample', t: now() });
+    bar(sx - r * 1.3, sy - r * 2.3, r * 2.6, 3, p.hp / p.maxHp, '#7dff9a');
+    ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(p.id === view.humanId ? 'YOU' : p.name, sx, sy + r * 3.1);
   }
 
   function drawShot(s, [x, y]) {
@@ -335,6 +359,12 @@ export function createRenderer(canvas, mini) {
       if (f.t > f.life) { fx.splice(i, 1); continue; }
       const k = f.t / f.life;
       const [sx, sy] = toScreen(f.x, f.y);
+      if (f.kind === 'pod') {
+        ctx.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3;
+        drawStructure(ctx, sx, sy, art(70), { kind: 'droppod', stage: 'open', progress: Math.min(1, k * 2.5), t: now() });
+        ctx.globalAlpha = 1;
+        continue;
+      }
       ctx.globalAlpha = f.kind === 'warn' ? 0.5 + 0.5 * Math.sin(f.t / 2) : 1 - k;
       if (f.kind === 'ring') { ctx.strokeStyle = f.color; ctx.lineWidth = 3; circle(sx, sy, f.r * scale * (0.4 + 0.6 * k)); ctx.stroke(); }
       else if (f.kind === 'warn') { ctx.fillStyle = 'rgba(255,60,40,0.25)'; circle(sx, sy, 2.2 * scale); ctx.fill(); ctx.strokeStyle = f.color; ctx.lineWidth = 2; ctx.stroke(); }

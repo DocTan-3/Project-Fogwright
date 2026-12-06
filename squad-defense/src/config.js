@@ -119,8 +119,8 @@ export const CLASS_IDS = Object.keys(CLASSES);
 // triggerRole: an anti-tank mine ignores the swarm and only goes off under bigger bugs.
 export const DEVICES = {
   turret: { name: 'Gun Sentry', ap: 2, hp: 120, range: 7, dmg: 9, rate: 5, speed: 36, spread: 0.05, blocks: true },
-  rocket_sentry: { name: 'Rocket Sentry', ap: 4, hp: 140, range: 10, dmg: 60, rate: sec(1.6), speed: 26, spread: 0.02, splash: 1.0, prefersArmor: true, blocks: true },
-  flame_sentry: { name: 'Flame Sentry', ap: 3, hp: 160, range: 4, dmg: 5, rate: 1, speed: 14, spread: 0.25, blocks: true },
+  rocket_sentry: { name: 'Rocket Sentry', role: 'antiarmor', ap: 4, hp: 140, range: 10, dmg: 60, rate: sec(1.6), speed: 26, spread: 0.02, splash: 1.0, prefersArmor: true, blocks: true },
+  flame_sentry: { name: 'Flame Sentry', role: 'defense', ap: 3, hp: 160, range: 4, dmg: 5, rate: 1, speed: 14, spread: 0.25, blocks: true },
   heavy_sentry: { name: 'Heavy Sentry', ap: 3, hp: 400, range: 9, dmg: 20, rate: 2, speed: 40, spread: 0.06, blocks: true },
   mine: { name: 'Mine', ap: 4, hp: 30, trigger: 0.7, dmg: 90, splash: 2.0, blocks: false },
   at_mine: { name: 'Anti-tank Mine', ap: 4, hp: 60, trigger: 0.9, dmg: 260, splash: 1.4, blocks: false, ignoreSwarm: true },
@@ -144,19 +144,19 @@ export const ITEM_IDS = Object.keys(ITEMS);
 // deploy: drops that many devices of that type in a pattern (life = how long they last, 0 = until
 // destroyed). weapon: drops a support weapon; picking it up replaces your secondary.
 export const STRATAGEMS = {
-  resupply: { name: 'Supply Pod', kind: 'utility', cooldown: sec(45), delay: sec(2), range: 12, heal: 50, radius: 3 },
-  repair: { name: 'Field Repair', kind: 'utility', cooldown: sec(60), delay: sec(1), range: 999, healPct: 0.12 },
-  gun_sentry: { name: 'Gun Sentry', kind: 'utility', cooldown: sec(90), delay: sec(2), range: 12, deploy: { type: 'turret', count: 1, life: sec(60) } },
+  resupply: { name: 'Supply Pod', role: 'supply', kind: 'utility', cooldown: sec(45), delay: sec(2), range: 12, heal: 50, radius: 3 },
+  repair: { name: 'Field Repair', role: 'supply', kind: 'utility', cooldown: sec(60), delay: sec(1), range: 999, healPct: 0.12 },
+  gun_sentry: { name: 'Gun Sentry', role: 'defense', kind: 'utility', cooldown: sec(90), delay: sec(2), range: 12, deploy: { type: 'turret', count: 1, life: sec(60) } },
   rocket_sentry: { name: 'Rocket Sentry', kind: 'utility', cooldown: sec(110), delay: sec(2), range: 12, deploy: { type: 'rocket_sentry', count: 1, life: sec(60) } },
   flame_sentry: { name: 'Flame Sentry', kind: 'utility', cooldown: sec(90), delay: sec(2), range: 12, deploy: { type: 'flame_sentry', count: 1, life: sec(45) } },
-  minefield: { name: 'Minefield', kind: 'utility', cooldown: sec(70), delay: sec(1.5), range: 14, deploy: { type: 'mine', count: 5, life: 0, pattern: 'field' } },
-  at_mines: { name: 'Anti-tank Mines', kind: 'utility', cooldown: sec(90), delay: sec(1.5), range: 14, deploy: { type: 'at_mine', count: 3, life: 0, pattern: 'field' } },
-  barricades: { name: 'Barricade Drop', kind: 'utility', cooldown: sec(45), delay: sec(1.5), range: 10, deploy: { type: 'barricade', count: 3, life: 0, pattern: 'line' } },
-  tar_pit: { name: 'Tar Pit', kind: 'utility', cooldown: sec(50), delay: sec(1.5), range: 14, deploy: { type: 'tar', count: 1, life: sec(45) } },
-  rocket_drop: { name: 'Disposable Rockets', kind: 'utility', cooldown: sec(70), delay: sec(2), range: 6, weapon: 'eat', count: 2 },
-  railgun_drop: { name: 'Railgun Drop', kind: 'utility', cooldown: sec(180), delay: sec(2), range: 6, weapon: 'railgun' },
-  napalm: { name: 'Napalm Strike', ap: 4, kind: 'charge', charges: 3, cooldown: sec(8), delay: sec(1.5), range: 22, dmg: 220, splash: 3.5 },
-  sentry_drop: { name: 'Heavy Sentry Drop', kind: 'charge', charges: 2, cooldown: sec(10), delay: sec(2), range: 16, deploy: { type: 'heavy_sentry', count: 1, life: sec(40) } },
+  minefield: { name: 'Minefield', role: 'defense', kind: 'utility', cooldown: sec(70), delay: sec(1.5), range: 14, deploy: { type: 'mine', count: 5, life: 0, pattern: 'field' } },
+  at_mines: { name: 'Anti-tank Mines', role: 'antiarmor', kind: 'utility', cooldown: sec(90), delay: sec(1.5), range: 14, deploy: { type: 'at_mine', count: 3, life: 0, pattern: 'field' } },
+  barricades: { name: 'Barricade Drop', role: 'defense', kind: 'utility', cooldown: sec(45), delay: sec(1.5), range: 10, deploy: { type: 'barricade', count: 3, life: 0, pattern: 'line' } },
+  tar_pit: { name: 'Tar Pit', role: 'defense', kind: 'utility', cooldown: sec(50), delay: sec(1.5), range: 14, deploy: { type: 'tar', count: 1, life: sec(45) } },
+  rocket_drop: { name: 'Disposable Rockets', role: 'antiarmor', kind: 'utility', cooldown: sec(70), delay: sec(2), range: 6, weapon: 'eat', count: 2 },
+  railgun_drop: { name: 'Railgun Drop', role: 'antiarmor', kind: 'utility', cooldown: sec(180), delay: sec(2), range: 6, weapon: 'railgun' },
+  napalm: { name: 'Napalm Strike', role: 'strike', ap: 4, kind: 'charge', charges: 3, cooldown: sec(8), delay: sec(1.5), range: 22, dmg: 220, splash: 3.5 },
+  sentry_drop: { name: 'Heavy Sentry Drop', role: 'defense', kind: 'charge', charges: 2, cooldown: sec(10), delay: sec(2), range: 16, deploy: { type: 'heavy_sentry', count: 1, life: sec(40) } },
 };
 export const STRATAGEM_IDS = Object.keys(STRATAGEMS);
 
