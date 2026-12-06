@@ -24,6 +24,7 @@ import { FLOOR, WALL, generateMap, isRock, heightAt, blocksShot, fireClear } fro
 import { generateOpMap } from './opmap.js';
 import { generateWaves } from './waves.js';
 import { computeFlow, computeFlowTo, distanceTo, flowStep } from './pathing.js';
+import { maybeStandDown, updateUnaware } from './guards.js';
 import { opFlowSources, setupOperation, updateOperation, onDeviceLost, onEnemyKilled } from './ops.js';
 
 const MAX_TICKS = TICK_RATE * 60 * 30;
@@ -122,7 +123,7 @@ export function createMission(opts) {
     events: [],
     phase: op ? 'op' : 'prep', // defense: prep -> wave -> intermission -> ... -> extract; op: op -> extract
     phaseEndsAt: op ? 0 : RULES.prepTicks,
-    reinforcements: RULES.reinforcements(n),
+    reinforcements: op ? OPS.reinforcements : RULES.reinforcements(n),
     extract: { x: map.extract.x, y: map.extract.y, r: op ? OPS.extract.radius : RULES.extractRadius, calledAt: 0, arriveAt: 0, nextTrickle: 0 },
     extracted: 0,
     waveIndex: 0,
@@ -996,6 +997,8 @@ function actEnemy(state, e) {
   if (e.cd > 0) e.cd--;
   if (def.role === 'structure') { updateNest(state, e, def); return; }
   if (e.stunUntil > state.tick) return; // stunned
+  if (e.ai && maybeStandDown(state, e)) return;
+  if (e.ai && e.ai.mode !== 'hunt' && updateUnaware(state, e, def, def.speed / TICK_RATE, { los: (st, a, b) => lineOfSight(st, a, b), move: (st, a, dx, dy) => moveWithCollision(st, a, dx, dy, a.r, solidForEnemy) })) return;
   let speed = def.speed / TICK_RATE;
   if (e.hazeUntil > state.tick) speed *= 0.5; // Haze Canister: dazed (the bugs-fight-each-other part is not built yet)
   for (const d of state.devices) {

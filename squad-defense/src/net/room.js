@@ -40,7 +40,7 @@ export class Room {
     this.members = []; // { conn, name, build, ready, seat, connected }
     this.leader = null;
     this.phase = 'lobby'; // lobby | running
-    this.settings = { size: 4, mode: 'op' };
+    this.settings = { size: 4, mode: 'op', difficulty: 'normal' };
     this.state = null;
     this.seatOf = new Map(); // connId -> player id in the running mission
     this.held = new Map(); // player id -> held input fields
@@ -95,6 +95,7 @@ export class Room {
   setSettings(conn, s) {
     if (conn !== this.leader || this.phase !== 'lobby') return;
     if (SIZES.includes(s?.size)) this.settings.size = s.size;
+    if (['easy', 'normal', 'hard'].includes(s?.difficulty)) this.settings.difficulty = s.difficulty;
     this.pushLobby();
   }
 
@@ -126,14 +127,14 @@ export class Room {
     const players = humans.map((m) => ({ loadout: m.build.loadout, mods: m.build.mods, look: m.build.look, level: m.build.level, bot: false, name: m.name }));
     const bots = buildSquad(seed, size, null, lvl).slice(humans.length);
     const specs = [...players, ...bots];
-    this.state = createMission({ seed, mode: this.settings.mode, players: specs });
+    this.state = createMission({ seed, mode: this.settings.mode, difficulty: this.settings.difficulty, players: specs });
     this.seatOf = new Map(humans.map((m, i) => [m.conn, i + 1]));
     this.held.clear(); this.edges.clear();
     this.events = []; this.razed = [];
     this.phase = 'running';
     this.acc = 0; this.lastAt = null;
     for (const m of humans) {
-      this.send(m.conn, JSON.stringify({ t: 'start', seed, mode: this.settings.mode, players: specs, you: this.seatOf.get(m.conn), tickRate: TICK_RATE, snapEvery: this.snapEvery }));
+      this.send(m.conn, JSON.stringify({ t: 'start', seed, mode: this.settings.mode, difficulty: this.settings.difficulty, players: specs, you: this.seatOf.get(m.conn), tickRate: TICK_RATE, snapEvery: this.snapEvery }));
     }
     return null;
   }

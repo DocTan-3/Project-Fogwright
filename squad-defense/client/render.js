@@ -237,6 +237,22 @@ export function createRenderer(canvas, mini) {
         zoneRing(o.x, o.y, 5.5, 'rgba(255,211,77,0.35)', 0);
       }
     }
+    // small edge arrows for places the squad already found (never for ones it has not seen)
+    if (state.op) {
+      const pts = state.op.objectives.filter((o) => !o.done && o.touched).map((o) => ({ x: o.item ? o.item.x : o.x, y: o.item ? o.item.y : o.y, col: '#ffd34d' }));
+      if (state.op.objectives.every((o) => o.done)) pts.push({ x: ex.x, y: ex.y, col: COLORS.extract });
+      for (const q of pts) edgeArrow(q.x, q.y, q.col);
+    }
+  }
+  function edgeArrow(x, y, col) {
+    if (onScreen(x, y, 1)) return;
+    const [sx, sy] = toScreen(x, y);
+    const cx = W / 2, cy = H / 2, dx = sx - cx, dy = sy - cy, m = 34;
+    const k = Math.min((W / 2 - m) / Math.abs(dx || 1e-6), (H / 2 - m) / Math.abs(dy || 1e-6));
+    const px = cx + dx * k, py = cy + dy * k, a = Math.atan2(dy, dx);
+    ctx.save(); ctx.translate(px, py); ctx.rotate(a); ctx.globalAlpha = 0.75; ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-6, -6); ctx.lineTo(-3, 0); ctx.lineTo(-6, 6); ctx.closePath(); ctx.fill();
+    ctx.restore();
   }
 
   // Thrown items on the ground: canister with a fuse blink, then the cloud, decoy rings or mend glow.

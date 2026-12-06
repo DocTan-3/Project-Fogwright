@@ -14,6 +14,7 @@ import {
   ARMORS, CYBER_PARTS, HELMETS, RESOURCES, RESOURCE_IDS, applyMission, available, buildFor, modText, newProfile, openCyberSlots,
   pointsFor, rankFor, statsFor, xpToNext, CYBER_SLOTS, MAX_LEVEL,
 } from '../src/progression.js';
+import { XP } from '../src/progression.js';
 import { shipStatus } from '../src/ship.js';
 import { createRenderer } from './render.js';
 import { createSfx } from './audio.js';
@@ -222,6 +223,8 @@ function renderMenuMore() {
   if (![4, 8, 12].includes(choice.size)) choice.size = 4;
   optionGrid($('modes'), Object.keys(MODES), (id) => MODES[id].name, (id) => MODES[id].desc, (id) => id === choice.mode, (id) => { choice.mode = id; });
   for (const b of $('sizes').querySelectorAll('button')) b.classList.toggle('on', Number(b.dataset.size) === choice.size);
+  if (!['easy', 'normal', 'hard'].includes(choice.difficulty)) choice.difficulty = 'normal';
+  for (const b of $('diffs').querySelectorAll('button')) b.classList.toggle('on', b.dataset.d === choice.difficulty);
   const slots = statsFor(profile);
   $('cntSupport').textContent = `${choice.stratagems.length}/${slots.supportSlots}`;
   $('cntItems').textContent = `${choice.items.length}/${slots.itemSlots}`;
@@ -255,6 +258,7 @@ function showSub(page, seg, name) {
 }
 for (const b of $('loadoutSeg').querySelectorAll('button')) b.onclick = () => showSub('#tab-loadout', '#loadoutSeg', b.dataset.sub);
 for (const b of $('shipSeg').querySelectorAll('button')) b.onclick = () => showSub('#tab-ship', '#shipSeg', b.dataset.sub);
+for (const b of $('diffs').querySelectorAll('button')) b.onclick = () => { choice.difficulty = b.dataset.d; renderMenu(); };
 for (const b of $('sizes').querySelectorAll('button')) b.onclick = () => { choice.size = Number(b.dataset.size); renderMenu(); };
 $('panelClose').onclick = closePanel;
 $('panel').addEventListener('pointerdown', (e) => { if (e.target === $('panel')) closePanel(); });
@@ -304,7 +308,7 @@ function deploy(seed, size, mode) {
   saveChoice(choice);
   lastSeed = seed; lastSize = size; lastMode = mode;
   const players = buildSquad(seed, size, { ...build, name: 'You' });
-  state = createMission({ seed, mode, players });
+  state = createMission({ seed, mode, difficulty: choice.difficulty || 'normal', players });
   renderer.reset(); hintsSeen.clear(); $('hint').classList.add('faded');
   $('obj').classList.toggle('hidden', mode !== 'op');
   $('mini').classList.toggle('hidden', mode !== 'op');
@@ -315,7 +319,7 @@ function deploy(seed, size, mode) {
   hub.stop(); closePanel();
   $('menu').classList.add('hidden'); $('over').classList.add('hidden'); $('pause').classList.add('hidden');
   $('hud').classList.remove('hidden');
-  if (mode === 'op') showBanner('Boots on the ground', 'Finish every objective (under the map), grab scrap on the way, then reach the landing zone. Only scrap you carry out counts.', 7);
+  if (mode === 'op') showBanner('Boots on the ground', 'Finish the objectives, then reach the landing zone. Only scrap you carry out counts.', 4);
   else showBanner('Dig in', 'Call in mines, barricades and sentries (number keys) before the wave. Bugs come from the pulsing hives. Enter starts the wave early.', 6);
   requestAnimationFrame(frame);
 }
@@ -339,11 +343,12 @@ $('online').onclick = () => { closePanel(); hub.stop(); $('menu').classList.add(
 function startOnline(m, net) {
   lastOnline = true;
   saveChoice(choice);
-  state = createMission({ seed: m.seed, mode: m.mode, players: m.players });
+  state = createMission({ seed: m.seed, mode: m.mode, difficulty: m.difficulty, players: m.players });
   renderer.reset(); hintsSeen.clear(); $('hint').classList.add('faded');
   $('obj').classList.toggle('hidden', m.mode !== 'op');
   $('mini').classList.toggle('hidden', m.mode !== 'op');
   human = state.players.find((p) => p.id === m.you);
+  globalThis.SD_GAME = () => ({ state, human, sfx }); // read-only peek for browser tests
   prev = new Map();
   const snapMs = (1000 / m.tickRate) * m.snapEvery;
   online = { net, you: m.you, snapMs, snapAt: performance.now(), inputAcc: 0 };
@@ -371,7 +376,7 @@ function connectionLost() {
   $('overTitle').textContent = 'Connection lost';
   $('overGain').innerHTML = 'The host closed the game or the network dropped. Nothing from this mission was saved.';
   $('overSub').textContent = '';
-  $('overStats').innerHTML = '';
+  $('overStats').innerHTML = ''; $('overObjs').innerHTML = '';
   $('again').classList.add('hidden');
   $('over').classList.remove('hidden'); $('hud').classList.add('hidden');
 }
@@ -548,6 +553,8 @@ function announce(s) {
     else if (e.type === 'sample_dropped') showBanner('Sample dropped', 'Pick it back up.', 3);
     else if (e.type === 'breach_warn') { if (!breachShownUntil || performance.now() > breachShownUntil) { breachShownUntil = performance.now() + 8000; showBanner('Bug breach!', 'The ground is opening near you.', 2); } }
     else if (e.type === 'heat' && e.heat >= 4 && e.heat % 2 === 0) showBanner(`Threat level ${e.heat}`, e.heat >= 6 ? 'Broodmothers are on the move.' : 'Breaches come faster now.', 3);
+    else if (e.type === 'alert') hint('alert', 'Bugs heard that. Shots carry far; a whole pack wakes together.', 5);
+    else if (e.type === 'objective_found') hint('found', 'Objective found. It is marked on the map (M).', 4);
     else if (e.type === 'man' && e.id === human.id) showBanner('Manning the Picket Gun', 'Aim and fire. E to step away.', 2.5);
     else if (e.type === 'pickup' && e.id === human.id) showBanner(`${WEAPONS[e.weapon].name} picked up`, 'Support slot: press 3.', 3);
     else if (e.type === 'player_down' && e.id === human.id) showBanner('You are down', s.reinforcements > 0 ? 'Reinforcing in a few seconds...' : 'No reinforcements left.', 3);
@@ -648,8 +655,20 @@ function gameOver() {
   const got = fmtRes(res.banked);
   lines.push(got ? `Banked on the ship: ${got}` : 'Nothing banked.');
   if (lost) lines.push(`Lost with you: ${lost} (loot only counts if you extract)`);
+  if (s.op) {
+    const od = s.op.objectives.filter((o) => o.done).length;
+    const parts = [`Mission ${XP.mission}`];
+    if (od) parts.push(`${od} objective${od === 1 ? '' : 's'} ${XP.objective * od}`);
+    if (s.op.heat > 1) parts.push(`threat ${XP.perThreat * s.op.heat}`);
+    if (sum.extracted) parts.push(`extraction ${XP.extracted}`);
+    lines.push(`<span style="color:var(--dim)">XP: ${parts.join(' · ')}</span>`);
+  }
   $('overGain').innerHTML = lines.join('<br>');
-  $('overSub').textContent = `${s.endReason}. Seed ${s.seed}, ${s.players.length} players, ${fmtTime(s.tick)} played${s.base ? `, base at ${Math.round((100 * s.base.hp) / s.base.maxHp)}%` : `, ${s.op.objectives.filter((o) => o.done).length}/${s.op.objectives.length} objectives`}.`;
+  const objRows = s.op ? s.op.objectives.map((o) => `${o.done ? '■' : '□'} ${OBJECTIVE_NAMES[o.type]}`).join('<br>') : '';
+  const kills = s.players.reduce((a, p) => a + p.stats.kills, 0), downs = s.players.reduce((a, p) => a + p.stats.deaths, 0);
+  const sq = `Squad: ${kills} bugs killed · ${downs} down${downs === 1 ? '' : 's'} · ${s.reinforcements} reinforcements left · ${s.extracted}/${s.players.length} extracted`;
+  $('overObjs').innerHTML = `${objRows}${objRows ? '<br>' : ''}<span style="color:var(--dim)">${sq}</span>`;
+  $('overSub').textContent = `${s.endReason}. ${s.op ? (choice.difficulty || 'normal') + ', ' : ''}Seed ${s.seed}, ${s.players.length} players, ${fmtTime(s.tick)} played${s.base ? `, base at ${Math.round((100 * s.base.hp) / s.base.maxHp)}%` : `, ${s.op.objectives.filter((o) => o.done).length}/${s.op.objectives.length} objectives`}.`;
   const rows = s.players.map((p) => `<tr><td><span class="dot" style="background:${p.id === human.id ? '#58f0a0' : '#9fb0a0'}"></span> ${p.id === human.id ? 'You' : `${p.name}${p.personality ? ` (${PERSONALITIES[p.personality].name})` : ''}`}${p.level ? ` · L${p.level}` : ''}</td><td>${WEAPONS[p.loadout.primary].name}</td><td>${p.stats.kills}</td><td>${Math.round(p.stats.damage + p.stats.deviceDamage)}</td><td>${Math.round(p.stats.teamDamage)}</td><td>${p.stats.deaths}</td><td>${p.extracted ? 'yes' : ''}</td></tr>`);
   $('overStats').innerHTML = `<tr><th>Player</th><th>Main weapon</th><th>Kills</th><th>Damage</th><th>Team damage</th><th>Deaths</th><th>Extracted</th></tr>${rows.join('')}`;
   $('over').classList.remove('hidden');

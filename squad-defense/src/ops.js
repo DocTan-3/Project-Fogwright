@@ -8,6 +8,7 @@
 import { ELITE, ENEMIES, LOOT, OPS, SCRAP, TICK_RATE, headcountScale } from './config.js';
 import { rand, randInt, randWeighted } from './rng.js';
 import { FLOOR } from './map.js';
+import { placeGuards } from './guards.js';
 import { addDevice, bank, dropLoot, dropScrap, endMission, spawnEnemy } from './sim.js';
 
 // bugs per squad size
@@ -18,7 +19,7 @@ export function opScale(n) {
 
 export function setupOperation(state, opts) {
   const n = opts.players.length;
-  const scale = opScale(n) * (state.tierBudget ?? 1);
+  const scale = opScale(n) * (state.tierBudget ?? 1) * (OPS.difficulty[opts.difficulty] ?? (typeof opts.difficulty === 'number' ? opts.difficulty : 1));
   state.op = {
     heat: 1,
     nextHeatAt: OPS.heatEvery,
@@ -53,6 +54,7 @@ export function setupOperation(state, opts) {
     }
     state.op.objectives.push(obj);
   }
+  placeGuards(state, spawnEnemy, scale);
 }
 
 const d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
@@ -181,15 +183,24 @@ export function onEnemyKilled(state, e) {
 
 // ---- Director --------------------------------------------------------------------------------
 
+// Players bunched together (within OPS.blob.radius of one another): past 6 of them, +5% bugs per extra player.
+export function blobMult(alive) {
+  const { from, perExtra, radius } = OPS.blob;
+  let best = 0;
+  for (const p of alive) best = Math.max(best, alive.filter((q) => d2(p, q) <= radius * radius).length);
+  return 1 + perExtra * Math.max(0, best - from);
+}
+
 function director(state, alive) {
   const t = state.tick;
   const op = state.op;
   if (!alive.length) return;
+  const blob = blobMult(alive);
 
   // despawn stragglers far from everyone (not nests or bosses)
   for (const e of state.enemies) {
     const role = ENEMIES[e.type].role;
-    if (role === 'structure' || role === 'boss') continue;
+    if (role === 'structure' || role === 'boss' || (e.ai && e.ai.mode !== 'hunt')) continue;
     if (alive.every((p) => d2(p, e) > OPS.despawnDist * OPS.despawnDist)) e.dead = true;
   }
 
@@ -200,7 +211,7 @@ function director(state, alive) {
     if (roaming < OPS.ambientCap(op.heat) * op.scale) {
       const who = alive[randInt(state.rng, alive.length)];
       const spot = findSpot(state, who, 20, 28, 15);
-      if (spot) for (let i = 0; i < Math.round(OPS.ambientGroup(op.heat) * Math.sqrt(Math.max(1, op.scale))); i++) spawnEnemy(state, pickType(state, false), spot, hpMult(op), eliteRoll(state));
+      if (spot) for (let i = 0; i < Math.round(OPS.ambientGroup(op.heat) * Math.sqrt(Math.max(1, op.scale)) * blob); i++) spawnEnemy(state, pickType(state, false), spot, hpMult(op), eliteRoll(state));
     }
   }
 
@@ -211,7 +222,7 @@ function director(state, alive) {
     const at = target || alive[randInt(state.rng, alive.length)];
     const spot = findSpot(state, at, 8, 13, 6);
     if (spot) {
-      op.breaches.push({ x: spot.x, y: spot.y, at: t + OPS.breachWarn, budget: Math.round(OPS.breachBudget(op.heat) * op.scale) });
+      op.breaches.push({ x: spot.x, y: spot.y, at: t + OPS.breachWarn, budget: Math.round(OPS.breachBudget(op.heat) * op.scale * blob) });
       state.events.push({ type: 'breach_warn', x: spot.x, y: spot.y });
     }
   }

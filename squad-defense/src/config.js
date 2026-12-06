@@ -289,14 +289,17 @@ export const OPS = {
   heatEvery: sec(3 * 60),
   heatMax: 10,
   ambientEvery: sec(4),
-  ambientCap: (heat) => 10 + 4 * heat, // roaming bugs near the squad, per 4 players
-  ambientGroup: (heat) => 3 + Math.floor(heat / 2),
-  breachEvery: (heat) => Math.max(sec(15), sec(50) - sec(4) * heat),
-  defendBreachEvery: sec(11), // while holding the uplink, defending the terminal or extracting
-  breachBudget: (heat) => 8 + 4 * heat, // in bug cost units, per 4 players
+  ambientCap: (heat) => 3 + 1.5 * heat, // roaming bugs near the squad, per 4 players
+  ambientGroup: (heat) => 2 + Math.floor(heat / 3),
+  breachEvery: (heat) => Math.max(sec(25), sec(75) - sec(5) * heat),
+  defendBreachEvery: sec(16), // while holding the uplink, defending the terminal or extracting
+  breachBudget: (heat) => 6 + 3 * heat, // in bug cost units, per 4 players
   breachWarn: sec(2),
   despawnDist: 52,
   reinforcePerObjective: 1,
+  reinforcements: 20, // for the whole squad, per mission
+  blob: { from: 6, perExtra: 0.05, radius: 12 }, // +5% bugs per player past 6 bunched together
+  difficulty: { easy: 0.7, normal: 1, hard: 1.3 },
 };
 export const OBJECTIVE_TYPES = ['nests', 'uplink', 'terminal', 'sample'];
 export const OBJECTIVE_NAMES = { nests: 'Destroy the bug nests', uplink: 'Hold the uplink', terminal: 'Upload from the terminal', sample: 'Retrieve the sample', extract: 'Extract' };
