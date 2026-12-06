@@ -162,3 +162,7 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 
 ### Clear Head (Air Wing personal perk) - APPROVED as pitched
 - While no bug is within 8 tiles, move +6%. Switches off when a bug gets close. Needs no specific item held. Look: thin pale blue HUD ring that fills while active.
+
+### Aerial Survey (Air Wing team perk) - APPROVED as pitched
+- At mission start a 45-tile radius around the drop point is scouted on the full map: terrain, ramps and cliffs, objectives where the mission type allows. Bugs not shown. Does not stack. Needs no item held. Replaces the rejected Eyes Above.
+- Look: pale blue sweeping scan line on the map at mission start, small plane glyph on squad HUD.
