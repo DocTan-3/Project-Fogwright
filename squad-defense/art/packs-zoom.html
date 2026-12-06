@@ -1,0 +1,22 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#1d2620">
+<canvas id=c width=1500 height=1000></canvas><script type=module>
+import {drawSoldier} from './soldier.js';
+import {drawPackSide} from './packs.js';
+const IDS=[['lookout','Lookout Pack'],['tool_rig','Tool Rig'],['triage','Triage Pack'],['reload_rig','Reload Rig'],['wing','Wing Pack'],['heron','Heron Pack']];
+const c=document.getElementById('c').getContext('2d');
+const q=new URLSearchParams(location.search);const sel=q.get('ids').split(',');
+c.fillStyle='#1d2620';c.fillRect(0,0,1500,1000);
+const rows=sel.map(s=>IDS.find(i=>i[0]===s));
+rows.forEach(([id,n],i)=>{const y=i*500;
+ c.fillStyle='#26332a';c.fillRect(10,y+10,1480,480);
+ c.fillStyle='#f0c24a';c.font='bold 30px system-ui';c.fillText(n,30,y+48);
+ c.fillStyle='#9fb09a';c.font='18px system-ui';c.fillText('side',40,y+80);c.fillText('top-down facing right (pack behind)',380,y+80);c.fillText('48 px',1230,y+80);
+ c.save();c.translate(190,y+290);c.fillStyle='#34443a';c.fillRect(-150,-170,300,360);drawPackSide(c,id,300);c.restore();
+ c.fillStyle='#2f4a30';c.fillRect(340,y+95,820,380);
+ drawSoldier(c,700,y+290,420,{backpack:id,weapon:'rifle',pose:'idle',facing:0,t:1});
+ drawSoldier(c,980,y+290,420,{backpack:id,weapon:'rifle',pose:'idle',facing:-Math.PI/2,t:1});
+ c.fillStyle='#2f4a30';c.fillRect(1180,y+95,300,380);
+ for(let k=0;k<3;k++)drawSoldier(c,1240+k*80,y+200,48,{backpack:id,weapon:'rifle',pose:'idle',facing:Math.PI*(0.5+k*0.4),t:k});
+ drawSoldier(c,1330,y+380,96,{backpack:id,weapon:'rifle',pose:'run',facing:Math.PI*0.8,t:1});
+});
+</script>
