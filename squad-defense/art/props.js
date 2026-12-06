@@ -162,3 +162,37 @@ export function drawPad(c, x, y, n, t) { // arrival pad: lit glass floor, corner
   for (const [lx, ly] of [[x + 12, y + 12], [x + 108, y + 12], [x + 12, y + 108], [x + 108, y + 108]]) led(c, lx, ly, '#62d6ff', t, n + lx, 2.8);
 }
 
+
+// Point-defense turret for the hull: a toothed traverse ring, an armored housing that turns, twin sleeved barrels,
+// an ammo box with a feed belt, and a sensor. `ang` points the barrels (radians); o.fire adds recoil and muzzle flash.
+export function drawTurret(c, x, y, ang, t, o = {}) {
+  const R = 36, rec = o.fire ? 5 : 0;
+  c.save(); c.translate(x, y);
+  c.fillStyle = 'rgba(0,0,0,0.38)'; c.beginPath(); c.arc(4, 6, R + 5, 0, 7); c.fill();
+  const bg = c.createRadialGradient(-8, -10, 4, 0, 0, R + 4); bg.addColorStop(0, '#79848f'); bg.addColorStop(1, '#262d34'); c.fillStyle = bg; c.beginPath(); c.arc(0, 0, R + 2, 0, 7); c.fill(); c.strokeStyle = '#12161a'; c.lineWidth = 3; c.stroke();
+  c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 2; for (let i = 0; i < 36; i++) { const a = (i / 36) * 6.283; c.beginPath(); c.moveTo(Math.cos(a) * (R - 9), Math.sin(a) * (R - 9)); c.lineTo(Math.cos(a) * (R - 3), Math.sin(a) * (R - 3)); c.stroke(); }
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283 + 0.2; c.fillStyle = '#10151a'; c.beginPath(); c.arc(Math.cos(a) * (R - 1), Math.sin(a) * (R - 1), 2.6, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,0.35)'; c.beginPath(); c.arc(Math.cos(a) * (R - 1) - 0.6, Math.sin(a) * (R - 1) - 0.6, 1.2, 0, 7); c.fill(); }
+  c.rotate(ang);
+  // twin barrels: breech block, cooling sleeve with vents, barrel and muzzle brake
+  for (const by of [-9, 9]) {
+    const r = by < 0 ? rec : rec * 0.6;
+    c.fillStyle = '#12161a'; c.fillRect(14 - r, by - 5, 18, 10);
+    const sg = c.createLinearGradient(0, by - 5, 0, by + 5); sg.addColorStop(0, '#9aa5ae'); sg.addColorStop(1, '#4a545e'); c.fillStyle = sg; c.fillRect(30 - r, by - 5, 28, 10); c.strokeStyle = '#161b20'; c.lineWidth = 1.5; c.strokeRect(30 - r, by - 5, 28, 10);
+    c.fillStyle = '#12161a'; for (let i = 0; i < 4; i++) c.fillRect(34 + i * 6 - r, by - 3, 3, 6);
+    c.fillStyle = '#7d8790'; c.fillRect(58 - r, by - 2.2, 30, 4.4); c.strokeStyle = '#161b20'; c.strokeRect(58 - r, by - 2.2, 30, 4.4);
+    c.fillStyle = '#2a3138'; c.fillRect(86 - r, by - 4, 8, 8); c.fillStyle = '#0b0e11'; c.fillRect(92 - r, by - 2, 3, 4);
+    if (o.fire) { const fg = c.createRadialGradient(98 - r, by, 1, 104 - r, by, 15); fg.addColorStop(0, '#fff6d0'); fg.addColorStop(0.45, '#ffb347'); fg.addColorStop(1, 'rgba(255,100,30,0)'); c.fillStyle = fg; c.beginPath(); c.arc(104 - r, by, 15, 0, 7); c.fill(); }
+  }
+  // armored housing
+  const hp = [[-26, -24], [6, -28], [24, -17], [28, -6], [28, 6], [24, 17], [6, 28], [-26, 24]];
+  c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); hp.forEach(([px, py], i) => (i ? c.lineTo(px + 3, py + 4) : c.moveTo(px + 3, py + 4))); c.closePath(); c.fill();
+  c.beginPath(); hp.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py))); c.closePath(); const hg = c.createLinearGradient(-26, -28, 26, 28); hg.addColorStop(0, '#8d98a3'); hg.addColorStop(0.5, '#5c6772'); hg.addColorStop(1, '#2f373f'); c.fillStyle = hg; c.fill(); c.strokeStyle = '#12161a'; c.lineWidth = 2.5; c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,0.22)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-22, -20); c.lineTo(6, -24); c.lineTo(20, -14); c.stroke(); c.strokeStyle = 'rgba(0,0,0,0.4)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-4, -26); c.lineTo(-4, 26); c.moveTo(12, -22); c.lineTo(12, 22); c.stroke();
+  c.fillStyle = '#e0a93a'; c.fillRect(14, -24, 6, 3); c.fillRect(14, 21, 6, 3);
+  // ammo box on the back with a feed belt, a hatch and the optic
+  rbox(c, -46, -16, 22, 32, '#3a4048', '#6a7480', 3); c.strokeStyle = '#c9a84f'; c.lineWidth = 2; for (const by of [-9, 9]) { c.beginPath(); c.moveTo(-24, by); c.bezierCurveTo(-14, by, -10, by * 0.9, 12, by); c.stroke(); } c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 1; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(-18 + i * 4, -11); c.lineTo(-18 + i * 4, -7); c.moveTo(-18 + i * 4, 7); c.lineTo(-18 + i * 4, 11); c.stroke(); }
+  c.fillStyle = '#20262c'; c.beginPath(); c.arc(-8, 0, 9, 0, 7); c.fill(); c.strokeStyle = '#8a959f'; c.lineWidth = 2; c.stroke(); c.strokeStyle = 'rgba(0,0,0,0.5)'; c.beginPath(); c.moveTo(-14, 0); c.lineTo(-2, 0); c.stroke();
+  c.fillStyle = '#0b0e11'; c.fillRect(8, -22, 10, 6); c.fillStyle = `rgba(98,214,255,${0.6 + 0.4 * Math.sin(t * 3)})`; c.fillRect(10, -21, 6, 4);
+  led(c, -16, 20, Math.sin(t * 2.2) > 0 ? '#4fe07a' : '#143a1e', 0, 0, 2.2);
+  c.restore();
+}
