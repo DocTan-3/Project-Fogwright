@@ -80,7 +80,7 @@ export function createRenderer(canvas, mini) {
   const toWorld = (sx, sy) => [(sx - ox) / scale, (sy - oy) / scale];
   const onScreen = (x, y, pad = 2) => { const [sx, sy] = toScreen(x, y); return sx > -pad * scale && sy > -pad * scale && sx < W + pad * scale && sy < H + pad * scale; };
 
-  function reset() { exploredFor = null; cam.ready = false; fx.length = 0; terrainFor = null; pendingCalls.clear(); lastPos.clear(); }
+  function reset() { pings.clear(); lastSweep = null; exploredFor = null; cam.ready = false; fx.length = 0; terrainFor = null; pendingCalls.clear(); lastPos.clear(); }
 
   function addEvents(state) {
     for (const e of state.events) {
@@ -464,6 +464,7 @@ export function createRenderer(canvas, mini) {
   // Press M for the whole map: only explored ground is drawn. Defend missions start fully explored.
   // Operation objectives show on the map once found (touched) or done; extraction shows once all are done.
   const MAP_RULES = { radarRange: 24, preExplored: (state) => state.mode !== 'op', objectives: 'found' };
+  const SWEEP_MS = 1800, pings = new Map(); let lastSweep = null;
   let exploredFor = null, explored = null, cover = null, coverCtx = null, mapOpen = false, big = null, focusAt = [0, 0];
 
   function setupExplored(state) {
@@ -511,9 +512,17 @@ export function createRenderer(canvas, mini) {
       for (const b of state.op.breaches) if (inR(b.x, b.y)) dot(b.x, b.y, 4, '#ff4a3a');
       if (state.op.objectives.every((o) => o.done) && inR(state.extract.x, state.extract.y)) dot(state.extract.x, state.extract.y, 4, COLORS.extract);
     } else if (state.base) dot(state.base.x, state.base.y, 4, COLORS.baseInner);
-    for (const e of state.enemies) {
-      if (e.dead) continue;
-      if (radarRange ? Math.hypot(e.x - at[0], e.y - at[1]) <= radarRange : seen.has(e.id)) dot(e.x, e.y, e.type === 'nest' ? 3.2 : 1.6, '#ff6b5a');
+    if (radarRange) {
+      // radar blips: only where the sweep last passed, fading until it comes round again
+      const t = performance.now();
+      for (const [id, g] of pings) {
+        const a = 1 - (t - g.t) / SWEEP_MS;
+        if (a <= 0) { pings.delete(id); continue; }
+        c.globalAlpha = a; dot(g.x, g.y, g.nest ? 3.2 : 1.6, '#ff6b5a');
+      }
+      c.globalAlpha = 1;
+    } else {
+      for (const e of state.enemies) if (!e.dead && seen.has(e.id)) dot(e.x, e.y, e.type === 'nest' ? 3.2 : 1.6, '#ff6b5a');
     }
     for (const p of state.players) if (p.alive) dot(p.x, p.y, p.id === view.humanId ? 3.4 : 2.4, CLASSES[p.cls]?.color || '#9fe');
   }
@@ -533,11 +542,27 @@ export function createRenderer(canvas, mini) {
     mctx.imageSmoothingEnabled = false;
     mctx.drawImage(miniTerrain, 0, 0, state.map.w, state.map.h);
     if (cover && !MAP_RULES.preExplored(state)) mctx.drawImage(cover, 0, 0, state.map.w, state.map.h);
+    const TAU = Math.PI * 2, tNow = performance.now();
+    const sw = ((tNow / SWEEP_MS) % 1) * TAU;
+    if (lastSweep !== null) {
+      const span = (sw - lastSweep + TAU) % TAU; // arc swept since the last frame
+      for (const e of state.enemies) {
+        if (e.dead) continue;
+        const dx = e.x - focusAt[0], dy = e.y - focusAt[1];
+        if (dx * dx + dy * dy > R * R) continue;
+        const rel = (Math.atan2(dy, dx) - lastSweep + TAU * 2) % TAU;
+        if (rel <= span) pings.set(e.id, { x: e.x, y: e.y, t: tNow, nest: e.type === 'nest' });
+      }
+    }
+    lastSweep = sw;
     mapMarkers(mctx, state, view, seen, 1 / k, R, focusAt);
-    // sweep line
-    const sw = (performance.now() / 1800) * Math.PI * 2;
-    mctx.strokeStyle = 'rgba(120,255,160,0.35)'; mctx.lineWidth = 1 / k;
-    mctx.beginPath(); mctx.moveTo(focusAt[0], focusAt[1]); mctx.lineTo(focusAt[0] + Math.cos(sw) * R, focusAt[1] + Math.sin(sw) * R); mctx.stroke();
+    // sweep line with a short fading trail
+    mctx.lineWidth = 1 / k;
+    for (let i = 0; i < 8; i++) {
+      const a = sw - i * 0.06;
+      mctx.strokeStyle = `rgba(120,255,160,${0.45 - i * 0.05})`;
+      mctx.beginPath(); mctx.moveTo(focusAt[0], focusAt[1]); mctx.lineTo(focusAt[0] + Math.cos(a) * R, focusAt[1] + Math.sin(a) * R); mctx.stroke();
+    }
     mctx.restore();
     mctx.strokeStyle = 'rgba(120,255,160,0.5)'; mctx.lineWidth = 1.5;
     mctx.beginPath(); mctx.arc(mw / 2, mh / 2, Math.min(mw, mh) / 2 - 1, 0, Math.PI * 2); mctx.stroke();
