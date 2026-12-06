@@ -236,8 +236,8 @@ explosives R&D division), self-contained railgun with a swappable power cell
 bone crest, darker shell, glowing veins, doubled front armor. Roster: the
 game's six plus Burrower, Bile Bomber, Shrieker. Every bug shows front/side
 plates and a soft glowing rear weak spot (armor per facing, flank or use AP).
-`BUG_ARMOR` is a suggestion; the game's own armor values live in
-`src/config.js` and win.
+`BUG_ARMOR` matches the game's armor in `src/config.js` (config wins;
+a test checks they stay equal).
 
 **World.** Military prefab gear on rusty alien rock.
 
@@ -247,4 +247,4 @@ plates and a soft glowing rear weak spot (armor per facing, flank or use AP).
 - One-file build of `world.html`: `python3 art/build-preview.py out.html`.
 - Published preview (Doc's account): https://claude.ai/artifact/XRtgfcpYmHAB8JGNbvJia4
 
-Nothing here is wired into `client/render.js` yet.
+All of this art is drawn in the game by `client/render.js` (wired in on PR 6).
