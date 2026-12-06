@@ -456,8 +456,8 @@ export function createHub(canvas, opts) {
     }
     // name tags for crew you walk up to
     for (const n of crew) {
-      if (Math.hypot(n.x - me.x, n.y - me.y) > 120) continue;
-      const tag = n.civ ? CIV[n.type].name : 'Marine guard', X = sx(n.x), Y = sy(n.y) - 40 * cam.z;
+      if (n.civ || Math.hypot(n.x - me.x, n.y - me.y) > 120) continue; // civilians get no name tag
+      const tag = 'Marine guard', X = sx(n.x), Y = sy(n.y) - 40 * cam.z;
       c.font = '600 11px system-ui, sans-serif'; const w = c.measureText(tag).width + 12;
       c.fillStyle = 'rgba(8,10,12,0.8)'; c.fillRect(X - w / 2, Y - 11, w, 16); c.fillStyle = n.civ ? '#9fd0e8' : '#e0b070'; c.fillText(tag, X, Y + 1);
     }
