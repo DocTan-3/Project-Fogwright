@@ -275,8 +275,8 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 - Call delay 4 s after beacon; crate stays 60 s; each player can take 3 times: restores 1 healing charge and 30 health, no ammo. 200 health, bugs can break it. Cooldown 130 s, 2 uses per mission. Noise 10 on landing.
 - Look: white metal crate, big red cross, green latches, green beacon light on top that turns gray when empty.
 
-## Crowning upgrades (Doc 09:25Z: unique capstone upgrades, one per division, not normal list items)
+## Crowning upgrades (Doc 09:27Z: crowns are the division's most SIGNATURE unlocks from the normal lists, NOT separate special upgrades. Rampart Charge and Deadeye were dropped.)
 
-### Rampart Charge (Shock Trooper crown) - APPROVED as pitched
+### Rampart Charge - DROPPED (Doc 09:27Z: crowns are signature list items, not special upgrades)
 - Needs the Rampart shield. Hold shield key + sprint: charge 8 tiles in 1 s. Bugs hit take 40 damage and are knocked back 3 tiles; armor 3+ not knocked back but take 80. Shield loses 100 durability per charge. 12 s cooldown. Noise 18. Cannot fire while charging.
 - Look: shield flashes a bright rim, dust trail behind, thin amber streak at the shield edge.
