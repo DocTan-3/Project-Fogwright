@@ -2,6 +2,7 @@
 // The client only builds an input object for the human each tick; the simulation does the rest.
 // Menu state lives in the profile (progression.js); the sim only ever sees buildFor's output.
 
+import { CROWN_TITLES } from '../src/progression.js';
 import {
   ATTACHMENTS, PERKS, BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS,
 } from '../src/config.js';
@@ -164,6 +165,7 @@ function renderMenu() {
   optionGrid($('support'), av.support, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.support, (id) => { choice.support = choice.support === id ? null : id; }, ['weapon', (id) => id]);
   optionGrid($('backpack'), av.backpack, (id) => BACKPACKS[id].name, (id) => PACK_TEXT[id], (id) => id === choice.backpack, (id) => { choice.backpack = choice.backpack === id ? 'none' : id; }, ['backpack', (id) => id]);
   optionGrid($('secondary'), av.secondary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.secondary, (id) => { choice.secondary = id; }, ['weapon', (id) => id]);
+  optionGrid($('titles'), av.title, (id) => id, () => 'Division title.', (id) => profile.gear.title === id, (id) => { profile.gear.title = profile.gear.title === id ? '' : id; saveProfile(profile); });
   optionGrid($('perks'), av.perk, (id) => PERKS[id].name, (id) => PERKS[id].text, (id) => choice.perk === id, (id) => { choice.perk = choice.perk === id ? null : id; });
   optionGrid($('teamPerks'), av.teamPerk, (id) => PERKS[id].name, (id) => PERKS[id].text, (id) => choice.teamPerk === id, (id) => { choice.teamPerk = choice.teamPerk === id ? null : id; });
   choice.attach ||= {};
@@ -571,7 +573,8 @@ function drawHud() {
 
   $('squad').innerHTML = s.players.map((p) => {
     const st = p.alive ? `${Math.round(p.hp)}/${p.maxHp}` : 'down';
-    const who = p.id === human.id ? '<b>You</b>' : `${p.name}${p.level ? ` · L${p.level}` : ''}${p.personality ? ` <span style="color:var(--dim)">(${PERSONALITIES[p.personality].name})</span>` : ''}`;
+    const ttl = Object.values(CROWN_TITLES).includes(p.look?.title) ? ` <span style="color:#ffb340">${p.look.title}</span>` : '';
+    const who = p.id === human.id ? `<b>You</b>${ttl}` : `${p.name}${p.level ? ` · L${p.level}` : ''}${ttl}${p.personality ? ` <span style="color:var(--dim)">(${PERSONALITIES[p.personality].name})</span>` : ''}`;
     const talk = p.id === sfx.speaker; // this teammate's voice line is playing
     return `<div class="row${talk ? ' talk' : ''}"><span><span class="dot" style="background:${p.id === human.id ? '#58f0a0' : '#9fb0a0'}"></span> ${who}${talk ? '<span class="tx"><i></i><i></i><i></i></span>' : ''}</span><span>${p.carrying ? '◆ ' : ''}${st}</span></div>`;
   }).join('');

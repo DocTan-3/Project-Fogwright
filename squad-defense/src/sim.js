@@ -160,7 +160,7 @@ export function createMission(opts) {
       perk: lo.perk, teamPerk: lo.teamPerk, stillTicks: 0, hasteUntil: 0, hasteMult: 0, manning: 0,
       guns: [lo.primary, lo.secondary, lo.support].map((id, i) => (id ? newGun(id, i < 2 ? lo.attach[i ? 'secondary' : 'primary'] : null) : null)), // [primary, secondary, support or null]
       backpack: lo.backpack, boostUntil: 0, boostReadyAt: 0, boostDx: 0, boostDy: 0,
-      items: lo.items.map((id) => ({ id, charges: itemMax(mods, id), max: itemMax(mods, id) })),
+      items: lo.items.map((id) => { const n = itemMax(mods, id) + (lo.backpack === 'triage' && ['medkit', 'mend'].includes(id) ? 1 : 0); return { id, charges: n, max: n }; }), // Triage Pack: healing items +1 charge
       strats: lo.stratagems.map((id) => ({ id, readyAt: 0, charges: STRATAGEMS[id].kind === 'charge' ? STRATAGEMS[id].charges + (mods.charges ?? 0) : null })),
       itemCd: 0,
       loot: { scrap: 0, bio: 0, alloy: 0, data: 0 }, // carried: dropped on death, banked on extraction
@@ -455,7 +455,7 @@ function updatePlayer(state, p, inp) {
   if (p.perk === 'clear_head' && t % 5 === 0) p.clearHead = !state.enemies.some((e) => !e.dead && dist2(e, p) <= 64);
   if (p.perk === 'clear_head' && p.clearHead) extra += 0.06;
   if (p.hasteUntil > t) extra += p.hasteMult;
-  { const cw = wOf(p.guns[p.slot]); if (cw.carry) extra -= cw.carry; if (cw.aim) extra -= cw.aim; }
+  { const cw = wOf(p.guns[p.slot]); if (cw.carry) extra -= cw.carry; if (cw.aim && inp.fire) extra -= cw.aim; } // the scope slows you only while you are aiming (firing)
   p.stillTicks = m.l > 0 ? 0 : p.stillTicks + 1;
   const sp = (RULES.playerSpeed / TICK_RATE) * (1 + mod(p, 'move') + extra) * (p.running ? RULES.runSpeedMult * (1 + mod(p, 'run')) : 1) * (p.carrying ? Math.min(1, OPS.sample.speedMult + mod(p, 'carry')) : 1);
   if (m.l > 0) {
@@ -547,7 +547,7 @@ function updateDrones(state) {
     if (downed) {
       d.work++; d.target = downed.id;
       const sc = squadHas(state, 'second_chance', p.squad);
-      if (d.work >= (sc && !state.revived ? 30 : 60)) {
+      if (d.work >= Math.round((sc && !state.revived ? 30 : 60) * (p.backpack === 'triage' ? 0.75 : 1))) {
         downed.alive = true; downed.hp = Math.ceil(downed.maxHp * (sc ? 0.6 : 0.3)); d.work = 0; state.revived = (state.revived || 0) + 1;
         haste(state, p, 0.3, 8);
         state.events.push({ type: 'revive', id: downed.id, x: downed.x, y: downed.y });
@@ -694,7 +694,7 @@ function fireWeapon(state, p, g, w, inp) {
     life = Math.max(1, Math.min(life, Math.ceil(d / (w.speed / TICK_RATE))));
   }
   for (let i = 0; i < w.pellets; i++) {
-    const s = (rand(state.rng) - 0.5) * 2 * w.spread * (w.still && p.stillTicks >= TICK_RATE ? 1 - w.still : 1) * (up ? UP_FIRE.spread : 1) * (1 - Math.min(MOD_CAPS.spread, mod(p, 'spread')));
+    const s = (rand(state.rng) - 0.5) * 2 * w.spread * (w.still && p.stillTicks >= TICK_RATE ? 1 - w.still : 1) * (p.backpack === 'lookout' && p.stillTicks >= TICK_RATE ? 0.8 : 1) * (up ? UP_FIRE.spread : 1) * (1 - Math.min(MOD_CAPS.spread, mod(p, 'spread')));
     const d = norm(p.fx - p.fy * s, p.fy + p.fx * s);
     const v = w.speed / TICK_RATE;
     state.shots.push({
@@ -791,7 +791,7 @@ function updateCalls(state) {
     const caller = state.players[c.owner - 1];
     if (def.strike) runStrike(state, c, def, caller);
     else if (def.crate) {
-      state.zones.push({ id: state.nextId++, kind: 'crate', x: c.x, y: c.y, until: state.tick + def.crate.life, takes: {}, def: def.crate });
+      state.zones.push({ id: state.nextId++, kind: 'crate', x: c.x, y: c.y, until: state.tick + def.crate.life, takes: {}, hp: def.crate.hp, def: def.crate });
       state.events.push({ type: 'drop', x: c.x, y: c.y });
     } else if (c.type === 'resupply') {
       for (const q of state.players) {
@@ -1440,6 +1440,10 @@ function updateZones(state) {
       continue;
     }
     if (z.kind === 'crate') {
+      if (t % TICK_RATE === 0) { // bugs can break the crate: each one touching it chews on it once a second
+        for (const e of state.enemies) if (!e.dead && dist2(e, z) <= 1.4 ** 2) z.hp -= e.dmg || 5;
+        if (z.hp <= 0) { z.until = t; state.events.push({ type: 'crate_broken', x: z.x, y: z.y }); continue; }
+      }
       for (const q of state.players) {
         if (!q.alive || dist2(q, z) > 1.5 ** 2 || (z.takes[q.id] ?? 0) >= z.def.takes || (q.crateAt ?? 0) > t) continue;
         z.takes[q.id] = (z.takes[q.id] ?? 0) + 1; q.crateAt = t + TICK_RATE;

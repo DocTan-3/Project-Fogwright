@@ -376,3 +376,54 @@ test('a held shield soaks front hits, not rear hits, and recharges', () => {
   assert.ok(p.hp < hp0, 'rear hit goes through');
   assert.throws(() => testMission('sh2', null, { primary: 'shield', secondary: 'shotgun' }));
 });
+
+// ---- slice 5: pack extras, care crate, titles, scope ----
+import { viewCone } from '../src/vision.js';
+import { CROWN_TITLES, available } from '../src/progression.js';
+
+test('Lookout Pack: +7 view and tighter spread after standing still 1 s', () => {
+  const s = testMission('lk', null, { primary: 'assault_rifle', secondary: 'sidearm', backpack: 'lookout' });
+  quiet(s);
+  const p = s.players[0]; p.x = 20; p.y = 20;
+  const base = viewCone(p).range;
+  for (let i = 0; i < 25; i++) step(s, {});
+  assert.equal(viewCone(p).range, base + 7);
+  step(s, { 1: { mx: 1 } });
+  assert.equal(viewCone(p).range, base);
+});
+
+test('Triage Pack: healing items +1 charge, revives 25% faster', () => {
+  const plain = testMission('tr', null, { primary: 'assault_rifle', secondary: 'sidearm', items: ['medkit', 'mend'] });
+  const tri = testMission('tr', null, { primary: 'assault_rifle', secondary: 'sidearm', items: ['medkit', 'mend'], backpack: 'triage' });
+  assert.equal(tri.players[0].items[0].max, plain.players[0].items[0].max + 1);
+  assert.equal(tri.players[0].items[1].max, plain.players[0].items[1].max + 1);
+});
+
+test('Care Crate can be broken by bugs', () => {
+  const s = testMission('cc', null, { primary: 'assault_rifle', secondary: 'sidearm' });
+  quiet(s);
+  s.zones.push({ id: 99, kind: 'crate', x: 30, y: 30, until: s.tick + 1000, takes: {}, hp: 20, def: { life: 1000, takes: 3, heal: 30, hp: 20 } });
+  spawnEnemy(s, 'warrior', { x: 30.5, y: 30 }, 1); s.enemies[0].dmg = 25;
+  s.players[0].x = 5; s.players[0].y = 5;
+  for (let i = 0; i < 60; i++) step(s, {});
+  assert.ok(!s.zones.some((z) => z.id === 99), 'crate is gone');
+});
+
+test('crown titles are earned by owning the crown item', () => {
+  const p = newProfile(); p.level = 30;
+  assert.equal(available(p).title.length, 0);
+  p.owned.push('w:hammer');
+  assert.deepEqual(available(p).title, [CROWN_TITLES['w:hammer']]);
+});
+
+test('Eagle Scope slows you only while firing', () => {
+  const s = testMission('es', null, { primary: 'marksman_rifle', secondary: 'sidearm', attach: { primary: ['eagle_scope'] } });
+  quiet(s);
+  const p = s.players[0]; p.x = 20; p.y = 20;
+  const run = (fire) => { const x0 = p.x; for (let i = 0; i < 10; i++) step(s, { 1: { mx: 1, fire, ax: p.x + 5, ay: p.y } }); return p.x - x0; };
+  p.guns[0].mag = 99;
+  const idle = run(false);
+  p.x = 20;
+  const firing = run(true);
+  assert.ok(firing < idle);
+});

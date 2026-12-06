@@ -290,6 +290,8 @@ export const DIVISIONS = [
     pages: [['w:kestrel', 'a:skyrunner', 'h:skyrunnerVisor', 'x:skyline_comp'], ['i:haze', 'b:wing', 's:napalm', 'p:clear_head'], ['s:hailfall', 'x:quickdraw_mag', 'p:aerial_survey'], ['s:ironfall']] },
   { id: 'armored', name: 'Armored Division', theme: 'Vehicles and mechs (after the ship hub milestone)', res: 'alloy', pages: [[], [], [], []], locked: true },
 ];
+// Finishing a division's crowning unlock earns a title (names follow the crown item; Doc can rename them).
+export const CROWN_TITLES = { 'w:hammer': 'Hammerhand', 'w:railgun': 'Longbolt Ace', 's:rocket_sentry': 'Anvil Warden', 'w:rocket': 'Pike Master', 'b:heron': 'Heron Medic', 's:ironfall': 'Ironfall Caller' };
 const KIND = { p: 'perk', x: 'attachment', w: 'weapon', s: 'support', i: 'item', a: 'armor', h: 'helmet', c: 'cyber', b: 'backpack' };
 export function gearName(gid) {
   const [k, id] = gid.split(':');
@@ -389,6 +391,7 @@ export function available(profile) {
     perk: Object.keys(PERKS).filter((k) => PERKS[k].kind === 'personal' && has(`p:${k}`)),
     teamPerk: Object.keys(PERKS).filter((k) => PERKS[k].kind === 'team' && has(`p:${k}`)),
     attachment: Object.keys(ATTACHMENTS).filter((k) => has(`x:${k}`)),
+    title: Object.entries(CROWN_TITLES).filter(([g]) => has(g)).map(([, t]) => t),
   };
 }
 
@@ -420,7 +423,7 @@ export function buildFor(profile, choice) {
   if (loadout.primary === 'shield' && WEAPONS[loadout.secondary].hands !== 1) loadout.secondary = av.secondary.find((w) => WEAPONS[w].hands === 1) ?? 'sidearm'; // a held shield leaves one hand
   if (!loadout.items.length) loadout.items = av.items.slice(0, mods.itemSlots);
   addMods(mods, BACKPACKS[loadout.backpack].mods);
-  const look = { helmet: profile.gear.look.helmet, armor: profile.gear.look.armor, backpack: loadout.backpack };
+  const look = { helmet: profile.gear.look.helmet, armor: profile.gear.look.armor, backpack: loadout.backpack, title: av.title.includes(profile.gear.title) ? profile.gear.title : '' };
   return { loadout, mods, look, level: profile.level };
 }
 

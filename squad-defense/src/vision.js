@@ -10,7 +10,7 @@ import { fireClear } from './map.js';
 
 export function viewCone(p) {
   const [baseRange, cosHalf] = weaponFor(p.guns[p.slot].id, p.guns[p.slot].att).view;
-  const range = baseRange * (1 + (p.mods?.view ?? 0));
+  const range = baseRange * (1 + (p.mods?.view ?? 0)) + (p.backpack === 'lookout' && p.stillTicks >= 20 ? 7 : 0); // Lookout Pack: +7 tiles after standing still 1 s
   return { range, cosHalf };
 }
 
