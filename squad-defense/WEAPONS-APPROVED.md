@@ -73,3 +73,9 @@ Armor has no named effects. Light: health -10, move +5%, footstep noise 4 tiles.
 
 ## Marksman armor (approved 2026-12-06)
 Marksman carries light armor only: Ghillie Wrap (light, Marksman page 1). Medium and heavy sets live in other divisions.
+
+## Heavy Trace (approved 2026-12-06)
+Team perk, Marksman page 5. Any bug with armor 3 or more that the squad has seen stays marked on everyone's map through fog until it dies. Counts once per squad. No noise.
+
+## Pending in Marksman
+Steady Breath (personal perk, page 3): hold still 1.5 s, next Marksman shot +25% damage. Awaiting approval.
