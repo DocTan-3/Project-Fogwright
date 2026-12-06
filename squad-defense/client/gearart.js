@@ -1,0 +1,60 @@
+// Drawn pictures for loadout gear, so a gun or a support call is something you can see and not
+// only a row of stats. Weapons reuse the soldier art's own gun drawings; armor and helmets draw the
+// soldier wearing them; items, support calls and implants are drawn here. Everything is canvas.
+
+import { drawGunIcon, drawSoldier, GAME_WEAPON_ART } from '../art/soldier.js';
+
+const TAU = Math.PI * 2;
+const ol = '#14181b';
+function body(c, fill, edge = ol) { c.fillStyle = fill; c.fill(); c.lineWidth = 2; c.strokeStyle = edge; c.stroke(); }
+function rrect(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+function shine(c, x, y, w, h) { c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(x, y, w, h); }
+function flame(c, x, y, s = 1) { const g = c.createRadialGradient(x, y, 1, x, y, 14 * s); g.addColorStop(0, '#fff3b0'); g.addColorStop(0.4, '#ffa43a'); g.addColorStop(1, 'rgba(255,80,20,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, 16 * s, 9 * s, 0, 0, TAU); c.fill(); }
+function sentryBase(c) { c.beginPath(); c.arc(0, 8, 11, 0, TAU); body(c, '#5a636b'); c.strokeStyle = '#3b4249'; c.lineWidth = 3; for (const a of [2.5, 0.64, -1.57]) { c.beginPath(); c.moveTo(0, 8); c.lineTo(Math.cos(a) * 17, 8 + Math.sin(a) * 9 + 6); c.stroke(); } }
+function mine(c, x, y, r, col) { c.beginPath(); c.arc(x, y, r, 0, TAU); body(c, '#3d4147'); c.beginPath(); c.arc(x, y, r * 0.62, 0, TAU); c.fillStyle = col; c.fill(); c.beginPath(); c.arc(x, y, r * 0.2, 0, TAU); c.fillStyle = '#111'; c.fill(); }
+function tube(c, x, y, w, h, col) { rrect(c, x, y, w, h, h / 2); body(c, col); shine(c, x + 3, y + 2, w - 6, 2); c.fillStyle = '#e0b234'; c.fillRect(x + 4, y, 4, h); c.fillRect(x + w - 8, y, 4, h); }
+
+const ITEM = {
+  frag(c) { c.beginPath(); c.ellipse(0, 3, 12, 14, 0, 0, TAU); body(c, '#4d5a3a'); c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 1.5; for (const dy of [-6, 0, 6, 12]) { c.beginPath(); c.moveTo(-11, 3 + dy * 0.8); c.lineTo(11, 3 + dy * 0.8); c.stroke(); } c.beginPath(); c.moveTo(0, -11); c.lineTo(0, 15); c.stroke(); rrect(c, -4, -18, 8, 8, 2); body(c, '#7b858c'); c.beginPath(); c.moveTo(4, -15); c.lineTo(14, -12); c.lineTo(15, -6); c.strokeStyle = '#aab3b9'; c.lineWidth = 2.5; c.stroke(); c.beginPath(); c.arc(16, -4, 4, 0, TAU); c.stroke(); },
+  medkit(c) { rrect(c, -17, -11, 34, 24, 4); body(c, '#e8ebe8'); shine(c, -15, -9, 30, 3); c.fillStyle = '#d33a2c'; c.fillRect(-4, -8, 8, 18); c.fillRect(-9, -3, 18, 8); rrect(c, -7, -16, 14, 7, 3); c.strokeStyle = ol; c.lineWidth = 2.5; c.stroke(); },
+  ammo(c) { rrect(c, -17, -2, 34, 18, 3); body(c, '#55603f'); shine(c, -15, 0, 30, 2); c.fillStyle = '#2f3724'; c.fillRect(-12, 6, 24, 3); for (const x of [-10, -2, 6]) { rrect(c, x, -14, 6, 14, 2); body(c, '#c9a24a'); c.fillStyle = '#7d5a2a'; c.fillRect(x, -14, 6, 4); } },
+};
+const STRAT = {
+  resupply(c) { rrect(c, -9, -16, 18, 32, 8); body(c, '#9aa4ac'); c.fillStyle = '#3a8ad8'; c.fillRect(-9, -3, 18, 8); c.fillStyle = '#fff'; c.fillRect(-1.5, -14, 3, 10); c.fillRect(-5, -11, 10, 3); c.strokeStyle = '#d8d8d0'; c.lineWidth = 1.5; c.beginPath(); c.arc(0, -22, 12, Math.PI, 0); c.stroke(); },
+  repair(c) { c.rotate(-0.7); rrect(c, -4, -18, 8, 36, 4); body(c, '#8a949c'); c.beginPath(); c.arc(0, -18, 8, 0, TAU); body(c, '#8a949c'); c.fillStyle = '#12161a'; c.fillRect(-3, -28, 6, 11); c.rotate(0.7); c.beginPath(); c.arc(11, 11, 3, 0, TAU); c.fillStyle = '#4fb2ff'; c.fill(); },
+  gun_sentry(c) { sentryBase(c); rrect(c, -9, -8, 18, 14, 3); body(c, '#6d777f'); rrect(c, 6, -5, 22, 5, 2); body(c, '#2d3338'); shine(c, -7, -6, 14, 2); },
+  rocket_sentry(c) { sentryBase(c); rrect(c, -10, -9, 20, 15, 3); body(c, '#5c6a45'); for (const dy of [-8, -1]) { rrect(c, 4, dy - 2, 24, 7, 3); body(c, '#4a5538'); c.fillStyle = '#ff5a3a'; c.fillRect(26, dy, 2, 3); } },
+  flame_sentry(c) { sentryBase(c); rrect(c, -9, -8, 18, 14, 3); body(c, '#7a4a2a'); rrect(c, 6, -5, 16, 6, 2); body(c, '#2d3338'); flame(c, 28, -2, 1.1); },
+  minefield(c) { mine(c, -13, -6, 8, '#e0a93a'); mine(c, 9, -9, 8, '#e0a93a'); mine(c, -3, 9, 8, '#e0a93a'); mine(c, 17, 8, 7, '#e0a93a'); },
+  at_mines(c) { mine(c, -9, -3, 12, '#d33a2c'); mine(c, 11, 7, 11, '#d33a2c'); },
+  barricades(c) { for (const [x, y] of [[-22, 4], [-7, -4], [8, 4]]) { c.save(); c.translate(x, y); rrect(c, 0, -6, 18, 22, 2); body(c, '#8a8f92'); c.fillStyle = '#e0a93a'; c.fillRect(0, 0, 18, 5); c.fillStyle = '#1a1c1f'; for (let i = 0; i < 3; i++) c.fillRect(i * 6 + 1, 0, 3, 5); shine(c, 1, -5, 16, 2); c.restore(); } },
+  tar_pit(c) { c.beginPath(); c.moveTo(-20, 2); c.bezierCurveTo(-22, -12, -4, -16, 6, -10); c.bezierCurveTo(20, -14, 26, 2, 16, 10); c.bezierCurveTo(8, 18, -14, 16, -20, 2); body(c, '#17140f', '#3b342a'); c.fillStyle = 'rgba(255,255,255,0.2)'; c.beginPath(); c.ellipse(-6, -4, 7, 3, -0.3, 0, TAU); c.fill(); c.fillStyle = '#0c0a07'; c.beginPath(); c.arc(10, 2, 3, 0, TAU); c.fill(); },
+  rocket_drop(c) { c.save(); c.rotate(-0.25); tube(c, -26, -12, 52, 10, '#5c6a45'); c.restore(); c.save(); c.rotate(0.12); tube(c, -26, 2, 52, 10, '#5c6a45'); c.restore(); },
+  railgun_drop(c) { rrect(c, -22, 2, 44, 18, 3); body(c, '#4a4630'); c.strokeStyle = 'rgba(0,0,0,0.3)'; c.lineWidth = 2; c.strokeRect(-17, 6, 34, 10); for (const dy of [-12, -6]) { rrect(c, -22, dy, 48, 4, 2); body(c, '#5a6a78'); } c.fillStyle = '#8fe6ff'; c.fillRect(-14, -9, 36, 2); c.fillStyle = 'rgba(143,230,255,0.35)'; c.beginPath(); c.ellipse(24, -9, 6, 8, 0, 0, TAU); c.fill(); },
+  napalm(c) { c.save(); c.rotate(0.5); rrect(c, -7, -20, 14, 36, 7); body(c, '#6d3a2a'); c.fillStyle = '#e0a93a'; c.fillRect(-7, -6, 14, 5); c.fillStyle = '#4a4f55'; c.beginPath(); c.moveTo(-7, 12); c.lineTo(-14, 22); c.lineTo(-3, 16); c.moveTo(7, 12); c.lineTo(14, 22); c.lineTo(3, 16); c.fill(); c.restore(); flame(c, -14, -14, 1.2); flame(c, 14, 16, 0.9); },
+  sentry_drop(c) { sentryBase(c); rrect(c, -12, -10, 24, 18, 4); body(c, '#6d777f'); rrect(c, 8, -9, 22, 5, 2); body(c, '#2d3338'); rrect(c, 8, -1, 22, 5, 2); body(c, '#2d3338'); c.fillStyle = '#e0a93a'; c.fillRect(-12, -2, 24, 4); },
+};
+const CYBER = {
+  heart(c) { c.beginPath(); c.moveTo(0, 14); c.bezierCurveTo(-26, -2, -14, -20, 0, -8); c.bezierCurveTo(14, -20, 26, -2, 0, 14); body(c, '#b8433a'); c.fillStyle = '#4fe07a'; c.beginPath(); c.arc(0, -1, 4, 0, TAU); c.fill(); },
+  arms(c) { rrect(c, -22, -6, 30, 12, 6); body(c, '#8a949c'); rrect(c, 4, -9, 20, 18, 4); body(c, '#5a646c'); c.fillStyle = '#62d6ff'; c.fillRect(8, -2, 12, 4); },
+  spine(c) { for (let i = 0; i < 5; i++) { rrect(c, -9 + (i % 2), -20 + i * 8.5, 18, 7, 3); body(c, '#9aa4ac'); } c.fillStyle = '#62d6ff'; c.fillRect(-1, -20, 2, 40); },
+  eyes(c) { c.beginPath(); c.ellipse(0, 0, 22, 12, 0, 0, TAU); body(c, '#d8dcd8'); c.beginPath(); c.arc(0, 0, 8, 0, TAU); body(c, '#2a7fd0'); c.fillStyle = '#0a1a28'; c.beginPath(); c.arc(0, 0, 3.5, 0, TAU); c.fill(); c.strokeStyle = '#62d6ff'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 13, -0.9, 0.9); c.stroke(); },
+  legs(c) { rrect(c, -6, -22, 12, 24, 5); body(c, '#8a949c'); rrect(c, -9, 0, 28, 12, 5); body(c, '#5a646c'); c.fillStyle = '#e0a93a'; c.fillRect(-6, -8, 12, 3); },
+};
+
+// Draw `id` of `kind` (weapon | item | strat | armor | helmet | cyber) centered in a w x h box.
+export function drawGear(ctx, kind, id, w, h) {
+  ctx.save(); ctx.clearRect(0, 0, w, h);
+  ctx.translate(w / 2, h / 2);
+  if (kind === 'weapon') drawGunIcon(ctx, 0, 0, Math.min(w - 4, h * 3.2), GAME_WEAPON_ART[id] ?? 'rifle');
+  else if (kind === 'armor' || kind === 'helmet') {
+    const size = kind === 'armor' ? Math.min(w, h) * 1.25 : Math.min(w, h) * 2;
+    drawSoldier(ctx, 0, kind === 'helmet' ? 2 : 0, size, { cls: 'cadet', [kind]: id, backpack: 'none', unarmed: true, pose: 'idle', facing: -Math.PI / 2, t: 0 });
+  } else {
+    const draw = { item: ITEM, strat: STRAT, cyber: CYBER }[kind]?.[id];
+    const s = Math.min(w / 56, h / 44);
+    ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (draw) draw(ctx);
+  }
+  ctx.restore();
+}

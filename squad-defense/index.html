@@ -113,6 +113,12 @@
   .nodeinfo { width: 250px; flex: none; background: #1b2127; border: 1px solid var(--line); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
   .nodeinfo .d { color: var(--dim); font-size: 13px; margin-top: 4px; }
   @media (max-width: 760px) { .treelay { flex-direction: column; } .nodeinfo { width: auto; } .bank { display: none; } }
+  .loadgrid { display: grid; grid-template-columns: 260px 1fr; gap: 18px; align-items: start; }
+  .preview { position: sticky; top: 8px; margin-top: 10px; background: #14181c; border: 1px solid var(--line); }
+  .preview canvas { display: block; width: 100%; height: auto; } #previewText { padding: 10px 12px; font-size: 13px; border-top: 1px solid var(--line); line-height: 1.5; }
+  .opt.has-ico { display: flex; gap: 12px; align-items: center; } .opt .txt { flex: 1; min-width: 0; }
+  .ico { width: 116px; height: 68px; flex: none; background: #11151a; border: 1px solid var(--line); }
+  @media (max-width: 800px) { .loadgrid { grid-template-columns: 1fr; } .preview { display: none; } }
 </style>
 </head>
 <body>
@@ -136,7 +142,7 @@
   </header>
   <div class="stage">
     <canvas id="hub"></canvas>
-    <div class="keys">WASD walk · E use a station · or click the deck to walk there</div>
+    <div class="keys">WASD walk · Shift run · E use a station · click to walk · wheel zoom</div>
     <button id="interact" class="hidden" type="button"></button>
   </div>
   <div id="panel" class="panel hidden">
@@ -159,6 +165,8 @@
     </section>
 
     <section id="tab-loadout" class="tab hidden">
+      <div class="loadgrid"><aside class="preview"><canvas id="preview" width="260" height="300"></canvas><div id="previewText"></div></aside>
+      <div class="loadmain">
       <nav class="seg" id="loadoutSeg">
         <button data-sub="weapons" class="on">Weapons<span></span></button><button data-sub="support">Support <span id="cntSupport"></span></button><button data-sub="items">Items <span id="cntItems"></span></button><button data-sub="gear">Gear<span></span></button>
       </nav>
@@ -166,6 +174,7 @@
       <div class="sub-page hidden" data-sub="support"><p class="hint" id="supportHint"></p><div class="list" id="strats"></div></div>
       <div class="sub-page hidden" data-sub="items"><p class="hint" id="itemsHint"></p><div class="list" id="items"></div></div>
       <div class="sub-page hidden" data-sub="gear"><p class="hint">Armor and helmet give small perks. Implants fit the slots you open on the skill tree.</p><h2>Armor</h2><div class="list" id="armors"></div><h2>Helmet</h2><div class="list" id="helmets"></div><h2>Implants</h2><div class="list" id="cybers"></div></div>
+    </div></div>
     </section>
 
     <section id="tab-mission" class="tab hidden">

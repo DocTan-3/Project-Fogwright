@@ -17,7 +17,8 @@ import { createRenderer } from './render.js';
 import { loadChoice, loadProfile, saveChoice, saveProfile } from './profile.js';
 import { renderDecks, renderRnd, renderSkills } from './ship.js';
 import { createHub } from './hub.js';
-import { GAME_WEAPON_ART } from '../art/soldier.js';
+import { GAME_WEAPON_ART, drawSoldier } from '../art/soldier.js';
+import { drawGear } from './gearart.js';
 import { renderTreeMap } from './tree.js';
 
 const $ = (id) => document.getElementById(id);
@@ -46,13 +47,15 @@ function weaponText(id) {
   return bits.join(' · ');
 }
 
-function optionGrid(el, ids, label, desc, isOn, onClick) {
+// icon: [kind, pictureId(id)] draws a picture of the gear beside its stats
+function optionGrid(el, ids, label, desc, isOn, onClick, icon = null) {
   el.innerHTML = '';
-  if (!ids.length) { el.innerHTML = '<p class="hint">Nothing here yet. Research gear in the Ship tab.</p>'; return; }
+  if (!ids.length) { el.innerHTML = '<p class="hint">Nothing here yet. Research gear at the R&D Lab.</p>'; return; }
   for (const id of ids) {
     const d = document.createElement('div');
-    d.className = 'opt' + (isOn(id) ? ' on' : '');
-    d.innerHTML = `<div class="t">${label(id)}</div><div class="d">${desc(id)}</div>`;
+    d.className = 'opt' + (isOn(id) ? ' on' : '') + (icon ? ' has-ico' : '');
+    d.innerHTML = `${icon ? '<canvas class="ico" width="168" height="112"></canvas>' : ''}<div class="txt"><div class="t">${label(id)}</div><div class="d">${desc(id)}</div></div>`;
+    if (icon) drawGear(d.querySelector('canvas').getContext('2d'), icon[0], icon[1](id), 168, 112);
     d.onclick = () => { onClick(id); renderMenu(); };
     el.appendChild(d);
   }
@@ -111,27 +114,28 @@ function renderMenu() {
   const mods = b.mods;
   renderHeader();
 
-  optionGrid($('primary'), av.primary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.primary, (id) => { choice.primary = id; });
-  optionGrid($('secondary'), av.secondary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.secondary, (id) => { choice.secondary = id; });
-  optionGrid($('items'), av.items, (id) => ITEMS[id].name, (id) => `${ITEM_TEXT[id]} ${ITEMS[id].charges} uses.`, (id) => choice.items.includes(id), (id) => toggle(choice.items, id, mods.itemSlots));
+  optionGrid($('primary'), av.primary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.primary, (id) => { choice.primary = id; }, ['weapon', (id) => id]);
+  optionGrid($('secondary'), av.secondary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.secondary, (id) => { choice.secondary = id; }, ['weapon', (id) => id]);
+  optionGrid($('items'), av.items, (id) => ITEMS[id].name, (id) => `${ITEM_TEXT[id]} ${ITEMS[id].charges} uses.`, (id) => choice.items.includes(id), (id) => toggle(choice.items, id, mods.itemSlots), ['item', (id) => id]);
   $('itemsHint').textContent = `Pick up to ${mods.itemSlots}. Used with Z and X.`;
   $('supportHint').textContent = mods.supportSlots
     ? `Pick up to ${mods.supportSlots}. Called in with 1 to ${mods.supportSlots} at the cursor. More slots open at levels 2, 5, 10, 15 and 20.`
     : 'No support slots yet. The first opens at level 2, then 5, 10, 15 and 20.';
   optionGrid($('strats'), av.stratagems, (id) => STRATAGEMS[id].name,
     (id) => `${STRAT_TEXT[id]} ${STRATAGEMS[id].kind === 'charge' ? `${STRATAGEMS[id].charges} charges.` : `Cooldown ${STRATAGEMS[id].cooldown / TICK_RATE} s.`}`,
-    (id) => choice.stratagems.includes(id), (id) => toggle(choice.stratagems, id, mods.supportSlots));
+    (id) => choice.stratagems.includes(id), (id) => toggle(choice.stratagems, id, mods.supportSlots), ['strat', (id) => id]);
   const equip = (slot, id) => { profile.gear[slot] = id; profile.gear.look[slot] = id; saveProfile(profile); };
-  optionGrid($('armors'), av.armor, (id) => ARMORS[id].name, (id) => modText(ARMORS[id].mods) || 'No perks.', (id) => profile.gear.armor === id, (id) => equip('armor', id));
-  optionGrid($('helmets'), av.helmet, (id) => HELMETS[id].name, (id) => modText(HELMETS[id].mods) || 'No perks.', (id) => profile.gear.helmet === id, (id) => equip('helmet', id));
+  optionGrid($('armors'), av.armor, (id) => ARMORS[id].name, (id) => modText(ARMORS[id].mods) || 'No perks.', (id) => profile.gear.armor === id, (id) => equip('armor', id), ['armor', (id) => id]);
+  optionGrid($('helmets'), av.helmet, (id) => HELMETS[id].name, (id) => modText(HELMETS[id].mods) || 'No perks.', (id) => profile.gear.helmet === id, (id) => equip('helmet', id), ['helmet', (id) => id]);
   const open = openCyberSlots(profile);
   const parts = av.cyber.filter((c) => open.includes(CYBER_PARTS[c].slot));
   optionGrid($('cybers'), parts, (id) => `${CYBER_PARTS[id].name} <small class="dim">${CYBER_PARTS[id].slot}</small>`, (id) => CYBER_PARTS[id].text ?? modText(CYBER_PARTS[id].mods),
     (id) => profile.gear.cyber[CYBER_PARTS[id].slot] === id,
-    (id) => { const sl = CYBER_PARTS[id].slot; if (profile.gear.cyber[sl] === id) delete profile.gear.cyber[sl]; else profile.gear.cyber[sl] = id; saveProfile(profile); });
+    (id) => { const sl = CYBER_PARTS[id].slot; if (profile.gear.cyber[sl] === id) delete profile.gear.cyber[sl]; else profile.gear.cyber[sl] = id; saveProfile(profile); }, ['cyber', (id) => CYBER_PARTS[id].slot]);
   if (!parts.length) $('cybers').innerHTML = `<p class="hint">${open.length ? 'Research an implant for your open slot in the Ship tab.' : `Open a slot at the far end of a skill branch (${Object.values(CYBER_SLOTS).map((s) => s.name).join(', ')}).`}</p>`;
 
   renderMenuMore();
+  drawPreview();
   status = shipStatus(profile);
   const left = pointsFor(profile.level) - (profile.tree.length - 1);
   $('cntPoints').textContent = left > 0 ? `(${left})` : '';
@@ -142,6 +146,15 @@ function renderMenu() {
   renderDecks($('deckList'), status, profile, changed);
   if (document.activeElement !== $('shipNameInput')) $('shipNameInput').value = profile.shipName;
   saveChoice(choice);
+}
+// The soldier as equipped: weapon in hand, armor, helmet and the support-role light
+function drawPreview() {
+  const cv = $('preview'), c = cv.getContext('2d');
+  c.clearRect(0, 0, cv.width, cv.height);
+  const g = c.createRadialGradient(130, 150, 20, 130, 150, 200); g.addColorStop(0, '#2b333b'); g.addColorStop(1, '#14181c'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
+  c.strokeStyle = 'rgba(255,255,255,0.06)'; for (let i = 0; i < cv.width; i += 26) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, cv.height); c.stroke(); }
+  drawSoldier(c, 112, 150, 200, { cls: 'cadet', helmet: profile.gear.look.helmet, armor: profile.gear.look.armor, backpack: 'none', weapon: GAME_WEAPON_ART[choice.primary] ?? 'rifle', pose: 'idle', facing: -0.5, t: 0.5, loadout: choice.stratagems.map((id) => STRATAGEMS[id].role).filter(Boolean) });
+  $('previewText').innerHTML = `<b>${WEAPONS[choice.primary].name}</b> · ${WEAPONS[choice.secondary].name}<br><span class="dim">${ARMORS[profile.gear.armor].name} · ${HELMETS[profile.gear.helmet].name}</span>`;
 }
 function changed() { saveProfile(profile); renderMenu(); }
 
