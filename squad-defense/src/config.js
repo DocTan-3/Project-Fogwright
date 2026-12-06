@@ -81,31 +81,46 @@ export function headcountScale(players) {
 // view: [range in tiles, cosine of the cone's half-angle]: the active weapon sets your view cone
 // (long and narrow for rifles, short and wide for close weapons). Cosines keep trig out of the sim.
 export const WEAPONS = {
-  assault_rifle: { name: 'Assault Rifle', ap: 2, view: [15, 0.866], dmg: 15, rate: 3, mag: 30, reserve: 210, reload: sec(1.8), range: 14, speed: 40, spread: 0.04, pellets: 1, pierce: 0, splash: 0 },
-  battle_rifle: { name: 'Battle Rifle', ap: 2, view: [18, 0.906], dmg: 32, rate: 6, mag: 20, reserve: 140, reload: sec(2), range: 16, speed: 44, spread: 0.02, pellets: 1, pierce: 1, splash: 0 },
-  carbine: { name: 'Service Carbine', ap: 2, view: [15, 0.866], dmg: 16, rate: 3, mag: 30, reserve: 180, reload: sec(1.6), range: 13, speed: 40, spread: 0.05, pellets: 1, pierce: 0, splash: 0 },
-  marksman_rifle: { name: 'Marksman Rifle', ap: 3, view: [22, 0.966], dmg: 48, rate: 8, mag: 15, reserve: 90, reload: sec(2), range: 20, speed: 55, spread: 0.01, pellets: 1, pierce: 2, splash: 0 },
-  smg: { name: 'SMG', ap: 1, view: [10, 0.707], dmg: 10, rate: 2, mag: 40, reserve: 240, reload: sec(1.6), range: 10, speed: 36, spread: 0.08, pellets: 1, pierce: 0, splash: 0 },
-  shotgun: { name: 'Combat Shotgun', ap: 1, view: [9, 0.643], dmg: 13, rate: 14, mag: 8, reserve: 64, reload: sec(2.5), range: 7, speed: 32, spread: 0.22, pellets: 8, pierce: 0, splash: 0 },
-  lmg: { name: 'LMG', ap: 2, view: [14, 0.866], dmg: 13, rate: 2, mag: 100, reserve: 300, reload: sec(4), range: 13, speed: 38, spread: 0.08, pellets: 1, pierce: 0, splash: 0 },
-  flamer: { name: 'Flamethrower', ap: 3, view: [8, 0.574], dmg: 5, rate: 1, mag: 120, reserve: 360, reload: sec(3), range: 4.5, speed: 12, spread: 0.2, pellets: 2, pierce: 3, splash: 0 },
-  breaching_shotgun: { name: 'Breaching Shotgun', ap: 3, view: [8, 0.643], dmg: 16, rate: 18, mag: 2, reserve: 30, reload: sec(1.5), range: 5, speed: 30, spread: 0.3, pellets: 9, pierce: 0, splash: 0 },
-  sidearm: { name: 'Sidearm', ap: 1, view: [12, 0.819], dmg: 18, rate: 5, mag: 12, reserve: 0, infinite: true, reload: sec(1.2), range: 12, speed: 38, spread: 0.03, pellets: 1, pierce: 0, splash: 0 },
-  magnum: { name: 'Magnum', ap: 3, view: [14, 0.906], dmg: 50, rate: 12, mag: 6, reserve: 0, infinite: true, reload: sec(2), range: 14, speed: 44, spread: 0.01, pellets: 1, pierce: 1, splash: 0 },
-  machine_pistol: { name: 'Machine Pistol', ap: 1, view: [10, 0.707], dmg: 9, rate: 2, mag: 25, reserve: 0, infinite: true, reload: sec(1.5), range: 10, speed: 36, spread: 0.1, pellets: 1, pierce: 0, splash: 0 },
-  rocket: { name: 'Rocket Launcher', ap: 4, view: [18, 0.906], dmg: 110, rate: 30, mag: 1, reserve: 8, reload: sec(2.5), range: 18, speed: 18, spread: 0, pellets: 1, pierce: 0, splash: 2.0 },
-  grenade_launcher: { name: 'Grenade Launcher', ap: 3, view: [13, 0.819], dmg: 60, rate: 12, mag: 6, reserve: 24, reload: sec(3), range: 12, speed: 14, spread: 0.03, pellets: 1, pierce: 0, splash: 1.6 },
-  // reserved for a later fifth class (Headhunter)
-  // disposable one-shot tube from the Rocket Launcher Drop (a one-shot anti-tank tube); reloadable
-  // launchers come later from an explosives R&D division
-  eat: { name: 'Disposable Rocket', ap: 4, view: [18, 0.906], dmg: 130, rate: 30, mag: 1, reserve: 0, reload: sec(1), range: 18, speed: 20, spread: 0, pellets: 1, pierce: 0, splash: 2.0, disposable: true },
-  railgun: { name: 'Railgun', ap: 4, view: [24, 0.974], dmg: 150, rate: 30, mag: 5, reserve: 35, reload: sec(2.5), range: 24, speed: 80, spread: 0, pellets: 1, pierce: 6, splash: 0 },
+  // Primaries ---------------------------------------------------------------------------------
+  assault_rifle: { code: 'AR98', nick: 'Vanguard', name: 'AR98 Vanguard', type: 'ar', noise: 14, bullet: 'M', tags: [], ap: 2, view: [15, 0.866], dmg: 15, rate: 3, mag: 30, reserve: 210, reload: sec(1.8), range: 14, speed: 40, spread: 0.04, pellets: 1, pierce: 0, splash: 0 },
+  carbine: { code: 'AR54', nick: 'Garrison', name: 'AR54 Garrison', type: 'ar', noise: 13, bullet: 'M', tags: [], ap: 2, view: [15, 0.866], dmg: 16, rate: 3, mag: 30, reserve: 180, reload: sec(1.6), range: 13, speed: 40, spread: 0.05, pellets: 1, pierce: 0, splash: 0 },
+  ar_compact: { code: 'AR31', nick: 'Sparrow', name: 'AR31 Sparrow', type: 'ar', noise: 9, bullet: 'S', tags: [], ap: 1, view: [13, 0.866], dmg: 12, rate: 3, mag: 25, reserve: 150, reload: sec(1.4), range: 12, speed: 38, spread: 0.05, pellets: 1, pierce: 0, splash: 0 }, // 450 RPM approved; the 20 Hz tick gives 400
+  smg: { code: 'SMG15', nick: 'Trencher', name: 'SMG15 Trencher', type: 'smg', noise: 10, bullet: 'S', tags: [], ap: 1, view: [10, 0.707], dmg: 10, rate: 2, mag: 40, reserve: 240, reload: sec(1.6), range: 10, speed: 36, spread: 0.08, pellets: 1, pierce: 0, splash: 0 },
+  smg_quiet: { code: 'SMG9', nick: 'Whisper', name: 'SMG9 Whisper', type: 'smg', noise: 4, bullet: 'S', tags: [], ap: 1, view: [9, 0.707], dmg: 8, rate: 2, mag: 40, reserve: 200, reload: sec(1.6), range: 9, speed: 34, spread: 0.07, pellets: 1, pierce: 0, splash: 0 }, // 550 RPM approved; the tick gives 600
+  shotgun: { code: 'SG12', nick: 'Scattergun', name: 'SG12 Scattergun', type: 'shotgun', noise: 20, bullet: 'S', tags: [], ap: 1, view: [9, 0.643], dmg: 13, rate: 14, mag: 8, reserve: 64, reload: sec(0.5), roundReload: sec(0.5), range: 7, speed: 32, spread: 0.22, pellets: 8, pierce: 0, splash: 0 },
+  breaching_shotgun: { code: 'SG8', nick: 'Doorkicker', name: 'SG8 Doorkicker', type: 'shotgun', noise: 20, bullet: 'S', tags: [], ap: 3, view: [8, 0.643], dmg: 16, rate: 18, mag: 2, reserve: 30, reload: sec(0.75), roundReload: sec(0.75), range: 5, speed: 30, spread: 0.3, pellets: 9, pierce: 0, splash: 0 },
+  lmg: { code: 'LMG20', nick: 'Warhorse', name: 'LMG20 Warhorse', type: 'lmg', noise: 22, bullet: 'M', tags: [], ap: 2, view: [14, 0.866], dmg: 13, rate: 2, mag: 100, reserve: 300, reload: sec(4), range: 13, speed: 38, spread: 0.08, pellets: 1, pierce: 0, splash: 0 },
+  flamer: { code: 'SP5', nick: 'Cinder', name: 'SP5 Cinder', type: 'spray', noise: 12, bullet: '', tags: ['incendiary'], ap: 3, view: [8, 0.574], dmg: 5, rate: 1, mag: 120, reserve: 360, reload: sec(3), range: 4.5, speed: 12, spread: 0.2, pellets: 2, pierce: 3, splash: 0 },
+  battle_rifle: { code: 'MR31', nick: 'Lancer', name: 'MR31 Lancer', type: 'marksman', noise: 16, bullet: 'M', tags: [], ap: 2, view: [18, 0.906], dmg: 32, rate: 6, mag: 20, reserve: 140, reload: sec(2), range: 16, speed: 44, spread: 0.02, pellets: 1, pierce: 0, splash: 0 },
+  marksman_rifle: { code: 'MR44', nick: 'Longview', name: 'MR44 Longview', type: 'marksman', noise: 18, bullet: 'L', tags: [], ap: 3, view: [22, 0.966], dmg: 48, rate: 8, mag: 15, reserve: 90, reload: sec(2), range: 20, speed: 55, spread: 0.01, pellets: 1, pierce: 0, splash: 0 },
+  sniper: { code: 'MR90', nick: 'Farsight', name: 'MR90 Farsight', type: 'marksman', noise: 24, bullet: 'L', tags: ['piercing'], bolt: true, ap: 3, view: [28, 0.985], dmg: 100, rate: 30, mag: 5, reserve: 30, reload: sec(2.6), range: 30, speed: 70, spread: 0.005, pellets: 1, pierce: 1, splash: 0 },
+  // Secondaries -------------------------------------------------------------------------------
+  sidearm: { code: 'PS12', nick: 'Plainsman', name: 'PS12 Plainsman', type: 'pistol', hands: 1, noise: 12, bullet: 'M', tags: [], ap: 1, view: [12, 0.819], dmg: 18, rate: 5, mag: 12, reserve: 0, infinite: true, reload: sec(1.2), range: 12, speed: 38, spread: 0.03, pellets: 1, pierce: 0, splash: 0 },
+  magnum: { code: 'RV50', nick: 'Marshal', name: 'RV50 Marshal', type: 'pistol', hands: 1, noise: 16, bullet: 'L', tags: [], ap: 3, view: [14, 0.906], dmg: 50, rate: 12, mag: 6, reserve: 0, infinite: true, reload: sec(2), range: 14, speed: 44, spread: 0.01, pellets: 1, pierce: 0, splash: 0 },
+  machine_pistol: { code: 'PS22', nick: 'Hornet', name: 'PS22 Hornet', type: 'pistol', hands: 1, noise: 9, bullet: 'S', tags: [], ap: 1, view: [10, 0.707], dmg: 9, rate: 2, mag: 25, reserve: 0, infinite: true, reload: sec(1.5), range: 10, speed: 36, spread: 0.1, pellets: 1, pierce: 0, splash: 0 },
+  syringe: { code: 'PS18', nick: 'Syringe', name: 'PS18 Syringe', type: 'pistol', hands: 1, noise: 3, bullet: 'S', tags: ['heals'], healDart: { heal: 20, perTarget: 100, window: sec(10) }, ap: 1, view: [11, 0.819], dmg: 14, rate: 7, mag: 15, reserve: 60, reload: sec(1.2), range: 11, speed: 36, spread: 0.03, pellets: 1, pierce: 0, splash: 0 }, // heals teammates 20/dart: see sim healDart
+  kestrel: { code: 'PS30', nick: 'Kestrel', name: 'PS30 Kestrel', type: 'pistol', hands: 1, noise: 11, bullet: 'S', tags: [], burst: 3, ap: 2, view: [13, 0.819], dmg: 12, rate: 13, burstGap: 1, mag: 18, reserve: 72, reload: sec(1.4), range: 13, speed: 38, spread: 0.03, pellets: 1, pierce: 0, splash: 0 },
+  grenade_launcher: { code: 'EX40', nick: 'Thumper', name: 'EX40 Thumper', type: 'explosive', hands: 1, noise: 20, bullet: 'L', tags: ['explosive'], ap: 3, view: [13, 0.819], dmg: 60, rate: 12, mag: 6, reserve: 24, reload: sec(3), range: 12, speed: 14, spread: 0.03, pellets: 1, pierce: 0, splash: 1.6 },
+  // Support weapons (third slot; for now they replace the secondary until the slot is built) --------
+  rocket: { code: 'EX110', nick: 'Pike', name: 'EX110 Pike', type: 'support', noise: 24, bullet: 'XL', tags: ['explosive', 'plate-breaker'], ap: 4, view: [18, 0.906], dmg: 110, rate: 30, mag: 1, reserve: 8, reload: sec(2.5), range: 18, speed: 18, spread: 0, pellets: 1, pierce: 0, splash: 2.0 },
+  eat: { code: 'EX1', nick: 'Stub', name: 'EX1 Stub', type: 'support', noise: 24, bullet: 'XL', tags: ['explosive', 'plate-breaker'], ap: 4, view: [18, 0.906], dmg: 130, rate: 30, mag: 1, reserve: 0, reload: sec(1), range: 18, speed: 20, spread: 0, pellets: 1, pierce: 0, splash: 2.0, disposable: true },
+  railgun: { code: 'RG150', nick: 'Longbolt', name: 'RG150 Longbolt', type: 'support', noise: 20, bullet: 'L', tags: ['piercing', 'plate-breaker'], ap: 4, view: [24, 0.974], dmg: 250, rate: 40, mag: 5, reserve: 35, reload: sec(0.8), roundReload: sec(0.8), range: 24, speed: 80, spread: 0, pellets: 1, pierce: 6, splash: 0 },
 };
 
 // ---- Weapon slots ----------------------------------------------------------------
-// No classes: every soldier is a cadet. Which weapons you may bring comes from R&D (src/progression.js).
-export const PRIMARIES = ['assault_rifle', 'battle_rifle', 'carbine', 'marksman_rifle', 'smg', 'shotgun', 'lmg', 'flamer'];
-export const SECONDARIES = ['sidearm', 'magnum', 'machine_pistol', 'breaching_shotgun', 'grenade_launcher', 'rocket'];
+// Types (Doc, 2026-12-06): primaries are AR, SMG, Explosive, Shotgun, LMG, Marksman, Spray and Melee;
+// secondaries are Pistol (revolvers and machine pistols included), Melee and Explosive; support
+// weapons (rocket, railgun, disposable tube) are a third tier. Melee and the held shield are not built yet.
+export const WEAPON_TYPES = {
+  ar: { name: 'Assault Rifle', slot: 'primary' }, smg: { name: 'SMG', slot: 'primary' }, shotgun: { name: 'Shotgun', slot: 'primary' },
+  lmg: { name: 'LMG', slot: 'primary' }, marksman: { name: 'Marksman', slot: 'primary' }, spray: { name: 'Spray', slot: 'primary' },
+  pistol: { name: 'Pistol', slot: 'secondary' }, explosive: { name: 'Explosive', slot: 'secondary' }, support: { name: 'Support weapon', slot: 'support' },
+};
+const slotIds = (slot) => Object.keys(WEAPONS).filter((id) => WEAPON_TYPES[WEAPONS[id].type].slot === slot);
+export const PRIMARIES = slotIds('primary');
+export const SECONDARIES = slotIds('secondary');
+export const SUPPORT_WEAPONS = slotIds('support');
+// Old saves and the sim's pickup rule still let support weapons sit in the secondary slot.
 
 // ---- Player modifiers ------------------------------------------------------------
 // The passive tree, armor, helmet and cybernetics boil down to these plain numbers (see

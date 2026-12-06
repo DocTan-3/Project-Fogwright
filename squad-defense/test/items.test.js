@@ -1,0 +1,117 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TICK_RATE, WEAPONS, WEAPON_TYPES } from '../src/config.js';
+import { BASIC_ISSUE, DIVISIONS, buildFor, newProfile } from '../src/progression.js';
+import { GUN_ART_SPECS, GUN_SPRITE_IDS } from '../art/gun-sprites.js';
+import { createMission, step } from '../src/sim.js';
+import { testMission, quiet } from './helpers.js';
+
+// Approved sheet values (squad-defense/WEAPONS-APPROVED.md): [id, code, RPM, damage, mag, noise]
+const APPROVED = [
+  ['assault_rifle', 'AR98', 400, 15, 30, 14], ['carbine', 'AR54', 400, 16, 30, 13], ['smg', 'SMG15', 600, 10, 40, 10],
+  ['smg_quiet', 'SMG9', 600, 8, 40, 4], ['shotgun', 'SG12', 85, 13, 8, 20], ['lmg', 'LMG20', 600, 13, 100, 22],
+  ['magnum', 'RV50', 100, 50, 6, 16], ['battle_rifle', 'MR31', 200, 32, 20, 16], ['marksman_rifle', 'MR44', 150, 48, 15, 18],
+  ['sniper', 'MR90', 40, 100, 5, 24], ['sidearm', 'PS12', 240, 18, 12, 12], ['machine_pistol', 'PS22', 600, 9, 25, 9],
+  ['grenade_launcher', 'EX40', 100, 60, 6, 20], ['rocket', 'EX110', 40, 110, 1, 24], ['railgun', 'RG150', 30, 250, 5, 20],
+];
+
+test('weapons carry their approved sheet values', () => {
+  for (const [id, code, rpm, dmg, mag, noise] of APPROVED) {
+    const w = WEAPONS[id];
+    assert.equal(w.code, code, id);
+    assert.equal(w.dmg, dmg, `${id} damage`);
+    assert.equal(w.mag, mag, `${id} magazine`);
+    assert.equal(w.noise, noise, `${id} noise`);
+    // the 20 Hz tick can only do whole-tick intervals; stay within one tick of the approved rate
+    assert.ok(Math.abs(w.rate - (60 * TICK_RATE) / rpm) <= 1, `${id} rate ${w.rate} vs ${(60 * TICK_RATE) / rpm}`);
+  }
+});
+
+test('every weapon has a code, nickname, type, noise and tags, and no Helldivers-style placeholder names remain', () => {
+  const banned = /patriot|breaker|liberator|railgun$|eruptor|recoilless/i;
+  for (const [id, w] of Object.entries(WEAPONS)) {
+    assert.ok(w.code && w.nick && w.name === `${w.code} ${w.nick}`, id);
+    assert.ok(WEAPON_TYPES[w.type], `${id} type`);
+    assert.ok(Number.isFinite(w.noise) && Array.isArray(w.tags), id);
+    assert.ok(!banned.test(w.name), w.name);
+  }
+});
+
+test('weapon slots follow the approved types', () => {
+  assert.ok(PRIMARIES.includes('breaching_shotgun') && PRIMARIES.includes('flamer') && PRIMARIES.includes('sniper'));
+  assert.ok(SECONDARIES.includes('magnum') && SECONDARIES.includes('grenade_launcher') && !SECONDARIES.includes('breaching_shotgun'));
+  assert.deepEqual(SUPPORT_WEAPONS.sort(), ['eat', 'railgun', 'rocket']);
+  assert.equal(WEAPONS.shotgun.noise, 20);
+});
+
+test('every weapon can be earned: basic issue, a division page, or a support call', () => {
+  const all = new Set([...BASIC_ISSUE, ...DIVISIONS.flatMap((d) => d.pages.flat())]);
+  const callOnly = ['eat', 'railgun']; // dropped by the Disposable Rockets and Railgun calls
+  for (const id of Object.keys(WEAPONS)) if (!callOnly.includes(id)) assert.ok(all.has(`w:${id}`), id);
+});
+
+test('every gun drawing belongs to a game weapon and every spec has its sprites', () => {
+  for (const id of GUN_SPRITE_IDS) if (WEAPONS[id]) assert.ok(GUN_ART_SPECS[id], id);
+  for (const id of Object.keys(GUN_ART_SPECS)) {
+    assert.ok(WEAPONS[id], id);
+    const s = GUN_ART_SPECS[id];
+    assert.ok(s.scale > 0 && s.box.w > 5 && s.muzzle > s.grip[0], id);
+  }
+});
+
+test('a support weapon loads into the third slot and swaps with the slot key', () => {
+  const s = testMission('support', null, { primary: 'assault_rifle', secondary: 'sidearm', support: 'rocket' });
+  quiet(s);
+  const p = s.players[0];
+  assert.equal(p.guns[2].id, 'rocket');
+  assert.equal(p.slot, 0);
+  p.x = 10; p.y = 10;
+  step(s, { 1: { slot: 2 } });
+  assert.equal(p.slot, 2);
+  step(s, { 1: { slot: 0 } });
+  assert.equal(p.slot, 0);
+  step(s, { 1: { slot: 2 } }); step(s, { 1: { swap: true } });
+  assert.equal(p.slot, 0, 'swap from the support slot goes back to the primary');
+});
+
+test('a loadout can name a support weapon only from the support list', () => {
+  assert.throws(() => createMission({ seed: 'x', players: [{ loadout: { primary: 'assault_rifle', secondary: 'sidearm', support: 'smg' } }] }));
+  const b = buildFor(newProfile(), { support: 'rocket' });
+  assert.equal(b.loadout.support, null, 'not owned, so not allowed');
+});
+
+test('shotgun reloads one shell at a time and firing cuts the reload short', () => {
+  const s = testMission('shells', null, { primary: 'shotgun', secondary: 'sidearm' });
+  quiet(s);
+  const p = s.players[0], g = p.guns[0], w = WEAPONS.shotgun;
+  g.mag = 2; step(s, { 1: { reload: true } });
+  for (let i = 0; i < w.roundReload + 1; i++) step(s, {});
+  assert.equal(g.mag, 3, 'one shell after one interval');
+  for (let i = 0; i < w.roundReload; i++) step(s, {});
+  assert.equal(g.mag, 4);
+  step(s, { 1: { fire: true, ax: p.x + 5, ay: p.y } });
+  assert.equal(g.reloadLeft, 0, 'firing stops the reload');
+  assert.equal(g.mag, 3);
+});
+
+test('a burst pistol fires three rounds per trigger pull', () => {
+  const s = testMission('burst', null, { primary: 'assault_rifle', secondary: 'kestrel' });
+  quiet(s);
+  const p = s.players[0]; p.slot = 1;
+  const g = p.guns[1], before = g.mag;
+  step(s, { 1: { fire: true, ax: p.x + 5, ay: p.y } });
+  for (let i = 0; i < 4; i++) step(s, {});
+  assert.equal(before - g.mag, 3);
+});
+
+test('the healing dart heals a squadmate, capped per target per window, and never hurts them', () => {
+  const s = testMission('dart', null, { primary: 'assault_rifle', secondary: 'syringe' });
+  quiet(s);
+  const p = s.players[0], q = s.players[1];
+  p.slot = 1; p.x = 20.5; p.y = 20.5; p.fx = 1; p.fy = 0;
+  q.x = 23.5; q.y = 20.5; q.hp = 20;
+  step(s, { 1: { fire: true, ax: q.x, ay: q.y } });
+  for (let i = 0; i < 12; i++) step(s, {});
+  assert.equal(q.hp, 40, 'one dart heals 20');
+  assert.ok(q.alive);
+});

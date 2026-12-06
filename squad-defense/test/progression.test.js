@@ -12,7 +12,7 @@ import { createMission } from '../src/sim.js';
 test('a level 1 cadet has basic issue only and no support slots', () => {
   const p = newProfile();
   const av = available(p);
-  assert.deepEqual(av.primary, ['assault_rifle']);
+  assert.deepEqual(av.primary, ['assault_rifle', 'carbine']);
   assert.deepEqual(av.secondary, ['sidearm']);
   assert.deepEqual(av.items, ['frag']);
   assert.deepEqual(av.stratagems, []);

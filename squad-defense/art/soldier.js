@@ -20,6 +20,9 @@
 // 1 unit = size / 72 px. The light comes from the top-left of the screen and
 // stays there as the soldier turns.
 
+import { installArmorSets } from './armor-sets.js';
+import { GUN_ART_SPECS, gunImage, gunSpriteBox } from './gun-sprites.js';
+
 const TAU = Math.PI * 2;
 const UNITS = 72;
 const WORLD_LIGHT = [-0.62, -0.78];
@@ -124,6 +127,9 @@ export const HELMET_LOOKS = {
   lifeline: { name: 'Lifeline helmet', color: '#e2e6df', visor: '#2f8f5a' },
   breacher: { name: 'Breacher helmet', color: '#3a3533' },
   bulwark: { name: 'Bulwark helmet', color: '#c9a43a' },
+  // Shock Trooper helmets (division armor pass)
+  bulwarkHelm: { name: 'Bulwark Helm', color: '#80878d', visor: '#e0a030', custom: true },
+  juggernautVisor: { name: 'Juggernaut Visor', color: '#686f76', visor: '#e0a030', custom: true },
   strike: { name: 'Strike Command helmet', color: '#3b3848' },
   logistics: { name: 'Logistics cap', color: '#4c5f6c' },
 };
@@ -140,6 +146,9 @@ export const ARMOR_LOOKS = {
   strike: { name: 'Strike Command set', set: true, trim: '#b46cff', K: { body: 0.97, pauldron: 1 }, pal: { ...BASE, fabric: '#45434f', armor: '#34323e', pack: '#3a3844' } },
   logistics: { name: 'Logistics set', set: true, trim: '#4fb2ff', K: { body: 1.02, pauldron: 0.85 }, pal: { ...BASE, fabric: '#5b6656', armor: '#4c5a62', pack: '#56604c' } },
 };
+// Division armor pass. weight: light | medium | heavy (Doc's baselines: body bulk comes from K).
+ARMOR_LOOKS.breacherPlate = { name: 'Breacher Plate', set: true, weight: 'medium', trim: '#b8402f', K: { body: 1.04, pauldron: 1.05 }, pal: { ...BASE, fabric: '#4a4846', armor: '#3b3a3d', pack: '#3a3836' } };
+ARMOR_LOOKS.juggernaut = { name: 'Juggernaut Suit', set: true, weight: 'heavy', trim: '#a8392e', K: { body: 1.14, pauldron: 1.45 }, pal: { ...BASE, fabric: '#4d5156', armor: '#5d646b', pack: '#4a4f55' } };
 export const LAYERS = ['body', 'armor', 'backpack', 'helmet', 'light', 'cyber'];
 // Helmet loadout light colors per support role (Doc's pick: five roles, five colors).
 // medical, anti-armor, defenses (sentries, mines, barricades), airstrikes, supply and recon.
@@ -153,10 +162,17 @@ export const POSES = ['idle', 'walk', 'run', 'fire', 'reload', 'build', 'downed'
 export const GAME_WEAPON_ART = {
   assault_rifle: 'rifle', battle_rifle: 'rifle', carbine: 'rifle',
   magnum: 'pistol', sidearm: 'pistol', machine_pistol: 'smg',
-  smg: 'smg', shotgun: 'shotgun', breaching_shotgun: 'shotgun',
+  smg: 'smg', shotgun: 'shotgun', breaching_shotgun: 'shotgun', kestrel: 'pistol', smg_quiet: 'smg', ar_compact: 'rifle', sniper: 'marksman', syringe: 'pistol',
   lmg: 'lmg', flamer: 'flamethrower', marksman_rifle: 'marksman',
   grenade_launcher: 'shotgun', rocket: 'rocket', eat: 'rocket', rocket_launcher: 'rocket', railgun: 'railgun', tool: 'tool',
 };
+// Approved gun drawings (art/gun-sprites.js): each game weapon with a drawing gets its own art entry,
+// held with the hand spots measured on the approved sheets and timed like the generic gun it replaces.
+for (const [gid, sp] of Object.entries(GUN_ART_SPECS)) {
+  WEAPONS['gun:' + gid] = { ...WEAPONS[sp.base], name: gid, hold: sp.hold, muzzle: sp.muzzle, grip: sp.grip, fore: sp.fore, mag: sp.mag, eject: sp.eject, pump: sp.pump, sprite: gid };
+  GAME_WEAPON_ART[gid] = 'gun:' + gid;
+}
+
 // Default pack per class, until loadouts pick one.
 export const CLASS_DEFAULT_BACKPACK = { cadet: 'none', assault: 'radio', vanguard: 'shield', engineer: 'tools', medic: 'medic' };
 export const GAME_CLASS_ART = { Assault: 'assault', Vanguard: 'vanguard', Engineer: 'engineer', 'Combat Medic': 'medic' };
@@ -368,7 +384,19 @@ export function drawSoldier(ctx, x, y, size, opts = {}) {
 }
 
 // A weapon drawn alone, side-on, for menus: `size` is the on-screen length in px, centered on x, y.
-export function drawGunIcon(ctx, x, y, size, weapon) {
+export function drawGunIcon(ctx, x, y, size, weapon, view = 'side', maxH = Infinity) {
+  const sp = GUN_ART_SPECS[weapon.startsWith('gun:') ? weapon.slice(4) : weapon];
+  if (sp) {
+    const img = gunImage(sp.sprite, view), b = gunSpriteBox(sp.sprite, view);
+    if (img && b) {
+      // fit the drawing's own box into `size` px of width
+      const k = Math.min(size / b.w, maxH / b.h);
+      ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, x - (b.w * k) / 2, y - (b.oy + b.h / 2) * k * 0 - (b.h * k) / 2, b.w * k, b.h * k);
+      ctx.restore();
+      return;
+    }
+  }
   const wName = WEAPONS[weapon] ? weapon : 'rifle';
   const W = WEAPONS[wName], K = { ...CLASSES.cadet }, AL = ARMOR_LOOKS.cadet;
   const pal = { ...AL.pal, trim: CLASSES.cadet.accent, helmet: HELMET_LOOKS.cadet.color, accent: CLASSES.cadet.accent };
@@ -678,6 +706,7 @@ function arm(S, sh, hand, side) {
   }
   // elbow pad
   P.part(() => ell(c, el[0], el[1], 3.4, 3), dark(pal.armor, 0.05), el[0], el[1], 3.5, { rim: false, ow: 0.6 });
+  if (ARM_GUARD[S.armorLook]) ARM_GUARD[S.armorLook](S, sh, el, hand, side);
   // vanguard forearm shield bracer on the left arm
   if (S.armorLook === 'vanguard' && side < 0) {
     const ang = Math.atan2(hand[1] - el[1], hand[0] - el[0]);
@@ -821,6 +850,20 @@ function drawWeaponGeometry(S, name, o = {}) {
     c.fillStyle = 'rgba(255,255,255,0.8)'; ell(c, u0 + len - 0.6, -w * 0.15, 0.35, w * 0.12); c.fill();
   };
   const accentMark = (u, w = 1.2, h = 2) => { c.fillStyle = alpha(pal.accent, 0.9); c.fillRect(u, -h, w, h * 2); };
+
+  // an approved gun drawing: the top-down view, laid along gun space
+  const sp = GUN_ART_SPECS[S.W.sprite];
+  if (sp && name.startsWith('gun:')) {
+    const img = gunImage(sp.sprite, 'top');
+    if (img && img.complete && img.naturalWidth) {
+      const pump = o.pump && S.W.pump ? o.pump * 5 : 0;
+      c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      c.drawImage(img, sp.box.x, sp.box.y, sp.box.w, sp.box.h);
+      c.restore();
+      if (pump) { /* the forend slide is part of the drawing; the hand carries the motion */ }
+    }
+    return;
+  }
 
   switch (name) {
     case 'railgun': {
@@ -1009,6 +1052,7 @@ function drawHelmet(S) {
   ao.addColorStop(0, 'rgba(0,0,0,0.45)'); ao.addColorStop(1, 'rgba(0,0,0,0)');
   c.fillStyle = ao; c.beginPath(); c.arc(hx, 0, hr * 1.6, 0, TAU); c.fill();
 
+  if (HELMET_CUSTOM[cls]) { HELMET_CUSTOM[cls](S, hx, hr); helmetLight(S, hx, hr); return; }
   const dome = () => ell(c, hx - 0.6, 0, hr, hr - 0.8);
   if (cls === 'boonie') {
     // soft, slightly floppy fabric brim with stitched rings
@@ -1332,6 +1376,7 @@ function progressRing(S, k) {
 // Bold silhouettes per tree branch (no capes). pal.trim is the set's branch color.
 function setTorso(S, plate, b) {
   const { c, P, pal, t } = S, cls = S.armorLook;
+  if (SET_TORSO[cls]) { SET_TORSO[cls](S, plate, b); return; }
   if (cls === 'lifeline') {
     // rounded white plates, a chest rig of glowing vials, med satchel on the right hip
     for (let i = 0; i < 5; i++) { const yy = -7.2 + i * 3.6; P.part(() => capsule(c, -1, yy, 7, yy, 1.1, 1.1), '#e8ece6', 3, yy, 3, { rim: false, ow: 0.5 }); c.fillStyle = alpha(pal.trim, 0.65 + 0.25 * Math.sin(t * 3 + i)); c.fillRect(1, yy - 0.6, 4.5, 1.2); }
@@ -1372,6 +1417,7 @@ function setTorso(S, plate, b) {
 }
 function setPauldron(S, s, px, py, rx, ry) {
   const { c, P, pal } = S, cls = S.armorLook;
+  if (SET_PAULDRON[cls]) { SET_PAULDRON[cls](S, s, px, py, rx, ry); return; }
   if (cls === 'lifeline') {
     const bld = () => ell(c, px, py + s * 1, rx * 1.05, ry * 1.1, s * 0.1);
     P.part(bld, pal.armor, px, py, 10, { gloss: true });
@@ -1406,6 +1452,7 @@ function setPauldron(S, s, px, py, rx, ry) {
 function drawSetExtras(S) {
   const { c, P, pal, R, t } = S, cls = S.armorLook;
   const hx = 2 + R.breathe * 0.2 + R.headFwd;
+  if (SET_EXTRAS[cls]) { SET_EXTRAS[cls](S, hx); return; }
   if (cls === 'breacher') {
     // thick armored collar ring round the helmet
     const col = () => { c.beginPath(); c.arc(hx - 1, 0, 22, -2.2, 2.2, true); c.arc(hx - 1, 0, 16.5, 2.2, -2.2); c.closePath(); };
@@ -1430,3 +1477,175 @@ const HELMET_SET_DETAIL = {
     P.line([[hx - 1, hr - 0.5], [hx + 6, hr - 1.5], [hx + 9, hr - 4]], '#1f2326', 0.9);
   },
 };
+
+// =============================================== division armor: Shock Trooper ===
+// References (silhouette and part logic, names kept original):
+//  - Breacher Plate: modern breaching plate carriers with angled rigid shoulder caps and
+//    cummerbund pouches (Paraclete / Point Blank assault carriers); gorget as on riot kits.
+//  - Juggernaut Suit: EOD bomb suits (Wikipedia "Bomb suit": thick standing collar, rigid chest
+//    and arm shells, layered abdomen) and heavy riot armor.
+//  - Bulwark Helm / Juggernaut Visor: ballistic helmets with Ops-Core riot/breaching visor
+//    (wide forward blast visor, thick brow), plus classic steel brow-ridged kettle shapes.
+const SET_TORSO = {
+  breacherPlate(S, plate, b) {
+    const { c, P, pal } = S;
+    // cummerbund pouches at the flanks
+    for (const s of [-1, 1]) for (let i = 0; i < 2; i++) {
+      const x = -3 + i * 6.2, y = s * 15.6 * b;
+      P.part(() => rr(c, x - 2.7, y - 2.6 + s * 0.8, 5.4, 5.2, 1), '#46433f', x, y, 4, { rim: false, ow: 0.7 });
+    }
+    // chamfered chest plate, ridge down the middle, red band across the front edge
+    const body = () => poly(c, [[-5, -17 * b], [8, -13 * b], [13, -6], [13, 6], [8, 13 * b], [-5, 17 * b], [-1, 0]]);
+    P.part(body, pal.armor, 4, 0, 18, { gloss: true, rimW: 1.2 });
+    c.save(); body(); c.clip();
+    P.line([[1, -14 * b], [9, -1], [1, 14 * b]], 'rgba(0,0,0,0.38)', 0.8);
+    P.line([[5, -11 * b], [12, 0], [5, 11 * b]], 'rgba(255,255,255,0.14)', 0.6);
+    c.fillStyle = pal.trim; c.fillRect(10.2, -6, 2.4, 12);
+    const sc = c.createRadialGradient(11, 3, 0, 11, 3, 7); sc.addColorStop(0, 'rgba(8,6,4,0.55)'); sc.addColorStop(1, 'rgba(8,6,4,0)'); c.fillStyle = sc; c.fillRect(3, -6, 14, 18);
+    c.restore();
+    P.rivet(6, -9.5); P.rivet(6, 9.5); P.rivet(11, -3.2, 0.6); P.rivet(11, 3.2, 0.6);
+  },
+  juggernaut(S, plate, b) {
+    const { c, P, pal } = S;
+    // apron of overlapping abdomen lames showing at the sides of the slab
+    for (let i = 0; i < 3; i++) {
+      const x = -9 + i * 5;
+      P.part(() => rr(c, x, -20 * b, 4.8, 40 * b, 1.6), dark(pal.armor, 0.08 + i * 0.03), x + 2.4, 0, 14, { rim: false, ow: 0.8 });
+    }
+    // big chest slab with beveled corners
+    const slab = () => poly(c, [[-4, -18 * b], [9, -17 * b], [15, -10 * b], [16, 0], [15, 10 * b], [9, 17 * b], [-4, 18 * b]]);
+    P.part(slab, pal.armor, 5, 0, 20, { gloss: true, rimW: 1.3 });
+    c.save(); slab(); c.clip();
+    for (const yy of [-8, 0, 8]) P.line([[0, yy * b], [16, yy * b]], 'rgba(0,0,0,0.3)', 0.7);
+    P.line([[8, -18 * b], [8, 18 * b]], 'rgba(0,0,0,0.3)', 0.8);
+    c.fillStyle = pal.trim; c.fillRect(11.2, -18 * b, 2.6, 36 * b);
+    c.fillStyle = 'rgba(255,255,255,0.1)'; c.fillRect(11.2, -18 * b, 0.8, 36 * b);
+    c.restore();
+    for (const yy of [-14, -5, 5, 14]) P.rivet(4, yy * b, 0.7);
+  },
+};
+const SET_PAULDRON = {
+  breacherPlate(S, s, px, py, rx, ry) {
+    const { c, P, pal } = S;
+    // two angular lames; the outer one is larger and carries the red edge
+    const lame2 = () => poly(c, [[px + 8, py - s * 3], [px + 6, py + s * 8], [px - 8, py + s * 10], [px - 11, py - s * 2]]);
+    const lame1 = () => poly(c, [[px + 7, py - s * 4], [px + 5.5, py + s * 3.2], [px - 8, py + s * 4.6], [px - 10, py - s * 3]]);
+    P.part(lame2, dark(pal.armor, 0.06), px - 1, py + s * 4.5, 12, { gloss: true });
+    c.save(); lame2(); c.clip(); c.fillStyle = alpha(pal.trim, 0.95); c.fillRect(px - 13, py + s * 8.4 - 1.1, 22, 2.2); c.restore();
+    P.part(lame1, pal.armor, px - 1, py, 9, { gloss: true });
+    P.rivet(px - 5, py - s * 0.2, 0.65); P.rivet(px + 2.5, py - s * 0.2, 0.65);
+  },
+  juggernaut(S, s, px, py, rx, ry) {
+    const { c, P, pal } = S;
+    // armored shoulder pod: a large dome over a flared skirt, red band, vertical ribs
+    const skirt = () => ell(c, px, py + s * 2.2, rx * 1.38, ry * 1.38, s * 0.1);
+    P.part(skirt, dark(pal.armor, 0.12), px, py + s * 2, 14, { gloss: true });
+    const dome = () => ell(c, px, py + s * 1.4, rx * 1.12, ry * 1.12, s * 0.1);
+    P.part(dome, pal.armor, px, py + s, 11, { gloss: true });
+    c.save(); dome(); c.clip();
+    for (const k of [-0.5, 0, 0.5]) P.line([[px - rx * 1.2, py + s * 1.4 + k * ry], [px + rx * 1.2, py + s * 1.4 + k * ry * 0.8]], 'rgba(0,0,0,0.28)', 0.7);
+    c.fillStyle = alpha(pal.trim, 0.95); c.fillRect(px - rx * 1.3, py + s * ry * 1.05, rx * 2.6, 2.2);
+    c.restore(); dome(); P.stroke(1);
+    P.rivet(px - 3, py + s * 0.4, 0.7); P.rivet(px + 3, py + s * 0.4, 0.7);
+  },
+};
+const SET_EXTRAS = {
+  breacherPlate(S, hx) {
+    const { c, P, pal } = S;
+    // low gorget: crescent at the back and sides of the neck
+    const g = () => { c.beginPath(); c.arc(hx - 2, 0, 18.6, Math.PI - 1.0, Math.PI + 1.0); c.arc(hx - 2, 0, 13.4, Math.PI + 1.0, Math.PI - 1.0, true); c.closePath(); };
+    P.part(g, dark(pal.armor, 0.08), hx - 14, 0, 14, { gloss: true });
+  },
+  juggernaut(S, hx) {
+    const { c, P, pal } = S;
+    // Ring rule (Doc): nothing may circle the helmet. This is a back yoke only: a thick plate behind and
+    // beside the neck that stops well short of the front, with short red ticks instead of a ring stripe.
+    const g = () => { c.beginPath(); c.arc(hx - 1.5, 0, 23, Math.PI - 1.15, Math.PI + 1.15); c.arc(hx - 1.5, 0, 15.8, Math.PI + 1.15, Math.PI - 1.15, true); c.closePath(); };
+    P.part(g, dark(pal.armor, 0.05), hx - 14, 0, 18, { gloss: true, rimW: 1.4 });
+    for (const a of [-0.7, 0, 0.7]) { const an = Math.PI + a, x0 = hx - 1.5 + Math.cos(an) * 17, y0 = Math.sin(an) * 17, x1 = hx - 1.5 + Math.cos(an) * 22, y1 = Math.sin(an) * 22; P.line([[x0, y0], [x1, y1]], alpha(pal.trim, 0.95), 2); }
+    for (const a of [-0.9, 0.9]) P.rivet(hx - 1.5 + Math.cos(Math.PI + a) * 19.5, Math.sin(Math.PI + a) * 19.5, 0.7);
+  },
+};
+const ARM_GUARD = {
+  juggernaut(S, sh, el, hand, side) {
+    const { c, P, pal } = S;
+    // rigid upper-arm shell and forearm vambrace
+    const draw = (a, bb, wid, col) => {
+      const ang = Math.atan2(bb[1] - a[1], bb[0] - a[0]), len = Math.hypot(bb[0] - a[0], bb[1] - a[1]);
+      c.save(); c.translate((a[0] + bb[0]) / 2, (a[1] + bb[1]) / 2); c.rotate(ang);
+      P.part(() => rr(c, -len * 0.34, -wid, len * 0.68, wid * 2, 2.4), col, 0, 0, wid * 2, { gloss: true, ow: 0.9 });
+      c.fillStyle = alpha(pal.trim, 0.9); c.fillRect(-len * 0.34 + 0.8, -wid, 1.8, wid * 2);
+      c.restore();
+    };
+    draw(sh, el, 6.4, pal.armor);
+    draw(el, hand, 5.2, dark(pal.armor, 0.06));
+  },
+};
+const HELMET_CUSTOM = {
+  bulwarkHelm(S, hx, hr) {
+    const { c, P, pal } = S;
+    // short neck guard at the back, flared
+    const neck = () => { c.beginPath(); c.moveTo(hx - hr * 0.2, -hr * 0.95); c.lineTo(hx - hr - 3.2, -hr * 0.78); c.quadraticCurveTo(hx - hr - 5.4, 0, hx - hr - 3.2, hr * 0.78); c.lineTo(hx - hr * 0.2, hr * 0.95); c.closePath(); };
+    P.part(neck, dark(pal.helmet, 0.3), hx - hr, 0, hr, { rim: false });
+    c.save(); neck(); c.clip(); for (let i = 1; i < 4; i++) P.line([[hx - hr * 0.3 - i * 2.4, -hr], [hx - hr * 0.3 - i * 2.4, hr]], 'rgba(0,0,0,0.28)', 0.6); c.restore();
+    // brow ridge: thick forward lip under the dome
+    P.part(() => { c.beginPath(); c.ellipse(hx, 0, hr + 2.2, hr + 0.4, 0, -1.25, 1.25); c.ellipse(hx - 3.4, 0, hr - 3.6, hr - 2.8, 0, 1.25, -1.25, true); c.closePath(); }, dark(pal.helmet, 0.2), hx + hr, 0, 8, { gloss: true });
+    const dome = () => ell(c, hx - 0.6, 0, hr, hr - 0.8);
+    P.part(dome, pal.helmet, hx, 0, hr, { gloss: true });
+    c.save(); dome(); c.clip();
+    // dull red stripe front to back along the crown
+    c.fillStyle = '#a23a30'; c.fillRect(hx - hr, -1.5, hr * 2, 3);
+    c.fillStyle = 'rgba(255,255,255,0.2)'; c.fillRect(hx - hr, -1.5, hr * 2, 0.7);
+    // two dents
+    for (const d of [[hx - 3.4, 5.2, 2.3], [hx + 3.6, -5.8, 1.9]]) {
+      const g = c.createRadialGradient(d[0] + 0.5, d[1] + 0.6, 0, d[0], d[1], d[2] * 1.5);
+      g.addColorStop(0, 'rgba(0,0,0,0.5)'); g.addColorStop(0.7, 'rgba(0,0,0,0.18)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(d[0], d[1], d[2] * 1.5, 0, TAU); c.fill();
+    }
+    // rim seam
+    ell(c, hx - 0.6, 0, hr * 0.86, hr * 0.82); c.strokeStyle = 'rgba(0,0,0,0.2)'; c.lineWidth = 0.7; c.stroke();
+    c.restore(); dome(); P.stroke(1);
+    // narrow amber-lit visor slit on the front
+    const slit = () => { c.beginPath(); c.ellipse(hx, 0, hr + 0.4, hr - 0.4, 0, -0.5, 0.5); c.ellipse(hx - 1.6, 0, hr - 1.8, hr - 2.2, 0, 0.5, -0.5, true); c.closePath(); };
+    slit(); c.fillStyle = '#e8a73a'; c.fill(); P.stroke(0.8);
+    P.glow(hx + hr, 0, 8, '#e8a73a', 0.35);
+    // specular
+    const sx = hx + S.L[0] * hr * 0.42, sy = S.L[1] * hr * 0.42;
+    const sg = c.createRadialGradient(sx, sy, 0, sx, sy, hr * 0.5); sg.addColorStop(0, 'rgba(255,255,255,0.42)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = sg; c.beginPath(); c.arc(sx, sy, hr * 0.5, 0, TAU); c.fill();
+  },
+  juggernautVisor(S, hx, hr) {
+    const { c, P, pal } = S;
+    const R = hr * 1.1;
+    // heavy neck skirt
+    P.part(() => { c.beginPath(); c.moveTo(hx - R * 0.1, -R); c.lineTo(hx - R - 4, -R * 0.8); c.quadraticCurveTo(hx - R - 6.4, 0, hx - R - 4, R * 0.8); c.lineTo(hx - R * 0.1, R); c.closePath(); }, dark(pal.helmet, 0.32), hx - R, 0, R, { rim: false });
+    // cheek plates
+    for (const s of [-1, 1]) P.part(() => rr(c, hx - 5, s * (R - 1.2) - (s < 0 ? 1.4 : 5.6), 12, 7, 2.4), dark(pal.helmet, 0.18), hx + 1, s * R, 5, { ow: 0.8 });
+    const dome = () => ell(c, hx - 0.8, 0, R, R - 0.8);
+    P.part(dome, pal.helmet, hx, 0, R, { gloss: true });
+    c.save(); dome(); c.clip();
+    // plate seams, raised center ridge with red stripe
+    for (const y of [-6.2, 6.2]) { P.line([[hx - R, y], [hx + R, y]], 'rgba(0,0,0,0.38)', 0.8); }
+    c.fillStyle = dark(pal.helmet, 0.22); c.fillRect(hx - R, -3, R * 2, 6);
+    c.fillStyle = '#a8392e'; c.fillRect(hx - R, -1.5, R * 2, 3);
+    c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(hx - R, -3, R * 2, 0.8);
+    P.line([[hx - 4, -R], [hx - 4, R]], 'rgba(0,0,0,0.3)', 0.7);
+    c.restore(); dome(); P.stroke(1);
+    // wide blast visor bulging forward, thick frame, amber slit inside
+    const frame = () => { c.beginPath(); c.ellipse(hx, 0, R + 3.2, R + 0.4, 0, -0.98, 0.98); c.ellipse(hx - 3, 0, R - 3.6, R - 3.2, 0, 0.98, -0.98, true); c.closePath(); };
+    P.part(frame, dark(pal.helmet, 0.12), hx + R, 0, 10, { gloss: true });
+    const slit = () => { c.beginPath(); c.ellipse(hx + 0.4, 0, R + 1.6, R - 1, 0, -0.74, 0.74); c.ellipse(hx - 1.4, 0, R - 1.4, R - 3.8, 0, 0.74, -0.74, true); c.closePath(); };
+    slit(); c.fillStyle = '#e8a73a'; c.fill(); P.stroke(0.8);
+    c.save(); slit(); c.clip(); c.fillStyle = 'rgba(120,60,0,0.4)'; c.fillRect(hx, -R, R * 2, R * 0.5); c.restore();
+    P.glow(hx + R + 1, 0, 10, '#e8a73a', 0.4);
+    for (const s of [-1, 1]) P.rivet(hx + Math.cos(1.05) * (R + 1.2), s * Math.sin(1.05) * (R + 1.2), 0.7);
+    const sx = hx + S.L[0] * R * 0.42, sy = S.L[1] * R * 0.42;
+    const sg = c.createRadialGradient(sx, sy, 0, sx, sy, R * 0.5); sg.addColorStop(0, 'rgba(255,255,255,0.38)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = sg; c.beginPath(); c.arc(sx, sy, R * 0.5, 0, TAU); c.fill();
+  },
+};
+
+// Drawing helpers shared with the armor sheet (front-view cards).
+export const ART_UTIL = { ell, rr, poly, capsule, light, dark, alpha, mix };
+
+installArmorSets({ ARMOR_LOOKS, HELMET_LOOKS, SET_TORSO, SET_PAULDRON, SET_EXTRAS, ARM_GUARD, HELMET_CUSTOM, U: { ...ART_UTIL, rng }, TAU, BASE });

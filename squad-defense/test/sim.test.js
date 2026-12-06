@@ -121,20 +121,20 @@ test('support items are called in: sentries, mine fields and barricade lines dro
   call(2, p.x, p.y - 4);
   assert.equal(s.devices.filter((d) => d.type === 'barricade').length, 3);
   assert.equal(p.loot.scrap, 0, 'nothing costs scrap');
-  // disposable rocket tubes land next to you; picking one up puts your secondary away
+  // disposable rocket tubes land next to you; picking one up fills the third (support) slot
   call(3, p.x, p.y);
   const drop = s.pickups.find((k) => k.kind === 'weapon');
   assert.ok(drop);
   p.x = drop.x; p.y = drop.y;
   step(s, {});
-  assert.equal(p.guns[1].id, 'eat');
+  assert.equal(p.guns[2].id, 'eat');
   assert.equal(s.pickups.filter((k) => k.kind === 'weapon').length, 1, 'the second tube is still there for a squadmate');
-  // one shot, then the tube is gone and the secondary is back
-  const sec = p.stowed.id;
+  // one shot, then the tube is gone and the primary is back in hand
   s.pickups = []; // walk away from the second tube
-  p.slot = 1;
+  p.slot = 2;
   step(s, { 1: { ax: p.x + 8, ay: p.y, fire: true } });
-  assert.equal(p.guns[1].id, sec);
+  assert.equal(p.guns[2], null);
+  assert.equal(p.slot, 0);
 });
 
 test('scrap is loot: picked up, dropped on death, banked only on extraction', () => {

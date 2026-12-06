@@ -1,0 +1,39 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#1d2620;font-family:system-ui,sans-serif">
+<canvas id=c width=1100 height=1900></canvas><script type=module>
+import {drawSoldier,ARMOR_LOOKS,HELMET_LOOKS} from './soldier.js';
+import {FRONT,FRONT_HELMET} from './armor-front.js';
+const q=new URLSearchParams(location.search);
+const DIVS={
+eng:{title:'COMBAT ENGINEERS',sets:[['fortifier','hardhatMk','Fortifier Plate + Hardhat Mk','MEDIUM  |  HP +0   speed 0%   footsteps 8 tiles','olive plates, safety-yellow hazard edges, yellow hard hat with clip lamp'],['forge','forgeCowl','Forge Frame + Forge Cowl','HEAVY  |  HP +25   speed -8%   footsteps 14 tiles','dark frame, yellow trim, boxy vented shoulders, welder cowl with amber lens']]},
+med:{title:'FIELD MEDICAL CORPS',sets:[['medicVest','triageCap','Medic Vest + Triage Cap','LIGHT  |  HP -10   speed +5%   footsteps 4 tiles','white vest, green piping, cross pockets, soft cap (cap name is my proposal)'],['surgeon','surgeonHelm',"Surgeon's Coat + Surgeon's Helm",'MEDIUM  |  HP +0   speed 0%   footsteps 8 tiles','white coat, green lapels, standing collar, half visor, red cross']]},
+exp:{title:'EXPLOSIVES',sets:[['blastPlate','blastCap','Blast Plate + Blast Cap','MEDIUM  |  HP +0   speed 0%   footsteps 8 tiles','tan blast shield, orange chevrons, lamellar skirt, goggles pushed up'],['ordnance','ordnanceHelm','Ordnance Suit + Ordnance Helm','HEAVY  |  HP +25   speed -8%   footsteps 14 tiles','quilted tan bomb suit, orange bands, big dark faceplate']]},
+mk:{title:'MARKSMAN + AIR WING (LIGHT)',sets:[['ghillie','spotterHood','Ghillie Wrap + Spotter Hood','LIGHT  |  HP -10   speed +5%   footsteps 4 tiles','olive fringe strips on hood, shoulders and back, lens clip'],['skyrunner','skyrunnerVisor','Skyrunner Flight Suit + Skyrunner Visor','LIGHT  |  HP -10   speed +5%   footsteps 4 tiles','pale-blue padded suit, orange shoulder panels, wing patch, tinted visor']]},
+shock:{title:'SHOCK TROOPER',sets:[['breacherPlate','bulwarkHelm','Breacher Plate + Bulwark Helm','MEDIUM  |  HP +0   speed 0%   footsteps 8 tiles','charcoal plates, dull red trim, steel dome helm with amber slit'],['juggernaut','juggernautVisor','Juggernaut Suit + Juggernaut Visor','HEAVY  |  HP +25   speed -8%   footsteps 14 tiles','steel-gray slabs, red bands, huge shoulder pods, blast visor']]}};
+const D=DIVS[q.get('div')||'shock'];
+const cv=document.getElementById('c'),c=cv.getContext('2d');
+cv.height=170+D.sets.length*760;
+c.fillStyle='#1d2620';c.fillRect(0,0,cv.width,cv.height);
+c.fillStyle='#e8ece4';c.font='bold 44px system-ui';c.fillText(D.title+' ARMOR',40,70);
+c.fillStyle='#9fb09a';c.font='24px system-ui';c.fillText('armor = weight class + look only (no effects). One helmet per set, look only.',40,110);
+D.sets.forEach(([a,h,name,stats,look],i)=>{
+  const y0=150+i*760;
+  c.fillStyle='#26332a';c.fillRect(30,y0,1040,730);
+  c.fillStyle='#f0c24a';c.font='bold 34px system-ui';c.fillText(name,56,y0+50);
+  c.fillStyle='#cfd8c9';c.font='22px system-ui';c.fillText(stats,56,y0+86);c.fillStyle='#9fb09a';c.fillText(look,56,y0+118);
+  // front card
+  c.fillStyle='#34443a';c.fillRect(50,y0+140,360,570);
+  c.save();c.translate(230,y0+660);c.scale(1.45,1.45);FRONT[a](c);FRONT_HELMET[h](c);c.restore();
+  c.fillStyle='#9fb09a';c.font='20px system-ui';c.fillText('front',60,y0+168);
+  // top-down large
+  c.fillStyle='#2f4a30';c.fillRect(430,y0+140,620,340);
+  drawSoldier(c,610,y0+310,230,{armor:a,helmet:h,weapon:'shotgun',pose:'idle',facing:-Math.PI/2,t:1});
+  drawSoldier(c,850,y0+310,230,{armor:a,helmet:h,weapon:'rifle',pose:'fire',facing:0,t:1});
+  c.fillStyle='#9fb09a';c.fillText('top-down (in-game view), enlarged',440,y0+168);
+  // game size
+  c.fillStyle='#2f4a30';c.fillRect(430,y0+500,620,210);
+  c.fillStyle='#9fb09a';c.fillText('in-game size (48 px) and 2x',440,y0+528);
+  for(let k=0;k<4;k++)drawSoldier(c,490+k*70,y0+620,48,{armor:a,helmet:h,weapon:'rifle',pose:k%2?'run':'idle',facing:-1.2+k*0.9,t:k*0.3});
+  drawSoldier(c,790,y0+620,96,{armor:a,helmet:h,weapon:'shotgun',pose:'idle',facing:-Math.PI/2,t:1});
+  drawSoldier(c,930,y0+620,96,{armor:a,helmet:h,weapon:'shotgun',pose:'walk',facing:0,t:0.4});
+});
+</script>
