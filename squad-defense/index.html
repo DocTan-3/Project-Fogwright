@@ -107,7 +107,7 @@
   .mk { color: var(--accent); font-size: 12px; font-weight: 700; margin-left: 6px; text-transform: uppercase; }
   button.small { padding: 6px 12px; font-size: 13px; }
   button:disabled { opacity: .35; cursor: default; }
-  #rndDetail { position: sticky; top: 0; z-index: 5; background: #14181c; border: 1px solid var(--accent); padding: 10px 12px; margin-bottom: 10px; }
+  #rndDetail { background: #14181c; border: 1px solid var(--accent); padding: 10px 12px; margin-bottom: 10px; }
   #rndDetail .dcard { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; } #rndDetail canvas { background: #1b2127; border: 1px solid var(--line); max-width: 100%; }
   #rndDetail .dt { font-weight: 700; font-size: 17px; } #rndDetail .dtype { color: var(--accent); font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; margin: 2px 0 6px; } #rndDetail .dd { font-size: 14px; line-height: 1.35; }
   #rndDetail .dtxt { flex: 1 1 200px; }
@@ -116,6 +116,13 @@
   #rndDetail .dmeta { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 12px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 13px; }
   #rndDetail .dmeta b span.ok { color: #8fd18f; display: inline; font-size: 13px; } #rndDetail .dmeta b span.bad { color: #e07a5f; display: inline; font-size: 13px; }
   .gear { cursor: pointer; } .gear.sel { background: #262d34; outline: 1px solid var(--accent); }
+  .divgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .divcard { display: flex; gap: 14px; align-items: center; text-align: left; background: #1b2127; color: #e8e6df; border: 1px solid var(--line); border-left: 4px solid var(--accent); padding: 16px 14px; min-height: 104px; cursor: pointer; font: inherit; }
+  .divcard:hover { background: #232b33; } .divcard.locked { opacity: .45; border-left-color: #555; cursor: default; }
+  .divcard .emb { flex: none; background: #14181c; border: 1px solid var(--line); padding: 10px; width: 64px; height: 64px; box-sizing: border-box; }
+  .divcard .dct { flex: 1; min-width: 0; } .divcard .dcn { font-weight: 700; font-size: 17px; } .divcard .dcs { color: #9aa2aa; font-size: 13px; margin: 2px 0 8px; }
+  .divcard .bar { height: 5px; background: #0e1114; } .divcard .bar i { display: block; height: 100%; background: var(--accent); } .divcard .dcp { font-size: 12px; color: #c9ccd0; margin-top: 5px; }
+  .div .dh b { display: inline-flex; align-items: center; gap: 8px; } .div .dh .emb { vertical-align: middle; }
   .div { background: #1b2127; border: 1px solid var(--line); padding: 10px 14px; margin-top: 10px; }
   .div .dh { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
   .page { margin-top: 8px; } .page.shut { opacity: .5; }

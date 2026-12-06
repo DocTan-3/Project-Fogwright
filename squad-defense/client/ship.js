@@ -43,12 +43,46 @@ function costText(cost) {
   return Object.entries(cost).map(([r, v]) => `<span class="cost">${v}\u00a0${resIcon(r, 14)}${RESOURCES[r].name.toLowerCase()}</span>`).join(' + ');
 }
 
-export function renderRnd(el, profile, onChange, sel = null, onPick = null) {
+// Division emblems (24x24, flat amber on steel).
+const EMBLEM = {
+  medical: '<path d="M12 2.5l8 3v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10v-6z" fill="none" stroke="#e8a92b" stroke-width="1.6" stroke-linejoin="round"/><path d="M10.2 7.5h3.6v3h3v3.6h-3v3h-3.6v-3h-3V10.5h3z" fill="#e8a92b"/>',
+  engineers: '<circle cx="12" cy="12" r="4" fill="none" stroke="#e8a92b" stroke-width="1.6"/><path d="M12 2.5v3.2M12 18.3v3.2M2.5 12h3.2M18.3 12h3.2M5.3 5.3l2.3 2.3M16.4 16.4l2.3 2.3M18.7 5.3l-2.3 2.3M7.6 16.4l-2.3 2.3" stroke="#e8a92b" stroke-width="2.2" stroke-linecap="square"/>',
+  shock: '<path d="M4 7l8 5 8-5M4 12.5l8 5 8-5M4 18l8 5 8-5" transform="translate(0 -4)" fill="none" stroke="#e8a92b" stroke-width="2.2" stroke-linejoin="miter"/>',
+  marksman: '<circle cx="12" cy="12" r="7.5" fill="none" stroke="#e8a92b" stroke-width="1.6"/><path d="M12 1.5v7M12 15.5v7M1.5 12h7M15.5 12h7" stroke="#e8a92b" stroke-width="1.6"/><circle cx="12" cy="12" r="1.4" fill="#e8a92b"/>',
+  explosives: '<path d="M12 2l2.2 5.3 5.6-1.3-2.7 5 4.4 3.8-5.7.2.1 5.8-3.9-4.2L8 21.9l.2-5.8-5.7-.5 4.5-3.6-2.5-5.1 5.5 1.5z" fill="none" stroke="#e8a92b" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" fill="#e8a92b"/>',
+  air: '<path d="M2.5 14.5c4-.5 6.8-2.8 9.5-8 2.7 5.200 5.5 7.500 9.5 8-3.500.300-6.200 1.500-9.500 5.500-3.300-4-6-5.200-9.500-5.500z" fill="none" stroke="#e8a92b" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6.500v13" stroke="#e8a92b" stroke-width="1.6"/>',
+  armored: '<rect x="3" y="9" width="18" height="8" rx="3" fill="none" stroke="#e8a92b" stroke-width="1.6"/><path d="M8 9V6h8v3M6 13h12" stroke="#e8a92b" stroke-width="1.6"/>',
+};
+const emblem = (id, px = 44) => `<svg class="emb" width="${px}" height="${px}" viewBox="0 0 24 24" aria-hidden="true">${EMBLEM[id] ?? ''}</svg>`;
+const divStats = (profile, div) => {
+  const all = div.pages.flat(), got = all.filter((g) => owns(profile, g)).length;
+  const pagesOpen = div.pages.filter((_, i) => pageOpen(profile, div, i)).length;
+  return { got, total: all.length, pagesOpen, pages: div.pages.filter((p) => p.length).length };
+};
+
+// openDiv = null shows the division list (one big card each); a division id shows that division's pages.
+export function renderRnd(el, profile, onChange, sel = null, onPick = null, openDiv = null, onOpen = null) {
   el.innerHTML = '';
-  for (const div of DIVISIONS) {
+  if (!openDiv) {
+    const grid = document.createElement('div'); grid.className = 'divgrid';
+    for (const div of DIVISIONS) {
+      const st = divStats(profile, div);
+      const c = document.createElement('button'); c.type = 'button';
+      c.className = 'divcard' + (div.locked ? ' locked' : '');
+      c.innerHTML = `${emblem(div.id)}<div class="dct"><div class="dcn">${esc(div.name)}</div><div class="dcs">${esc(div.locked ? 'Opens after the ship hub milestone.' : div.theme)}</div>
+        ${div.locked ? '<div class="dcp">Locked</div>' : `<div class="bar"><i style="width:${st.total ? Math.round(100 * st.got / st.total) : 0}%"></i></div><div class="dcp">${st.got} / ${st.total} items · ${st.pagesOpen} / ${st.pages} pages open${st.got === st.total ? ' · complete' : ''}</div>`}</div>`;
+      if (!div.locked) c.onclick = () => onOpen?.(div.id);
+      grid.appendChild(c);
+    }
+    el.appendChild(grid);
+    return;
+  }
+  const back = document.createElement('button'); back.type = 'button'; back.className = 'ghost small'; back.textContent = '‹ All divisions'; back.onclick = () => onOpen?.(null);
+  el.appendChild(back);
+  for (const div of DIVISIONS.filter((d) => d.id === openDiv)) {
     const card = document.createElement('div');
     card.className = 'div';
-    card.innerHTML = `<div class="dh"><b>${esc(div.name)}</b><span class="dim">${esc(div.theme)}</span></div>`;
+    card.innerHTML = `<div class="dh"><b>${emblem(div.id, 22)} ${esc(div.name)}</b><span class="dim">${esc(div.theme)}</span></div>`;
     if (div.locked) { card.insertAdjacentHTML('beforeend', '<p class="hint">Opens after the ship hub milestone.</p>'); el.appendChild(card); continue; }
     div.pages.forEach((items, pg) => {
       if (!items.length) return;

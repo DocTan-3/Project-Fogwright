@@ -34,6 +34,7 @@ const renderer = createRenderer(canvas, $('mini'));
 // ---- Profile and loadout choices ---------------------------------------------------
 let profile = loadProfile();
 let rndSel = null; // R&D item shown in the detail panel
+let rndDiv = null; // R&D division being browsed (null = the division list)
 let status = shipStatus(profile);
 const sfx = createSfx();
 // helmet light ring for a list of call ids: one role colour each, dark segments for empty slots
@@ -199,7 +200,7 @@ function renderMenu() {
   status = shipStatus(profile);
   const left = pointsFor(profile.level) - (profile.tree.length - 1);
   $('cntPoints').textContent = left > 0 ? `(${left})` : '';
-  renderRnd($('rndList'), profile, changed, rndSel, pickRnd);
+  renderRnd($('rndList'), profile, changed, rndSel, pickRnd, rndDiv, openDiv);
   renderRndDetail();
   if (skillUi.view === 'map') renderTreeMap($('skillList'), profile, treeUi, changed);
   else renderSkills($('skillList'), profile, skillUi, changed);
@@ -700,7 +701,8 @@ function labKey(k) {
 }
 
 // ---- R&D item detail: what you are getting, before you research it ----
-function pickRnd(gid) { rndSel = gid; renderRnd($('rndList'), profile, changed, rndSel, pickRnd); renderRndDetail(); }
+function pickRnd(gid) { rndSel = gid; renderRnd($('rndList'), profile, changed, rndSel, pickRnd, rndDiv, openDiv); renderRndDetail(); $('rndDetail').scrollIntoView?.({ block: 'start', behavior: 'smooth' }); }
+function openDiv(id) { rndDiv = id; rndSel = null; renderRnd($('rndList'), profile, changed, rndSel, pickRnd, rndDiv, openDiv); renderRndDetail(); $('rndDetail').parentElement.scrollIntoView?.({ block: 'start' }); }
 const PAGE_TIER = ['Page 1', 'Page 2', 'Page 3', 'Crowning unlock'];
 function gearInfo(gid) {
   const [k, id] = gid.split(':');
@@ -722,6 +724,7 @@ function gearInfo(gid) {
 }
 function renderRndDetail() {
   const el = $('rndDetail');
+  el.classList.toggle('hidden', !rndDiv);
   if (!rndSel) { el.innerHTML = '<p class="hint">Tap any item below to see exactly what you get.</p>'; return; }
   const gid = rndSel, f = findGear(gid), info = gearInfo(gid), have = owns(profile, gid);
   const cost = gearCost(f.div, f.page, profile);
