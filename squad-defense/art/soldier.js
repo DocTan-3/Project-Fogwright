@@ -119,8 +119,8 @@ export const ARMOR_LOOKS = {
   medic: { name: 'Medic carrier', pal: CLASSES.medic.pal },
 };
 export const LAYERS = ['body', 'armor', 'backpack', 'helmet', 'light', 'cyber'];
-// Helmet loadout light colors per support role (mapping being decided with Doc;
-// this is the recommended five-role set).
+// Helmet loadout light colors per support role (Doc's pick: five roles, five colors).
+// medical, anti-armor, defenses (sentries, mines, barricades), airstrikes, supply and recon.
 export const LOADOUT_COLORS = {
   medical: '#4fe07a', antiarmor: '#ff4a3a', defense: '#ffd23a', strike: '#b46cff', supply: '#4fb2ff',
 };
