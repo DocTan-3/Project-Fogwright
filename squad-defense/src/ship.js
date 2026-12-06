@@ -14,6 +14,7 @@ export const DECKS = [
   { id: 'rnd', name: 'R&D Bay', go: 'ship:rnd', blurb: 'Research labs for new gear.' },
   { id: 'neural', name: 'Neural Core', go: 'ship:skills', blurb: 'Training and implants.' },
   { id: 'drop', name: 'Drop Bay', go: 'loadout:support', blurb: 'Support calls to bring down.' },
+  { id: 'armament', name: 'Gun Deck', go: 'loadout:support', blurb: 'Hull turrets and ship guns. Powers ship-based support calls.' },
 ];
 
 export function shipStatus(profile) {

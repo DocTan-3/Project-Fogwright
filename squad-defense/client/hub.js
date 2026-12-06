@@ -516,7 +516,7 @@ function hullBow(c, t) {
   for (const y of [740, 1280]) { rbox(c, 6430, y - 24, 70, 48, '#303a42', '#6a7682', 6); c.fillStyle = `rgba(255,210,120,${0.5 + 0.3 * Math.sin(t * 2 + y)})`; c.fillRect(6440, y - 8, 50, 16); }
   for (const y of [900, 1120]) { c.fillStyle = '#12161a'; c.beginPath(); c.arc(6490, y, 20, 0, 7); c.fill(); c.strokeStyle = '#7d8790'; c.lineWidth = 3; c.stroke(); glow(c, 6490, y, 36, 'rgba(120,200,255,A)', 0.2 + 0.1 * Math.sin(t * 3 + y)); }
 }
-function drawHullAndVoid(c, t, name) {
+function drawHullAndVoid(c, t, name, armament = 0) {
   // launch ramp (vehicles and mechs, top) and hangar door (aircraft, bottom) stick out of the hull
   for (const [x, y, w, d] of [[3080, 150, 640, -1], [2560, 1796, 960, 1]]) { c.fillStyle = '#1d2328'; c.strokeStyle = '#59636d'; c.lineWidth = 6; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 40, y + d * 70); c.lineTo(x + w - 40, y + d * 70); c.lineTo(x + w, y); c.closePath(); c.fill(); c.stroke(); hazard(c, x + 40, y + d * 70 - (d > 0 ? 0 : -4), w - 80, 6, 0.8); }
   // docking collar under the landing bay, with the visitors' shuttle clamped on
@@ -545,7 +545,9 @@ function drawHullAndVoid(c, t, name) {
   // wall caps at the ends of the cross passages
   c.strokeStyle = '#46515b'; c.lineWidth = 8; for (const [x, y, w] of CROSS) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.moveTo(x, y + 1420); c.lineTo(x + w, y + 1420); c.stroke(); }
   c.restore();
-  TURRETS.forEach(([x, y, d], i) => drawTurret(c, x, y, (d < 0 ? -Math.PI / 2 : Math.PI / 2) + Math.sin(t * 0.35 + i * 1.7) * 0.9, t, { fire: ((t * 0.11 + i * 0.37) % 1) < 0.03 && Math.sin(t * 40) > 0 }));
+  // the Armament deck brings hull turrets online: Mk 0 one, then two more per mark; offline ones sit parked and dark
+  const online = Math.min(TURRETS.length, 1 + 2 * armament);
+  TURRETS.forEach(([x, y, d], i) => { const on = i < online, out = d < 0 ? -Math.PI / 2 : Math.PI / 2; drawTurret(c, x, y, on ? out + Math.sin(t * 0.35 + i * 1.7) * 0.9 : out, t, { fire: on && ((t * 0.11 + i * 0.37) % 1) < 0.03 && Math.sin(t * 40) > 0, offline: !on }); });
   c.fillStyle = '#2a3138'; c.beginPath(); c.arc(1000, 200, 34, 0, 7); c.fill(); c.strokeStyle = '#59636d'; c.lineWidth = 4; c.stroke(); c.strokeStyle = '#9fb0a0'; c.lineWidth = 3; const ra = t * 1.2; c.beginPath(); c.moveTo(1000 - Math.cos(ra) * 28, 200 - Math.sin(ra) * 28); c.lineTo(1000 + Math.cos(ra) * 28, 200 + Math.sin(ra) * 28); c.stroke();
   const blink = Math.sin(t * 4) > 0;
   for (const [x, y, col] of [[6380, 600, '#ff4a3a'], [6380, 1420, '#4fe07a'], [130, 330, '#ffffff'], [130, 1700, '#ffffff']]) { c.fillStyle = col; c.globalAlpha = col === '#ffffff' ? (blink ? 1 : 0.15) : 0.9; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.globalAlpha = 0.2; c.beginPath(); c.arc(x, y, 22, 0, 7); c.fill(); c.globalAlpha = 1; }
@@ -656,7 +658,7 @@ export function createHub(canvas, opts) {
     c.setTransform(dpr * cam.z, 0, 0, dpr * cam.z, dpr * (W / 2 - cam.x * cam.z), dpr * (H / 2 - cam.y * cam.z));
     const vx0 = cam.x - W / 2 / cam.z - 40, vx1 = cam.x + W / 2 / cam.z + 40, vy0 = cam.y - H / 2 / cam.z - 40, vy1 = cam.y + H / 2 / cam.z + 40;
     const seen = (r) => r[0] < vx1 && r[0] + r[2] > vx0 && r[1] < vy1 && r[1] + r[3] > vy0;
-    drawHullAndVoid(c, t, opts.getStatus().name);
+    drawHullAndVoid(c, t, opts.getStatus().name, opts.getStatus().decks.find((d) => d.id === 'armament')?.tier ?? 0);
     const st0 = opts.getStatus();
     for (const r of CORRIDORS) if (seen(r)) corridor(c, r, t);
     if (seen(MUSTER)) { c.save(); c.translate(MUSTER[0], MUSTER[1]); DRESS2.muster(c, t, MUSTER[2], MUSTER[3]); c.restore(); }

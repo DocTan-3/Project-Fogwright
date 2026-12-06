@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newProfile, fixProfile, applyMission, buildFor, statsFor, upgradeModule, canUpgradeModule, research, canResearch, allocate, refund, respecCost, MODULE_COST } from '../src/progression.js';
+import { newProfile, fixProfile, applyMission, buildFor, statsFor, upgradeModule, canUpgradeModule, armamentMult, research, canResearch, allocate, refund, respecCost, MODULE_COST } from '../src/progression.js';
 import { DECK_MAX, shipStatus } from '../src/ship.js';
 
 test('a new ship has every deck offline and the name is editable data', () => {
@@ -46,4 +46,15 @@ test('module perks reach the sim mods, XP, research and respec costs', () => {
   research(p, 'i:medkit');
   assert.equal(p.bank.scrap, 100 - Math.ceil(40 * 0.75));
   assert.ok(buildFor(p, {}).mods.cd_medical > 0);
+});
+
+test('the Gun Deck is a ship deck that ship-based support calls read: +10% damage and area per Mk above I', () => {
+  const p = newProfile(); p.level = 40; p.bank.data = 1000;
+  assert.ok(shipStatus(p).decks.some((d) => d.id === 'armament' && d.name === 'Gun Deck'));
+  assert.equal(armamentMult(p), 1);
+  upgradeModule(p, 'armament'); assert.equal(armamentMult(p), 1);
+  upgradeModule(p, 'armament'); assert.ok(Math.abs(armamentMult(p) - 1.1) < 1e-9);
+  for (let i = 0; i < 3; i++) upgradeModule(p, 'armament');
+  assert.ok(Math.abs(armamentMult(p) - 1.4) < 1e-9);
+  assert.equal(fixProfile({ ship: { armament: 9 } }).ship.armament, 5);
 });

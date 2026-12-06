@@ -193,6 +193,6 @@ export function drawTurret(c, x, y, ang, t, o = {}) {
   rbox(c, -46, -16, 22, 32, '#3a4048', '#6a7480', 3); c.strokeStyle = '#c9a84f'; c.lineWidth = 2; for (const by of [-9, 9]) { c.beginPath(); c.moveTo(-24, by); c.bezierCurveTo(-14, by, -10, by * 0.9, 12, by); c.stroke(); } c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 1; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(-18 + i * 4, -11); c.lineTo(-18 + i * 4, -7); c.moveTo(-18 + i * 4, 7); c.lineTo(-18 + i * 4, 11); c.stroke(); }
   c.fillStyle = '#20262c'; c.beginPath(); c.arc(-8, 0, 9, 0, 7); c.fill(); c.strokeStyle = '#8a959f'; c.lineWidth = 2; c.stroke(); c.strokeStyle = 'rgba(0,0,0,0.5)'; c.beginPath(); c.moveTo(-14, 0); c.lineTo(-2, 0); c.stroke();
   c.fillStyle = '#0b0e11'; c.fillRect(8, -22, 10, 6); c.fillStyle = `rgba(98,214,255,${0.6 + 0.4 * Math.sin(t * 3)})`; c.fillRect(10, -21, 6, 4);
-  led(c, -16, 20, Math.sin(t * 2.2) > 0 ? '#4fe07a' : '#143a1e', 0, 0, 2.2);
+  if (o.offline) { c.fillStyle = 'rgba(8,10,14,0.38)'; c.beginPath(); c.arc(-4, 0, 52, 0, 7); c.fill(); led(c, -16, 20, '#ff4a3a', 0, 0, 2.2); } else led(c, -16, 20, Math.sin(t * 2.2) > 0 ? '#4fe07a' : '#143a1e', 0, 0, 2.2);
   c.restore();
 }

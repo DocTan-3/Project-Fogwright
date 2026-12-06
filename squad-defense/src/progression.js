@@ -33,9 +33,9 @@ export const RESOURCE_IDS = Object.keys(RESOURCES);
 export const RESPEC_COST = 15; // scrap per refunded tree node (Doc's pick); the Neural Core module lowers it
 
 // ---- Ship modules ----------------------------------------------------------------------
-// Five decks, each upgraded Mk I to V with data cores (Doc, 2026-12-06: a flagship that grows with its crew).
+// Six decks, each upgraded Mk I to V with data cores (Doc, 2026-12-06: a flagship that grows with its crew).
 // profile.ship holds the owned tier of each deck. Perks are small and per tier.
-export const SHIP_DECK_IDS = ['bridge', 'armory', 'rnd', 'neural', 'drop'];
+export const SHIP_DECK_IDS = ['bridge', 'armory', 'rnd', 'neural', 'drop', 'armament'];
 export const MODULE_LEVELS = [2, 8, 16, 28, 40]; // character level needed for Mk I..V
 export const MODULE_COST = [10, 25, 45, 70, 100]; // data cores for Mk I..V
 export const MODULE_PERKS = {
@@ -44,10 +44,15 @@ export const MODULE_PERKS = {
   rnd: { text: (t) => `${t * 5}% cheaper research` },
   neural: { text: (t) => `Skill refunds cost ${RESPEC_COST - 3 * t} scrap` },
   drop: { text: (t) => `${t * 3}% shorter support call cooldowns` },
+  // The Gun Deck (id 'armament'): hull turrets and ship guns. Ship-based support calls (Guard Orbit, Air Wing jet strikes)
+  // scale with this deck, not the Hangar (Doc, 2026-12-06): +10% damage and area per Mk above I.
+  armament: { text: (t) => `${t < 2 ? 'Base damage and area' : `+${(t - 1) * 10}% damage and area`} on ship-based support calls, ${[1, 3, 5, 7, 9, 11][t]} of 11 hull turrets online` },
 };
 export const shipTier = (profile, deck) => profile.ship?.[deck] ?? 0;
 export function respecCost(profile) { return RESPEC_COST - 3 * shipTier(profile, 'neural'); }
 export function xpBonus(profile) { return 0.05 * shipTier(profile, 'bridge'); }
+// Multiplier that ship-based support calls (Guard Orbit, Air Wing jet strikes) read for damage and for area: 1.00 up to Mk I, +10% per Mk above I (1.40 at Mk V).
+export function armamentMult(profile) { return 1 + 0.1 * Math.max(0, shipTier(profile, 'armament') - 1); }
 export function canUpgradeModule(profile, deck) {
   const t = shipTier(profile, deck);
   return t < 5 && profile.level >= MODULE_LEVELS[t] && (profile.bank.data ?? 0) >= MODULE_COST[t];
@@ -311,7 +316,7 @@ export function newProfile() {
   return {
     v: 1, level: 1, xp: 0, tree: ['start'], bank: { scrap: 0, bio: 0, alloy: 0, data: 0 }, owned: [],
     gear: { armor: 'cadet', helmet: 'cadet', look: { armor: 'cadet', helmet: 'cadet' }, cyber: {} },
-    ship: { bridge: 0, armory: 0, rnd: 0, neural: 0, drop: 0 }, shipName: 'SES Vanguard',
+    ship: { bridge: 0, armory: 0, rnd: 0, neural: 0, drop: 0, armament: 0 }, shipName: 'SES Vanguard',
     missions: 0, wins: 0,
   };
 }
