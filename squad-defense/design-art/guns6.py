@@ -38,9 +38,27 @@ def longview_top():
     return ''.join([rect(10,-14,100,28,wd,3),cut(52,-7,34,14,7),rect(2,-15,10,30,bk,3),rect(108,-14,124,28,gm,4),hi(112,-12,116),rect(150,3,38,8,'#20262b',2,1.6),
        rect(110,-6,112,12,bk,1.5,2),ticks(114,218,-5,5,6,'#9aa4ac',1.3,.5),rect(120,-9,38,18,bk,2,1.8),
        rect(232,-14,96,28,gm,3),''.join(circ(244+i*14,0,3,'#0a0c0d',1) for i in range(6)),rect(326,-6,70,12,gm,2.2),rect(392,-14,34,28,bk,2.4),ticks(398,422,-13,13,6,'#8a949c',1.6,.6),rect(214,-14,12,5,AMB,1.2,1.5)])
+
+def longview_side():
+    # BULLPUP heavy marksman rifle: action runs back to the shoulder, mag sits BEHIND the grip
+    gm,bk,st,wd=G(GM),G(BK),G(ST),G(('#6e5236','#35261a'))
+    o=[poly('10,56 130,52 130,104 40,110 10,106',wd),rect(2,56,10,50,bk,3),poly('36,46 112,44 112,54 36,56',bk,2),hi(40,47,70),   # rear shell + cheek riser
+       rect(126,52,128,46,gm,4),hi(130,54,120),rect(178,60,38,13,'#20262b',2,1.8),circ(140,62,2.4,st,1),
+       rect(116,44,138,8,bk,1.5,2),ticks(120,250,45,51,7,'#9aa4ac',1.3,.5),poly('184,44 192,32 228,32 236,44',bk,2),rect(196,26,24,6,bk,1.5,1.8),  # top rail + sight riser
+       poly('150,98 178,98 182,140 158,144',bk),stipple(154,106,20,26,5),path('M186 98 q-2 22 -28 20',sw=2.4),rect(176,100,5,12,bk,1.5),            # grip + guard + trigger
+       poly('100,100 138,100 136,142 98,142',bk),rect(98,138,40,6,st,1.5,1.8),rect(108,108,20,8,'#d6d2b4',1.5,1.4),                            # magazine behind grip
+       rect(252,54,78,34,gm,3),''.join(circ(264+i*12,71,3,'#0a0c0d',1) for i in range(5)),hi(254,56,74),
+       rect(328,64,50,12,gm,2.2),line(332,70,374,70,OL,1.4,.6),rect(374,56,34,28,bk,2.4),ticks(380,404,58,82,6,'#8a949c',1.6,.6),
+       rect(236,98,12,5,AMB,1.2,1.5),text(136,90,'MR44',AMB,8,'bold','start',True),scratch((132,56,180,56),(260,60,320,60))]
+    return ''.join(o)
+def longview_top():
+    gm,bk,st=G(GM),G(BK),G(ST); wd=G(('#6e5236','#35261a'))
+    return ''.join([rect(10,-14,120,28,wd,3),rect(2,-15,10,30,bk,3),rect(126,-14,128,28,gm,4),hi(130,-12,120),rect(178,3,38,8,'#20262b',2,1.6),
+       rect(116,-6,138,12,bk,1.5,2),ticks(120,250,-5,5,7,'#9aa4ac',1.3,.5),rect(184,-9,52,18,bk,2,1.8),
+       rect(252,-14,78,28,gm,3),''.join(circ(264+i*12,0,3,'#0a0c0d',1) for i in range(5)),rect(328,-6,50,12,gm,2.2),rect(374,-14,34,28,bk,2.4),ticks(380,404,-13,13,6,'#8a949c',1.6,.6),rect(236,-14,12,5,AMB,1.2,1.5)])
 def farsight_side():
     gm,bk,st,pl=G(GM),G(BK),G(ST),G(('#4b5440','#262c20'))
-    o=[poly('10,62 100,56 112,58 112,96 96,102 60,114 10,110',pl),poly('44,56 100,54 100,62 44,64',bk,2)+hi(48,56,50),rect(2,62,10,50,bk,3),  # stock with raised cheek riser + pad
+    o=[poly('10,62 100,56 112,58 112,96 96,102 60,114 10,110',pl),cut(26,70,56,24,9),path('M34 112 L30 134',sw=7),path('M34 112 L30 134',stroke='#aab3b9',sw=4),rect(22,134,16,5,bk,1.5,1.6),poly('44,56 100,54 100,62 44,64',bk,2)+hi(48,56,50),rect(2,62,10,50,bk,3),  # stock with raised cheek riser + pad
        rect(98,56,92,32,gm,4),hi(102,58,84),rect(162,60,32,14,'#20262b',2,1.8),                                                                  # action
        path('M154 72 L154 100',sw=7),path('M154 72 L154 100',stroke='#aab3b9',sw=4),circ(154,104,6,st,2),                                         # bolt handle with knob
        rect(100,48,92,8,bk,1.5,2),rect(118,36,16,14,bk,2,1.8),rect(170,36,16,14,bk,2,1.8),                                                       # scope rings
@@ -52,7 +70,7 @@ def farsight_side():
     return ''.join(o)
 def farsight_top():
     gm,bk,st=G(GM),G(BK),G(ST); pl=G(('#4b5440','#262c20'))
-    return ''.join([rect(10,-14,96,28,pl,3),rect(2,-15,10,30,bk,3),rect(98,-13,92,26,gm,4),hi(102,-11,84),rect(162,3,32,8,'#20262b',2,1.6),
+    return ''.join([rect(10,-10,96,20,pl,3),cut(26,-5,56,10,5),rect(2,-15,10,30,bk,3),rect(98,-13,92,26,gm,4),hi(102,-11,84),rect(162,3,32,8,'#20262b',2,1.6),
        path('M154 6 L154 26',sw=7),path('M154 6 L154 26',stroke='#aab3b9',sw=4),circ(154,29,6,st,2),
        rect(114,-9,90,18,grad('#3a4046','#1d2226'),7,2.6),rect(198,-11,12,22,gm,3,2.4),circ(204,0,5,'#7fd69a',1.4),rect(108,-8,10,16,gm,3,2),
        rect(190,-5,150,10,gm,2),rect(190,-9,64,18,gm,3),rect(338,-10,54,20,bk,2.4),ticks(344,388,-9,9,8,'#8a949c',1.6,.6),rect(160,-13,22,5,AMB,1.2,1.5)])
@@ -80,7 +98,7 @@ def longbolt_top():
        rect(412,-16,14,32,bk,2.4),path('M120 14 q-30 10 -60 14',sw=6),path('M120 14 q-30 10 -60 14',stroke='#e0b234',sw=2.2,extra='stroke-dasharray="4 3"'),rect(222,-15,14,5,AMB,1.2,1.5)])
 guns3.MOUNTS.update({
  'lancer':{'M':((418,72),(418,0)),'O':((150,34),(150,0)),'G':((262,92),(262,0)),'B':((177,118),(177,0))},
- 'longview':{'M':((428,70),(428,0)),'O':((140,28),(140,0)),'G':((278,96),(278,0)),'B':((186,118),(186,0))},
+ 'longview':{'M':((410,70),(410,0)),'O':((210,20),(210,0)),'G':((290,96),(290,0)),'B':((118,150),(118,0))},
  'farsight':{'M':((392,68),(392,0)),'O':((160,16),(160,0)),'G':((270,96),(270,0)),'B':((164,118),(164,0))}})
 H=300;W=1180
 def row(i,n,sub,sd,tp,hs,ht,g=None,ts=0.98,tx=520,ty=110):
@@ -90,8 +108,8 @@ def row(i,n,sub,sd,tp,hs,ht,g=None,ts=0.98,tx=520,ty=110):
     c+=lab(960,24,'IN-GAME SIZE')+f'<g transform="translate(960,{ty}) scale({0.3*ts})">{tp}</g>'
     return card(10,10+i*(H+10),W-20,H,n,sub,c)
 rows=[row(0,'MR31 Lancer','Marksman rifle · skeleton stock with cheek riser, M-LOK handguard, 20-round straight mag, slim long barrel. Rings: 1 trigger hand, 2 support hand.',lancer_side(),lancer_top(),[(124,112,'1'),(262,72,'2')],[(124,0,'1'),(262,0,'2')],'lancer'),
- row(1,'MR44 Longview','Heavy marksman rifle · thumbhole stock, raised sight riser, 15-round box mag, vented forend, big muzzle brake.',longview_side(),longview_top(),[(74,126,'1'),(280,72,'2')],[(138,0,'1'),(280,0,'2')],'longview'),
- row(2,'MR90 Farsight','Bolt-action sniper rifle · integral scope, bolt handle with knob, box mag, long fluted barrel, brake. Bolt action.',farsight_side(),farsight_top(),[(118,108,'1'),(222,70,'2')],[(118,0,'1'),(222,0,'2')],'farsight'),
+ row(1,'MR44 Longview','Heavy bullpup marksman rifle · action runs to the shoulder, mag behind the grip, cheek riser, sight riser, vented shroud, big brake.',longview_side(),longview_top(),[(164,120,'1'),(292,72,'2')],[(164,0,'1'),(292,0,'2')],'longview'),
+ row(2,'MR90 Farsight','Bolt-action sniper rifle · skeleton stock with rear monopod, integral scope, bolt handle with knob, box mag, long fluted barrel, brake. Bolt action.',farsight_side(),farsight_top(),[(118,108,'1'),(222,70,'2')],[(118,0,'1'),(222,0,'2')],'farsight'),
  row(3,'RG150 Longbolt','Support railgun · twin rails with glowing coil rings, capacitor housings, power cable to its own rig. No attachments.',longbolt_side(),longbolt_top(),[(140,120,'1'),(262,74,'2')],[(140,0,'1'),(262,0,'2')],None,0.88,500,115)]
 HH=10+4*(H+10)
 open('sheet9.svg','w').write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{HH}">{defs()}<rect width="{W}" height="{HH}" fill="#0e1215"/>{"".join(rows)}</svg>')
