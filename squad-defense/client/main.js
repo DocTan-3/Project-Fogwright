@@ -264,7 +264,7 @@ function deploy(seed, size, mode) {
   hub.stop(); closePanel();
   $('menu').classList.add('hidden'); $('over').classList.add('hidden'); $('pause').classList.add('hidden');
   $('hud').classList.remove('hidden');
-  if (mode === 'op') showBanner('Boots on the ground', 'Finish every objective (top left), grab scrap on the way, then reach the landing zone. Only scrap you carry out counts.', 7);
+  if (mode === 'op') showBanner('Boots on the ground', 'Finish every objective (under the map), grab scrap on the way, then reach the landing zone. Only scrap you carry out counts.', 7);
   else showBanner('Dig in', 'Call in mines, barricades and sentries (number keys) before the wave. Bugs come from the pulsing hives. Enter starts the wave early.', 6);
   requestAnimationFrame(frame);
 }
