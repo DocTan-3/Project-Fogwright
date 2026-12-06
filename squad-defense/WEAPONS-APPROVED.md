@@ -133,3 +133,6 @@ Throwable, Shock Trooper page 2. A standard stun grenade: 6 tile radius, 3 s stu
 
 ## Shock Trooper armor (approved 2026-12-06)
 Breacher Plate (medium, Shock page 2) and Juggernaut Suit (heavy, Shock page 4). No light armor in Shock Trooper. Weight class stats only.
+
+## Close Quarters (approved 2026-12-06)
+Personal perk, Shock Trooper page 3. +20% damage on bugs within 4 tiles, all your weapons. No noise.
