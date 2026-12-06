@@ -54,3 +54,7 @@ status: RULES AND SLOTS APPROVED by Doc 09:41Z. Individual attachments pitched o
 ### MG5 Quickdraw Mag (magazine; AR, SMG, Pistol, Marksman; Air Wing page 3, rare) - APPROVED as pitched
 - Reload -25%, magazine size -20% (reserve in mags adjusted so total rounds stay the same). No tags, noise unchanged.
 - Look: slim magazine, pale blue base plate, small white arrow marking feed direction.
+
+### SU7 Hushcap Suppressor (muzzle; AR, SMG, Pistol; Medical page 3, rare) - APPROVED as pitched
+- Noise -60% (AR 14 to about 6), range -15%, damage -5%. Not usable on spray weapons.
+- Look: long matte-white tube, ribbed shroud, thin green band at front, small red cross near the base.

@@ -20,7 +20,7 @@ Crown: Pounder hammer (E), cosmetic + title
 ## Marksman
 1. Lancer (C), Ghillie Wrap (C), Lookout Pack (C), Spotter Hood (U)
 2. Longview (U), Heavy Trace (U), Echo Decoy (R), Steady Breath (R, pending)
-3. Farsight (R, pack)  [thin page]
+3. Farsight (R, pack), Eagle Scope attachment (R), Steady Bipod attachment (R)
 Crown: Longbolt railgun (E), cosmetic + title
 
 ## Combat Engineers
@@ -38,17 +38,18 @@ Crown: Pike launcher (E), cosmetic + title
 ## Field Medical
 1. Syringe (C), Medic Vest (C), Medic Cap (C), Triage Pack (C)
 2. Sparrow (U), Mend Canister (U), Adrenaline Link (U), Care Crate call (R)
-3. Second Chance (R), Surgeon's Coat (R), Surgeon's Helm (U)
+3. Second Chance (R), Surgeon's Coat (R), Surgeon's Helm (U), Hushcap Suppressor attachment (R)
 Crown: Heron Pack drone backpack (E), cosmetic + title (unchanged)
 
 ## Air Wing
-1. Kestrel (C), Skyrunner Flight Suit (C), Skyrunner Visor (C)
+1. Kestrel (C), Skyrunner Flight Suit (C), Skyrunner Visor (C), Skyline Compensator attachment (C)
 2. Haze Canister (U), Clear Head (U), Wing Pack (R), Burn Run strike (R)
-3. Hailfall strike (R, pack), Aerial Survey (R)
+3. Hailfall strike (R, pack), Aerial Survey (R), Quickdraw Mag attachment (R)
 Crown: Ironfall strike (E), cosmetic + title
 
 ## Gun Deck (ship)
 Mk I Guard Orbit, Mk II Rolling Salvo, Mk III Skybolt, Mk IV Sunsweep, Mk V Sundering Volley.
 
 ## Gaps
+(Attachments added 09:44Z fill Marksman p3, Air Wing p1/p3 and Medical p3; see ATTACHMENTS.md.)
 Marksman page 3 and Air Wing page 1/3 are thin; Medical page 3 is light.
