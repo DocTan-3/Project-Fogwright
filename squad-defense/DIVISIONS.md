@@ -198,3 +198,5 @@ Ideas floated and not chosen: a mission-end drop of "a sure division plus a few 
 ## 10. Scope update (Doc Tan, 2026-12-06)
 - **No new division yet.** Improve the existing six first; there is no art yet. The covert division and the division access pack are parked ideas.
 - Divisions also hold: **throwables, backpacks, cosmetic armors, helmets and choosable perks**, not only guns and calls.
+
+Choosable perks (decided 2026-12-06): one perk is picked before each mission from the unlocked ones, like a booster. Perks are unlocked in divisions. Open: how many perk slots, and whether perks stack with tree nodes.
