@@ -231,3 +231,7 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 - Look: boxy matte-black SMG, fat integral barrel shroud, short top rail, yellow grip band.
 
 ## Medical guns and drone
+
+### PS18 Syringe (healing dart pistol, secondary, one-handed, Medical) - APPROVED (Doc tweaks: heals teammates, stronger heal)
+- 180 RPM, mag 15 / reserve 60 (4 mags), reload 1.2 s, range 11, noise 3. Vs bugs: damage 14, pen 1. Vs teammates: heals 20 per dart, max 100 per teammate per 10 s, no revive, no self-heal, no friendly fire.
+- Look: slim white-and-red pistol, clear dart chamber on top with glowing green liquid, small cross on grip, short ribbed barrel; healing darts leave a green trail.
