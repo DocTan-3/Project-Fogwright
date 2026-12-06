@@ -160,6 +160,8 @@
   <div id="hint" class="faded"></div>
 </div>
 
+<div id="sbx" class="hidden"></div>
+<style>#sbx{position:fixed;left:8px;top:90px;z-index:20;display:flex;flex-direction:column;gap:3px;max-height:70vh;overflow:auto}#sbx button{background:#1d2127cc;color:#e8e6df;border:1px solid #555;padding:4px 10px;font:12px sans-serif;text-align:left;cursor:pointer}#sbx .sbact{border-color:#e2a62b}</style>
 <div id="menu" class="menu">
   <header class="mhead">
     <div class="who"><span class="logo" id="shipName">Squad Defense</span><span class="tag" id="rankLine"></span></div>
@@ -183,6 +185,8 @@
         <button id="deploy" class="big" type="button">Deploy</button>
         <button id="online" class="ghost wide" type="button">Play online with friends</button>
         <button class="ghost wide" data-go="mission" type="button">Change mission</button>
+        <button id="testMode" class="ghost wide" type="button">Test mode (unlock everything, nothing saved)</button>
+        <button id="sandbox" class="big hidden" type="button">Sandbox mission (spawn menu)</button>
       </div>
       <div class="sumcard" data-go="loadout">
         <div class="kicker">Your loadout <span class="edit">Change ›</span></div>
@@ -250,6 +254,7 @@
     <p class="sub">Gore <span class="goreSeg"></span></p>
     <p class="sub" style="display:flex;align-items:center;justify-content:center;gap:10px">Volume <input id="volMaster" type="range" min="0" max="100" step="5" style="width:150px"></p>
     <p class="sub" style="display:flex;align-items:center;justify-content:center;gap:10px">Gunfire <input id="volGuns" type="range" min="0" max="100" step="5" style="width:150px"></p>
+    <p class="sub" style="display:flex;align-items:center;justify-content:center;gap:10px">Voice lines <select id="voiceFreq"><option value="normal">Normal</option><option value="rare">Rare</option><option value="off">Off</option></select></p>
     <p class="sub" style="display:flex;align-items:center;justify-content:center;gap:10px">Voices <input id="volVoice" type="range" min="0" max="100" step="5" style="width:150px"></p>
     <p class="sub" style="display:flex;align-items:center;justify-content:center;gap:10px">Ambience <input id="volAmb" type="range" min="0" max="100" step="5" style="width:150px"></p>
     <div class="row2" style="justify-content:center">

@@ -358,6 +358,16 @@ export function fixProfile(p) {
   out.owned = (out.owned || []).filter((g) => findGear(g));
   return out;
 }
+// Test mode profile: level cap, every research owned, every ship deck maxed, plenty of everything.
+export function testProfile() {
+  const p = newProfile();
+  p.level = MAX_LEVEL; p.xp = 0; p.shipName = 'TEST SHIP';
+  p.bank = { scrap: 99999, bio: 99999, alloy: 99999, data: 99999 };
+  p.ship = Object.fromEntries(SHIP_DECK_IDS.map((d) => [d, 5]));
+  p.tree = TREE.map((n) => n.id);
+  p.owned = DIVISIONS.flatMap((d) => d.pages.flat());
+  return p;
+}
 export function openCyberSlots(profile) { return profile.tree.filter((id) => TREE_BY_ID[id].cyberSlot).map((id) => TREE_BY_ID[id].cyberSlot); }
 
 // Turn the profile (tree, gear) into the plain modifiers the simulation reads.

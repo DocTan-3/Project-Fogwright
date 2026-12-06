@@ -2,9 +2,9 @@
 // The client only builds an input object for the human each tick; the simulation does the rest.
 // Menu state lives in the profile (progression.js); the sim only ever sees buildFor's output.
 
-import { CROWN_TITLES } from '../src/progression.js';
+import { CROWN_TITLES, testProfile } from '../src/progression.js';
 import {
-  ATTACHMENTS, PERKS, BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS,
+  ATTACHMENTS, PERKS, BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS, ENEMIES, ENEMY_IDS, weaponFor,
 } from '../src/config.js';
 import { addDevice, createMission, spawnEnemy, step } from '../src/sim.js';
 import { isRock } from '../src/map.js';
@@ -17,7 +17,7 @@ import {
 import { shipStatus } from '../src/ship.js';
 import { createRenderer } from './render.js';
 import { createSfx } from './audio.js';
-import { loadChoice, loadProfile, saveChoice, saveProfile } from './profile.js';
+import { loadChoice, loadProfile, saveChoice, saveProfile, testMode } from './profile.js';
 import { renderDecks, renderRnd, renderSkills } from './ship.js';
 import { createHub } from './hub.js';
 import { GAME_WEAPON_ART, drawSoldier } from '../art/soldier.js';
@@ -298,8 +298,8 @@ let breachShownUntil = 0;
 // online play: the host server runs the mission; this page sends inputs and draws snapshots
 let online = null; // { net, you, snapMs, snapAt, inputAcc }
 
-function deploy(seed, size, mode) {
-  lastOnline = false;
+function deploy(seed, size, mode, sb = false) {
+  lastOnline = false; sandbox = sb; $('sbx').classList.toggle('hidden', !sb);
   const build = fitChoice();
   saveChoice(choice);
   lastSeed = seed; lastSize = size; lastMode = mode;
@@ -383,6 +383,7 @@ $('quit').onclick = () => { if (online) { lobby.leave(); online = null; } runnin
 $('volMaster').value = Math.round(sfx.volume * 100); $('volGuns').value = Math.round(sfx.gunVolume * 100);
 $('volVoice').value = Math.round(sfx.voiceVolume * 100);
 $('volVoice').oninput = (e) => sfx.setVoiceVolume(e.target.value / 100);
+$('voiceFreq').value = sfx.voiceFreq; $('voiceFreq').onchange = (e) => sfx.setVoiceFreq(e.target.value);
 $('volAmb').value = Math.round(sfx.ambienceVolume * 100);
 $('volAmb').oninput = (e) => sfx.setAmbienceVolume(e.target.value / 100);
 $('volMaster').oninput = (e) => sfx.setVolume(e.target.value / 100);
@@ -449,6 +450,7 @@ addEventListener('keydown', (e) => {
     else if (human.strats.length) { ring.open = true; ring.sel = -1; [ring.ax, ring.ay] = renderer.toWorld(mouse.sx, mouse.sy); }
   } else if (k === 'enter') pending.ready = true;
   else if (lab) labKey(k);
+  else if (sandbox) sbKey(k);
   if (['Tab', 'Space'].includes(e.code)) e.preventDefault();
 });
 addEventListener('keyup', (e) => {
@@ -508,11 +510,13 @@ function frame(now) {
     last = now;
     while (acc >= STEP_MS && !state.result) {
       if (lab) labTick();
+      if (sandbox) sbTick();
       snapshot();
       const inputs = makeInputs(state, { [human.id]: humanInput() });
       step(state, inputs);
       renderer.addEvents(state);
       announce(state);
+      if (sandbox) sbClean();
       acc -= STEP_MS;
     }
   } else last = now;
@@ -692,6 +696,53 @@ function labKey(k) {
   else if (k === 'c') renderer.gore.clear();
   else if (k === 'f') globalThis.SD_NOFOG = !globalThis.SD_NOFOG;
 }
+
+// ---- Test mode: everything unlocked, nothing saved ----
+// Reach it from the Home tab ("Test mode") or by opening the page with #test. The real save is never read after this or written:
+// saveProfile / saveChoice do nothing while testMode.on. The Sandbox mission uses the loadout picked in the Loadout tab.
+let sandbox = false, godMode = false;
+function enterTestMode() {
+  if (testMode.on) return;
+  testMode.on = true;
+  profile = testProfile();
+  choice.primary = choice.secondary = null; choice.support = null; choice.backpack = 'none'; choice.items = ['frag']; choice.stratagems = []; choice.perk = ''; choice.teamPerk = '';
+  const b = document.createElement('div'); b.id = 'testBadge'; b.textContent = 'TEST MODE · nothing is saved · reload the page to leave';
+  b.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#e2a62b;color:#111;font:700 12px sans-serif;padding:3px 14px;border-radius:0 0 6px 6px;pointer-events:none';
+  document.body.appendChild(b);
+  $('testMode').classList.add('hidden'); $('sandbox').classList.remove('hidden');
+  renderMenu();
+}
+const sbx = $('sbx');
+for (const id of ENEMY_IDS) { const b = document.createElement('button'); b.type = 'button'; b.textContent = ENEMIES[id].name; b.onclick = () => sbSpawn([id]); sbx.appendChild(b); }
+for (const [label, fn] of [['Pack (B)', () => sbSpawn(['skitter', 'skitter', 'skitter', 'skitter', 'skitter', 'warrior', 'warrior', 'spitter'])], ['Boss (V)', () => sbSpawn(['broodmother'])], ['Refill (H)', () => sbRefill()], ['God mode (J)', () => { godMode = !godMode; showBanner('God mode', godMode ? 'On' : 'Off', 1.2); }], ['Clear bugs (K)', () => { for (const e of state.enemies) e.dead = true; }]]) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; b.className = 'sbact'; sbx.appendChild(b);
+}
+$('testMode').onclick = enterTestMode;
+$('sandbox').onclick = () => deploy('sandbox', 1, 'op', true);
+function sbSpawn(types) {
+  const before = state.enemies.length;
+  labSpawn(types);
+  for (const e of state.enemies.slice(before)) e.sbx = true;
+}
+function sbRefill() {
+  human.alive = true; human.hp = human.maxHp; human.stamina = 1e9;
+  for (const g of human.guns) if (g) { const w = weaponFor(g.id, g.att); g.mag = w.mag; g.reserve = w.reserve; g.reloadLeft = 0; }
+  for (const it of human.items || []) it.charges = it.max;
+  for (const st of human.strats || []) { st.readyAt = 0; if (st.charges !== null) st.charges = Math.max(st.charges, 3); }
+  showBanner('Refilled', 'Health, ammo, items and calls', 1.2);
+}
+function sbKey(k) {
+  if (k === 'h') sbRefill();
+  else if (k === 'j') { godMode = !godMode; showBanner('God mode', godMode ? 'On' : 'Off', 1.2); }
+  else if (k === 'b') sbSpawn(['skitter', 'skitter', 'skitter', 'skitter', 'skitter', 'warrior', 'warrior', 'spitter']);
+  else if (k === 'v') sbSpawn(['broodmother']);
+  else if (k === 'k') for (const e of state.enemies) e.dead = true;
+  else if (k === 't') sbx.classList.toggle('hidden');
+}
+// the sandbox has no waves, patrols or objectives: only bugs from the menu exist, and the mission never ends
+function sbClean() { state.enemies = state.enemies.filter((e) => e.sbx); state.result = null; state.endReason = null; }
+function sbTick() { sbClean(); if (godMode) { human.alive = true; human.hp = human.maxHp; } }
+if (location.hash === '#test') enterTestMode();
 if (location.hash === '#lab' || globalThis.SD_LAB) {
   deploy('lab', 1, 'op');
   globalThis.SD_DEBUG = () => ({ state, human, spawnEnemy, labSpawn, sfx, addDevice });
