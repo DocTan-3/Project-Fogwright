@@ -1517,16 +1517,17 @@ const SET_EXTRAS = {
   breacherPlate(S, hx) {
     const { c, P, pal } = S;
     // low gorget: crescent at the back and sides of the neck
-    const g = () => { c.beginPath(); c.arc(hx - 2, 0, 18.6, Math.PI - 1.35, Math.PI + 1.35); c.arc(hx - 2, 0, 13.4, Math.PI + 1.35, Math.PI - 1.35, true); c.closePath(); };
+    const g = () => { c.beginPath(); c.arc(hx - 2, 0, 18.6, Math.PI - 1.0, Math.PI + 1.0); c.arc(hx - 2, 0, 13.4, Math.PI + 1.0, Math.PI - 1.0, true); c.closePath(); };
     P.part(g, dark(pal.armor, 0.08), hx - 14, 0, 14, { gloss: true });
   },
   juggernaut(S, hx) {
     const { c, P, pal } = S;
-    // thick standing collar ring, open at the front like a bomb-suit gorget
-    const g = () => { c.beginPath(); c.arc(hx - 1.5, 0, 23.5, 0.85, TAU - 0.85); c.arc(hx - 1.5, 0, 15.8, TAU - 0.85, 0.85, true); c.closePath(); };
-    P.part(g, dark(pal.armor, 0.05), hx - 12, 0, 18, { gloss: true, rimW: 1.4 });
-    c.save(); g(); c.clip(); c.strokeStyle = alpha(pal.trim, 0.95); c.lineWidth = 1.8; c.beginPath(); c.arc(hx - 1.5, 0, 21.2, 0.85, TAU - 0.85); c.stroke(); c.restore();
-    for (const a of [1.6, 2.4, 3.1, 3.9, 4.7]) P.rivet(hx - 1.5 + Math.cos(a) * 19.6, Math.sin(a) * 19.6, 0.7);
+    // Ring rule (Doc): nothing may circle the helmet. This is a back yoke only: a thick plate behind and
+    // beside the neck that stops well short of the front, with short red ticks instead of a ring stripe.
+    const g = () => { c.beginPath(); c.arc(hx - 1.5, 0, 23, Math.PI - 1.15, Math.PI + 1.15); c.arc(hx - 1.5, 0, 15.8, Math.PI + 1.15, Math.PI - 1.15, true); c.closePath(); };
+    P.part(g, dark(pal.armor, 0.05), hx - 14, 0, 18, { gloss: true, rimW: 1.4 });
+    for (const a of [-0.7, 0, 0.7]) { const an = Math.PI + a, x0 = hx - 1.5 + Math.cos(an) * 17, y0 = Math.sin(an) * 17, x1 = hx - 1.5 + Math.cos(an) * 22, y1 = Math.sin(an) * 22; P.line([[x0, y0], [x1, y1]], alpha(pal.trim, 0.95), 2); }
+    for (const a of [-0.9, 0.9]) P.rivet(hx - 1.5 + Math.cos(Math.PI + a) * 19.5, Math.sin(Math.PI + a) * 19.5, 0.7);
   },
 };
 const ARM_GUARD = {
