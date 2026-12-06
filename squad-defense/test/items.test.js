@@ -352,7 +352,7 @@ test('reloads send events: one per shell, done on the last (sound hooks)', () =>
 
 test('weapon sounds are packed and mapped by weapon type', async () => {
   const { SFX_DATA } = await import('../art/sfx-data.js');
-  assert.equal(Object.keys(SFX_DATA).length, 23); // 16 weapon + 7 bug sounds
+  assert.equal(Object.keys(SFX_DATA).length, 27); // 16 weapon + 8 bug + 3 step sounds
   for (const uri of Object.values(SFX_DATA)) assert.ok(uri.startsWith('data:audio/wav;base64,'));
   const { createSfx } = await import('../client/audio.js');
   assert.equal(typeof createSfx().onEvent, 'function');

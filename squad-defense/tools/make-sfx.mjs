@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const data = {};
-for (const [sub, prefix] of [['weapons', ''], ['bugs', 'bug_']]) {
+for (const [sub, prefix] of [['weapons', ''], ['bugs', 'bug_'], ['steps', 'step_']]) {
   const dir = join(root, 'audio', sub);
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.wav')).sort()) data[prefix + f.slice(0, -4)] = 'data:audio/wav;base64,' + readFileSync(join(dir, f)).toString('base64');
 }

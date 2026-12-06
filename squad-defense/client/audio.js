@@ -2,7 +2,7 @@
 // revolver, the pistol reload finish, and the shotgun per-shell reload and finish. Everything keys off sim events
 // ('shot' and 'reloaded'), so a guest hears exactly what the host's simulation says happened.
 // Types with no recording stay silent, except the Lancer battle rifle, which reuses the AR sound (deeper, slower).
-import { ENEMIES, WEAPONS } from '../src/config.js';
+import { ENEMIES, RULES, TICK_RATE, WEAPONS } from '../src/config.js';
 import { SFX_DATA } from '../art/sfx-data.js';
 
 // weapon id -> [sound, gain, playback rate] by type; null = silent
@@ -56,16 +56,16 @@ function reloadStart(kind) {
 // Mixer: every sound belongs to a category with its own gain (the knobs for tuning the balance), all feeding one master
 // through a limiter, so many fast guns at once cannot clip. Gunfire is the quietest of the main groups (Doc: too loud).
 // Explosions have no recordings yet; the category is here so they land at a sensible level when they do.
-export const CATEGORY_GAIN = { guns: 0.3, reloads: 0.6, bugs: 0.8, explosions: 0.8 };
-const MAX_VOICES = { guns: 8, reloads: 6, bugs: 8, explosions: 4 };
-const categoryOf = (name) => (name.startsWith('bug_') ? 'bugs' : name.includes('reload') ? 'reloads' : name.includes('boom') ? 'explosions' : 'guns');
+export const CATEGORY_GAIN = { guns: 0.3, reloads: 0.6, bugs: 0.8, explosions: 0.8, steps: 0.16 };
+const MAX_VOICES = { guns: 8, reloads: 6, bugs: 8, explosions: 4, steps: 4 };
+const categoryOf = (name) => (name.startsWith('step_') ? 'steps' : name.startsWith('bug_') ? 'bugs' : name.includes('reload') ? 'reloads' : name.includes('boom') ? 'explosions' : 'guns');
 const VOLUME_KEY = 'squad-defense-volume';
 
 export function createSfx() {
   let ctx = null, master = null, loading = null, active = 0;
   const buffers = {};
   let volume = 0.6;
-  const cats = {}; const live = { guns: 0, reloads: 0, bugs: 0, explosions: 0 };
+  const cats = {}; const live = { guns: 0, reloads: 0, bugs: 0, explosions: 0, steps: 0 };
   const userGuns = { v: 1 }; // the pause menu's Gunfire slider scales the guns category
   try { const s = JSON.parse(globalThis.localStorage?.getItem(VOLUME_KEY) || 'null'); if (s) { volume = s.master ?? volume; userGuns.v = s.guns ?? 1; } } catch { /* no storage */ }
   const dataToBuffer = async (uri) => {
@@ -107,6 +107,70 @@ export function createSfx() {
     return d >= range ? 0 : Math.max(0.1, 1 - d / range) ** 1.5;
   };
   function save() { try { globalThis.localStorage?.setItem(VOLUME_KEY, JSON.stringify({ master: volume, guns: userGuns.v })); } catch { /* ignore */ } }
+  // ---- footsteps and bug skitter: looping recordings whose level follows who is moving ----
+  // Ground: the mission map is all dirt, so steps are dirt_walk, and sprinting uses grass_run (the only run loop) a little
+  // slower. grass_walk is saved for when grass ground exists. The ship hub is metal deck and has no steps.
+  const loops = new Map();
+  const lastPos = new Map();
+  let lastAmbient = 0;
+  function loopVoice(key, name, cat) {
+    let v = loops.get(key);
+    if (v) return v;
+    const buf = buffers[name]; if (!buf) return null;
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const g = ctx.createGain(); g.gain.value = 0; src.connect(g); g.connect(cats[cat]);
+    src.start(0, Math.random() * buf.duration);
+    v = { src, g }; loops.set(key, v);
+    return v;
+  }
+  const setLoop = (v, level, rate) => {
+    if (!v) return;
+    v.g.gain.setTargetAtTime(level, ctx.currentTime, 0.06);
+    if (rate) v.src.playbackRate.value = rate;
+  };
+  function movement(state, me) {
+    const walk = RULES.playerSpeed / TICK_RATE;
+    const speedFor = (key, o) => {
+      const r = lastPos.get(key);
+      lastPos.set(key, { x: o.x, y: o.y, tick: state.tick });
+      if (!r || state.tick <= r.tick || state.tick - r.tick > 20) return 0;
+      return Math.hypot(o.x - r.x, o.y - r.y) / (state.tick - r.tick);
+    };
+    for (const p of state.players) {
+      const sp = p.alive ? speedFor('p' + p.id, p) : 0;
+      const wk = loopVoice('pw' + p.id, 'step_dirt_walk', 'steps'), rn = loopVoice('pr' + p.id, 'step_grass_run', 'steps');
+      let level = 0, run = false;
+      if (sp > walk * 0.3 && !p.manning && !(p.boostUntil > state.tick)) {
+        run = sp > walk * 1.25;
+        const foot = p.mods?.footstep ?? 8; // armor weight: light 4, medium 8, heavy 14 tiles
+        const weight = 0.4 + 0.6 * (foot / 14);
+        const reach = Math.max(6, foot * (run ? 1.5 : 1.2)); // how far a step carries
+        level = p === me ? weight : Math.max(0, 1 - Math.hypot(p.x - me.x, p.y - me.y) / reach) ** 1.5 * weight;
+      }
+      setLoop(wk, run ? 0 : level, 1); setLoop(rn, run ? level : 0, 0.9);
+    }
+    // bugs: the three nearest moving ones get a quiet skitter, so a swarm is not a wall of noise
+    const moving = [];
+    for (const e of state.enemies) {
+      if (e.dead) continue;
+      const sp = speedFor('e' + e.id, e);
+      const d = Math.hypot(e.x - me.x, e.y - me.y);
+      if (sp > 0.03 && d < 18 && ['swarm', 'melee'].includes(ENEMIES[e.type]?.role)) moving.push([d, e]);
+    }
+    if (lastPos.size > 400) for (const k of [...lastPos.keys()]) if (k[0] === 'e' && !state.enemies.some((e) => 'e' + e.id === k)) lastPos.delete(k);
+    moving.sort((x, y) => x[0] - y[0]);
+    for (let i = 0; i < 3; i++) {
+      const v = loopVoice('skit' + i, 'bug_skitter', 'bugs');
+      const m = moving[i];
+      setLoop(v, m ? 0.22 * Math.max(0.1, 1 - m[0] / 18) ** 1.5 : 0, m ? bugRate(m[1].type) * (0.95 + 0.05 * i) : null);
+    }
+  }
+  // if the game stops calling (paused, over, left), every loop fades out
+  if (typeof setInterval !== 'undefined') setInterval(() => {
+    if (!ctx || !loops.size) return;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (now - lastAmbient > 400) for (const v of loops.values()) setLoop(v, 0);
+  }, 250)?.unref?.(); // unref: in node (tests) the timer must not keep the process alive
   // bugs make a lot of events at once; one voice per kind every so often is plenty
   const gate = {};
   const ok = (kind, ms) => { const t = typeof performance !== 'undefined' ? performance.now() : Date.now(); if (gate[kind] && t - gate[kind] < ms) return false; gate[kind] = t; return true; };
@@ -114,7 +178,10 @@ export function createSfx() {
   return {
     // call now and then with the live state: nearby bugs chatter a little even when nothing is happening
     ambient(state, me) {
-      if (!ctx || !me || !ok('idle', 2600)) return;
+      if (!ctx || !me || ctx.state !== 'running') return;
+      lastAmbient = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      movement(state, me);
+      if (!ok('idle', 2600)) return;
       const near = state.enemies.filter((e) => !e.dead && Math.hypot(e.x - me.x, e.y - me.y) < 22);
       if (!near.length) return;
       const e = near[Math.floor(Math.random() * near.length)];
