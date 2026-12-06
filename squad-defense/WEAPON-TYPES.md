@@ -114,3 +114,5 @@ Shield rule (decided 2026-12-06): a held shield blocks bug hits from the front a
 A third weapon tier with its own slot, separate from primary and secondary. It holds the heavy launchers and the Railgun: Rocket Launcher (Pike), later the Backpack Mortar, rail weapons, and similar. The Grenade Launcher (Thumper) stays a secondary. The "Explosive" primary and secondary types are replaced by this tier. The slot is open from level 1 and starts empty until a support weapon is researched (decided). Open: how backpack items such as the Reload Rig fit with it.
 
 Support weapons that need a backpack (decided 2026-12-06): they drop with their own backpack, so the Reload Rig is not a separate unlock. The Pike comes with its rig. Open: whether the bundled backpack takes your backpack slot.
+
+Rig rule (decided 2026-12-06, like Helldivers): a support weapon that needs a rig drops with its own rig as a separate pickup. You can wear a different backpack and still carry the weapon, but reloading needs the rig to be worn, by you or a teammate who reloads it for you. Without the rig the weapon fires its loaded rounds only.
