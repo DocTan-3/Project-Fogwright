@@ -15,8 +15,7 @@ def vanguard(opts=None):
     # lower receiver + grip
     o+=[poly('108,86 214,86 214,106 196,106 196,112 108,112',pl),
         poly('122,106 150,106 132,148 106,148',pl),stipple_poly('122,106 150,106 132,148 106,148'),
-        path('M170 108 q2 22 -22 20',sw=2.2),  # trigger guard
-        rect(160,100,5,13,bk,1.5), # trigger
+        path('M170 108 q2 22 -22 20',sw=5.6),path('M170 108 q2 22 -22 20',stroke='#8b959c',sw=2.8000000000000003),poly('157,108 162,108 158,121 154,120','#aab3b9'),  # trigger guard
         rect(180,96,10,5,st,1.5), # mag release
         circ(130,98,3.5,st,1.4),circ(204,96,3,st,1.2),rect(120,90,14,4,st,1)] # selector
     # magwell + mag
@@ -68,7 +67,7 @@ def garrison():
     # lower + grip + mag (straight steel mag)
     o+=[poly('112,92 220,92 220,108 112,108',tn),
         poly('124,104 150,104 132,144 108,144',tn),stipple_poly('124,104 150,104 132,144 108,144'),
-        path('M148 104 q-2 20 22 18',sw=2.2),rect(160,98,5,13,bk,1.5),
+        path('M170 104 q2 20 -22 18',sw=5.6),path('M170 104 q2 20 -22 18',stroke='#8b959c',sw=2.8000000000000003),poly('157,104 162,104 158,117 154,116','#aab3b9'),
         poly('172,106 204,106 206,150 174,150',grad('#8a949c','#4a525a'),2.5),
         ticks(178,200,114,146,6,OL,1.2,.35),rect(170,148,38,6,bk,1.5,2),circ(188,128,2,'#1a1d1f',1)]
     # gas piston above barrel + heavy handguard
@@ -93,7 +92,7 @@ def plainsman():
     # mag well + mag base
     o+=[]
     # trigger guard + trigger
-    o+=[path('M136 98 q2 24 32 22 L178 118 L176 98',sw=2.6),rect(150,100,4,13,bk,1.2,1.5)]
+    o+=[path('M136 98 q2 24 32 22 L178 118 L176 98',sw=6),path('M136 98 q2 24 32 22 L178 118 L176 98',stroke='#8b959c',sw=3),poly('149,98 154,98 150,112 146,111','#aab3b9')]
     # slide
     o+=[rect(56,44,178,34,gm,4),hi(60,46,166),
         rect(150,50,40,12,'#20262b',2,1.8),rect(152,52,34,4,gm,1,1.2), # ejection port + extractor
@@ -118,7 +117,7 @@ def scattergun():
         rect(170,58,38,16,'#20262b',2,1.8),rect(180,60,16,5,gm,1,1.2),
         rect(168,82,34,9,bk,2,1.8),circ(185,86.5,2,st,1),
         circ(114,60,2.4,st,1),circ(206,92,2.4,st,1),
-        path('M172 100 q2 22 -22 20',sw=2.4),rect(162,94,5,12,bk,1.5),
+        path('M172 100 q2 22 -22 20',sw=5.8),path('M172 100 q2 22 -22 20',stroke='#8b959c',sw=3.0),poly('159,100 164,100 160,113 156,112','#aab3b9'),
         poly('122,98 150,98 134,138 110,138',wd,2.4),stipple_poly('122,98 150,98 134,138 110,138')]
     # side-saddle: shell carrier strap on the receiver side, shells standing in loops
     o+=[rect(110,62,56,20,cv,3,2.2),line(112,64,164,64,'#8fa088',1,.5)]

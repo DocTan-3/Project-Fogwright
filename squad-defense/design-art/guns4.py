@@ -12,7 +12,7 @@ def warhorse_side():
        rect(128,46,70,10,grad('#59636b','#2f373d'),2,2),line(134,50,192,50,'#aab3b9',1,.4),circ(130,51,2.4,st,1),  # feed cover + hinge
        rect(150,100,64,38,grad('#556048','#2e3626'),3,2.6),rect(156,106,52,5,'#2a3024',1,1),ticks(160,204,114,134,8,'#1a1f17',2,.5),  # ammo box
        path('M196 100 q4 -14 14 -10',sw=5),path('M196 100 q4 -14 14 -10',stroke='#d7b25a',sw=2.4,extra='stroke-dasharray="3 2"'),  # belt into the feed tray
-       poly('112,98 140,98 126,138 100,138',pl),stipple_poly('112,98 140,98 126,138 100,138'),path('M164 98 q2 22 -22 20',sw=2.4),rect(152,94,5,12,bk,1.5)]
+       poly('112,98 140,98 126,138 100,138',pl),stipple_poly('112,98 140,98 126,138 100,138'),path('M164 98 q2 22 -22 20',sw=5.8),path('M164 98 q2 22 -22 20',stroke='#8b959c',sw=3.0),poly('151,98 156,98 152,111 148,110','#aab3b9')]
     o+=[rect(234,56,92,34,gm,3),''.join(circ(244+i*13,64+(j*12),2.3,'#101418',.5) for i in range(7) for j in range(2)),hi(236,58,88),  # perforated shroud
         rect(322,68,64,14,gm,2.2),rect(382,62,26,26,bk,2),ticks(388,404,64,86,5,'#8a949c',1.6,.6),
         path('M300 56 Q318 36 336 56',sw=5),path('M300 56 Q318 36 336 56',stroke='#8a949c',sw=2),   # carry handle
@@ -41,7 +41,7 @@ def marshal_side():
        rect(246,50,14,16,bk,2),rect(250,42,6,9,bk,1,1.6),                                       # front sight
        rect(250,76,6,8,st,1,1.5),line(200,82,256,82,'#9aa4ac',3.4,1),                          # ejector rod
        path('M54 58 q-16 -2 -12 14 l14 6 z',gm,2.4),                                           # hammer
-       path('M118 96 q2 22 34 22 L164 100',sw=2.6),rect(138,98,4,13,bk,1.2,1.5),
+       path('M118 96 q2 22 34 22 L164 100',sw=6),path('M118 96 q2 22 34 22 L164 100',stroke='#8b959c',sw=3),poly('136,98 141,98 138,112 133,111','#aab3b9'),
        rect(60,44,12,8,bk,1.5,1.8),text(86,76,'RV50',AMB,8,'bold','start',True),rect(160,44,28,5,AMB,1.2,1.5),
        scratch((120,50,160,50),(70,60,110,60),(170,56,230,56))]
     return ''.join(o)
@@ -57,7 +57,7 @@ def cinder_side():
     o=[poly('10,66 60,62 100,64 100,100 56,104 28,112 10,106',pl),rect(2,62,10,46,bk,3),
        rect(100,56,110,42,gm,4),hi(104,58,102),circ(142,70,10,'#0e1215',2.4),circ(142,70,7,'#e8eef0',1),path('M142 70 l5 -4',sw=1.6),   # pressure gauge
        rect(116,46,28,10,bk,2,2),rect(162,64,40,14,'#20262b',2,1.8),
-       poly('112,98 140,98 126,138 100,138',pl),stipple_poly('112,98 140,98 126,138 100,138'),path('M164 98 q2 22 -22 20',sw=2.4),rect(152,94,5,12,bk,1.5)]
+       poly('112,98 140,98 126,138 100,138',pl),stipple_poly('112,98 140,98 126,138 100,138'),path('M164 98 q2 22 -22 20',sw=5.8),path('M164 98 q2 22 -22 20',stroke='#8b959c',sw=3.0),poly('151,98 156,98 152,111 148,110','#aab3b9')]
     # pressure tank under barrel with straps, valve and hose
     o+=[rect(150,100,118,32,rd,16,2.8),hi(160,104,98,2,.3),rect(176,98,10,36,bk,2,1.8),rect(238,98,10,36,bk,2,1.8),
         rect(196,92,14,10,br,2,2),path('M203 92 q-2 -16 -26 -14 L172 78',sw=4),path('M203 92 q-2 -16 -26 -14 L172 78',stroke='#e0b234',sw=1.6,extra='stroke-dasharray="3 2"'),
@@ -69,8 +69,9 @@ def cinder_side():
     return ''.join(o)
 def cinder_top():
     gm,bk,st=G(GM),G(BK),G(ST); rd=grad('#c8482e','#6e2014'); pl=grad('#7a4a2a','#3c2312')
-    o=[rect(10,-14,94,28,pl,3),rect(2,-15,10,30,bk,3),rect(100,-14,110,28,gm,4),hi(104,-12,102),rect(116,-8,28,16,bk,2,2),circ(142,0,7,'#e8eef0',1.4),
-       rect(150,-18,118,36,rd,17,2.8),rect(176,-20,10,40,bk,2,1.8),rect(238,-20,10,40,bk,2,1.8),rect(196,-6,14,12,'#d7b25a',2,1.8),   # tank is wider than the receiver
+    # tank hangs UNDER the barrel: draw it first so the receiver/barrel cover its middle; only its wider flanks + straps peek out either side
+    o=[rect(150,-18,118,36,rd,17,2.8),rect(176,-20,10,40,bk,2,1.8),rect(238,-20,10,40,bk,2,1.8),
+       rect(10,-14,94,28,pl,3),rect(2,-15,10,30,bk,3),rect(100,-14,110,28,gm,4),hi(104,-12,102),rect(116,-8,28,16,bk,2,2),circ(142,0,7,'#e8eef0',1.4),
        rect(208,-7,86,14,gm,2.2),rect(292,-11,60,22,gm,3),ticks(298,346,-9,9,7,OL,2.4,.5),poly('350,-14 392,-22 392,22 350,14',bk),rect(386,-24,8,48,st,2),
        circ(398,8,3,'#4fc3f7',1.2)]
     return ''.join(o)
@@ -79,7 +80,7 @@ def doorkicker_side():
     gm,bk,st=G(GM),G(BK),G(ST); wd=grad('#8a5a34','#4a2c18')
     o=[poly('30,72 96,66 130,66 130,98 96,100 60,108 30,100',wd),rect(22,70,10,32,bk,3),path('M36 80 q30 -6 80 -8 M36 90 q30 -3 70 -4',sw=1,stroke='#2a160b',extra='opacity=".55"'),
        rect(126,58,74,38,gm,4),hi(130,60,66),rect(136,50,44,8,bk,2,2),circ(168,76,3,st,1.2),                     # receiver + top lever
-       poly('130,92 160,92 144,130 120,130',wd,2.4),stipple_poly('130,92 160,92 144,130 120,130'),path('M162 94 q-2 20 22 18',sw=2.4),rect(172,92,5,12,bk,1.5),
+       poly('130,92 160,92 144,130 120,130',wd,2.4),stipple_poly('130,92 160,92 144,130 120,130'),path('M184 94 q2 20 -22 18',sw=5.8),path('M184 94 q2 20 -22 18',stroke='#8b959c',sw=3.0),poly('171,94 176,94 172,107 168,106','#aab3b9'),
        rect(198,58,112,30,gm,3),line(200,73,308,73,OL,2.6,.9),hi(200,60,108),rect(196,56,10,34,bk,2),         # barrels (one seen, the other behind) + hinge block
        rect(210,88,60,8,grad('#9a5e34','#52301a'),3,2),ticks(216,264,89,95,8,'#2a160b',2,.6),                    # forend
        rect(306,54,22,38,bk,2),''.join(f'<polygon points="{326},{58+i*8} {334},{62+i*8} {326},{66+i*8}" fill="#8a949c" stroke="{OL}" stroke-width="1.6"/>' for i in range(4)),   # serrated breaching crown

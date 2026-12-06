@@ -1,0 +1,1 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();for(const n of ['za','zb','zc','zd','ze','zf']){const p=await b.newPage({viewport:{width:500,height:400}});await p.goto('file://'+process.cwd()+'/'+n+'.svg');await p.screenshot({path:n+'.png'});}await b.close();})();
