@@ -219,6 +219,24 @@ export function generateOpMap(seed, opts = {}) {
     ramps.push({ x: x + 0.5, y: y + 0.5, lvl: height[k], down: dir });
   }
 
+  // the ramp mask the art and the tests read: every open tile that took the place of a cliff, plus the
+  // tiles of any last-resort tunnel, i.e. every place where a level change is possible
+  map.ramp = new Array(N).fill(0);
+  for (const k of rampTiles) if (tiles[k] === FLOOR) map.ramp[k] = 1;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const k = y * w + x;
+    if (tiles[k] !== FLOOR) continue;
+    // the high side of any step between open tiles is ramp, whatever cut it (so art == where levels change)
+    if (DIRS.some(([dx, dy]) => tiles[k + dy * w + dx] === FLOOR && height[k + dy * w + dx] < height[k])) map.ramp[k] = 1;
+  }
+  // a ramp record with no step anywhere near it leads nowhere: drop it
+  for (let i = ramps.length - 1; i >= 0; i--) {
+    const q = ramps[i], cx = Math.floor(q.x), cy = Math.floor(q.y);
+    let ok = false;
+    for (let yy = cy - 4; yy <= cy + 4 && !ok; yy++) for (let xx = cx - 4; xx <= cx + 4 && !ok; xx++) if (map.ramp[yy * w + xx] === 1) ok = true;
+    if (!ok) ramps.splice(i, 1);
+  }
+
   // 10. fuel tanks on open ground
   const tanks = [];
   for (let t = 0; t < 800 && tanks.length < OPS.tank.count; t++) {
