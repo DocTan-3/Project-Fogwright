@@ -12,6 +12,7 @@ import { armorOf } from '../src/armor.js';
 import { blocksShot, heightAt, isRock } from '../src/map.js';
 import { viewCone, visibleEnemyIds } from '../src/vision.js';
 import { buildMiniTerrain, buildTerrain } from './terrain.js';
+import { createGore } from './gore.js';
 
 // [body, barrel, half size in tiles, barrel width]
 const SENTRY_LOOK = {
@@ -33,6 +34,8 @@ const TERRAIN_PX = 16;
 export function createRenderer(canvas, mini) {
   const ctx = canvas.getContext('2d');
   const mctx = mini ? mini.getContext('2d') : null;
+  const gore = createGore();
+  let lastDraw = 0;
   const fx = []; // short-lived visual effects from sim events
   const fog = document.createElement('canvas');
   const fctx = fog.getContext('2d');
@@ -82,16 +85,17 @@ export function createRenderer(canvas, mini) {
   const toWorld = (sx, sy) => [(sx - ox) / scale, (sy - oy) / scale];
   const onScreen = (x, y, pad = 2) => { const [sx, sy] = toScreen(x, y); return sx > -pad * scale && sy > -pad * scale && sx < W + pad * scale && sy < H + pad * scale; };
 
-  function reset() { pings.clear(); lastSweep = null; exploredFor = null; cam.ready = false; fx.length = 0; terrainFor = null; pendingCalls.clear(); lastPos.clear(); }
+  function reset() { gore.clear(); pings.clear(); lastSweep = null; exploredFor = null; cam.ready = false; fx.length = 0; terrainFor = null; pendingCalls.clear(); lastPos.clear(); }
 
   function addEvents(state) {
+    gore.addEvents(state.events);
     for (const e of state.events) {
       if (e.type === 'deflect') fx.push({ kind: 'spark', x: e.x, y: e.y, t: 0, life: 6, color: '#e8eef5' });
       else if (e.type === 'scrap') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.7, t: 0, life: 10, color: LOOT_COLORS[e.res]?.[0] ?? '#e8c86a' });
       else if (e.type === 'drop') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 1.2, t: 0, life: 14, color: '#ffd27a' });
       else if (e.type === 'boom') fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#ff9a3c' });
       else if (e.type === 'tank_boom') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 3.2, t: 0, life: 20, color: '#ff5a2a' });
-      else if (e.type === 'kill') fx.push({ kind: 'burst', x: e.x, y: e.y, t: 0, life: 10, color: COLORS[e.enemy] || '#fff' });
+      else if (e.type === 'kill') { if (!gore.enabled()) fx.push({ kind: 'burst', x: e.x, y: e.y, t: 0, life: 10, color: COLORS[e.enemy] || '#fff' }); }
       else if (e.type === 'place') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.8, t: 0, life: 8, color: '#9fe' });
       else if (e.type === 'reinforce') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 1.4, t: 0, life: 16, color: '#7fd0ff' });
       else if (e.type === 'heal' || e.type === 'resupply') fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#7dff9a' });
@@ -108,6 +112,7 @@ export function createRenderer(canvas, mini) {
       terrain = buildTerrain(state.map, TERRAIN_PX);
       miniTerrain = buildMiniTerrain(state.map);
       terrainFor = state.map;
+      gore.setMap(state.map);
     }
     const me = state.players.find((p) => p.id === view.humanId);
     const lerpP = (p) => { const q = prev.get(`p${p.id}`); return q ? [q[0] + (p.x - q[0]) * alpha, q[1] + (p.y - q[1]) * alpha] : [p.x, p.y]; };
@@ -123,6 +128,12 @@ export function createRenderer(canvas, mini) {
     ctx.fillRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(terrain, ox, oy, state.map.w * scale, state.map.h * scale);
+    const tNow = performance.now();
+    gore.update(view.paused ? 0 : Math.min(0.05, (tNow - lastDraw) / 1000));
+    lastDraw = tNow;
+    const V = { ox, oy, scale, W, H };
+    gore.drawGround(ctx, V);
+    gore.drawRest(ctx, V);
     drawWalls(state);
     if (state.base) drawBase(state);
     drawZones(state);
@@ -134,6 +145,7 @@ export function createRenderer(canvas, mini) {
     for (const e of state.enemies) if (seen.has(e.id) && onScreen(e.x, e.y)) drawEnemy(e, lerp(e));
     state0 = state;
     for (const p of state.players) drawPlayer(p, lerpP(p), view);
+    gore.drawAir(ctx, V);
     for (const s of state.shots) if (onScreen(s.x, s.y)) drawShot(s, lerp(s));
     drawFx();
     drawFog(state, me, lerpP);
@@ -403,6 +415,7 @@ export function createRenderer(canvas, mini) {
   // Darkness everywhere except what the squad sees: each member's cone (from the active weapon)
   // and small all-around circle, ray-cast against solid tiles, plus sentry ranges.
   function drawFog(state, me, lerpP) {
+    if (globalThis.SD_NOFOG) return; // gore lab only: F toggles the darkness
     fctx.globalCompositeOperation = 'source-over';
     fctx.clearRect(0, 0, W, H);
     fctx.fillStyle = 'rgba(4,6,4,0.66)';
@@ -607,5 +620,5 @@ export function createRenderer(canvas, mini) {
     ctx.fillStyle = color; ctx.fillRect(x, y, w * Math.max(0, Math.min(1, f)), h);
   }
 
-  return { draw, addEvents, toWorld, toScreen, reset, toggleMap: () => { mapOpen = !mapOpen; } };
+  return { draw, addEvents, toWorld, toScreen, reset, toggleMap: () => { mapOpen = !mapOpen; }, gore };
 }

@@ -55,6 +55,7 @@
   input, select { background: #11151a; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; }
   button { background: var(--accent); color: #1a1405; border: 0; border-radius: 3px; padding: 10px 20px; font: inherit; font-weight: 700; cursor: pointer; }
   button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .goreSeg button { padding: 3px 10px; margin-left: 4px; } .goreSeg button.on { background: var(--accent); color: #1a1405; border-color: var(--accent); }
   table { border-collapse: collapse; width: 100%; font-size: 13px; }
   th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
   th { color: var(--dim); font-weight: 600; }
@@ -222,6 +223,7 @@
         <div class="opt"><div class="t">Move and aim</div><div class="d">WASD to move, Shift to run (uses stamina), mouse to aim, click to fire.</div></div>
         <div class="opt"><div class="t">Weapons</div><div class="d">R reload, Q swap. Your view cone comes from the weapon in your hands.</div></div>
         <div class="opt"><div class="t">Support and items</div><div class="d">1 to 5 call in support at the cursor. Z and X use backup items.</div></div>
+        <div class="opt"><div class="t">Gore</div><div class="d">Blood splatter, corpses and flying parts. Off keeps the screen clean; Low paints kills only; High paints every hit and gibs. <span class="goreSeg"></span></div></div>
         <div class="opt"><div class="t">Other</div><div class="d">Enter starts the wave early (Hold the base). Esc pauses. Gamepad and touch controls come with the crossplay milestone.</div></div>
       </div>
     </section>
@@ -234,6 +236,7 @@
   <div class="card" style="max-width:420px;text-align:center;margin-top:18vh">
     <h1>Paused</h1>
     <p class="sub">Esc to resume.</p>
+    <p class="sub">Gore <span class="goreSeg"></span></p>
     <div class="row2" style="justify-content:center">
       <button id="resume" type="button">Resume</button>
       <button class="ghost" id="quit" type="button">Abandon mission</button>
