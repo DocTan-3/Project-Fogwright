@@ -496,7 +496,7 @@ function updatePlayer(state, p, inp) {
   const g = p.guns[p.slot];
   const w = wOf(g);
   if (g.cd > 0) g.cd--;
-  if (inp.reload && !(p.boostUntil > t)) startReload(p, g, w);
+  if (inp.reload && !(p.boostUntil > t)) { const was = g.reloadLeft; startReload(p, g, w); if (!was && g.reloadLeft) state.events.push({ type: 'reload_start', id: p.id, kind: g.id }); }
   if (g.reloadLeft > 0 && w.roundReload && inp.fire && g.mag > 0 && g.cd === 0) g.reloadLeft = 0; // shell-by-shell reloads can be cut short by firing
   if (g.reloadLeft > 0) {
     g.reloadLeft--;
@@ -508,7 +508,7 @@ function updatePlayer(state, p, inp) {
     fireWeapon(state, p, g, w, inp);
   } else if (inp.fire && g.cd === 0) {
     if (g.mag > 0) fireWeapon(state, p, g, w, inp);
-    else startReload(p, g, w);
+    else { startReload(p, g, w); if (g.reloadLeft) state.events.push({ type: 'reload_start', id: p.id, kind: g.id }); }
   }
   if (inp.ready && (state.phase === 'prep' || state.phase === 'intermission')) state.phaseEndsAt = Math.min(state.phaseEndsAt, t + 1);
   if (inp.item === 0 || inp.item === 1) useItem(state, p, inp.item, inp);

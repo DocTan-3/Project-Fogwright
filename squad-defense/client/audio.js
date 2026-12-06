@@ -31,10 +31,27 @@ function reloadSound(kind, done) {
 }
 
 // Bug voices. Five recordings from Doc, names told nothing, so they were matched by length and brightness:
-// short sharp = attack, two short soft ones = hurt, the loudest long one = death, the long steady one = idle.
+// short sharp = attack ("alien 1" is a second attack voice), two short soft ones = hurt, the loudest long one = death, the long steady
+// one = idle. "low alien" is the deep voice for heavy bugs and bosses (attack and idle).
 // Bigger bugs play the same recordings lower and slower.
 const BUG_PITCH = { swarm: 1.12, melee: 1, ranged: 0.95, heavy: 0.8, boss: 0.62, structure: 0.7 };
 const bugRate = (type) => BUG_PITCH[ENEMIES[type]?.role] ?? 1;
+
+// Whole-reload recordings (Doc: the unnamed files), played when a reload starts. Matched by length: the quickest to the SMG,
+// the longest to the LMG belt box, the heavy 1 s one to launchers, the several-click one to the revolver.
+function reloadStart(kind) {
+  const w = WEAPONS[kind];
+  if (!w) return null;
+  switch (w.type) {
+    case 'ar': return ['ar_reload', 0.65, 1];
+    case 'smg': return ['smg_reload', 0.65, 1];
+    case 'lmg': return ['lmg_reload', 0.7, 1];
+    case 'marksman': return ['marksman_reload', 0.65, kind === 'sniper' ? 0.9 : 1];
+    case 'pistol': return kind === 'magnum' ? ['revolver_reload', 0.65, 1] : null; // other pistols play the finish click instead
+    case 'explosive': case 'support': return w.disposable ? null : ['launcher_reload', 0.7, kind === 'railgun' ? 0.85 : 1];
+    default: return null;
+  }
+}
 
 export function createSfx() {
   let ctx = null, master = null, loading = null, active = 0;
@@ -83,17 +100,21 @@ export function createSfx() {
       const near = state.enemies.filter((e) => !e.dead && Math.hypot(e.x - me.x, e.y - me.y) < 22);
       if (!near.length) return;
       const e = near[Math.floor(Math.random() * near.length)];
-      play(['bug_idle', 0.35, bugRate(e.type)], bugLoud(me, e));
+      const big = ['heavy', 'boss'].includes(ENEMIES[e.type]?.role);
+      play(big ? ['bug_low', 0.4, 0.9] : ['bug_idle', 0.35, bugRate(e.type)], bugLoud(me, e));
     },
     // call once per sim event; `players` is state.players, `me` the local player
     onEvent(e, players, me) {
       if (!ctx) return;
-      if (e.type === 'bug_attack') { if (ok('atk', 90)) play(['bug_attack', 0.55, bugRate(e.bug)], bugLoud(me, e)); return; }
+      if (e.type === 'bug_attack') { if (ok('atk', 90)) { const big = ['heavy', 'boss'].includes(ENEMIES[e.bug]?.role); play(big ? ['bug_low', 0.6, 1] : [Math.random() < 0.4 ? 'bug_alien1' : 'bug_attack', 0.55, bugRate(e.bug)], bugLoud(me, e)); } return; }
       if (e.type === 'hit') { if (ok('hurt', 110)) play([Math.random() < 0.5 ? 'bug_hurt1' : 'bug_hurt2', 0.4, bugRate(e.bug)], bugLoud(me, e)); return; }
       if (e.type === 'kill') { if (ok('death', 70)) play(['bug_death', 0.65, bugRate(e.bug)], bugLoud(me, e)); return; }
       if (e.type === 'shot') {
         const who = players.find((p) => p.id === e.id);
         play(fireSound(e.kind), loudness(me, who, 45));
+      } else if (e.type === 'reload_start') {
+        const who = players.find((p) => p.id === e.id);
+        play(reloadStart(e.kind), loudness(me, who, 14));
       } else if (e.type === 'reloaded') {
         const who = players.find((p) => p.id === e.id);
         play(reloadSound(e.kind, e.done), loudness(me, who, 14));
