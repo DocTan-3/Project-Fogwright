@@ -31,7 +31,7 @@ export const MIL = {
 
 export const STRUCTURES = {
   sentry: { name: 'Sentry Turret', group: 'Defenses', game: 'turret', blurb: 'One shared turret body on an outrigger pad; opts.weapon picks gun (twin barrels, swarms), rocket (4-tube pod, armor) or flame (nozzle and fuel bottles, close lanes).' },
-  heavy_sentry: { name: 'Heavy Sentry', group: 'Defenses', game: 'heavy_sentry', blurb: 'Stratagem drop: autocannon behind a shield plate, ammo belt.' },
+  heavy_sentry: { name: 'Heavy Sentry', group: 'Defenses', game: 'heavy_sentry', blurb: 'Support drop: autocannon behind a shield plate, ammo belt.' },
   barricade: { name: 'Barricade', group: 'Defenses', game: 'barricade', blurb: 'Concrete barrier faced with steel plate and hazard paint.' },
   mine: { name: 'Mine', group: 'Defenses', game: 'mine', blurb: 'Pressure mine with prongs and a blinking arm light.' },
   at_mine: { name: 'Anti-Tank Mine', group: 'Defenses', game: null, blurb: 'Heavy plate mine: only big bugs set it off; cracks armor plates.' },
@@ -808,7 +808,7 @@ export function drawCreep(ctx, x, y, size, opts = {}) {
   c.restore();
 }
 
-// Blast crater from a stratagem or a fuel tank.
+// Blast crater from a support call or a fuel tank.
 export function drawCrater(ctx, x, y, size, opts = {}) {
   const G = GROUNDS[opts.ground] || GROUNDS.rust;
   const R = rng(opts.seed || 1);

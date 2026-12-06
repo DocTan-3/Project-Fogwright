@@ -18,9 +18,9 @@ Weapons keep fixed stats. The tree makes the soldier stronger, not the gun, so n
 | Weapon mastery | None for now |
 | Failed mission | Keep XP, lose any loot you were carrying |
 | Rank names | Real military ranks |
-| Scrap | Mission loot like Helldivers samples: picked up, dropped when you go down, banked only on extraction, spent after missions |
-| Gear unlocks | Ship R&D divisions (themed, like warbonds, earned with mission resources); divisions are gear themes, not support colors |
-| Division unlocks | Pages in order, like warbonds |
+| Scrap | Mission loot (samples you carry out): picked up, dropped when you go down, banked only on extraction, spent after missions |
+| Gear unlocks | Ship R&D divisions (themed gear packs, earned with mission resources); divisions are gear themes, not support colors |
+| Division unlocks | Pages in order |
 | Vehicles and mechs | After the ship hub milestone |
 | Rocket launcher | Starts as a disposable single-shot tube; reloadable backpack launchers later from the Explosives Division |
 | Level 1 | Basic guns and grenades only, no support calls |
@@ -100,7 +100,7 @@ Respecs cost resources (refunding a node costs scrap), so builds matter but are 
 
 ## Difficulty tiers
 
-Real power growth needs the bugs to grow too. Operations get Helldivers-style tiers (1 Trivial to 10 Impossible), each with a recommended level. Higher tiers add:
+Real power growth needs the bugs to grow too. Operations get ten difficulty tiers (1 Recruit to 10 Annihilation), each with a recommended level. Higher tiers add:
 - more heat at the start, and faster escalation
 - more elites, and more armor (ravagers earlier, armored variants)
 - more objectives and longer holds (this also answers "operations are too short")
@@ -121,7 +121,7 @@ Each mission type yields its own resource, so what you need decides which missio
 
 All resources work the same way as scrap does now: picked up, dropped when you go down, banked only on extraction.
 
-**R&D unlocks gear**, not power. It is split into **divisions**, themed collections that work like Helldivers warbonds, except they're earned with mission resources and never bought with money (Doc, 2026-12-06). Divisions are gear themes, not support colors: one division mixes weapons, armor and support calls of several helmet colors (decided). Your tree branches and your helmet light come from what you equip, whichever division it came from.
+**R&D unlocks gear**, not power. It is split into **divisions**, themed collections that work like unlockable gear packs, except they're earned with mission resources and never bought with money (Doc, 2026-12-06). Divisions are gear themes, not support colors: one division mixes weapons, armor and support calls of several helmet colors (decided). Your tree branches and your helmet light come from what you equip, whichever division it came from.
 
 **Basic Issue** (free, level 1): Assault Rifle, Sidearm, Frag Grenade, cadet armor and helmet. No support calls (a level 1 cadet really is level 1).
 
@@ -136,14 +136,14 @@ All resources work the same way as scrap does now: picked up, dropped when you g
 | **Armored Division** | Vehicles and mechs | Called-in exosuit mech, light walker, armored transport | Alloy, data cores (expensive, high tier) |
 
 **Rocket launchers** (Doc, 2026-12-06):
-- The first rocket launcher is the **Disposable Rockets** call, like the Helldivers EAT. It drops two single-shot tubes that anyone can grab.
+- The first rocket launcher is the **Disposable Rockets** call, a one-shot anti-tank tube. It drops two single-shot tubes that anyone can grab.
 - Picking a tube up stows your secondary, and you get the secondary back once the tube is fired.
 - Reloadable launchers with a backpack come later from the Explosives Division.
 - This is already in the playable build.
 
 **Vehicles and mechs are new scope.** They need boarding and leaving, driving physics on the tile grid, bug targeting, friendly fire, net sync, and their own touch and gamepad controls. That's the biggest single feature on the list, probably as large as the operations milestone. Decided: vehicles and mechs come after the ship hub milestone. The Armored Division stays on paper until then.
 
-**Unlocking inside a division** (decided): pages in order, like warbonds.
+**Unlocking inside a division** (decided): pages in order.
 - Each division has pages of about 6 to 8 items.
 - Buying enough items on a page opens the next page.
 - Each page also has a minimum level, so a cadet can't skip straight to the railgun.

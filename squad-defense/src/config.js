@@ -39,7 +39,7 @@ export const RULES = {
   baseHalf: 1.5, // base is a 3x3 block
 };
 
-// ---- Scrap: mission loot, like Helldivers samples ---------------------------------
+// ---- Scrap: mission loot, picked up, dropped on death, banked on extraction ---------------------------------
 // Scrap is not spent in the field. Players pick it up from caches on the map and from elites,
 // bosses and nests; a player who goes down drops what they carry; only scrap carried onto the
 // dropship is banked. Banked scrap is spent between missions (leveling and the ship hub, later).
@@ -95,7 +95,7 @@ export const WEAPONS = {
   rocket: { name: 'Rocket Launcher', ap: 4, view: [18, 0.906], dmg: 110, rate: 30, mag: 1, reserve: 8, reload: sec(2.5), range: 18, speed: 18, spread: 0, pellets: 1, pierce: 0, splash: 2.0 },
   grenade_launcher: { name: 'Grenade Launcher', ap: 3, view: [13, 0.819], dmg: 60, rate: 12, mag: 6, reserve: 24, reload: sec(3), range: 12, speed: 14, spread: 0.03, pellets: 1, pierce: 0, splash: 1.6 },
   // reserved for a later fifth class (Headhunter)
-  // disposable one-shot tube from the Rocket Launcher Drop (like a Helldivers EAT); reloadable
+  // disposable one-shot tube from the Rocket Launcher Drop (a one-shot anti-tank tube); reloadable
   // launchers come later from an explosives R&D division
   eat: { name: 'Disposable Rocket', ap: 4, view: [18, 0.906], dmg: 130, rate: 30, mag: 1, reserve: 0, reload: sec(1), range: 18, speed: 20, spread: 0, pellets: 1, pierce: 0, splash: 2.0, disposable: true },
   railgun: { name: 'Railgun', ap: 4, view: [24, 0.974], dmg: 150, rate: 30, mag: 5, reserve: 35, reload: sec(2.5), range: 24, speed: 80, spread: 0, pellets: 1, pierce: 6, splash: 0 },
@@ -117,15 +117,15 @@ export const MOD_CAPS = { armor: 0.5, cd: 0.6, spread: 0.8 };
 // Real power growth needs the bugs to grow too. A tier scales the swarm's spawn budgets and
 // health; each recommends a level. Missions without a tier use 1 and 1 (the tuned baseline).
 export const TIERS = [
-  { name: 'Trivial', level: 1, budget: 0.45, hp: 0.8 },
-  { name: 'Easy', level: 3, budget: 0.6, hp: 0.9 },
-  { name: 'Medium', level: 6, budget: 0.75, hp: 0.95 },
-  { name: 'Challenging', level: 10, budget: 0.9, hp: 1 },
-  { name: 'Hard', level: 15, budget: 1, hp: 1 },
-  { name: 'Extreme', level: 20, budget: 1.1, hp: 1.1 },
-  { name: 'Suicide Mission', level: 28, budget: 1.2, hp: 1.2 },
-  { name: 'Impossible', level: 36, budget: 1.3, hp: 1.3 },
-  { name: 'Helldive', level: 45, budget: 1.4, hp: 1.45 },
+  { name: 'Recruit', level: 1, budget: 0.45, hp: 0.8 },
+  { name: 'Skirmish', level: 3, budget: 0.6, hp: 0.9 },
+  { name: 'Patrol', level: 6, budget: 0.75, hp: 0.95 },
+  { name: 'Assault', level: 10, budget: 0.9, hp: 1 },
+  { name: 'Siege', level: 15, budget: 1, hp: 1 },
+  { name: 'Onslaught', level: 20, budget: 1.1, hp: 1.1 },
+  { name: 'Last Stand', level: 28, budget: 1.2, hp: 1.2 },
+  { name: 'Overrun', level: 36, budget: 1.3, hp: 1.3 },
+  { name: 'Cataclysm', level: 45, budget: 1.4, hp: 1.45 },
   { name: 'Annihilation', level: 55, budget: 1.5, hp: 1.6 },
 ];
 
@@ -191,7 +191,7 @@ export const ENEMIES = {
 };
 export const ENEMY_IDS = Object.keys(ENEMIES).filter((id) => ENEMIES[id].role !== 'boss' && ENEMIES[id].role !== 'structure');
 
-// Armor, Helldivers style. A hit lands on the front, side or rear plate depending on where it comes
+// Plate armor. A hit lands on the front, side or rear plate depending on where it comes
 // from relative to the way the bug faces. Penetration above the plate's armor does full damage,
 // equal does equalMult, below bounces off. Rear hits are weak spots and do rearBonus extra.
 // Blasts compare against the side plate (they wrap around). Elites get +1 front armor.

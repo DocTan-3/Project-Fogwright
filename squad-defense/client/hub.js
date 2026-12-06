@@ -38,13 +38,13 @@ const DOORS = Object.values(ROOMS).map((o) => {
 export const STATIONS = [
   { id: 'neural', name: 'Neural Core', hint: 'Skill tree', x: 640, y: 560, go: 'ship:skills', deck: 'neural', hit: [590, 380, 100, 130] },
   { id: 'rnd', name: 'R&D Lab', hint: 'Research gear', x: 1220, y: 548, go: 'ship:rnd', deck: 'rnd', hit: [1090, 470, 260, 56] },
-  { id: 'drop', name: 'Hellpods', hint: 'Deploy', x: 1910, y: 470, go: 'deploy', deck: 'drop', hit: [1820, 510, 180, 50] },
+  { id: 'drop', name: 'Drop Pods', hint: 'Deploy', x: 1910, y: 470, go: 'deploy', deck: 'drop', hit: [1820, 510, 180, 50] },
   { id: 'comms', name: 'Info Terminal', hint: 'Controls', x: 2480, y: 462, go: 'help', hit: [2340, 396, 280, 36] },
-  { id: 'eng', name: 'Ship Modules', hint: 'Upgrade the ship', x: 900, y: 1130, go: 'ship:decks', hit: [820, 1160, 160, 44] },
+  { id: 'eng', name: 'Engineering', hint: 'Upgrade the ship', x: 900, y: 1130, go: 'ship:decks', hit: [820, 1160, 160, 44] },
   { id: 'armory', name: 'Armory', hint: 'Weapons and items', x: 1350, y: 1110, go: 'loadout:weapons', deck: 'armory', hit: [1230, 1000, 240, 70] },
   { id: 'support', name: 'Support Console', hint: 'Support calls', x: 1930, y: 1138, go: 'loadout:support', deck: 'drop', hit: [1860, 990, 140, 100] },
   { id: 'quarters', name: 'Quarters', hint: 'Armor and implants', x: 2470, y: 1140, go: 'loadout:gear', hit: [2260, 1176, 420, 40] },
-  { id: 'bridge', name: 'War Table', hint: 'Choose a mission', x: 3050, y: 862, go: 'mission', deck: 'bridge', hit: [3000, 720, 120, 80] },
+  { id: 'bridge', name: 'Mission Table', hint: 'Choose a mission', x: 3050, y: 862, go: 'mission', deck: 'bridge', hit: [3000, 720, 120, 80] },
 ];
 // Furniture you cannot walk through (rects)
 const BLOCKS = [

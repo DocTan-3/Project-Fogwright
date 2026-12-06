@@ -1,6 +1,6 @@
 # Squad Defense (working title)
 
-A top-down co-op horde game in plain shapes: a sci-fi bug war where a squad drops onto a hostile planet against impossible odds, completes its objectives while the swarm escalates, and fights its way to the dropship. Inspired by Helldivers, SAS: Zombie Assault and Orcs Must Die. This folder is a new game, separate from Fogwright and from `war-game/`.
+A top-down co-op horde game in plain shapes: a sci-fi bug war where a squad drops onto a hostile planet against impossible odds, completes its objectives while the swarm escalates, and fights its way to the dropship. Inspired by squad-based co-op shooters and horde defense games. This folder is a new game, separate from Fogwright and from `war-game/`.
 
 - **Milestone 1:** one defend-then-extract mission ("Hold the base"). Everyone starts as a cadet (no classes) and bots fill the squad (4, 8 or 12 players).
 - **Milestone 2:** operations on a big scrolling procedural map with objectives, breakable and buildable parts, an escalating spawn director, weapon view cones with shared squad vision, bot personalities, and organic terrain with ledges. "Operation" is now the default mission; "Hold the base" is still there.
@@ -49,7 +49,7 @@ Everything else is classless:
   - Limited-charge calls: Napalm Strike ×3, Heavy Sentry Drop ×2.
 - **Disposable Rockets** drop two single-shot anti-tank tubes anyone can grab. Holding one stows your secondary, which comes back after you fire. Reloadable backpack launchers come later from the Explosives division.
 - **Backup items** (pick 2, Z/X): Frag Grenade, Med Kit, Ammo Pack.
-- **Scrap is mission loot**, like Helldivers samples. It comes from caches on the map, elites, bosses, nests and finished objectives. You drop what you carry when you go down, and only scrap carried onto the dropship is banked. Spending it comes with the progression milestone.
+- **Scrap is mission loot**, like carried samples in a salvage game. It comes from caches on the map, elites, bosses, nests and finished objectives. You drop what you carry when you go down, and only scrap carried onto the dropship is banked. Spending it comes with the progression milestone.
 
 **Friendly fire is on** for bullets and explosions (mines, grenades, napalm, rockets). Sentries never hit players. **Death** costs one squad reinforcement: after 5 s you drop back in a pod next to a living squadmate. **Stamina** drains while running and throwing, and refills after a short rest; at zero you can't run until it is back to 30.
 
@@ -145,7 +145,7 @@ The game has to be cross-platform: desktop and mobile browsers, playing together
 
 Milestone 2:
 
-1. **Operation length:** bots finish an operation in about 5 minutes; Helldivers runs 15 to 40. Lengthen with more objectives per operation, optional side objectives, longer holds, or a bigger map? What length do you want?
+1. **Operation length:** bots finish an operation in about 5 minutes; longer co-op shooters run 15 to 40. Lengthen with more objectives per operation, optional side objectives, longer holds, or a bigger map? What length do you want?
 2. **Shared vision:** squad vision is shared (assumed, not confirmed). The other choice is that each player only sees their own cone, and the squad relies on callouts and the minimap.
 3. **Extraction is the killer:** most failed operations die at the landing zone. Is that the climax you want, or should the 45-second dropship wait be shorter?
 4. **Objective mix:** 3 of 4 types per operation, all required. Do you want optional objectives with rewards (scrap, samples for the ship hub)?
@@ -153,13 +153,13 @@ Milestone 2:
 6. **High ground:** the height hook exists. Should high ground add range, accuracy or vision later?
 7. **Bot personalities:** the six above. Add, cut or rename any? Should the human pick the bots' personalities, or should they stay random?
 8. **Carbine and Marksman Rifle:** Marksman squads win much more, and armor widened the gap (heavy AP gets through Ravager fronts). Make the Carbine medium-plus, or trim the Marksman?
-9. **Armor strictness:** hits below the armor do nothing, Helldivers style. Should they chip a little (say 10%) instead, so light weapons are never useless? Are the armor values per bug right?
+9. **Armor strictness:** hits below the armor do nothing. Should they chip a little (say 10%) instead, so light weapons are never useless? Are the armor values per bug right?
 10. **Minefield friendly fire:** mines are the top source of team damage. Keep them that dangerous, or make squadmates step over them safely?
 
 From milestone 1, still open:
 
 11. **Reinforcements:** the pool is squad size + 2, +1 per cleared wave or objective. Should downed players also be revivable by squadmates?
-12. **Friendly fire strength:** full damage for bullets and explosions right now. Keep it full like Helldivers?
+12. **Friendly fire strength:** full damage for bullets and explosions right now. Keep it full?
 13. **Elites and bosses:** one boss so far (the Broodmother). What else, and should bosses have weak points?
 
 **Loadout pictures:** every weapon, item, support call, armor, helmet and implant has a drawn picture next to its stats (`client/gearart.js`; weapons and armor reuse the soldier art), and the Loadout panel shows your soldier wearing and holding what you picked. On the ship you walk unarmed; in missions the gun is drawn over the hands.

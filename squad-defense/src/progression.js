@@ -33,7 +33,7 @@ export const RESOURCE_IDS = Object.keys(RESOURCES);
 export const RESPEC_COST = 15; // scrap per refunded tree node (Doc's pick); the Neural Core module lowers it
 
 // ---- Ship modules ----------------------------------------------------------------------
-// Five decks, each upgraded Mk I to V with data cores (Doc, 2026-12-06: like the Super Destroyer).
+// Five decks, each upgraded Mk I to V with data cores (Doc, 2026-12-06: a flagship that grows with its crew).
 // profile.ship holds the owned tier of each deck. Perks are small and per tier.
 export const SHIP_DECK_IDS = ['bridge', 'armory', 'rnd', 'neural', 'drop'];
 export const MODULE_LEVELS = [2, 8, 16, 28, 40]; // character level needed for Mk I..V
@@ -248,7 +248,7 @@ export const CYBER_PARTS = {
 
 // ---- R&D divisions ------------------------------------------------------------------------
 // Themed gear collections, earned with mission resources (never bought with money). Pages open
-// in order like warbonds: a page opens once you own half of the page before it and reach its level.
+// in order, like pages of an unlock book: a page opens once you own half of the page before it and reach its level.
 export const PAGE_LEVELS = [2, 8, 15];
 export const PAGE_COST = [{ scrap: 40, extra: 15 }, { scrap: 90, extra: 35 }, { scrap: 160, extra: 70 }];
 export const BASIC_ISSUE = ['w:assault_rifle', 'w:sidearm', 'i:frag', 'a:cadet', 'h:cadet'];
