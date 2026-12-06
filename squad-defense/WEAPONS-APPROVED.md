@@ -186,4 +186,4 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 - (Veil Pass was rejected and removed.)
 
 ### Scaling rule (Doc 08:42Z): jet strike calls scale with ship armament upgrades
-- Guard Orbit uses the table above. Burn Run, Ironfall and Hailfall also scale: my guess +10% damage and +10% area per Armament tier above Mk I. Pending Doc confirmation.
+- Guard Orbit uses the table above. Burn Run, Ironfall and Hailfall also scale: my guess +10% damage and +10% area per Armament tier above Mk I. CONFIRMED by Doc 08:42Z.
