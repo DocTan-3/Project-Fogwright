@@ -378,6 +378,8 @@ $('resume').onclick = () => setPaused(false);
 $('quit').onclick = () => { if (online) { lobby.leave(); online = null; } running = false; $('pause').classList.add('hidden'); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); hub.start(); };
 
 $('volMaster').value = Math.round(sfx.volume * 100); $('volGuns').value = Math.round(sfx.gunVolume * 100);
+$('volAmb').value = Math.round(sfx.ambienceVolume * 100);
+$('volAmb').oninput = (e) => sfx.setAmbienceVolume(e.target.value / 100);
 $('volMaster').oninput = (e) => sfx.setVolume(e.target.value / 100);
 $('volGuns').oninput = (e) => sfx.setGunVolume(e.target.value / 100);
 function setPaused(v) {

@@ -56,18 +56,18 @@ function reloadStart(kind) {
 // Mixer: every sound belongs to a category with its own gain (the knobs for tuning the balance), all feeding one master
 // through a limiter, so many fast guns at once cannot clip. Gunfire is the quietest of the main groups (Doc: too loud).
 // Explosions have no recordings yet; the category is here so they land at a sensible level when they do.
-export const CATEGORY_GAIN = { guns: 0.3, reloads: 0.6, bugs: 0.8, explosions: 0.8, steps: 0.16, voice: 0.2 };
-const MAX_VOICES = { guns: 8, reloads: 6, bugs: 8, explosions: 4, steps: 4, voice: 2 };
-const categoryOf = (name) => (name.startsWith('say_') ? 'voice' : name.startsWith('step_') ? 'steps' : name.startsWith('bug_') ? 'bugs' : name.includes('reload') ? 'reloads' : name.includes('boom') ? 'explosions' : 'guns');
+export const CATEGORY_GAIN = { guns: 0.3, reloads: 0.6, bugs: 0.8, explosions: 0.8, steps: 0.16, voice: 0.2, ambience: 0.12 };
+const MAX_VOICES = { guns: 8, reloads: 6, bugs: 8, explosions: 4, steps: 4, voice: 2, ambience: 8 };
+const categoryOf = (name) => (name.startsWith('amb_') ? 'ambience' : name.startsWith('say_') ? 'voice' : name.startsWith('step_') ? 'steps' : name.startsWith('bug_') ? 'bugs' : name.includes('reload') ? 'reloads' : name.includes('boom') ? 'explosions' : 'guns');
 const VOLUME_KEY = 'squad-defense-volume';
 
 export function createSfx() {
   let ctx = null, master = null, loading = null, active = 0;
   const buffers = {};
   let volume = 0.6;
-  const cats = {}; const live = { guns: 0, reloads: 0, bugs: 0, explosions: 0, steps: 0, voice: 0 };
-  const userGuns = { v: 1 }; // the pause menu's Gunfire slider scales the guns category
-  try { const s = JSON.parse(globalThis.localStorage?.getItem(VOLUME_KEY) || 'null'); if (s) { volume = s.master ?? volume; userGuns.v = s.guns ?? 1; } } catch { /* no storage */ }
+  const cats = {}; const live = { guns: 0, reloads: 0, bugs: 0, explosions: 0, steps: 0, voice: 0, ambience: 0 };
+  const userGuns = { v: 1, amb: 1 }; // the pause menu's Gunfire slider scales the guns category
+  try { const s = JSON.parse(globalThis.localStorage?.getItem(VOLUME_KEY) || 'null'); if (s) { volume = s.master ?? volume; userGuns.v = s.guns ?? 1; userGuns.amb = s.ambience ?? 1; } } catch { /* no storage */ }
   const dataToBuffer = async (uri) => {
     const bin = atob(uri.slice(uri.indexOf(',') + 1));
     const bytes = new Uint8Array(bin.length);
@@ -81,7 +81,7 @@ export function createSfx() {
     const limiter = ctx.createDynamicsCompressor(); // acts as a limiter: low threshold, hard ratio, fast attack
     limiter.threshold.value = -14; limiter.knee.value = 6; limiter.ratio.value = 14; limiter.attack.value = 0.003; limiter.release.value = 0.12;
     master.connect(limiter); limiter.connect(ctx.destination);
-    for (const k of Object.keys(CATEGORY_GAIN)) { cats[k] = ctx.createGain(); cats[k].gain.value = CATEGORY_GAIN[k] * (k === 'guns' ? userGuns.v : 1); cats[k].connect(master); }
+    for (const k of Object.keys(CATEGORY_GAIN)) { cats[k] = ctx.createGain(); cats[k].gain.value = CATEGORY_GAIN[k] * (k === 'guns' ? userGuns.v : k === 'ambience' ? userGuns.amb : 1); cats[k].connect(master); }
     loading = Promise.all(Object.entries(SFX_DATA).map(async ([k, uri]) => { try { buffers[k] = await dataToBuffer(uri); } catch { /* a bad file just stays silent */ } }));
   }
   // browsers only start audio after a click or key; unlock on the first one
@@ -106,7 +106,7 @@ export function createSfx() {
     const d = Math.hypot(who.x - me.x, who.y - me.y);
     return d >= range ? 0 : Math.max(0.1, 1 - d / range) ** 1.5;
   };
-  function save() { try { globalThis.localStorage?.setItem(VOLUME_KEY, JSON.stringify({ master: volume, guns: userGuns.v })); } catch { /* ignore */ } }
+  function save() { try { globalThis.localStorage?.setItem(VOLUME_KEY, JSON.stringify({ master: volume, guns: userGuns.v, ambience: userGuns.amb })); } catch { /* ignore */ } }
   // ---- footsteps and bug skitter: looping recordings whose level follows who is moving ----
   // Ground: the mission map is all dirt, so steps are dirt_walk, and sprinting uses grass_run (the only run loop) a little
   // slower. grass_walk is saved for when grass ground exists. The ship hub is metal deck and has no steps.
@@ -242,11 +242,55 @@ export function createSfx() {
     if (ready && !extractSaid && mates.length) { extractSaid = true; say('extraction_ready', mates[0]); }
     void downedFirst;
   }
+  // ---- Ambience: six background beds and two skitter layers, all looping with random offsets ----
+  // Beds (9 s, low and soft; Doc: layer and overlap them): up to 3 play at once, each fading in and out slowly, each
+  // living 20 to 45 s before a different one takes over, so the background never repeats the same way twice. The
+  // skitter layers (4 s, bright) fade in as bugs get close and out when they leave. Everything sits on the quiet
+  // Ambience category, and the layer levels are shared out so their sum can never exceed one bed's worth x 1.
+  const BEDS = ['amb_bed1', 'amb_bed2', 'amb_bed3', 'amb_bed4', 'amb_bed5', 'amb_bed6'];
+  const amb = { beds: new Map(), skit: [null, null], skitLevel: 0 };
+  const fade = (v, level, tau) => v.g.gain.setTargetAtTime(level, ctx.currentTime, tau);
+  function ambVoice(name) {
+    const buf = buffers[name]; if (!buf) return null;
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    src.playbackRate.value = 0.97 + Math.random() * 0.06;
+    const g = ctx.createGain(); g.gain.value = 0; src.connect(g); g.connect(cats.ambience);
+    src.start(0, Math.random() * buf.duration);
+    return { src, g };
+  }
+  function ambience(state, me) {
+    const t = nowMs();
+    const near = state.enemies.reduce((n, e) => n + (!e.dead && Math.hypot(e.x - me.x, e.y - me.y) < 24 ? 1 : 0), 0);
+    amb.skitLevel = Math.min(1, near / 12); // a handful of bugs nearby is quiet, a swarm is the full layer
+    // beds: retire the ones that have lived their time, start a new random one when fewer than 3 play
+    for (const [name, b] of amb.beds) {
+      if (t > b.until && !b.fading) { b.fading = true; fade(b.v, 0, 1.6); b.until = t + 9000; }
+      else if (b.fading && t > b.until) { try { b.v.src.stop(); } catch { /* already stopped */ } amb.beds.delete(name); }
+    }
+    const live = [...amb.beds.values()].filter((b) => !b.fading).length;
+    if (live < 3 && ok('bed', 7000)) {
+      const free = BEDS.filter((n) => !amb.beds.has(n));
+      const name = free[Math.floor(Math.random() * free.length)];
+      const v = name && ambVoice(name);
+      if (v) { amb.beds.set(name, { v, until: t + 20000 + Math.random() * 25000, fading: false }); fade(v, 0, 1.6); }
+    }
+    // shared level: three beds at one third each, ducked a little while the skitter layer is up, so the sum stays capped
+    const bedLevel = (1 / 3) * (1 - 0.35 * amb.skitLevel);
+    for (const b of amb.beds.values()) if (!b.fading) fade(b.v, bedLevel, 1.6);
+    for (let i = 0; i < 2; i++) {
+      if (!amb.skit[i]) amb.skit[i] = ambVoice('amb_skitter' + (i + 1));
+      if (amb.skit[i]) fade(amb.skit[i], amb.skitLevel * 0.45, amb.skitLevel > 0.05 ? 1.2 : 2.5); // 0.45 each: two layers at most 0.9 together
+    }
+  }
   // if the game stops calling (paused, over, left), every loop fades out
   if (typeof setInterval !== 'undefined') setInterval(() => {
     if (!ctx || !loops.size) return;
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    if (now - lastAmbient > 400) for (const v of loops.values()) setLoop(v, 0);
+    if (now - lastAmbient > 400) {
+      for (const v of loops.values()) setLoop(v, 0);
+      for (const b of amb.beds.values()) fade(b.v, 0, 0.3);
+      for (const v of amb.skit) if (v) fade(v, 0, 0.3);
+    }
   }, 250)?.unref?.(); // unref: in node (tests) the timer must not keep the process alive
   // bugs make a lot of events at once; one voice per kind every so often is plenty
   const gate = {};
@@ -261,6 +305,7 @@ export function createSfx() {
       lastAmbient = typeof performance !== 'undefined' ? performance.now() : Date.now();
       movement(state, me);
       voiceScan(state, me);
+      ambience(state, me);
       if (!ok('idle', 2600)) return;
       const near = state.enemies.filter((e) => !e.dead && Math.hypot(e.x - me.x, e.y - me.y) < 22);
       if (!near.length) return;
@@ -293,6 +338,8 @@ export function createSfx() {
     get volume() { return volume; },
     setGunVolume(v) { userGuns.v = Math.max(0, Math.min(1, v)); if (cats.guns) cats.guns.gain.value = CATEGORY_GAIN.guns * userGuns.v; save(); },
     get gunVolume() { return userGuns.v; },
+    setAmbienceVolume(v) { userGuns.amb = Math.max(0, Math.min(1, v)); if (cats.ambience) cats.ambience.gain.value = CATEGORY_GAIN.ambience * userGuns.amb; save(); },
+    get ambienceVolume() { return userGuns.amb; },
     ready: () => loading,
     get loaded() { return Object.keys(buffers).length; },
     get playing() { return active; },
