@@ -231,6 +231,19 @@ export function solidAt(map, x, y) {
   return map.fine[Math.floor(y * FS) * map.w * FS + Math.floor(x * FS)] !== 0 || map.tiles[Math.floor(y) * map.w + Math.floor(x)] === WALL;
 }
 
+// Can something with body radius r walk the straight line from a to b? Same height level the whole way and
+// nothing solid within r of the line. For patrol legs and other straight-line movers, which do not use the flow field.
+export function walkClear(map, ax, ay, bx, by, r = 0.35) {
+  const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len, ny = dx / len, n = Math.ceil(len / 0.25), lvl = heightAt(map, ax, ay);
+  for (let i = 0; i <= n; i++) {
+    const x = ax + (dx * i) / n, y = ay + (dy * i) / n;
+    if (heightAt(map, x, y) !== lvl) return false;
+    for (const o of [-r, 0, r]) if (solidAt(map, x + nx * o, y + ny * o)) return false;
+  }
+  return true;
+}
+
 // does a shot flying at height level `lvl` stop at this point?
 export function blocksShotAt(map, x, y, lvl) {
   if (x < 0 || y < 0 || x >= map.w || y >= map.h) return true;

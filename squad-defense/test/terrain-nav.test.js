@@ -46,7 +46,7 @@ test('no bug gets stuck in simulated missions', () => {
       if (t % 20) continue;
       if (!s.players.some((p) => p.alive)) break;
       for (const e of s.enemies) {
-        if (e.dead || e.fly || e.type === 'nest') continue;
+        if (e.dead || e.fly || e.type === 'nest' || (e.ai && e.ai.mode !== 'hunt')) continue; // guards hold their spot on purpose
         let h = hist.get(e);
         if (!h) { h = { x: e.x, y: e.y, t }; hist.set(e, h); }
         if (Math.hypot(e.x - h.x, e.y - h.y) > 0.6) { h.x = e.x; h.y = e.y; h.t = t; continue; }
