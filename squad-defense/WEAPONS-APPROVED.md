@@ -91,3 +91,6 @@ Fortifier Plate (medium, Engineers page 2) and Forge Frame (heavy, Engineers pag
 
 ## Quick Hands (approved 2026-12-06)
 Personal perk, Combat Engineers page 3. Your own call delay is 30% shorter (a 2 s drop becomes 1.4 s).
+
+## Fieldworks (approved 2026-12-06)
+Team perk, Combat Engineers page 5. All squad deployables get +20% health and +15% duration. Counts once per squad. No noise.
