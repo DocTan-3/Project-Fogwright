@@ -6,7 +6,7 @@
 // can slip past; loud play wakes the whole neighbourhood.
 
 import { ENEMIES, OPS, TICK_RATE } from './config.js';
-import { FLOOR } from './map.js';
+import { FLOOR, solidAt, walkClear } from './map.js';
 import { makeRng, rand, randInt, randWeighted } from './rng.js';
 
 export const GUARDS = {
@@ -96,10 +96,11 @@ export function placeGuards(state, spawnFn, scale) {
     for (let g = 0; g < 60 && route.length < 4; g++) {
       const q = toXY(open[randInt(r, open.length)]);
       const dd = Math.hypot(q.x - p.x, q.y - p.y);
-      if (dd < 8 || dd > 18 || !offRamp(q) || !clear(Math.floor(q.y) * map.w + Math.floor(q.x), 1)) continue;
+      if (dd < 8 || dd > 18 || !walkClear(map, route[route.length - 1].x, route[route.length - 1].y, q.x, q.y) || !offRamp(q) || !clear(Math.floor(q.y) * map.w + Math.floor(q.x), 1)) continue;
       route.push(q);
     }
-    if (route.length < 3) continue;
+    // every leg (including the closing one) must be walkable, not cut across cliffs
+    if (route.length < 3 || !route.every((q, i) => walkClear(map, q.x, q.y, route[(i + 1) % route.length].x, route[(i + 1) % route.length].y))) continue;
     spawnPack(p, 2 + randInt(r, 3), route); n++;
   }
   state.op.packs = packs;

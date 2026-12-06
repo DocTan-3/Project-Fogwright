@@ -5,7 +5,7 @@
 
 import { makeRng, rand, randInt, shuffled } from './rng.js';
 import { OBJECTIVE_TYPES, OPS } from './config.js';
-import { FLOOR, ROCK, WALL, carve, hashCell } from './map.js';
+import { FLOOR, ROCK, WALL, FS, carve, hashCell, buildFine } from './map.js';
 
 // smooth value noise on a lattice (no trig), seeded
 function valueNoise(seedHash, x, y, cell) {
@@ -27,11 +27,16 @@ export function generateOpMap(seed, opts = {}) {
   const tiles = new Array(N).fill(FLOOR);
   const height = new Array(N).fill(0);
 
-  // 1. terrain levels from two octaves of noise
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const n = 0.65 * valueNoise(sh, x, y, 19) + 0.35 * valueNoise(sh ^ 0x5bd1e995, x, y, 7);
-    height[y * w + x] = n < 0.4 ? 0 : n < 0.58 ? 1 : n < 0.74 ? 2 : 3;
+  // 1. terrain levels: a smooth noise field sampled at fine resolution (FS cells per tile), cut into levels.
+  //    The level contours are smooth curves; tile heights are sampled from this field.
+  const FW = w * FS, FH = h * FS;
+  const noiseF = new Float32Array(FW * FH);
+  for (let cy = 0; cy < FH; cy++) for (let cx = 0; cx < FW; cx++) {
+    const x = (cx + 0.5) / FS, y = (cy + 0.5) / FS;
+    noiseF[cy * FW + cx] = 0.65 * valueNoise(sh, x, y, 19) + 0.35 * valueNoise(sh ^ 0x5bd1e995, x, y, 7);
   }
+  const quant = (n) => (n < 0.4 ? 0 : n < 0.58 ? 1 : n < 0.74 ? 2 : 3);
+  const LEVEL_MID = [0.2, 0.49, 0.66, 0.85];
 
   // 2. special places, spread out
   const places = [];
@@ -49,14 +54,19 @@ export function generateOpMap(seed, opts = {}) {
   const types = shuffled(r, OBJECTIVE_TYPES).slice(0, opts.objectives ?? OPS.objectives);
   const objSites = types.map((type) => { const p = pick(22, w - 22, 22); places.push(p); return { type, ...p }; });
 
-  // 3. flatten the ground around each place to the level at its centre
+  // 3. flatten the ground around each place to the level at its centre (blended smoothly into the terrain)
   for (const p of places) {
-    const lvl = height[p.y * w + p.x];
-    for (let y = p.y - 7; y <= p.y + 7; y++) for (let x = p.x - 7; x <= p.x + 7; x++) {
-      if (x < 0 || y < 0 || x >= w || y >= h) continue;
-      if ((x - p.x) ** 2 + (y - p.y) ** 2 <= 42) height[y * w + x] = lvl;
+    const lvl = quant(noiseF[(p.y * FS + FS / 2) * FW + p.x * FS + FS / 2]), mid = LEVEL_MID[lvl];
+    for (let cy = Math.max(0, (p.y - 8) * FS); cy < Math.min(FH, (p.y + 9) * FS); cy++) for (let cx = Math.max(0, (p.x - 8) * FS); cx < Math.min(FW, (p.x + 9) * FS); cx++) {
+      const d = Math.hypot((cx + 0.5) / FS - p.x - 0.5, (cy + 0.5) / FS - p.y - 0.5);
+      if (d >= 7.5) continue;
+      const q = d <= 5.5 ? 1 : (7.5 - d) / 2, wgt = q * q * (3 - 2 * q);
+      noiseF[cy * FW + cx] += (mid - noiseF[cy * FW + cx]) * wgt;
     }
   }
+  const Lf = new Uint8Array(FW * FH);
+  for (let i = 0; i < Lf.length; i++) Lf[i] = quant(noiseF[i]);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) height[y * w + x] = Lf[(y * FS + FS / 2) * FW + x * FS + FS / 2];
 
   // 4. cliffs: a tile next to lower ground is a cliff face (stops walking, not fire from above).
   //    Ramps are then cut on purpose: every plateau gets one to three, and plateaus with a place on them
@@ -69,7 +79,34 @@ export function generateOpMap(seed, opts = {}) {
     }
     return null;
   };
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (lowerDir(x, y)) { tiles[y * w + x] = ROCK; cliff[y * w + x] = 1; }
+  // The cliff band: every cell within CLIFF_W tiles of lower ground, on the high side of a contour. A chamfer
+  // distance transform per level boundary; band cells carry code 1 + their level.
+  const band = new Uint8Array(FW * FH);
+  const CLIFF_W = 1.0 * FS;
+  for (let l = 1; l <= 3; l++) {
+    const dist = new Float32Array(FW * FH);
+    for (let i = 0; i < dist.length; i++) dist[i] = Lf[i] < l ? 0 : 1e6;
+    for (let cy = 0; cy < FH; cy++) for (let cx = 0; cx < FW; cx++) {
+      const i = cy * FW + cx; let d = dist[i];
+      if (cx > 0) d = Math.min(d, dist[i - 1] + 1);
+      if (cy > 0) { d = Math.min(d, dist[i - FW] + 1); if (cx > 0) d = Math.min(d, dist[i - FW - 1] + 1.414); if (cx < FW - 1) d = Math.min(d, dist[i - FW + 1] + 1.414); }
+      dist[i] = d;
+    }
+    for (let cy = FH - 1; cy >= 0; cy--) for (let cx = FW - 1; cx >= 0; cx--) {
+      const i = cy * FW + cx; let d = dist[i];
+      if (cx < FW - 1) d = Math.min(d, dist[i + 1] + 1);
+      if (cy < FH - 1) { d = Math.min(d, dist[i + FW] + 1); if (cx < FW - 1) d = Math.min(d, dist[i + FW + 1] + 1.414); if (cx > 0) d = Math.min(d, dist[i + FW - 1] + 1.414); }
+      dist[i] = d;
+    }
+    for (let i = 0; i < dist.length; i++) if (Lf[i] >= l && dist[i] <= CLIFF_W && Lf[i] > l - 1 && !band[i]) band[i] = 1 + Lf[i];
+  }
+  // A tile is cliff rock as soon as any band cell lies in it, and takes the plateau's level. So an open tile is
+  // free of band and of level changes, and two open tiles never meet across a contour: only ramps cross.
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let top = -1;
+    for (let j = 0; j < FS; j++) for (let i = 0; i < FS; i++) { const c = band[(y * FS + j) * FW + x * FS + i]; if (c) top = Math.max(top, c - 1); }
+    if (top >= 0) { tiles[y * w + x] = ROCK; cliff[y * w + x] = 1; height[y * w + x] = top; }
+  }
   // A ramp is an oriented slab (any angle, not just the four grid directions): it opens every cliff tile
   // whose centre lies inside it, so a ramp cut across a diagonal cliff line is a diagonal band of open tiles.
   const rampTiles = new Set();
@@ -219,6 +256,24 @@ export function generateOpMap(seed, opts = {}) {
     ramps.push({ x: x + 0.5, y: y + 0.5, lvl: height[k], down: dir });
   }
 
+  // the ramp mask the art and the tests read: every open tile that took the place of a cliff, plus the
+  // tiles of any last-resort tunnel, i.e. every place where a level change is possible
+  map.ramp = new Array(N).fill(0);
+  for (const k of rampTiles) if (tiles[k] === FLOOR) map.ramp[k] = 1;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const k = y * w + x;
+    if (tiles[k] !== FLOOR) continue;
+    // the high side of any step between open tiles is ramp, whatever cut it (so art == where levels change)
+    if (DIRS.some(([dx, dy]) => tiles[k + dy * w + dx] === FLOOR && height[k + dy * w + dx] < height[k])) map.ramp[k] = 1;
+  }
+  // a ramp record with no step anywhere near it leads nowhere: drop it
+  for (let i = ramps.length - 1; i >= 0; i--) {
+    const q = ramps[i], cx = Math.floor(q.x), cy = Math.floor(q.y);
+    let ok = false;
+    for (let yy = cy - 4; yy <= cy + 4 && !ok; yy++) for (let xx = cx - 4; xx <= cx + 4 && !ok; xx++) if (map.ramp[yy * w + xx] === 1) ok = true;
+    if (!ok) ramps.splice(i, 1);
+  }
+
   // 10. fuel tanks on open ground
   const tanks = [];
   for (let t = 0; t < 800 && tanks.length < OPS.tank.count; t++) {
@@ -242,6 +297,8 @@ export function generateOpMap(seed, opts = {}) {
   });
 
   map.drop = { x: drop.x + 0.5, y: drop.y + 0.5 };
+  map.band = band; map.fineLvl = Lf;
+  buildFine(map);
   map.extract = { x: extract.x + 0.5, y: extract.y + 0.5 };
   map.objectives = objectives;
   map.tanks = tanks;

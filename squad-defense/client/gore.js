@@ -15,7 +15,7 @@
 
 import { ENEMIES } from '../src/config.js';
 import { SCHEMES, drawBug } from '../art/bugs.js';
-import { heightAt, isRock } from '../src/map.js';
+import { heightAt, solidAt } from '../src/map.js';
 
 const TAU = Math.PI * 2;
 const PPT = 40; // pixels per tile in the cached corpse sprites
@@ -66,7 +66,7 @@ export function createGore() {
   // height it was shed from, and never inside rock (a cliff face stops it).
   let srcH = 0;
   const hAt = (x, y) => (map ? heightAt(map, x, y) : 0);
-  const lands = (x, y) => !map || (!isRock(map, Math.floor(x), Math.floor(y)) && hAt(x, y) <= srcH);
+  const lands = (x, y) => !map || (!solidAt(map, x, y) && hAt(x, y) <= srcH);
   // how far a straight run from (x,y) along (dx,dy) gets before blood is blocked, in tiles
   function reach(x, y, dx, dy, max) {
     let d = 0;
@@ -158,7 +158,7 @@ export function createGore() {
     const u = ENEMIES[d.enemy]?.radius ?? 0.4;
     srcH = hAt(d.x, d.y);
     // shooting off a ledge: the spray carries further because the ground falls away
-    const down = map && hAt(d.x + d.dx * 1.6, d.y + d.dy * 1.6) < srcH && !isRock(map, Math.floor(d.x + d.dx * 1.6), Math.floor(d.y + d.dy * 1.6)) ? 1.4 : 1;
+    const down = map && hAt(d.x + d.dx * 1.6, d.y + d.dy * 1.6) < srcH && !solidAt(map, d.x + d.dx * 1.6, d.y + d.dy * 1.6) ? 1.4 : 1;
     d = { ...d, dmg: d.dmg * down };
     const ratio = Math.max(0.05, d.dmg / d.max);
     const k = Math.min(3, ratio) * cfg.spray;
@@ -428,7 +428,7 @@ export function createGore() {
     let dx = e.dx, dy = e.dy;
     if (blast) slide *= 1.2;
     let tx = e.x, ty = e.y;
-    for (let s = 0.1; s <= slide; s += 0.1) { const nx = e.x + dx * s, ny = e.y + dy * s; if (isRock(map, Math.floor(nx), Math.floor(ny)) || hAt(nx, ny) !== srcH) break; tx = nx; ty = ny; }
+    for (let s = 0.1; s <= slide; s += 0.1) { const nx = e.x + dx * s, ny = e.y + dy * s; if (solidAt(map, nx, ny) || hAt(nx, ny) !== srcH) break; tx = nx; ty = ny; }
     const dist = Math.hypot(tx - e.x, ty - e.y);
     if (g && dist > 0.2 && budget > -200) wetSmear(e.x, e.y, tx, ty, u * 0.55, u * 0.3, ichorOf(e.enemy));
     const ang = Math.atan2(e.fy, e.fx) + (rnd() - 0.5) * 0.9 + (blast ? (rnd() - 0.5) * 2 : 0);
@@ -451,7 +451,7 @@ export function createGore() {
       gb.vz -= 26 * dt;
       let nx = gb.x + gb.vx * dt, ny = gb.y + gb.vy * dt;
       // rock and higher ground stop a gib unless it is flying well above the ledge
-      const blocked = (tx, ty) => isRock(map, Math.floor(tx), Math.floor(ty)) || (hAt(tx, ty) > gb.gh && gb.z < 0.5 * (hAt(tx, ty) - gb.gh) + 0.2);
+      const blocked = (tx, ty) => solidAt(map, tx, ty) || (hAt(tx, ty) > gb.gh && gb.z < 0.5 * (hAt(tx, ty) - gb.gh) + 0.2);
       if (map && blocked(nx, gb.y)) { gb.vx *= -0.4; nx = gb.x; }
       if (map && blocked(gb.x, ny)) { gb.vy *= -0.4; ny = gb.y; }
       if (map) { const nh = hAt(nx, ny); if (nh < gb.gh) { gb.z += 0.5 * (gb.gh - nh); gb.gh = nh; } else if (nh > gb.gh) gb.gh = nh; }

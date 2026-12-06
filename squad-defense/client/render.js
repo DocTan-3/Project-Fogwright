@@ -9,7 +9,7 @@ import { drawSoldier, GAME_WEAPON_ART } from '../art/soldier.js';
 import { drawBug } from '../art/bugs.js';
 import { drawCreep, drawStructure } from '../art/base.js';
 import { armorOf } from '../src/armor.js';
-import { blocksShot, heightAt, isRock } from '../src/map.js';
+import { blocksShotAt, heightAt, solidAt } from '../src/map.js';
 import { viewCone, visibleEnemyIds } from '../src/vision.js';
 import { buildMiniTerrain, buildTerrain } from './terrain.js';
 import { createGore } from './gore.js';
@@ -561,7 +561,7 @@ export function createRenderer(canvas, mini) {
       let d = 0.2;
       const top = Math.max(heightAt(state.map, x, y), 0);
       while (d < range) {
-        if (blocksShot(state.map, Math.floor(x + dx * d), Math.floor(y + dy * d), top)) break;
+        if (blocksShotAt(state.map, x + dx * d, y + dy * d, top)) break;
         d += 0.2;
       }
       d = Math.min(range, d + 0.35);
@@ -625,7 +625,7 @@ export function createRenderer(canvas, mini) {
         for (let d = 0; d <= len; d += 0.5) {
           const x = p.x + dx * d, y = p.y + dy * d;
           mark(state, x, y);
-          if (isRock(state.map, Math.floor(x), Math.floor(y))) break;
+          if (solidAt(state.map, x, y)) break;
         }
       };
       for (let i = 0; i < 36; i++) ray((i / 36) * Math.PI * 2, VISION.around);

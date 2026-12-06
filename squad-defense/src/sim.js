@@ -18,8 +18,9 @@ import { hitMult } from './armor.js';
 import { makeRng, rand, randInt, randPick } from './rng.js';
 import {
   BACKPACKS, BACKPACK_IDS, DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TIERS, DEFENSE_LEVELS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
-  STRATAGEM_IDS, TICK_RATE, WEAPONS, headcountScale, ATTACHMENTS, PERKS, weaponFor, difficultyLevel } from './config.js';
-import { FLOOR, WALL, generateMap, isRock, heightAt, blocksShot, fireClear } from './map.js';
+  STRATAGEM_IDS, TICK_RATE, WEAPONS, headcountScale, ATTACHMENTS, PERKS, weaponFor, difficultyLevel,
+} from './config.js';
+import { FLOOR, WALL, generateMap, isRock, heightAt, blocksShotAt, solidAt, fireClear } from './map.js';
 import { generateOpMap } from './opmap.js';
 import { generateWaves } from './waves.js';
 import { computeFlow, computeFlowTo, distanceTo, flowStep } from './pathing.js';
@@ -94,7 +95,7 @@ export function createMission(opts) {
   const level = opts.difficulty == null ? (op ? 2 : 1) : difficultyLevel(opts.difficulty);
   const lv = OPS.levels[level];
   const dl = DEFENSE_LEVELS[level];
-  const map = op ? generateOpMap(seed, { w: lv.w, h: lv.h, objectives: lv.objectives }) : generateMap(seed, { w: dl.w, h: dl.h });
+  const map = op ? generateOpMap(seed, { w: opts.mapW ?? lv.w, h: opts.mapH ?? lv.h, objectives: lv.objectives }) : generateMap(seed, { w: opts.mapW ?? dl.w, h: opts.mapH ?? dl.h });
   const n = opts.players.length;
   if (n < 1 || n > RULES.maxPlayerCap) throw new Error(`player count ${n} out of range`);
   const scale = headcountScale(n);
@@ -262,10 +263,10 @@ export function baseDist(state, x, y) {
 }
 
 function solidForPlayer(state, x, y, r) {
-  for (const [ox, oy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) {
+  for (const [ox, oy] of [[-r, -r], [r, -r], [-r, r], [r, r], [0, 0], [-r, 0], [r, 0], [0, -r], [0, r]]) { // corners, edge middles and centre: a small rock cannot hide inside the box
     const px = x + ox, py = y + oy;
     const tx = Math.floor(px), ty = Math.floor(py);
-    if (isRock(state.map, tx, ty)) return true;
+    if (solidAt(state.map, px, py)) return true;
     if (state._blocked.has(ty * state.map.w + tx)) return true;
     if (inBase(state, px, py)) return true;
   }
@@ -279,8 +280,8 @@ function moveWithCollision(state, ent, dx, dy, r, solid) {
 
 function solidForEnemy(state, x, y, r) {
   const rr = Math.min(r, 0.3);
-  for (const [ox, oy] of [[-rr, -rr], [rr, -rr], [-rr, rr], [rr, rr]]) {
-    if (isRock(state.map, Math.floor(x + ox), Math.floor(y + oy))) return true;
+  for (const [ox, oy] of [[-rr, -rr], [rr, -rr], [-rr, rr], [rr, rr], [0, 0], [-rr, 0], [rr, 0], [0, -rr], [0, rr]]) {
+    if (solidAt(state.map, x + ox, y + oy)) return true;
   }
   return false;
 }
@@ -291,9 +292,9 @@ function solidForEnemy(state, x, y, r) {
 export function lineOfSight(state, a, b, fire = false) {
   if (fire) return fireClear(state.map, a.x, a.y, b.x, b.y);
   const dx = b.x - a.x, dy = b.y - a.y;
-  const n = Math.ceil(Math.sqrt(dx * dx + dy * dy) / 0.5);
+  const n = Math.ceil(Math.sqrt(dx * dx + dy * dy) / 0.25);
   for (let i = 1; i < n; i++) {
-    if (isRock(state.map, Math.floor(a.x + (dx * i) / n), Math.floor(a.y + (dy * i) / n))) return false;
+    if (solidAt(state.map, a.x + (dx * i) / n, a.y + (dy * i) / n)) return false;
   }
   return true;
 }
@@ -1302,12 +1303,12 @@ function updateShots(state) {
     const x0 = s.x, y0 = s.y, x1 = x0 + s.vx, y1 = y0 + s.vy;
     // rocks stop shots (sampled every half tile)
     const len = Math.sqrt(s.vx * s.vx + s.vy * s.vy);
-    const n = Math.max(1, Math.ceil(len / 0.5));
+    const n = Math.max(1, Math.ceil(len / 0.25));
     let tWall = 2, wallK = -1, prop = null;
     for (let i = 1; i <= n; i++) {
       const tt = i / n;
-      const tx = Math.floor(x0 + s.vx * tt), ty = Math.floor(y0 + s.vy * tt);
-      if (blocksShot(state.map, tx, ty, s.lvl ?? 0)) { tWall = tt; wallK = ty * state.map.w + tx; break; }
+      const qx = x0 + s.vx * tt, qy = y0 + s.vy * tt;
+      if (blocksShotAt(state.map, qx, qy, s.lvl ?? 0)) { tWall = tt; wallK = Math.floor(qy) * state.map.w + Math.floor(qx); break; }
     }
     // fuel tanks stop shots too
     for (const t of state.props) {
