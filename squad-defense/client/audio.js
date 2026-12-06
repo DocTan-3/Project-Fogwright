@@ -106,7 +106,7 @@ export function createSfx() {
     const d = Math.hypot(who.x - me.x, who.y - me.y);
     return d >= range ? 0 : Math.max(0.1, 1 - d / range) ** 1.5;
   };
-  function save() { try { globalThis.localStorage?.setItem(VOLUME_KEY, JSON.stringify({ master: volume, guns: userGuns.v, ambience: userGuns.amb, voices: userGuns.voice })); } catch { /* ignore */ } }
+  function save() { try { globalThis.localStorage?.setItem(VOLUME_KEY, JSON.stringify({ master: volume, guns: userGuns.v, ambience: userGuns.amb, voices: userGuns.voice, voiceFreq: freq })); } catch { /* ignore */ } }
   // ---- footsteps and bug skitter: looping recordings whose level follows who is moving ----
   // Ground: the mission map is all dirt, so steps are dirt_walk, and sprinting uses grass_run (the only run loop) a little
   // slower. grass_walk is saved for when grass ground exists. The ship hub is metal deck and has no steps.
@@ -175,23 +175,36 @@ export function createSfx() {
   // Two voices (female / male), one per teammate by slot: odd ids speak with the female voice, even ids the male one.
   // ONE shared queue for everybody so nobody talks over anybody: at most 2 lines waiting, urgent lines (medic,
   // extraction) jump ahead, and a line that is no longer true by the time it would play (a reload that is over) is dropped.
+  // Frequency (pause menu): normal / rare (default) / off. Rare cuts routine chatter (reloads, grenades) completely and
+  // spaces everything else out; off keeps every teammate silent. Medic and extraction stay prompt in normal and rare.
+  const FREQ = {
+    normal: { global: 8, scale: 1, routine: true }, rare: { global: 14, scale: 2, routine: false }, off: null,
+  };
   const LINES = {
-    reloading: { gap: 10, ttl: 4, prio: 0 }, grenade_out: { gap: 6, ttl: 3, prio: 0 }, medic: { gap: 15, ttl: 8, prio: 1 },
-    bugs_incoming: { gap: 30, ttl: 6, prio: 0 }, contact_left: { gap: 10, ttl: 3, prio: 0 }, contact_right: { gap: 10, ttl: 3, prio: 0 },
-    extraction_ready: { gap: 60, ttl: 10, prio: 1 }, need_ammo: { gap: 45, ttl: 8, prio: 0 },
+    reloading: { gap: 45, ttl: 3, prio: 0, routine: true }, grenade_out: { gap: 30, ttl: 3, prio: 0, routine: true }, medic: { gap: 25, ttl: 8, prio: 1 },
+    bugs_incoming: { gap: 60, ttl: 6, prio: 0, fight: true }, contact_left: { gap: 40, ttl: 3, prio: 0, fight: true }, contact_right: { gap: 40, ttl: 3, prio: 0, fight: true },
+    extraction_ready: { gap: 60, ttl: 10, prio: 1 }, need_ammo: { gap: 90, ttl: 8, prio: 0 },
   };
   const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const said = new Map(); // `${player}:${line}` -> time
   const lastByPlayer = new Map();
   const queue = [], voiceLog = [];
+  let freq = 'rare';
+  try { const f = JSON.parse(globalThis.localStorage?.getItem(VOLUME_KEY) || 'null')?.voiceFreq; if (f in FREQ) freq = f; } catch { /* no storage */ }
+  let lastLine = -1e9, fightId = 0, fightSaid = new Set(), fightQuietSince = null;
   let speaking = false, speakerId = 0, cur = { state: null, me: null }, bigNow = false, extractSaid = false, lastTick = 0;
   function say(line, p, valid = null) {
     if (!ctx || ctx.state !== 'running' || !p || !cur.me || p === cur.me) return; // your own character stays quiet; teammates call things out
-    const def = LINES[line], t = nowMs();
-    if (t - (said.get(p.id + ':' + line) ?? -1e9) < def.gap * 1000) return;
-    if (t - (lastByPlayer.get(p.id) ?? -1e9) < 3000 && def.prio === 0) return; // each teammate pauses between lines
+    const f = FREQ[freq], def = LINES[line], t = nowMs();
+    if (!f) return; // voices off
+    if (def.routine && !f.routine) return; // routine lines (reloads, grenades) only at normal
+    if (def.prio === 0 && t - lastLine < f.global * 1000) return; // one line in any window; whatever comes first wins
+    if (def.fight) { if (fightSaid.has(line === 'bugs_incoming' ? 'big' : 'contact')) return; } // once per fight
+    if (t - (said.get(p.id + ':' + line) ?? -1e9) < def.gap * f.scale * 1000) return;
+    if (t - (lastByPlayer.get(p.id) ?? -1e9) < 30000 * (f.scale > 1 ? 1 : 0.5) && def.prio === 0) return; // each teammate speaks rarely
     if (loudness(cur.me, p, 32) < 0.04 && line !== 'extraction_ready') return; // too far to be heard
-    said.set(p.id + ':' + line, t); lastByPlayer.set(p.id, t);
+    said.set(p.id + ':' + line, t); lastByPlayer.set(p.id, t); lastLine = t;
+    if (def.fight) fightSaid.add(line === 'bugs_incoming' ? 'big' : 'contact');
     const entry = { name: `say_${p.id % 2 ? 'f' : 'm'}_${line}`, p, prio: def.prio, until: t + def.ttl * 1000, valid };
     if (def.prio > 0) { // urgent: ahead of every waiting normal line; a full queue drops its last
       const at = queue.findIndex((q) => q.prio < def.prio);
@@ -219,11 +232,14 @@ export function createSfx() {
   }
   const rightOf = (p) => ({ x: -p.fy, y: p.fx });
   function voiceScan(state, me) {
-    if (state.tick < lastTick) { extractSaid = false; said.clear(); queue.length = 0; } // a new mission
+    if (state.tick < lastTick) { extractSaid = false; said.clear(); queue.length = 0; lastLine = -1e9; fightSaid.clear(); fightQuietSince = null; } // a new mission
     lastTick = state.tick;
     cur = { state, me };
     if (!ok('voicescan', 500)) return;
     const mates = state.players.filter((p) => p !== me && p.alive);
+    // a fight ends after 15 s with no bug within 20 tiles of anyone; the next contact gets a line again
+    const anyNear = state.enemies.some((e) => !e.dead && state.players.some((p) => p.alive && (p.x - e.x) ** 2 + (p.y - e.y) ** 2 < 400));
+    if (anyNear) fightQuietSince = null; else if (fightQuietSince === null) fightQuietSince = nowMs(); else if (nowMs() - fightQuietSince > 15000) fightSaid.clear();
     const downedFirst = state.players.filter((p) => p !== me);
     for (const p of mates) {
       if (p.hp < p.maxHp * 0.35) say('medic', p);
@@ -342,6 +358,8 @@ export function createSfx() {
     get ambienceVolume() { return userGuns.amb; },
     setVoiceVolume(v) { userGuns.voice = Math.max(0, Math.min(1, v)); if (cats.voice) cats.voice.gain.value = CATEGORY_GAIN.voice * userGuns.voice; save(); },
     get voiceVolume() { return userGuns.voice; },
+    setVoiceFreq(f) { if (f in FREQ) { freq = f; if (!FREQ[f]) queue.length = 0; save(); } },
+    get voiceFreq() { return freq; },
     ready: () => loading,
     get loaded() { return Object.keys(buffers).length; },
     get playing() { return active; },

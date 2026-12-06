@@ -1162,25 +1162,52 @@ function drawHelmet(S) {
   helmetLight(S, hx, hr);
 }
 
-// Helmet light ring (Doc, art/README.md): a ring round the helmet split into one segment per support
-// slot (1 to 5), each in the colour of that call's role; empty slots are dark. Mixed loadouts show
-// segment by segment, never blended. opts.loadout: role ids in slot order, null for an empty slot,
-// e.g. ['medical', 'medical', 'antiarmor', null].
+// Helmet light ring (Doc, art/README.md): part of every helmet, not a generic circle laid over it. It is a lamp
+// bezel set into the dome just inside its rim: a dark housing with a bevel in the helmet's own metal, one glass lens
+// per support slot (1 to 5) with ribs and rivets between them, end caps where the visor / brim / goggles / frame
+// interrupts it at the front. Lit lenses glow in the call's role colour; empty slots are dark glass; colours never blend.
+// RING[look] = [front gap (rad, each side of straight ahead), inset from the dome edge, housing colour or null, bevel colour or null]
+const RING = {
+  cadet: [0.74, 1.7], pilot: [1.3, 1.7], breacher: [0.34, 1.7], bulwark: [0.97, 1.7], strike: [0.74, 1.7], logistics: [0.74, 1.7], lifeline: [0.97, 1.7, '#16301f', '#9be0b1'],
+  triageCap: [0.62, 1.8, '#4b5258', '#e9edf0'], surgeonHelm: [0.87, 1.7, '#3a1d1d', '#e9edf0'], hardhatMk: [0.97, 0.5, '#2b2410', '#f2c43a', 'collar'],
+  forgeCowl: [0.78, 0.6, '#17140f', '#d9a21f', 'collar'], bulwarkHelm: [0.8, 1.9, '#24282c', '#b8c0c8'], juggernautVisor: [0.8, 2.2, '#1d2024', '#c9ced3'],
+  spotterHood: [0.58, 1.4, '#1f2a1b', '#8da56b', 'stitched'], blastCap: [0.6, 0.6, '#2a1a10', '#e0a15a', 'collar'], ordnanceHelm: [0.74, 0.9, '#2a1a10', '#e0a15a', 'collar'], skyrunnerVisor: [1.22, 1.7, '#122030', '#a9d4ef'],
+  boonie: [0, 0, null, null],
+};
 function helmetLight(S, hx, hr) {
-  const { c, opts } = S;
+  const { c, opts, pal } = S;
   const slots = (opts.loadout || []).slice(0, 5);
   if (!slots.length) return;
-  const n = slots.length, gap = n === 1 ? 0 : 0.2, seg = TAU / n, r = hr * 1.04;
+  const cls = S.helmetLook, [gap, inset, hcol, bcol, style] = RING[cls] || [0.74, 1.7];
+  const n = slots.length, rx = (cls === 'ordnanceHelm' ? hr * 1.1 : cls === 'forgeCowl' ? hr * 1.04 : cls === 'spotterHood' ? hr + 0.4 : hr) - inset - 0.9, ry = rx - 0.8 + (cls === 'forgeCowl' ? 0.8 : 0), cx = hx - 0.6;
+  const W = 2.9, house = hcol || dark(pal.helmet, 0.55), bevel = bcol || light(pal.helmet, 0.3);
+  const a0 = gap, span = TAU - 2 * gap, rib = n === 1 ? 0 : 0.11;
+  const arcSeg = (i, w, col, extra = 0) => { const s0 = a0 + (span / n) * i + rib / 2 - extra, s1 = a0 + (span / n) * (i + 1) - rib / 2 + extra; c.beginPath(); c.ellipse(cx, 0, rx, ry, 0, s0, s1); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'butt'; c.stroke(); };
+  const pt = (a, k = 0) => [cx + Math.cos(a) * (rx + k), Math.sin(a) * (ry + k)];
   c.save();
-  c.lineCap = 'butt';
+  // housing: a recessed channel with a bevel on its outer lip and a shadow on the inner one
+  c.beginPath(); c.ellipse(cx, 0, rx, ry, 0, gap - 0.04, TAU - gap + 0.04); c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = W + 2.6; c.lineCap = 'round'; c.stroke();
+  c.beginPath(); c.ellipse(cx, 0, rx, ry, 0, gap, TAU - gap); c.strokeStyle = house; c.lineWidth = W + 1.5; c.stroke();
+  c.beginPath(); c.ellipse(cx, 0, rx + W / 2 + 0.55, ry + W / 2 + 0.55, 0, gap + 0.02, TAU - gap - 0.02); c.strokeStyle = alpha(bevel, 0.75); c.lineWidth = 0.55; c.lineCap = 'butt'; c.stroke();
+  c.beginPath(); c.ellipse(cx, 0, rx - W / 2 - 0.6, ry - W / 2 - 0.6, 0, gap + 0.02, TAU - gap - 0.02); c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 0.6; c.stroke();
+  if (style === 'collar') { c.beginPath(); c.ellipse(cx, 0, rx + W / 2 + 1.3, ry + W / 2 + 1.3, 0, gap + 0.03, TAU - gap - 0.03); c.strokeStyle = alpha(house, 0.95); c.lineWidth = 1.5; c.stroke(); c.beginPath(); c.ellipse(cx, 0, rx + W / 2 + 1.3, ry + W / 2 + 1.3, 0, gap + 0.03, TAU - gap - 0.03); c.strokeStyle = alpha(bevel, 0.55); c.lineWidth = 0.4; c.stroke(); }
+  if (style === 'stitched') { c.save(); c.setLineDash([1.1, 1.1]); c.beginPath(); c.ellipse(cx, 0, rx + W / 2 + 1.2, ry + W / 2 + 1.2, 0, gap + 0.03, TAU - gap - 0.03); c.strokeStyle = alpha(bevel, 0.7); c.lineWidth = 0.5; c.stroke(); c.restore(); }
+  // lenses
   for (let i = 0; i < n; i++) {
     const col = LOADOUT_COLORS[slots[i]];
-    const a0 = Math.PI + i * seg + gap / 2, a1 = Math.PI + (i + 1) * seg - gap / 2; // slot 1 starts behind the head
-    c.beginPath(); c.arc(hx, 0, r, a0, a1);
-    c.strokeStyle = 'rgba(8,10,8,0.85)'; c.lineWidth = 2.6; c.stroke();            // dark seat so the ring reads on any ground
-    c.beginPath(); c.arc(hx, 0, r, a0, a1);
-    c.strokeStyle = col ? light(col, 0.1) : 'rgba(58,62,58,0.95)'; c.lineWidth = 1.5; c.stroke();
+    if (col) {
+      c.save(); c.shadowColor = col; c.shadowBlur = 3.5;
+      arcSeg(i, W, light(col, 0.0)); c.restore();
+      arcSeg(i, W - 1.2, light(col, 0.35));                       // hot core
+      c.save(); c.beginPath(); c.ellipse(cx, 0, rx + W * 0.28, ry + W * 0.28, 0, a0 + (span / n) * i + rib + 0.05, a0 + (span / n) * (i + 1) - rib - 0.05); c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 0.5; c.stroke(); c.restore(); // glass glint
+    } else {
+      arcSeg(i, W, '#0a0d0f'); arcSeg(i, W - 1.4, '#1d2327');      // unlit glass
+      c.beginPath(); c.ellipse(cx, 0, rx + W * 0.28, ry + W * 0.28, 0, a0 + (span / n) * i + rib + 0.05, a0 + (span / n) * (i + 1) - rib - 0.05); c.strokeStyle = 'rgba(180,200,210,0.18)'; c.lineWidth = 0.45; c.stroke();
+    }
   }
+  // ribs with rivets between lenses, and a clamp at each end where the front hardware begins
+  for (let i = 1; i < n; i++) { const a = a0 + (span / n) * i, [x, y] = pt(a); c.beginPath(); c.arc(x, y, 0.55, 0, TAU); c.fillStyle = bevel; c.fill(); }
+  for (const a of gap > 0.01 ? [gap, TAU - gap] : []) { const [x, y] = pt(a); c.save(); c.translate(x, y); c.rotate(a + Math.PI / 2); c.fillStyle = house; c.strokeStyle = 'rgba(0,0,0,0.7)'; c.lineWidth = 0.5; c.beginPath(); c.rect(-(W + 2) / 2, -1.1, W + 2, 2.2); c.fill(); c.stroke(); c.fillStyle = bevel; c.fillRect(-0.4, -0.4, 0.8, 0.8); c.restore(); }
   c.restore();
 }
 

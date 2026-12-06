@@ -197,3 +197,10 @@ sandbags. `GAME_STRUCTURE_ART` maps the game's device and objective ids.
 
 None of this is wired into `client/render.js` yet, on purpose: that belongs to
 the build work, like the soldier hookup above.
+
+## Helmet light ring is part of each helmet (Doc, 2026-12-06)
+The ring is no longer a generic circle laid over the helmet. `helmetLight` in `soldier.js` builds it as a lamp bezel set into
+each helmet's own form (table `RING`): a housing in the helmet's own metal, one glass lens per support slot (1 to 5) with ribs
+and rivets between them, and end clamps where the visor, brim, goggles or frame interrupts it at the front. Variants: groove
+(visored helmets), collar (brimmed hard hats and caps), stitched (Spotter Hood). Lit lenses use the call's role colour, empty slots
+are dark glass. This replaces the earlier "helmet art stays ring-free" note.
