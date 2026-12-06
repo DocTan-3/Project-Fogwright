@@ -10,3 +10,6 @@ SMG, Combat Engineers page 1. RPM 600, damage 10, armor pen 1, mag 40, reserve 2
 
 ## Names replaced 2026-12-06 (to avoid Helldivers overlap)
 Patriot became Vanguard; Breaker became Scattergun; support calls and gear renamed (Skewer Turret, Anvil Cannon, Anvil Turret, Picket Gun, Burner Turret, Armor-Breaker Mines, Mine Spread, Burn Run, Low Pass, Pinpoint Strike, Scatter Bombs, Veil Drop, Sky Barrage, Firewall Barrage, Skyfire Beam, Skybolt, Care Crate, Barrier Rig, Meltcharge, Adrenal Shot). Game code still uses the old names until the lists are built.
+
+## SG12 Scattergun (approved 2026-12-06)
+Shotgun, Shock Trooper page 1. RPM 85, damage 13 x 8 pellets, armor pen 1, mag 8, reserve 64, shell-by-shell reload about 0.5 s each, range 7, noise 20, bullet S pellets, tags none.

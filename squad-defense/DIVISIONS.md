@@ -90,7 +90,7 @@ Items marked **(new)** are guesses beyond the current code. Page 4 and later are
 
 ### Explosives (bio)
 - Page 1: Disposable Rockets, Mine Spread [Built]
-- Page 2: Grenade Launcher, Armor-Scattergun Mines [Built]
+- Page 2: Grenade Launcher, Armor-Breaker Mines [Built]
 - Page 3: Rocket Launcher with backpack reload [Built, single item]; add a **backpack slot**, a **cluster grenade** and **demolition armor** **(new)**
 - Pacing: the thinnest division. It is the answer to armored bugs, so it matters at higher tiers.
 

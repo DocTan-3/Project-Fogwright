@@ -77,7 +77,7 @@ Armor tiers: every division has a light, a medium and a heavy set. Lighter is fa
 | Page | Level | Packs | Items |
 | --- | --- | --- | --- |
 | 1 | 2 | 0 | Disposable Rockets (E, red), Mine Spread (E, yellow), Demo Smock (N, light), Blast cap (N, helmet) |
-| 2 | 8 | 1 | Grenade Launcher (E), Armor-Scattergun Mines (E, red), Blast Plate (N, medium), Incendiary grenade (N, item) |
+| 2 | 8 | 1 | Grenade Launcher (E), Armor-Breaker Mines (E, red), Blast Plate (N, medium), Incendiary grenade (N, item) |
 | 3 | 15 | 2 | Rocket Launcher (E, reloadable, **P**), Reload backpack (N, required for reloads), Cluster grenade (N, item) |
 | 4 | 25 | 3 | Ordnance Hardsuit (N, heavy), Sticky bombs (N, item), Fire-and-forget launcher (N, **P**) |
 | 5 | 35 | 4 | Mine Dispenser (N, yellow, **P**), Meltcharge (N, item: melts armor), Shaped charge (N, burst vs armor) |
