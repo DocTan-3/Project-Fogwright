@@ -101,3 +101,6 @@ Instead of a Piercing stat, a gun can carry **tags** for special effects: pierci
 - **Magazine waste on every magazine gun.** Reserve ammo is counted in whole magazines. Reloading a partly full magazine throws away the rounds left in it.
 - **Round-by-round reload** for guns that load shells one at a time (shotguns and similar). Each shell loads separately, you can stop mid-reload and fire, and nothing is wasted.
 - Reserve in magazines at baseline: AR 7 mags (30 each), SMG 6 (40), LMG 3 (100), Marksman 6 (15), Pistol unlimited.
+
+## Bolt action (decided 2026-12-06)
+Bolt action belongs to sniper rifles only: each shot needs a bolt cycle, shots are slower and heavier. The Marksman line's entry rifles (Longview, Lancer) stay semi-auto.
