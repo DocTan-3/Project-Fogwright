@@ -19,6 +19,7 @@ const choice = {
   cls: 'assault',
   primary: null, secondary: null,
   items: ['frag', 'medkit'], stratagems: ['resupply', 'gun_sentry', 'minefield', 'napalm'],
+  mode: 'op', size: 4,
 };
 try { Object.assign(choice, JSON.parse(localStorage.getItem('squad-defense-loadout') || '{}')); } catch { /* ignore */ }
 
@@ -82,7 +83,47 @@ function renderMenu() {
   optionGrid($('strats'), STRATAGEM_IDS, (id) => STRATAGEMS[id].name,
     (id) => `${stratText[id]} ${STRATAGEMS[id].kind === 'charge' ? `${STRATAGEMS[id].charges} charges.` : `Cooldown ${STRATAGEMS[id].cooldown / TICK_RATE} s.`}`,
     (id) => choice.stratagems.includes(id), (id) => toggle(choice.stratagems, id, LOADOUT_SLOTS.stratagems));
+  renderMenuMore();
 }
+
+const MODES = {
+  op: { name: 'Operation', desc: 'Large map. Clear the objectives while the swarm escalates, then extract.' },
+  defense: { name: 'Hold the base', desc: 'Survive the waves around your base, then extract.' },
+};
+const short = (ids, table) => ids.map((id) => table[id]?.name ?? id).join(', ');
+
+function renderMenuMore() {
+  if (!MODES[choice.mode]) choice.mode = 'op';
+  if (![4, 8, 12].includes(choice.size)) choice.size = 4;
+  optionGrid($('modes'), Object.keys(MODES), (id) => MODES[id].name, (id) => MODES[id].desc, (id) => id === choice.mode, (id) => { choice.mode = id; });
+  for (const b of $('sizes').querySelectorAll('button')) b.classList.toggle('on', Number(b.dataset.size) === choice.size);
+  $('cntSupport').textContent = `${choice.stratagems.length}/${LOADOUT_SLOTS.stratagems}`;
+  $('cntItems').textContent = `${choice.items.length}/${LOADOUT_SLOTS.items}`;
+  $('sumMission').textContent = MODES[choice.mode].name;
+  $('sumMissionSub').textContent = `Squad of ${choice.size} (bots fill empty slots) · ${MODES[choice.mode].desc}`;
+  const c = CLASSES[choice.cls];
+  $('sumLoadout').innerHTML = [
+    ['Class', `<span class="dot" style="background:${c.color}"></span>${c.name}`],
+    ['Weapons', `${WEAPONS[choice.primary].name} + ${WEAPONS[choice.secondary].name}`],
+    ['Support', short(choice.stratagems, STRATAGEMS)],
+    ['Items', short(choice.items, ITEMS)],
+  ].map(([k, v]) => `<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
+  try { localStorage.setItem('squad-defense-loadout', JSON.stringify(choice)); } catch { /* storage may be blocked */ }
+}
+
+function showTab(name) {
+  for (const sec of document.querySelectorAll('#menu .tab')) sec.classList.toggle('hidden', sec.id !== `tab-${name}`);
+  for (const b of $('tabbar').querySelectorAll('button')) b.classList.toggle('on', b.dataset.tab === name);
+  document.querySelector('#menu .mbody').scrollTop = 0;
+}
+function showSub(name) {
+  for (const pg of document.querySelectorAll('#tab-loadout .sub-page')) pg.classList.toggle('hidden', pg.dataset.sub !== name);
+  for (const b of $('loadoutSeg').querySelectorAll('button')) b.classList.toggle('on', b.dataset.sub === name);
+}
+for (const b of $('tabbar').querySelectorAll('button')) b.onclick = () => showTab(b.dataset.tab);
+for (const b of $('loadoutSeg').querySelectorAll('button')) b.onclick = () => showSub(b.dataset.sub);
+for (const b of $('sizes').querySelectorAll('button')) b.onclick = () => { choice.size = Number(b.dataset.size); renderMenu(); };
+for (const el of document.querySelectorAll('#menu [data-go]')) el.onclick = () => showTab(el.dataset.go);
 renderMenu();
 
 // ---- Mission --------------------------------------------------------------------
@@ -123,11 +164,11 @@ function deploy(seed, size, mode) {
   requestAnimationFrame(frame);
 }
 
-$('deploy').onclick = () => deploy($('seed').value.trim() || randomSeed(), Number($('size').value), $('mode').value);
+$('deploy').onclick = () => deploy($('seed').value.trim() || randomSeed(), choice.size, choice.mode);
 $('again').onclick = () => deploy(lastSeed, lastSize, lastMode);
-$('newMission').onclick = () => { $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('seed').value = randomSeed(); };
+$('newMission').onclick = () => { $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('seed').value = randomSeed(); showTab('home'); };
 $('resume').onclick = () => setPaused(false);
-$('quit').onclick = () => { running = false; $('pause').classList.add('hidden'); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); };
+$('quit').onclick = () => { running = false; $('pause').classList.add('hidden'); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); showTab('home'); };
 
 function setPaused(v) {
   paused = v;

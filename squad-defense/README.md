@@ -20,117 +20,38 @@ npm run build            # one self-contained HTML file in dist/squad-defense.ht
 
 `node tools/balance.mjs --missions 60 --sizes 4,12 --size-missions 20` runs a shorter pass. Missions run in parallel worker threads (`--workers N`). The last full reports are [BALANCE-op.md](BALANCE-op.md) (operations) and [BALANCE.md](BALANCE.md) (Hold the base).
 
-**Controls:** WASD move · Shift run (uses stamina) · mouse aim · left click fire · R reload · Q swap weapon · 1/2 place device at the cursor · 3/4 use backup item (grenades go to the cursor) · Z/X call stratagem at the cursor · Enter skip the build timer · Esc pause.
+**Start screen:** built phone-first. The home tab shows the next mission, your loadout and one big **Deploy** button. The bottom tabs hold everything else: **Loadout** (class, weapons, support, items, each on its own sub-tab), **Mission** (mission type, squad size, seed under Advanced), **Ship** (locked until the progression milestone) and **Help**. Your choices are saved in the browser.
 
-## Operations (milestone 2)
-
-The squad drops at one edge of a 144 × 108 tile map generated from the seed. The camera follows you; the minimap (bottom right) shows objectives, breaches, the landing zone and what the squad can see.
-
-**Objectives.** Each operation rolls 3 of these 4, spread across the map. All of them must be done before the dropship can be called.
-
-| Objective | What you do |
-| --- | --- |
-| Destroy the bug nests | Kill 3 nests. Nests keep spawning bugs while they live and take double damage from explosives. |
-| Hold the uplink | Keep at least one player in the ring for 90 seconds in total. |
-| Upload from the terminal | Stand next to the terminal to start a 90-second upload, then keep it alive. Bugs target it. If it is destroyed, it reboots damaged and the upload restarts. |
-| Retrieve the sample | Pick it up and carry it to the landing zone. The carrier is slower and can't run; it drops if they go down. |
-
-Each completed objective gives +1 reinforcement and +40 scrap each, and raises the threat level.
-
-**The swarm director ("threat").** Threat starts at 1 and rises every 3 minutes, with each objective done, and when the dropship is called (max 10). Higher threat means more roaming bugs near the squad, bigger and more frequent **breaches** (bugs burst out of the ground near the squad, with a 2-second warning ring), tougher bug mixes, and Broodmothers from threat 6. Holding a point brings breaches every 11 seconds. Bugs far from every player despawn. The time limit is 25 minutes.
-
-**Terrain.** The ground is a heightmap from seeded noise in four levels. Where a level drops, the edge is a cliff: it blocks movement, shots and sight. Ramps (gaps in the cliff) let you cross. Ruins are destructible walls (explosives and bug claws break them; bugs path through them when that is shorter). Fuel tanks explode when shot or blasted and hurt everything nearby, squadmates included. You can still build devices anywhere on open ground. The renderer draws the grid as soft plateaus with a dark ledge face on the south side and lit rims; the rules still use the tile grid. `heightAt(map, x, y)` is the hook for high-ground rules later; none exist yet.
-
-**Vision.** Each player sees a small circle all around (3.5 tiles) plus a cone set by the weapon in hand, pointing where they aim. Rock, cliffs and walls block sight. Sentries see their own range. Vision is shared across the squad: you see what any squadmate sees. Bugs outside it are not drawn, and bots only target bugs the squad can see. Bugs use their own simple senses (they path toward the nearest players).
-
-| Weapon | View range | Cone |
-| --- | --- | --- |
-| Marksman Rifle | 22 | narrow (about 30°) |
-| Battle Rifle | 18 | about 50° |
-| Assault Rifle, Service Carbine, LMG | 14 to 15 | about 60° |
-| Sidearm, Grenade Launcher | 12 to 13 | about 70° |
-| SMG, shotguns, Flamethrower, Machine Pistol | 8 to 10 | wide (90° to 110°) |
-
-`visibleEnemyIds(state, squad)` in `src/vision.js` is a pure function of the state, so a server can send each squad only what it sees.
-
-### Armor and flanking
-
-Bugs carry armor on three plates (front, side, rear), and every weapon, device, grenade and stratagem has an armor-penetration (AP) value. This works the way Helldivers does it:
-
-- **AP above the plate:** full damage.
-- **AP equal to the plate:** 60% damage.
-- **AP below the plate:** the hit bounces off. You see a white spark, and the shot stops.
-- **Rear hits** are weak spots and do 25% extra damage.
-- **Blasts** (grenades, rockets, napalm, mines, fuel tanks) wrap around the bug, so they test the side plate.
-
-Bugs turn toward where they walk or what they attack, each at its own speed. Heavy bugs turn slowly. A bug chasing one squadmate shows its side and back to the others, which is where flanking pays off. Plates are drawn as grey arcs on the bug: thicker and brighter means heavier.
-
-| Bug | Front | Side | Rear | Turns |
-| --- | --- | --- | --- | --- |
-| Skitterling | 0 | 0 | 0 | fast |
-| Warrior Bug | 1 | 0 | 0 | quick |
-| Acid Spitter | 0 | 0 | 0 | quick |
-| Ravager | 2 | 1 | 0 | slow |
-| Broodmother | 3 | 2 | 1 | very slow |
-| Bug Nest | 2 | 2 | 2 | never moves |
-
-Elites get +1 front armor.
-
-| AP | Weapons and tools |
-| --- | --- |
-| 1 light | SMG, Combat Shotgun, Sidearm, Machine Pistol |
-| 2 medium | Assault Rifle, Battle Rifle, Service Carbine, LMG, Sentry Turret |
-| 3 heavy | Marksman Rifle, Magnum, Breaching Shotgun, Flamethrower, Grenade Launcher, Frag Grenade, Heavy Sentry |
-| 4 anti-tank | Rocket Launcher, Railgun, Mine, Napalm Strike, Supply Pod impact, fuel tanks |
-
-So a light weapon needs to flank Warriors, and needs to get behind Ravagers. Medium weapons need the flank on a Ravager's front or a Broodmother's side. Heavy and anti-tank weapons get through from almost anywhere.
-
-Bots understand armor:
-- they swap to the gun that gets through
-- they hold fire rather than waste shots that would bounce
-- they prefer targets they can hurt
-- when nothing they carry penetrates, they circle round toward the bug's softer side or back
-
-Armor values live in `ENEMIES[*].armor` and `ARMOR` (`src/config.js`); the rules are in `src/armor.js`.
-
-### Bot personalities (for review)
-
-Each bot rolls one personality. They are data in `PERSONALITIES` (`src/config.js`): seven traits from 0 to 1, and the bot logic reads only the traits, so new personalities need no code.
-
-| Personality | Aggression | Cohesion | Caution | Builder | Support | Calls | Discipline | How it plays |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Steady | 0.5 | 0.7 | 0.5 | 0.5 | 0.5 | 0.5 | 0.9 | The baseline: stays near the squad, fights, builds and helps in balance. |
-| Hothead | 0.95 | 0.3 | 0.1 | 0.2 | 0.2 | 0.9 | 0.4 | Pushes into bugs, fights until nearly dead, calls stratagems early, shoots past squadmates. |
-| Careful | 0.2 | 0.9 | 0.9 | 0.6 | 0.6 | 0.3 | 1.0 | Kites at long range, falls back to heal early, never risks a friendly hit. |
-| Tinkerer | 0.35 | 0.6 | 0.6 | 1.0 | 0.4 | 0.5 | 0.85 | Spends every scrap on devices and rings objectives with them. |
-| Guardian | 0.45 | 1.0 | 0.5 | 0.4 | 1.0 | 0.5 | 0.95 | Sticks to the squad, heals and resupplies others first. |
-| Lone Wolf | 0.75 | 0.1 | 0.35 | 0.3 | 0.15 | 0.7 | 0.7 | Roams away from the squad and hunts on its own. |
-
-Traits: **aggression** (push in vs kite), **cohesion** (how close it stays to the squad), **caution** (health level at which it backs off to heal), **builder** (how eagerly it spends scrap on devices), **support** (how readily it heals and resupplies others), **calls** (how readily it uses stratagems), **discipline** (how much room it leaves around squadmates when shooting or throwing).
+**Controls:** WASD move · Shift run (uses stamina) · mouse aim · left click fire · R reload · Q swap weapon · 1-4 call in support at the cursor · Z/X use backup items (grenades go to the cursor) · walk over scrap and dropped weapons to pick them up · Enter skip the prep timer · Esc pause. Gamepad and touch come with the crossplay work (see Crossplay).
 
 ## Hold the base (milestone 1)
 
-1. **Build phase** (20 s, Enter skips): spend scrap on devices. Pulsing hives show where the next wave comes from.
-2. **Eight waves** from a seed: a theme per wave (mixed, swarm, siege, artillery), one to three active hives, elite bugs from wave 2 on (gold outline), a Broodmother boss on the last wave and sometimes mid-mission. Kills earn scrap; each cleared wave gives +25 scrap and +1 reinforcement.
+1. **Prep phase** (20 s, Enter skips): call in mines, barricades and sentries. Pulsing hives show where the next wave comes from.
+2. **Eight waves** from a seed: a theme per wave (mixed, swarm, siege, artillery), one to three active hives, elite bugs from wave 2 on (gold outline), a Broodmother boss on the last wave and sometimes mid-mission. Elites, bosses and scrap caches around the base drop scrap; each cleared wave gives +1 reinforcement.
 3. **Extraction:** a green landing zone opens. Someone stands in it to call the dropship; bugs keep coming for 40 s. Everyone alive inside the zone when it lands is extracted. One is enough to win.
 
 You lose if the base is destroyed, or the whole squad is down with no reinforcements left.
 
 ## Squad, loadouts and rules
 
+The prototype still has the four starting classes. They go away with the progression milestone, where everyone starts as a cadet (see [PROGRESSION.md](PROGRESSION.md)).
+
 | Class | Main weapon | Secondary | Perk |
 | --- | --- | --- | --- |
 | Assault | Assault Rifle / Battle Rifle | Magnum / Grenade Launcher | Reloads 25% faster, +1 frag |
 | Vanguard | LMG / Flamethrower | Rocket Launcher / Breaching Shotgun | 150 health |
-| Engineer | SMG / Combat Shotgun | Sidearm / Machine Pistol | Devices 25% cheaper, 50% tougher, turrets +1 range |
+| Engineer | SMG / Combat Shotgun | Sidearm / Machine Pistol | Call-in deployables recharge 25% faster, are 50% tougher, sentries +1 range |
 | Combat Medic | Service Carbine / Marksman Rifle | Sidearm / Machine Pistol | Heals squadmates nearby, stronger med kits |
 
-Everything else is classless; each player picks 2 of each:
-- **Devices** (cost scrap): Sentry Turret, Mine, Barricade, Tar Pit.
-- **Backup items** (limited uses): Frag Grenade, Med Kit, Ammo Pack.
-- **Stratagems:** utility calls on a cooldown (Supply Pod, Field Repair) and strong calls with limited charges (Napalm Strike ×3, Heavy Sentry Drop ×2).
+Everything else is classless:
+- **Support calls** (pick 4, keys 1-4): all support is called in. Throw a beacon and an armored drop pod lands. Nothing is built with scrap. There are 13 calls:
+  - Cooldown calls: Supply Pod, Field Repair, Gun / Rocket / Flame Sentry, Minefield, Anti-tank Mines, Barricades, Tar Pit, Disposable Rockets and Railgun Drop.
+  - Limited-charge calls: Napalm Strike ×3, Heavy Sentry Drop ×2.
+- **Disposable Rockets** drop two single-shot anti-tank tubes anyone can grab. Holding one stows your secondary, which comes back after you fire. Reloadable backpack launchers come later from the Explosives division.
+- **Backup items** (pick 2, Z/X): Frag Grenade, Med Kit, Ammo Pack.
+- **Scrap is mission loot**, like Helldivers samples. It comes from caches on the map, elites, bosses, nests and finished objectives. You drop what you carry when you go down, and only scrap carried onto the dropship is banked. Spending it comes with the progression milestone.
 
-**Friendly fire is on** for bullets and explosions (mines, grenades, napalm, rockets). Sentries never hit players. **Death** costs one squad reinforcement: after 5 s you drop back in a pod next to a living squadmate. **Stamina** drains while running, throwing and placing devices, and refills after a short rest; at zero you can't run until it is back to 30.
+**Friendly fire is on** for bullets and explosions (mines, grenades, napalm, rockets). Sentries never hit players. **Death** costs one squad reinforcement: after 5 s you drop back in a pod next to a living squadmate. **Stamina** drains while running and throwing, and refills after a short rest; at zero you can't run until it is back to 30.
 
 ## How the code is laid out
 
@@ -163,23 +84,16 @@ Everything else is classless; each player picks 2 of each:
 
 ## Balance runner, latest results
 
-The target is "impossible odds": bots should lose most missions, but not nearly all of them. Armor made both modes much harder at first (Operation fell to 7%, Hold the base to 3%), so spawn pressure was lowered to make room for it:
-- Operation: roaming and breach budgets cut by about 25%.
-- Hold the base: wave pressure went from 1.18 down to 0.9. The armor now supplies the difficulty.
-- The Service Carbine got +3 damage.
+The target is "impossible odds": bots should lose most missions, but not nearly all of them. These are the numbers after the support rework (everything called in, scrap as loot, disposable rockets):
 
-**Operations** ([BALANCE-op.md](BALANCE-op.md)): 200 four-player missions, plus 30 each at 4, 8 and 12 players.
-- Bots win **27%**, and 40 / 30 / 37% at 4 / 8 / 12 players.
-- Squads finish their objectives (93 to 100% of each type get done). Most losses are at the landing zone: 115 of 200 end with "nobody made the dropship".
-- Missions are short, about **4.7 minutes**. See open question 1.
-- Combat Medic: Marksman Rifle squads win 33% against 21% for the Service Carbine.
+- **Operations** ([BALANCE-op.md](BALANCE-op.md)): bots win **35%**, and 37 / 30 / 30% at 4 / 8 / 12 players.
+- **Hold the base** ([BALANCE.md](BALANCE.md)): bots win **38%**, and 33 / 40 / 43% at 4 / 8 / 12 players.
+- Both are a little above the 25 to 30% target. A small bump in spawn pressure would bring them down; I held off until the support mix settles.
+- **Scrap banked:** about 49 per mission on average, about 146 when the squad extracts.
+- **Flags:** the Flamethrower beats the LMG; Railgun Drop beats Disposable Rockets in bot hands; the Minefield causes the most friendly fire.
+- Operations are still short, about 5 minutes (open question 1).
 
-**Hold the base** ([BALANCE.md](BALANCE.md)): 200 four-player missions, plus 30 each at 4, 8 and 12 players.
-- Bots win **26%**, and 30 / 33 / 17% at 4 / 8 / 12 players.
-- Armor favors heavy AP. Marksman Rifle squads win 40% against 9% for the Service Carbine, the biggest gap in the game.
-- The Assault's Grenade Launcher causes the most friendly fire.
-
-**Friendly fire.** Bots now check their line of fire on every shot, and discipline sets how much room they leave. That cut team damage about tenfold compared with the first milestone 2 build.
+**Friendly fire.** Bots check their line of fire on every shot, and discipline sets how much room they leave. That cut team damage about tenfold compared with the first milestone 2 build.
 
 These are bot-played numbers, so they measure what bots do well.
 
@@ -218,7 +132,7 @@ The game has to be cross-platform: desktop and mobile browsers, playing together
 
 ## Roadmap
 
-- **Done:** all support is called in (stratagem-style cooldowns and charges, nothing is built), and scrap is mission loot: picked up, dropped when you go down, banked only on extraction.
+- **Done:** all support is called in (stratagem-style cooldowns and charges, nothing is built), scrap is mission loot (picked up, dropped when you go down, banked only on extraction), and a phone-first start screen.
 - **Next:** progression, see [PROGRESSION.md](PROGRESSION.md).
   - Levels give points on a shared Path of Exile-style passive tree, with classes as head starts.
   - Nodes are real power for the soldier; cybernetics and extra slots are big keystones.
@@ -238,17 +152,12 @@ Milestone 2:
 5. **Two squads on one map:** players and vision already carry a squad number. When this comes, co-op on separate objectives, or competitive?
 6. **High ground:** the height hook exists. Should high ground add range, accuracy or vision later?
 7. **Bot personalities:** the six above. Add, cut or rename any? Should the human pick the bots' personalities, or should they stay random?
-8. **Carbine and Marksman Rifle:** Marksman squads win much more, and armor widened the gap (heavy AP gets through Ravager fronts). Make the Carbine medium-plus, give the Combat Medic a heavy secondary, or trim the Marksman?
+8. **Carbine and Marksman Rifle:** Marksman squads win much more, and armor widened the gap (heavy AP gets through Ravager fronts). Make the Carbine medium-plus, or trim the Marksman?
 9. **Armor strictness:** hits below the armor do nothing, Helldivers style. Should they chip a little (say 10%) instead, so light weapons are never useless? Are the armor values per bug right?
-10. **Dedicated anti-armor support:** right now the Rocket Launcher is a Vanguard secondary. Should heavy weapons like a bazooka or recoilless rifle be classless stratagem drops (call one in, carry it), as in Helldivers?
+10. **Minefield friendly fire:** mines are the top source of team damage. Keep them that dangerous, or make squadmates step over them safely?
 
 From milestone 1, still open:
 
-11. **Classes:** each class has a small perk. Keep them, grow them into class abilities, or remove them?
-12. **Reinforcements:** the pool is squad size + 2, +1 per cleared wave or objective. Should downed players also be revivable by squadmates?
-13. **Friendly fire strength:** full damage for bullets and explosions right now. Keep it full like Helldivers?
-14. **Scrap:** each player has their own. A shared team pool would make building more of a team decision.
-15. **Stratagem slots:** any 2 of 4. Make it 1 utility + 1 strong, or more slots unlocked through progression?
-16. **Elites and bosses:** one boss so far (the Broodmother). What else, and should bosses have weak points?
-17. **Headhunter:** the Railgun is in the data, ready for a fifth class.
-18. **Persistent loadouts and the personal ship hub** are later milestones. What unlocks between missions?
+11. **Reinforcements:** the pool is squad size + 2, +1 per cleared wave or objective. Should downed players also be revivable by squadmates?
+12. **Friendly fire strength:** full damage for bullets and explosions right now. Keep it full like Helldivers?
+13. **Elites and bosses:** one boss so far (the Broodmother). What else, and should bosses have weak points?
