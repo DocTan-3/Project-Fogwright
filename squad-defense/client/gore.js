@@ -30,10 +30,10 @@ export const GORE_LEVELS = {
 
 // ichor per bug: [main, dark edge, wet highlight]
 const ICHOR = {
-  skitter: ['#86b83a', '#3a5a1a', '#c8f080'],
-  warrior: ['#6aa82c', '#2c4c14', '#b8e870'],
-  spitter: ['#b0c82a', '#505c12', '#e6f27c'],
-  ravager: ['#547f28', '#25400f', '#94c850'],
+  skitter: ['#6f9a32', '#2f4a17', '#a9cf6c'],
+  warrior: ['#5a8a28', '#253f11', '#9ccb5c'],
+  spitter: ['#93a826', '#434c10', '#c6d462'],
+  ravager: ['#476b22', '#1f3510', '#7fae46'],
   broodmother: ['#a35fd6', '#4a2468', '#e0b0ff'],
   nest: ['#b0507f', '#5a2040', '#ffb0d6'],
 };
