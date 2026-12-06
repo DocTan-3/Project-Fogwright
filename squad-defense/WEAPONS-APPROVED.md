@@ -19,3 +19,6 @@ LMG, Shock Trooper page 1. RPM 600, damage 13, armor pen 2, mag 100, reserve 3 s
 
 ## RV50 Marshal (approved 2026-12-06)
 Revolver (secondary pistol), Shock Trooper page 2. RPM 100, damage 50, armor pen 3, mag 6, reserve unlimited, reload 2.0 s, range 14, noise 16, bullet L, tags none.
+
+## SP5 Cinder (approved 2026-12-06)
+Spray, Shock Trooper page 2. Continuous stream, damage 5 per tick plus burn, armor pen 3, fuel 120, reserve 3 spare tanks (360), reload 3.0 s, range 4.5, noise 12, tags incendiary. Cannot be suppressed.
