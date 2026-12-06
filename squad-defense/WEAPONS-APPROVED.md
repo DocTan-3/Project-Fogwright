@@ -67,3 +67,6 @@ Throwable, Marksman page 2. 2 charges per mission, throw range 14, bugs within 3
 
 ## Lookout Pack (approved with tweak 2026-12-06)
 Backpack, Marksman page 2. While standing still for 1 s: view cone +7 tiles (was 4), spread -20%. No effect when moving. Takes the backpack slot.
+
+## Armor weight classes (approved 2026-12-06)
+Armor has no named effects. Light: health -10, move +5%, footstep noise 4 tiles. Medium: health 0, move 0, footstep noise 8. Heavy: health +25, move -8%, footstep noise 14. Sets differ only in look and name.
