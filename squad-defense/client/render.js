@@ -4,12 +4,12 @@
 // The darkness outside your squad's view cones is drawn here from the same rules as src/vision.js;
 // bugs outside the squad's sight are not drawn at all.
 
-import { CLASSES, DEVICES, ENEMIES, OPS, RULES, STRATAGEMS, VISION, WEAPONS } from '../src/config.js';
+import { DEVICES, ENEMIES, OPS, RULES, STRATAGEMS, VISION, WEAPONS } from '../src/config.js';
 import { drawSoldier, GAME_WEAPON_ART } from '../art/soldier.js';
 import { drawBug } from '../art/bugs.js';
 import { drawCreep, drawStructure } from '../art/base.js';
 import { armorOf } from '../src/armor.js';
-import { isRock } from '../src/map.js';
+import { blocksShot, heightAt, isRock } from '../src/map.js';
 import { viewCone, visibleEnemyIds } from '../src/vision.js';
 import { buildMiniTerrain, buildTerrain } from './terrain.js';
 
@@ -20,6 +20,8 @@ const SENTRY_LOOK = {
   rocket_sentry: ['#7a8a6a', '#ffd27a', 0.42, 5],
   flame_sentry: ['#8a6a5a', '#ff8a3c', 0.4, 4],
 };
+// loot tint pairs by resource (pickups are kind 'loot' with a res)
+const LOOT_COLORS = { scrap: ['#e8c86a', '#c9a24a'], bio: ['#9cff57', '#6fc23a'], alloy: ['#b4c4d4', '#8296a8'], data: ['#62d6ff', '#3a9cc4'] };
 const ARMOR_COLORS = [null, '#8a9399', '#b4bcc2', '#dfe5ea', '#ffffff'];
 const COLORS = {
   shot: '#ffe58a', spit: '#9cff57', extract: '#58f0a0',
@@ -85,7 +87,7 @@ export function createRenderer(canvas, mini) {
   function addEvents(state) {
     for (const e of state.events) {
       if (e.type === 'deflect') fx.push({ kind: 'spark', x: e.x, y: e.y, t: 0, life: 6, color: '#e8eef5' });
-      else if (e.type === 'scrap') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.7, t: 0, life: 10, color: '#e8c86a' });
+      else if (e.type === 'scrap') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.7, t: 0, life: 10, color: LOOT_COLORS[e.res]?.[0] ?? '#e8c86a' });
       else if (e.type === 'drop') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 1.2, t: 0, life: 14, color: '#ffd27a' });
       else if (e.type === 'boom') fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#ff9a3c' });
       else if (e.type === 'tank_boom') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 3.2, t: 0, life: 20, color: '#ff5a2a' });
@@ -273,13 +275,14 @@ export function createRenderer(canvas, mini) {
   function drawPickup(k) {
     const [sx, sy] = toScreen(k.x, k.y);
     const s = scale;
-    if (k.kind === 'scrap') {
+    if (k.kind === 'loot') {
+    const tint = LOOT_COLORS[k.res] ?? LOOT_COLORS.scrap;
       const n = Math.min(5, 1 + Math.floor(k.amount / 6));
       const pulse = 0.85 + 0.15 * Math.sin(performance.now() / 250 + k.id);
       ctx.fillStyle = 'rgba(0,0,0,0.3)'; circle(sx + 2, sy + 3, s * 0.3); ctx.fill();
       for (let i = 0; i < n; i++) {
         const ox = ((i * 37) % 7 - 3) * s * 0.07, oy = ((i * 53) % 5 - 2) * s * 0.07;
-        ctx.fillStyle = i % 2 ? '#c9a24a' : '#e8c86a';
+        ctx.fillStyle = i % 2 ? tint[1] : tint[0];
         poly(sx + ox, sy + oy, s * 0.16 * pulse, 4, i + k.id); ctx.fill();
       }
     } else {
@@ -310,7 +313,7 @@ export function createRenderer(canvas, mini) {
     for (const [lv, a0, a1] of plates) {
       if (!lv) continue;
       ctx.strokeStyle = ARMOR_COLORS[Math.min(lv, 4)];
-      ctx.globalAlpha = 0.7; ctx.lineWidth = 0.6 + lv * 0.9;
+      ctx.globalAlpha = 0.55; ctx.lineWidth = 0.4 + lv * 0.5;
       ctx.beginPath(); ctx.arc(sx, sy, r * 1.15 + 1 + lv * 0.6, a + a0 + 0.08, a + a1 - 0.08); ctx.stroke();
     }
     ctx.globalAlpha = 1;
@@ -347,7 +350,7 @@ export function createRenderer(canvas, mini) {
       loadout: p.strats.map((st) => STRATAGEMS[st.id].role).filter(Boolean),
     });
     if (!p.alive) return;
-    if (p.id === view.humanId) { ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]); circle(sx, sy, r * 2.3); ctx.stroke(); ctx.setLineDash([]); }
+    if (p.id === view.humanId) { const cy = sy - r * 3.3; ctx.fillStyle = '#ffe58a'; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx - 4, cy - 5); ctx.lineTo(sx + 4, cy - 5); ctx.lineTo(sx, cy); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     if (p.carrying) drawStructure(ctx, sx, sy - r * 2.8, art(26), { kind: 'sample', t: now() });
     bar(sx - r * 1.3, sy - r * 2.3, r * 2.6, 3, p.hp / p.maxHp, '#7dff9a');
     ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center';
@@ -430,8 +433,9 @@ export function createRenderer(canvas, mini) {
       const a = a0 + ((a1 - a0) * i) / rays;
       const dx = Math.cos(a), dy = Math.sin(a);
       let d = 0.2;
+      const top = Math.max(heightAt(state.map, x, y), 0);
       while (d < range) {
-        if (isRock(state.map, Math.floor(x + dx * d), Math.floor(y + dy * d))) break;
+        if (blocksShot(state.map, Math.floor(x + dx * d), Math.floor(y + dy * d), top)) break;
         d += 0.2;
       }
       d = Math.min(range, d + 0.35);
@@ -523,7 +527,7 @@ export function createRenderer(canvas, mini) {
     } else {
       for (const e of state.enemies) if (!e.dead && seen.has(e.id)) dot(e.x, e.y, e.type === 'nest' ? 3.2 : 1.6, '#ff6b5a');
     }
-    for (const p of state.players) if (p.alive) dot(p.x, p.y, p.id === view.humanId ? 3.4 : 2.4, CLASSES[p.cls]?.color || '#9fe');
+    for (const p of state.players) if (p.alive) dot(p.x, p.y, p.id === view.humanId ? 3.4 : 2.4, p.id === view.humanId ? '#58f0a0' : '#9fb0a0');
   }
 
   // One map element: the corner radar grows into the full map when M is pressed (mapT 0 -> 1).

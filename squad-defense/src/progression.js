@@ -6,7 +6,6 @@
 // Decisions behind this file are in PROGRESSION.md (Doc, 2026-12-06).
 
 import { ITEMS, PRIMARIES, SECONDARIES, STRATAGEMS, TIERS, WEAPONS } from './config.js';
-export { PRIMARIES, SECONDARIES, TIERS };
 import { makeRng, randInt, randPick } from './rng.js';
 
 // ---- Levels and ranks -----------------------------------------------------------------
@@ -31,7 +30,42 @@ export const RESOURCES = {
   data: { name: 'Data cores', color: '#62d6ff' },
 };
 export const RESOURCE_IDS = Object.keys(RESOURCES);
-export const RESPEC_COST = 15; // scrap per refunded tree node (Doc's pick)
+export const RESPEC_COST = 15; // scrap per refunded tree node (Doc's pick); the Neural Core module lowers it
+
+// ---- Ship modules ----------------------------------------------------------------------
+// Five decks, each upgraded Mk I to V with data cores (Doc, 2026-12-06: a flagship that grows with its crew).
+// profile.ship holds the owned tier of each deck. Perks are small and per tier.
+export const SHIP_DECK_IDS = ['bridge', 'armory', 'rnd', 'neural', 'drop'];
+export const MODULE_LEVELS = [2, 8, 16, 28, 40]; // character level needed for Mk I..V
+export const MODULE_COST = [10, 25, 45, 70, 100]; // data cores for Mk I..V
+export const MODULE_PERKS = {
+  bridge: { text: (t) => `+${t * 5}% XP from missions` },
+  armory: { text: (t) => (t < 2 ? 'Better racks. Mk II and every second mark after add +1 use to every backup item.' : `+${Math.floor(t / 2)} use on every backup item`) },
+  rnd: { text: (t) => `${t * 5}% cheaper research` },
+  neural: { text: (t) => `Skill refunds cost ${RESPEC_COST - 3 * t} scrap` },
+  drop: { text: (t) => `${t * 3}% shorter support call cooldowns` },
+};
+export const shipTier = (profile, deck) => profile.ship?.[deck] ?? 0;
+export function respecCost(profile) { return RESPEC_COST - 3 * shipTier(profile, 'neural'); }
+export function xpBonus(profile) { return 0.05 * shipTier(profile, 'bridge'); }
+export function canUpgradeModule(profile, deck) {
+  const t = shipTier(profile, deck);
+  return t < 5 && profile.level >= MODULE_LEVELS[t] && (profile.bank.data ?? 0) >= MODULE_COST[t];
+}
+export function upgradeModule(profile, deck) {
+  if (!canUpgradeModule(profile, deck)) return false;
+  profile.bank.data -= MODULE_COST[shipTier(profile, deck)];
+  profile.ship[deck] = shipTier(profile, deck) + 1;
+  return true;
+}
+function shipMods(profile) {
+  const m = {};
+  const cd = 0.03 * shipTier(profile, 'drop');
+  if (cd) for (const k of ['cd_medical', 'cd_antiarmor', 'cd_defense', 'cd_strike', 'cd_supply']) m[k] = cd;
+  const ic = Math.floor(shipTier(profile, 'armory') / 2);
+  if (ic) m.itemCharges = ic;
+  return m;
+}
 
 // ---- Modifiers ------------------------------------------------------------------------
 // Every tree node, armor, helmet and cybernetic part is a bag of these. Multipliers add up as
@@ -116,20 +150,21 @@ function buildTree() {
   const add = (n) => { n.links = []; nodes.push(n); return n; };
   const link = (a, b) => { a.links.push(b.id); b.links.push(a.id); };
   const at = (r, a) => [Math.round(r * Math.cos(a) * 100) / 100, Math.round(r * Math.sin(a) * 100) / 100];
+  const lane_at = (r, a, lat) => [Math.round((r * Math.cos(a) - lat * Math.sin(a)) * 100) / 100, Math.round((r * Math.sin(a) + lat * Math.cos(a)) * 100) / 100];
   const start = add({ id: 'start', kind: 'start', name: 'Cadet', mods: {}, x: 0, y: 0 });
-  const LANES = [-0.3, 0, 0.3], LEN = 12;
+  const LANES = [-1.4, 0, 1.4], LEN = 12; // lanes sit side by side in map units, so nodes never crowd
   const lanes = [];
   BRANCHES.forEach((b, bi) => {
     const ang = -Math.PI / 2 + bi * (Math.PI * 2 / BRANCHES.length);
-    const [gx, gy] = at(1.6, ang);
+    const [gx, gy] = at(1.9, ang);
     const gate = add({ id: `${b.id}_gate`, kind: 'small', branch: b.id, name: `${b.name} path`, mods: b.small[0], x: gx, y: gy });
     link(start, gate);
     let notable = 0;
     lanes[bi] = LANES.map((off, li) => {
       const lane = [];
       for (let k = 0; k < LEN; k++) {
-        const r = 2.8 + k * 1.0;
-        const [x, y] = at(r, ang + off * Math.min(1, (k + 1) / 3));
+        const r = 3.2 + k * 1.15;
+        const [x, y] = lane_at(r, ang, off * Math.min(1, (k + 1.5) / 2.5));
         const isNotable = k % 4 === 3;
         const mods = isNotable ? b.notables[notable % b.notables.length][1] : b.small[(k + li * 2) % b.small.length];
         const name = isNotable ? b.notables[notable++ % b.notables.length][0] : `${b.name} training`;
@@ -141,14 +176,14 @@ function buildTree() {
     });
     for (const k of [2, 5, 8, 11]) { link(lanes[bi][0][k], lanes[bi][1][k]); link(lanes[bi][1][k], lanes[bi][2][k]); }
     const slot = Object.keys(CYBER_SLOTS).find((s) => CYBER_SLOTS[s].branch === b.id);
-    const [cx, cy] = at(2.8 + LEN * 1.0 + 0.8, ang);
+    const [cx, cy] = at(3.2 + LEN * 1.15 + 1.2, ang);
     const cyber = add({ id: `cyber_${slot}`, kind: 'keystone', branch: b.id, name: CYBER_SLOTS[slot].name, mods: {}, cyberSlot: slot, text: `Opens the ${slot} slot for a cybernetic part from R&D.`, x: cx, y: cy });
     link(lanes[bi][1][LEN - 1], cyber);
   });
   BRANCHES.forEach((b, bi) => {
     const nb = (bi + 1) % BRANCHES.length;
     const ang = -Math.PI / 2 + (bi + 0.5) * (Math.PI * 2 / BRANCHES.length);
-    const [x, y] = at(2.8 + (LEN - 1) * 1.0 + 0.6, ang);
+    const [x, y] = at(3.2 + (LEN - 1) * 1.15 + 1.4, ang);
     const [name, mods, text] = MEET_KEYSTONES[bi];
     const ks = add({ id: `keystone_${bi}`, kind: 'keystone', branch: null, name, mods, text, x, y });
     link(lanes[bi][2][LEN - 1], ks); link(lanes[nb][0][LEN - 1], ks);
@@ -170,7 +205,7 @@ export function canAllocate(profile, id) {
 // Refunding keeps every other taken node connected to the start
 export function canRefund(profile, id) {
   if (id === 'start' || !profile.tree.includes(id)) return false;
-  if ((profile.bank.scrap ?? 0) < RESPEC_COST) return false;
+  if ((profile.bank.scrap ?? 0) < respecCost(profile)) return false;
   const left = new Set(profile.tree.filter((x) => x !== id));
   const seen = new Set(['start']); const todo = ['start'];
   while (todo.length) for (const l of TREE_BY_ID[todo.pop()].links) if (left.has(l) && !seen.has(l)) { seen.add(l); todo.push(l); }
@@ -180,7 +215,7 @@ export function allocate(profile, id) { if (!canAllocate(profile, id)) return fa
 export function refund(profile, id) {
   if (!canRefund(profile, id)) return false;
   profile.tree = profile.tree.filter((x) => x !== id);
-  profile.bank.scrap -= RESPEC_COST;
+  profile.bank.scrap -= respecCost(profile);
   return true;
 }
 
@@ -213,7 +248,7 @@ export const CYBER_PARTS = {
 
 // ---- R&D divisions ------------------------------------------------------------------------
 // Themed gear collections, earned with mission resources (never bought with money). Pages open
-// in order like warbonds: a page opens once you own half of the page before it and reach its level.
+// in order, like pages of an unlock book: a page opens once you own half of the page before it and reach its level.
 export const PAGE_LEVELS = [2, 8, 15];
 export const PAGE_COST = [{ scrap: 40, extra: 15 }, { scrap: 90, extra: 35 }, { scrap: 160, extra: 70 }];
 export const BASIC_ISSUE = ['w:assault_rifle', 'w:sidearm', 'i:frag', 'a:cadet', 'h:cadet'];
@@ -238,9 +273,11 @@ export function gearName(gid) {
   return k === 'w' ? WEAPONS[id].name : k === 's' ? STRATAGEMS[id].name : k === 'i' ? ITEMS[id].name : k === 'a' ? ARMORS[id].name : k === 'h' ? HELMETS[id].name : CYBER_PARTS[id].name;
 }
 export function gearKind(gid) { return KIND[gid.split(':')[0]]; }
-export function gearCost(div, page) {
+export function gearCost(div, page, profile = null) {
   const c = PAGE_COST[page];
-  return div.res === 'scrap' ? { scrap: c.scrap + c.extra } : { scrap: c.scrap, [div.res]: c.extra };
+  const base = div.res === 'scrap' ? { scrap: c.scrap + c.extra } : { scrap: c.scrap, [div.res]: c.extra };
+  const k = 1 - 0.05 * (profile ? shipTier(profile, 'rnd') : 0);
+  return Object.fromEntries(Object.entries(base).map(([r, v]) => [r, Math.ceil(v * k)]));
 }
 export function pageOpen(profile, div, page) {
   if (div.locked) return false;
@@ -257,13 +294,13 @@ export function canResearch(profile, gid) {
   if (profile.owned.includes(gid)) return false;
   const f = findGear(gid);
   if (!f || !pageOpen(profile, f.div, f.page)) return false;
-  const cost = gearCost(f.div, f.page);
+  const cost = gearCost(f.div, f.page, profile);
   return Object.entries(cost).every(([r, v]) => (profile.bank[r] ?? 0) >= v);
 }
 export function research(profile, gid) {
   if (!canResearch(profile, gid)) return false;
   const f = findGear(gid);
-  for (const [r, v] of Object.entries(gearCost(f.div, f.page))) profile.bank[r] -= v;
+  for (const [r, v] of Object.entries(gearCost(f.div, f.page, profile))) profile.bank[r] -= v;
   profile.owned.push(gid);
   return true;
 }
@@ -274,6 +311,7 @@ export function newProfile() {
   return {
     v: 1, level: 1, xp: 0, tree: ['start'], bank: { scrap: 0, bio: 0, alloy: 0, data: 0 }, owned: [],
     gear: { armor: 'cadet', helmet: 'cadet', look: { armor: 'cadet', helmet: 'cadet' }, cyber: {} },
+    ship: { bridge: 0, armory: 0, rnd: 0, neural: 0, drop: 0 }, shipName: 'SES Vanguard',
     missions: 0, wins: 0,
   };
 }
@@ -282,6 +320,8 @@ export function fixProfile(p) {
   const out = { ...base, ...(p || {}) };
   out.bank = { ...base.bank, ...(out.bank || {}) };
   out.gear = { ...base.gear, ...(out.gear || {}), look: { ...base.gear.look, ...(out.gear?.look || {}) }, cyber: { ...(out.gear?.cyber || {}) } };
+  out.ship = Object.fromEntries(SHIP_DECK_IDS.map((d) => [d, Math.max(0, Math.min(5, (out.ship?.[d] | 0)))]));
+  out.shipName = String(out.shipName || base.shipName).slice(0, 24);
   out.level = Math.max(1, Math.min(MAX_LEVEL, out.level | 0 || 1));
   out.tree = (out.tree || ['start']).filter((id) => TREE_BY_ID[id]);
   if (!out.tree.includes('start')) out.tree.unshift('start');
@@ -298,6 +338,7 @@ export function statsFor(profile) {
   if (HELMETS[profile.gear.helmet]) addMods(mods, HELMETS[profile.gear.helmet].mods);
   const slots = openCyberSlots(profile);
   for (const [slot, part] of Object.entries(profile.gear.cyber || {})) if (slots.includes(slot) && CYBER_PARTS[part]?.slot === slot) addMods(mods, CYBER_PARTS[part].mods);
+  addMods(mods, shipMods(profile));
   mods.supportSlots = supportSlotsFor(profile.level);
   mods.itemSlots = 2 + (mods.itemSlots ?? 0);
   return mods;
@@ -343,7 +384,7 @@ export function missionXp(summary) {
   return xp;
 }
 export function applyMission(profile, summary) {
-  const xp = missionXp(summary);
+  const xp = Math.round(missionXp(summary) * (1 + xpBonus(profile)));
   const before = profile.level;
   profile.xp += xp;
   while (profile.level < MAX_LEVEL && profile.xp >= xpToNext(profile.level)) { profile.xp -= xpToNext(profile.level); profile.level++; }

@@ -1,27 +1,36 @@
-// Browser client: loadout menu, keyboard/mouse input, fixed-tick loop, HUD.
+// Browser client: the ship hub (menu), keyboard/mouse input, fixed-tick loop, HUD.
 // The client only builds an input object for the human each tick; the simulation does the rest.
+// Menu state lives in the profile (progression.js); the sim only ever sees buildFor's output.
 
 import {
-  CLASSES, CLASS_IDS, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OBJECTIVE_NAMES, OPS, PERSONALITIES,
-  STRATAGEMS, STRATAGEM_IDS, TICK_RATE, WEAPONS,
+  ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS,
 } from '../src/config.js';
 import { createMission, step } from '../src/sim.js';
 import { makeInputs } from '../src/bots.js';
-import { buildSquad } from '../src/mission.js';
+import { buildSquad, missionSummary } from '../src/mission.js';
+import {
+  ARMORS, CYBER_PARTS, HELMETS, RESOURCES, RESOURCE_IDS, applyMission, available, buildFor, modText, newProfile, openCyberSlots,
+  pointsFor, rankFor, statsFor, xpToNext, CYBER_SLOTS, MAX_LEVEL,
+} from '../src/progression.js';
+import { shipStatus } from '../src/ship.js';
 import { createRenderer } from './render.js';
+import { loadChoice, loadProfile, saveChoice, saveProfile } from './profile.js';
+import { renderDecks, renderRnd, renderSkills } from './ship.js';
+import { createHub } from './hub.js';
+import { GAME_WEAPON_ART, drawSoldier } from '../art/soldier.js';
+import { drawGear } from './gearart.js';
+import { renderTreeMap } from './tree.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
 const renderer = createRenderer(canvas, $('mini'));
 
-// ---- Loadout menu ---------------------------------------------------------------
-const choice = {
-  cls: 'assault',
-  primary: null, secondary: null,
-  items: ['frag', 'medkit'], stratagems: ['resupply', 'gun_sentry', 'minefield', 'napalm'],
-  mode: 'op', size: 4,
-};
-try { Object.assign(choice, JSON.parse(localStorage.getItem('squad-defense-loadout') || '{}')); } catch { /* ignore */ }
+// ---- Profile and loadout choices ---------------------------------------------------
+let profile = loadProfile();
+let status = shipStatus(profile);
+const choice = loadChoice({ primary: null, secondary: null, items: ['frag'], stratagems: [], mode: 'op', size: 4 });
+const skillUi = { branch: null, view: 'map' };
+const treeUi = {};
 
 function randomSeed() { return Math.random().toString(36).slice(2, 8); }
 $('seed').value = randomSeed();
@@ -38,12 +47,15 @@ function weaponText(id) {
   return bits.join(' · ');
 }
 
-function optionGrid(el, ids, label, desc, isOn, onClick) {
+// icon: [kind, pictureId(id)] draws a picture of the gear beside its stats
+function optionGrid(el, ids, label, desc, isOn, onClick, icon = null) {
   el.innerHTML = '';
+  if (!ids.length) { el.innerHTML = '<p class="hint">Nothing here yet. Research gear at the R&D Lab.</p>'; return; }
   for (const id of ids) {
     const d = document.createElement('div');
-    d.className = 'opt' + (isOn(id) ? ' on' : '');
-    d.innerHTML = `<div class="t">${label(id)}</div><div class="d">${desc(id)}</div>`;
+    d.className = 'opt' + (isOn(id) ? ' on' : '') + (icon ? ' has-ico' : '');
+    d.innerHTML = `${icon ? '<canvas class="ico" width="168" height="112"></canvas>' : ''}<div class="txt"><div class="t">${label(id)}</div><div class="d">${desc(id)}</div></div>`;
+    if (icon) drawGear(d.querySelector('canvas').getContext('2d'), icon[0], icon[1](id), 168, 112);
     d.onclick = () => { onClick(id); renderMenu(); };
     el.appendChild(d);
   }
@@ -51,80 +63,168 @@ function optionGrid(el, ids, label, desc, isOn, onClick) {
 
 function toggle(list, id, max) {
   const i = list.indexOf(id);
-  if (i >= 0) { if (list.length > 1) list.splice(i, 1); }
+  if (i >= 0) list.splice(i, 1);
   else { list.push(id); if (list.length > max) list.shift(); }
 }
 
-function renderMenu() {
-  const c = CLASSES[choice.cls];
-  if (!c.primary.includes(choice.primary)) choice.primary = c.primary[0];
-  if (!c.secondary.includes(choice.secondary)) choice.secondary = c.secondary[0];
-  optionGrid($('classes'), CLASS_IDS, (id) => `<span class="dot" style="background:${CLASSES[id].color}"></span>${CLASSES[id].name}`,
-    (id) => `${CLASSES[id].blurb}<br>${CLASSES[id].perkText}`, (id) => id === choice.cls, (id) => { choice.cls = id; });
-  optionGrid($('primary'), c.primary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.primary, (id) => { choice.primary = id; });
-  optionGrid($('secondary'), c.secondary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.secondary, (id) => { choice.secondary = id; });
-  const itemText = { frag: 'Thrown at the cursor. Friendly fire applies.', medkit: 'Heals you and squadmates close by.', ammo: 'Refills ammo for you and squadmates close by.' };
-  optionGrid($('items'), ITEM_IDS, (id) => ITEMS[id].name, (id) => `${itemText[id]} ${ITEMS[id].charges} uses.`, (id) => choice.items.includes(id), (id) => toggle(choice.items, id, LOADOUT_SLOTS.items));
-  const stratText = {
-    resupply: 'Pod heals, refills ammo and one charge of each item.',
-    repair: 'Patches the base (or devices near the beacon in operations).',
-    gun_sentry: 'Medium-AP sentry for 60 s. Good against the swarm.',
-    rocket_sentry: 'Anti-tank sentry for 60 s. Saves its rockets for big bugs.',
-    flame_sentry: 'Short-range heavy-AP flamer sentry for 45 s. Holds a chokepoint.',
-    minefield: 'Five mines around the beacon. Hurt squadmates too.',
-    at_mines: 'Three anti-tank mines. Only big bugs set them off.',
-    barricades: 'A row of three barricades across your throw. Bugs path around or smash through.',
-    tar_pit: 'Tar that slows bugs for 45 s.',
-    rocket_drop: 'Drops two single-shot anti-tank rocket tubes. Anyone can grab one; you get your secondary back after firing.',
-    railgun_drop: 'Drops an anti-tank Railgun next to you; it replaces your secondary.',
-    napalm: 'Big anti-tank blast after a short delay. Mind your squad.',
-    sentry_drop: 'Drops a heavy sentry for 40 s.',
-  };
-  optionGrid($('strats'), STRATAGEM_IDS, (id) => STRATAGEMS[id].name,
-    (id) => `${stratText[id]} ${STRATAGEMS[id].kind === 'charge' ? `${STRATAGEMS[id].charges} charges.` : `Cooldown ${STRATAGEMS[id].cooldown / TICK_RATE} s.`}`,
-    (id) => choice.stratagems.includes(id), (id) => toggle(choice.stratagems, id, LOADOUT_SLOTS.stratagems));
-  renderMenuMore();
-}
-
+const ITEM_TEXT = { frag: 'Thrown at the cursor. Friendly fire applies.', medkit: 'Heals you and squadmates close by.', ammo: 'Refills ammo for you and squadmates close by.' };
+const STRAT_TEXT = {
+  resupply: 'Pod heals, refills ammo and one charge of each item.',
+  repair: 'Patches the base (or devices near the beacon in operations).',
+  gun_sentry: 'Medium-AP sentry for 60 s. Good against the swarm.',
+  rocket_sentry: 'Anti-tank sentry for 60 s. Saves its rockets for big bugs.',
+  flame_sentry: 'Short-range heavy-AP flamer sentry for 45 s. Holds a chokepoint.',
+  minefield: 'Five mines around the beacon. Hurt squadmates too.',
+  at_mines: 'Three anti-tank mines. Only big bugs set them off.',
+  barricades: 'A row of three barricades across your throw. Bugs path around or smash through.',
+  tar_pit: 'Tar that slows bugs for 45 s.',
+  rocket_drop: 'Drops two single-shot anti-tank rocket tubes. Anyone can grab one; you get your secondary back after firing.',
+  railgun_drop: 'Drops an anti-tank Railgun next to you; it replaces your secondary.',
+  napalm: 'Big anti-tank blast after a short delay. Mind your squad.',
+  sentry_drop: 'Drops a heavy sentry for 40 s.',
+};
 const MODES = {
   op: { name: 'Operation', desc: 'Large map. Clear the objectives while the swarm escalates, then extract.' },
   defense: { name: 'Hold the base', desc: 'Survive the waves around your base, then extract.' },
 };
-const short = (ids, table) => ids.map((id) => table[id]?.name ?? id).join(', ');
+const short = (ids, table) => (ids.length ? ids.map((id) => table[id]?.name ?? id).join(', ') : 'none');
+const fmtRes = (r) => RESOURCE_IDS.filter((k) => r[k]).map((k) => `${r[k]} ${RESOURCES[k].name.toLowerCase()}`).join(', ');
+
+// Keep the saved choice inside what the profile owns and the slots allow.
+function fitChoice() {
+  const b = buildFor(profile, choice);
+  Object.assign(choice, b.loadout);
+  return b;
+}
+
+function renderHeader() {
+  const rank = rankFor(profile.level);
+  $('shipName').textContent = shipStatus(profile).name;
+  $('rankLine').textContent = `${rank} · level ${profile.level}`;
+  const need = xpToNext(profile.level);
+  const maxed = profile.level >= MAX_LEVEL;
+  $('xpFill').style.width = `${maxed ? 100 : Math.round((100 * profile.xp) / need)}%`;
+  $('xpText').textContent = maxed ? 'Max level' : `${profile.xp}/${need} XP`;
+  $('bank').innerHTML = RESOURCE_IDS.map((r) => `<span style="color:${RESOURCES[r].color}">${RESOURCES[r].name}<b>${profile.bank[r]}</b></span>`).join('');
+}
+
+function renderMenu() {
+  const b = fitChoice();
+  const av = available(profile);
+  const mods = b.mods;
+  renderHeader();
+
+  optionGrid($('primary'), av.primary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.primary, (id) => { choice.primary = id; }, ['weapon', (id) => id]);
+  optionGrid($('secondary'), av.secondary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.secondary, (id) => { choice.secondary = id; }, ['weapon', (id) => id]);
+  optionGrid($('items'), av.items, (id) => ITEMS[id].name, (id) => `${ITEM_TEXT[id]} ${ITEMS[id].charges} uses.`, (id) => choice.items.includes(id), (id) => toggle(choice.items, id, mods.itemSlots), ['item', (id) => id]);
+  $('itemsHint').textContent = `Pick up to ${mods.itemSlots}. Used with Z and X.`;
+  $('supportHint').textContent = mods.supportSlots
+    ? `Pick up to ${mods.supportSlots}. Called in with 1 to ${mods.supportSlots} at the cursor. More slots open at levels 2, 5, 10, 15 and 20.`
+    : 'No support slots yet. The first opens at level 2, then 5, 10, 15 and 20.';
+  optionGrid($('strats'), av.stratagems, (id) => STRATAGEMS[id].name,
+    (id) => `${STRAT_TEXT[id]} ${STRATAGEMS[id].kind === 'charge' ? `${STRATAGEMS[id].charges} charges.` : `Cooldown ${STRATAGEMS[id].cooldown / TICK_RATE} s.`}`,
+    (id) => choice.stratagems.includes(id), (id) => toggle(choice.stratagems, id, mods.supportSlots), ['strat', (id) => id]);
+  const equip = (slot, id) => { profile.gear[slot] = id; profile.gear.look[slot] = id; saveProfile(profile); };
+  optionGrid($('armors'), av.armor, (id) => ARMORS[id].name, (id) => modText(ARMORS[id].mods) || 'No perks.', (id) => profile.gear.armor === id, (id) => equip('armor', id), ['armor', (id) => id]);
+  optionGrid($('helmets'), av.helmet, (id) => HELMETS[id].name, (id) => modText(HELMETS[id].mods) || 'No perks.', (id) => profile.gear.helmet === id, (id) => equip('helmet', id), ['helmet', (id) => id]);
+  const open = openCyberSlots(profile);
+  const parts = av.cyber.filter((c) => open.includes(CYBER_PARTS[c].slot));
+  optionGrid($('cybers'), parts, (id) => `${CYBER_PARTS[id].name} <small class="dim">${CYBER_PARTS[id].slot}</small>`, (id) => CYBER_PARTS[id].text ?? modText(CYBER_PARTS[id].mods),
+    (id) => profile.gear.cyber[CYBER_PARTS[id].slot] === id,
+    (id) => { const sl = CYBER_PARTS[id].slot; if (profile.gear.cyber[sl] === id) delete profile.gear.cyber[sl]; else profile.gear.cyber[sl] = id; saveProfile(profile); }, ['cyber', (id) => CYBER_PARTS[id].slot]);
+  if (!parts.length) $('cybers').innerHTML = `<p class="hint">${open.length ? 'Research an implant for your open slot in the Ship tab.' : `Open a slot at the far end of a skill branch (${Object.values(CYBER_SLOTS).map((s) => s.name).join(', ')}).`}</p>`;
+
+  renderMenuMore();
+  drawPreview();
+  status = shipStatus(profile);
+  const left = pointsFor(profile.level) - (profile.tree.length - 1);
+  $('cntPoints').textContent = left > 0 ? `(${left})` : '';
+  renderRnd($('rndList'), profile, changed);
+  if (skillUi.view === 'map') renderTreeMap($('skillList'), profile, treeUi, changed);
+  else renderSkills($('skillList'), profile, skillUi, changed);
+  for (const b of document.querySelectorAll('#skillView button')) b.classList.toggle('on', b.dataset.view === skillUi.view);
+  renderDecks($('deckList'), status, profile, changed);
+  if (document.activeElement !== $('shipNameInput')) $('shipNameInput').value = profile.shipName;
+  saveChoice(choice);
+}
+// The soldier as equipped: weapon in hand, armor, helmet and the support-role light
+function drawPreview() {
+  const cv = $('preview'), c = cv.getContext('2d');
+  c.clearRect(0, 0, cv.width, cv.height);
+  const g = c.createRadialGradient(130, 150, 20, 130, 150, 200); g.addColorStop(0, '#2b333b'); g.addColorStop(1, '#14181c'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
+  c.strokeStyle = 'rgba(255,255,255,0.06)'; for (let i = 0; i < cv.width; i += 26) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, cv.height); c.stroke(); }
+  drawSoldier(c, 112, 150, 200, { cls: 'cadet', helmet: profile.gear.look.helmet, armor: profile.gear.look.armor, backpack: 'none', weapon: GAME_WEAPON_ART[choice.primary] ?? 'rifle', pose: 'idle', facing: -0.5, t: 0.5, loadout: choice.stratagems.map((id) => STRATAGEMS[id].role).filter(Boolean) });
+  $('previewText').innerHTML = `<b>${WEAPONS[choice.primary].name}</b> · ${WEAPONS[choice.secondary].name}<br><span class="dim">${ARMORS[profile.gear.armor].name} · ${HELMETS[profile.gear.helmet].name}</span>`;
+}
+function changed() { saveProfile(profile); renderMenu(); }
 
 function renderMenuMore() {
   if (!MODES[choice.mode]) choice.mode = 'op';
   if (![4, 8, 12].includes(choice.size)) choice.size = 4;
   optionGrid($('modes'), Object.keys(MODES), (id) => MODES[id].name, (id) => MODES[id].desc, (id) => id === choice.mode, (id) => { choice.mode = id; });
   for (const b of $('sizes').querySelectorAll('button')) b.classList.toggle('on', Number(b.dataset.size) === choice.size);
-  $('cntSupport').textContent = `${choice.stratagems.length}/${LOADOUT_SLOTS.stratagems}`;
-  $('cntItems').textContent = `${choice.items.length}/${LOADOUT_SLOTS.items}`;
+  const slots = statsFor(profile);
+  $('cntSupport').textContent = `${choice.stratagems.length}/${slots.supportSlots}`;
+  $('cntItems').textContent = `${choice.items.length}/${slots.itemSlots}`;
   $('sumMission').textContent = MODES[choice.mode].name;
   $('sumMissionSub').textContent = `Squad of ${choice.size} (bots fill empty slots) · ${MODES[choice.mode].desc}`;
-  const c = CLASSES[choice.cls];
   $('sumLoadout').innerHTML = [
-    ['Class', `<span class="dot" style="background:${c.color}"></span>${c.name}`],
     ['Weapons', `${WEAPONS[choice.primary].name} + ${WEAPONS[choice.secondary].name}`],
     ['Support', short(choice.stratagems, STRATAGEMS)],
     ['Items', short(choice.items, ITEMS)],
+    ['Gear', `${ARMORS[profile.gear.armor].name}, ${HELMETS[profile.gear.helmet].name}`],
   ].map(([k, v]) => `<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
-  try { localStorage.setItem('squad-defense-loadout', JSON.stringify(choice)); } catch { /* storage may be blocked */ }
 }
 
-function showTab(name) {
-  for (const sec of document.querySelectorAll('#menu .tab')) sec.classList.toggle('hidden', sec.id !== `tab-${name}`);
-  for (const b of $('tabbar').querySelectorAll('button')) b.classList.toggle('on', b.dataset.tab === name);
-  document.querySelector('#menu .mbody').scrollTop = 0;
+// Navigation: "tab" or "tab:sub". Stations and cards carry data-go; everything opens in the panel over the ship.
+const TITLES = { home: 'Drop pods', loadout: 'Loadout', mission: 'Mission planning', ship: 'Ship', help: 'Controls' };
+const SUB_TITLES = { 'ship:skills': 'Neural Core', 'ship:rnd': 'R&D Lab', 'ship:decks': 'Engineering', 'loadout:weapons': 'Armory', 'loadout:support': 'Support console', 'loadout:gear': 'Quarters' };
+function go(target) {
+  const [name, sub] = target === 'deploy' ? ['home'] : target.split(':');
+  $('panelTitle').textContent = SUB_TITLES[target] ?? TITLES[name] ?? name;
+  for (const sec of document.querySelectorAll('#panel .tab')) sec.classList.toggle('hidden', sec.id !== `tab-${name}`);
+  if (sub && name === 'loadout') showSub('#tab-loadout', '#loadoutSeg', sub);
+  if (sub && name === 'ship') showSub('#tab-ship', '#shipSeg', sub);
+  $('panel').classList.remove('hidden');
+  document.querySelector('#panel .mbody').scrollTop = 0;
+  hub.pause(true);
 }
-function showSub(name) {
-  for (const pg of document.querySelectorAll('#tab-loadout .sub-page')) pg.classList.toggle('hidden', pg.dataset.sub !== name);
-  for (const b of $('loadoutSeg').querySelectorAll('button')) b.classList.toggle('on', b.dataset.sub === name);
+function closePanel() { $('panel').classList.add('hidden'); hub.pause(false); }
+function showSub(page, seg, name) {
+  for (const pg of document.querySelectorAll(`${page} .sub-page`)) pg.classList.toggle('hidden', pg.dataset.sub !== name);
+  for (const b of document.querySelectorAll(`${seg} button`)) b.classList.toggle('on', b.dataset.sub === name);
 }
-for (const b of $('tabbar').querySelectorAll('button')) b.onclick = () => showTab(b.dataset.tab);
-for (const b of $('loadoutSeg').querySelectorAll('button')) b.onclick = () => showSub(b.dataset.sub);
+for (const b of $('loadoutSeg').querySelectorAll('button')) b.onclick = () => showSub('#tab-loadout', '#loadoutSeg', b.dataset.sub);
+for (const b of $('shipSeg').querySelectorAll('button')) b.onclick = () => showSub('#tab-ship', '#shipSeg', b.dataset.sub);
 for (const b of $('sizes').querySelectorAll('button')) b.onclick = () => { choice.size = Number(b.dataset.size); renderMenu(); };
-for (const el of document.querySelectorAll('#menu [data-go]')) el.onclick = () => showTab(el.dataset.go);
+$('panelClose').onclick = closePanel;
+$('panel').addEventListener('pointerdown', (e) => { if (e.target === $('panel')) closePanel(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !running && !$('panel').classList.contains('hidden')) closePanel(); });
+// One delegated handler: cards are re-rendered, so they cannot hold their own listeners.
+$('panel').addEventListener('click', (e) => { const t = e.target.closest('[data-go]'); if (t) go(t.dataset.go); });
+
+// ---- The walkable ship ---------------------------------------------------------------
+const hub = createHub($('hub'), {
+  getStatus: () => status,
+  getLook: () => ({
+    helmet: profile.gear.look.helmet, armor: profile.gear.look.armor, weapon: GAME_WEAPON_ART[choice.primary] ?? 'rifle',
+    loadout: choice.stratagems.map((id) => STRATAGEMS[id].role).filter(Boolean),
+  }),
+  onOpen: (target) => go(target),
+  onNear: (s) => {
+    const b = $('interact');
+    b.classList.toggle('hidden', !s);
+    if (s) { b.textContent = `E · ${s.name}: ${s.hint}`; b.onclick = () => go(s.go); }
+  },
+});
+$('resetProfile').onclick = () => {
+  if (!confirm('Reset your profile? Level, skills, research and resources go back to a new cadet.')) return;
+  profile = newProfile(); saveProfile(profile); choice.primary = choice.secondary = null; choice.items = ['frag']; choice.stratagems = []; renderMenu();
+};
+$('shipNameInput').oninput = () => { profile.shipName = $('shipNameInput').value.slice(0, 24); saveProfile(profile); $('shipName').textContent = profile.shipName || 'SES Vanguard'; };
+for (const b of document.querySelectorAll('#skillView button')) b.onclick = () => { skillUi.view = b.dataset.view; renderMenu(); };
 renderMenu();
+hub.start();
 
 // ---- Mission --------------------------------------------------------------------
 let state = null;
@@ -135,21 +235,11 @@ let banner = { text: '', sub: '', until: 0 };
 let lastSeed = '', lastSize = 4, lastMode = 'op';
 let breachShownUntil = 0;
 
-function fullList(list, ids, n) {
-  const out = list.filter((x) => ids.includes(x));
-  for (const id of ids) if (out.length < n && !out.includes(id)) out.push(id);
-  return out.slice(0, n);
-}
-
 function deploy(seed, size, mode) {
-  choice.items = fullList(choice.items, ITEM_IDS, LOADOUT_SLOTS.items);
-  choice.stratagems = fullList(choice.stratagems, STRATAGEM_IDS, LOADOUT_SLOTS.stratagems);
-  try { localStorage.setItem('squad-defense-loadout', JSON.stringify(choice)); } catch { /* storage may be blocked */ }
+  const build = fitChoice();
+  saveChoice(choice);
   lastSeed = seed; lastSize = size; lastMode = mode;
-  const players = buildSquad(seed, size, {
-    cls: choice.cls,
-    loadout: { primary: choice.primary, secondary: choice.secondary, items: choice.items.slice(), stratagems: choice.stratagems.slice() },
-  });
+  const players = buildSquad(seed, size, { ...build, name: 'You' });
   state = createMission({ seed, mode, players });
   renderer.reset();
   $('obj').classList.toggle('hidden', mode !== 'op');
@@ -157,18 +247,19 @@ function deploy(seed, size, mode) {
   human = state.players[0];
   prev = new Map();
   acc = 0; last = performance.now(); paused = false; running = true;
+  hub.stop(); closePanel();
   $('menu').classList.add('hidden'); $('over').classList.add('hidden'); $('pause').classList.add('hidden');
   $('hud').classList.remove('hidden');
   if (mode === 'op') showBanner('Boots on the ground', 'Finish every objective (top left), grab scrap on the way, then reach the landing zone. Only scrap you carry out counts.', 7);
-  else showBanner('Dig in', 'Call in mines, barricades and sentries (1-4) before the wave. Bugs come from the pulsing hives. Enter starts the wave early.', 6);
+  else showBanner('Dig in', 'Call in mines, barricades and sentries (number keys) before the wave. Bugs come from the pulsing hives. Enter starts the wave early.', 6);
   requestAnimationFrame(frame);
 }
 
 $('deploy').onclick = () => deploy($('seed').value.trim() || randomSeed(), choice.size, choice.mode);
 $('again').onclick = () => deploy(lastSeed, lastSize, lastMode);
-$('newMission').onclick = () => { $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('seed').value = randomSeed(); showTab('home'); };
+$('newMission').onclick = () => { $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('seed').value = randomSeed(); renderMenu(); hub.start(); };
 $('resume').onclick = () => setPaused(false);
-$('quit').onclick = () => { running = false; $('pause').classList.add('hidden'); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); showTab('home'); };
+$('quit').onclick = () => { running = false; $('pause').classList.add('hidden'); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); hub.start(); };
 
 function setPaused(v) {
   paused = v;
@@ -194,7 +285,7 @@ addEventListener('keydown', (e) => {
   else if (k === 'm') renderer.toggleMap();
   else if (k === 'q') pending.swap = true;
   else if (k === 'enter') pending.ready = true;
-  else if (k >= '1' && k <= '4') pending.strat = { slot: Number(k) - 1, x: wx, y: wy };
+  else if (k >= '1' && k <= '5') pending.strat = { slot: Number(k) - 1, x: wx, y: wy };
   else if (k === 'z' || k === 'x') pending.item = k === 'z' ? 0 : 1;
   if (['Tab', 'Space'].includes(e.code)) e.preventDefault();
 });
@@ -288,13 +379,13 @@ function drawHud() {
   else if (s.phase === 'op') phase = `Time left <b>${fmtTime(OPS.timeLimit - s.tick)}</b>`;
   else phase = s.extract.calledAt ? `Dropship in <b>${fmtTime(s.extract.arriveAt - s.tick)}</b>` : '<b>Reach the landing zone</b>';
   const baseOrHeat = s.base ? `<span>Base <b>${Math.max(0, Math.round((100 * s.base.hp) / s.base.maxHp))}%</b></span>` : `<span>Threat <b>${s.op.heat}</b>/${OPS.heatMax}</span>`;
-  $('top').innerHTML = `${phase}${baseOrHeat}<span>Reinforcements <b>${s.reinforcements}</b></span><span>Scrap carried <b>${human.scrap}</b> · squad <b>${s.players.reduce((a, p) => a + p.scrap, 0)}</b></span>`;
+  $('top').innerHTML = `${phase}${baseOrHeat}<span>Reinforcements <b>${s.reinforcements}</b></span><span>Carrying <b>${fmtRes(human.loot) || 'nothing'}</b></span>`;
   if (s.op) drawObjectives(s);
 
   $('squad').innerHTML = s.players.map((p) => {
     const st = p.alive ? `${Math.round(p.hp)}/${p.maxHp}` : 'down';
-    const who = p.id === human.id ? `<b>You</b> · ${CLASSES[p.cls].name}` : `${p.name} · ${CLASSES[p.cls].name}${p.personality ? ` <span style="color:var(--dim)">(${PERSONALITIES[p.personality].name})</span>` : ''}`;
-    return `<div class="row"><span><span class="dot" style="background:${CLASSES[p.cls].color}"></span> ${who}</span><span>${p.carrying ? '◆ ' : ''}${st}</span></div>`;
+    const who = p.id === human.id ? '<b>You</b>' : `${p.name}${p.level ? ` · L${p.level}` : ''}${p.personality ? ` <span style="color:var(--dim)">(${PERSONALITIES[p.personality].name})</span>` : ''}`;
+    return `<div class="row"><span><span class="dot" style="background:${p.id === human.id ? '#58f0a0' : '#9fb0a0'}"></span> ${who}</span><span>${p.carrying ? '◆ ' : ''}${st}</span></div>`;
   }).join('');
 
   const g = human.guns[human.slot];
@@ -336,9 +427,20 @@ function gameOver() {
   running = false;
   const s = state;
   $('overTitle').textContent = s.result === 'win' ? 'Extracted' : 'Mission failed';
-  const banked = s.scrapBanked;
-  $('overSub').textContent = `${s.endReason}. Seed ${s.seed}, ${s.players.length} players, ${fmtTime(s.tick)} played${s.base ? `, base at ${Math.round((100 * s.base.hp) / s.base.maxHp)}%` : `, ${s.op.objectives.filter((o) => o.done).length}/${s.op.objectives.length} objectives`}. Scrap banked: ${banked}${s.result === 'win' ? '' : ' (scrap only counts if you extract)'}. Spending it on unlocks and ship upgrades comes in a later milestone.`;
-  const rows = s.players.map((p) => `<tr><td><span class="dot" style="background:${CLASSES[p.cls].color}"></span> ${p.id === human.id ? 'You' : `${p.name}${p.personality ? ` (${PERSONALITIES[p.personality].name})` : ''}`} · ${CLASSES[p.cls].name}</td><td>${WEAPONS[p.loadout.primary].name}</td><td>${p.stats.kills}</td><td>${Math.round(p.stats.damage + p.stats.deviceDamage)}</td><td>${Math.round(p.stats.teamDamage)}</td><td>${p.stats.deaths}</td><td>${p.extracted ? 'yes' : ''}</td></tr>`);
+  const sum = missionSummary(s, human);
+  const was = rankFor(profile.level);
+  const res = applyMission(profile, sum);
+  saveProfile(profile);
+  const lost = !sum.extracted ? fmtRes(sum.loot) : '';
+  const lines = [`+${res.xp} XP${res.levelsGained ? ` · <span class="up">Level ${profile.level}!</span> ${res.levelsGained} new skill point${res.levelsGained === 1 ? '' : 's'}` : ''}`];
+  if (rankFor(profile.level) !== was) lines.push(`<span class="up">Promoted to ${rankFor(profile.level)}</span>`);
+  if (res.newSlots) lines.push(`<span class="up">New support slot opened</span>`);
+  const got = fmtRes(res.banked);
+  lines.push(got ? `Banked on the ship: ${got}` : 'Nothing banked.');
+  if (lost) lines.push(`Lost with you: ${lost} (loot only counts if you extract)`);
+  $('overGain').innerHTML = lines.join('<br>');
+  $('overSub').textContent = `${s.endReason}. Seed ${s.seed}, ${s.players.length} players, ${fmtTime(s.tick)} played${s.base ? `, base at ${Math.round((100 * s.base.hp) / s.base.maxHp)}%` : `, ${s.op.objectives.filter((o) => o.done).length}/${s.op.objectives.length} objectives`}.`;
+  const rows = s.players.map((p) => `<tr><td><span class="dot" style="background:${p.id === human.id ? '#58f0a0' : '#9fb0a0'}"></span> ${p.id === human.id ? 'You' : `${p.name}${p.personality ? ` (${PERSONALITIES[p.personality].name})` : ''}`}${p.level ? ` · L${p.level}` : ''}</td><td>${WEAPONS[p.loadout.primary].name}</td><td>${p.stats.kills}</td><td>${Math.round(p.stats.damage + p.stats.deviceDamage)}</td><td>${Math.round(p.stats.teamDamage)}</td><td>${p.stats.deaths}</td><td>${p.extracted ? 'yes' : ''}</td></tr>`);
   $('overStats').innerHTML = `<tr><th>Player</th><th>Main weapon</th><th>Kills</th><th>Damage</th><th>Team damage</th><th>Deaths</th><th>Extracted</th></tr>${rows.join('')}`;
   $('over').classList.remove('hidden');
   $('hud').classList.add('hidden');

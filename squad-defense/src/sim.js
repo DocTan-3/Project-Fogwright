@@ -20,7 +20,7 @@ import {
   DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, TIERS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
   STRATAGEM_IDS, TICK_RATE, WEAPONS, headcountScale,
 } from './config.js';
-import { FLOOR, WALL, generateMap, isRock } from './map.js';
+import { FLOOR, WALL, generateMap, isRock, heightAt, blocksShot, fireClear } from './map.js';
 import { generateOpMap } from './opmap.js';
 import { generateWaves } from './waves.js';
 import { computeFlow, computeFlowTo, distanceTo, flowStep } from './pathing.js';
@@ -246,8 +246,11 @@ function solidForEnemy(state, x, y, r) {
   return false;
 }
 
-// true when no rock tile lies on the straight line between a and b (sampled every half tile)
-export function lineOfSight(state, a, b) {
+// true when no rock tile lies on the straight line between a and b (sampled every half tile).
+// With fire = true the check is for shooting and seeing: cliffs let fire pass from above (ledge fire).
+// Walkers (melee bugs) use the plain check, so they never push into a cliff they can see over.
+export function lineOfSight(state, a, b, fire = false) {
+  if (fire) return fireClear(state.map, a.x, a.y, b.x, b.y);
   const dx = b.x - a.x, dy = b.y - a.y;
   const n = Math.ceil(Math.sqrt(dx * dx + dy * dy) / 0.5);
   for (let i = 1; i < n; i++) {
@@ -475,25 +478,37 @@ function finishReload(g, w) {
   g.mag += take; g.reserve -= take;
 }
 
+// Height level a shot flies at: the shooter's own, or the target's when it stands higher and the
+// line is fire-clear (shooting up). `up` is true for that case, which costs range and accuracy.
+const UP_FIRE = { range: 0.6, spread: 1.8 };
+function shotLevel(state, x, y, tx, ty) {
+  const h0 = heightAt(state.map, x, y), h1 = heightAt(state.map, tx, ty);
+  if (h1 > h0 && fireClear(state.map, x, y, tx, ty)) return { lvl: h1, up: true };
+  return { lvl: h0, up: false };
+}
+
 function fireWeapon(state, p, g, w, inp) {
   g.mag--;
   if (w.disposable && g.mag <= 0) unstow(p);
   g.cd = w.rate;
   p.stats.shots++;
   // launchers detonate at the aim point (or at max range)
-  let life = Math.ceil(w.range / (w.speed / TICK_RATE));
+  const aimX = inp.ax ?? p.x + p.fx * Math.min(w.range, 6), aimY = inp.ay ?? p.y + p.fy * Math.min(w.range, 6);
+  const { lvl, up } = shotLevel(state, p.x, p.y, aimX, aimY);
+  let life = Math.ceil(w.range / (w.speed / TICK_RATE)) * (up ? UP_FIRE.range : 1);
+  life = Math.max(1, Math.round(life));
   if (w.splash && inp.ax !== undefined) {
     const d = Math.sqrt((inp.ax - p.x) ** 2 + (inp.ay - p.y) ** 2);
     life = Math.max(1, Math.min(life, Math.ceil(d / (w.speed / TICK_RATE))));
   }
   for (let i = 0; i < w.pellets; i++) {
-    const s = (rand(state.rng) - 0.5) * 2 * w.spread * (1 - Math.min(MOD_CAPS.spread, mod(p, 'spread')));
+    const s = (rand(state.rng) - 0.5) * 2 * w.spread * (up ? UP_FIRE.spread : 1) * (1 - Math.min(MOD_CAPS.spread, mod(p, 'spread')));
     const d = norm(p.fx - p.fy * s, p.fy + p.fx * s);
     const v = w.speed / TICK_RATE;
     state.shots.push({
       id: state.nextId++, team: 'p', owner: p.id, src: 'gun', kind: g.id,
       x: p.x + p.fx * 0.4, y: p.y + p.fy * 0.4, vx: d.x * v, vy: d.y * v,
-      life, dmg: w.dmg, ap: w.ap, pierce: w.pierce, splash: w.splash, hit: [], dead: false,
+      life, lvl, dmg: w.dmg, ap: w.ap, pierce: w.pierce, splash: w.splash, hit: [], dead: false,
     });
   }
   state.events.push({ type: 'shot', id: p.id, kind: g.id });
@@ -510,7 +525,7 @@ function useItem(state, p, slot, inp) {
     const v = 12 / TICK_RATE;
     state.shots.push({
       id: state.nextId++, team: 'p', owner: p.id, src: 'item', kind: 'frag',
-      x: p.x, y: p.y, vx: d.x * v, vy: d.y * v, life: Math.max(1, Math.ceil(dist / v)),
+      x: p.x, y: p.y, vx: d.x * v, vy: d.y * v, life: Math.max(1, Math.ceil(dist / v)), lvl: shotLevel(state, p.x, p.y, tx, ty).lvl,
       dmg: def.dmg, ap: def.ap, pierce: 0, splash: def.splash, hit: [], dead: false, noHit: true,
     });
     exert(state, p, RULES.exertion.throw);
@@ -709,7 +724,7 @@ function updateDevices(state) {
       state.shots.push({
         id: state.nextId++, team: 'p', owner: d.owner, src: 'device', kind: d.type,
         x: d.x + dir.x * 0.5, y: d.y + dir.y * 0.5, vx: dir.x * v, vy: dir.y * v,
-        life: Math.ceil((d.range + 1) / v), dmg: def.dmg, ap: def.ap, pierce: 0, splash: def.splash || 0, hit: [], dead: false,
+        life: Math.ceil((d.range + 1) / v), lvl: shotLevel(state, d.x, d.y, target.x, target.y).lvl, dmg: def.dmg, ap: def.ap, pierce: 0, splash: def.splash || 0, hit: [], dead: false,
       });
       d.cd = def.rate;
     } else if (def.trigger) {
@@ -801,10 +816,10 @@ function actEnemy(state, e) {
   const focused = !(e.calmUntil > state.tick); // stuck enemies ignore targets for a while and just walk
   if (!focused) { /* follow the flow field below */ } else if (def.role === 'ranged') {
     let bd = def.range ** 2;
-    for (const p of state.players) if (p.alive) { const d = dist2(p, e); if (d < bd && lineOfSight(state, e, p)) { bd = d; target = { kind: 'player', ref: p }; } }
-    for (const d of state.devices) if (!d.dead && d.type !== 'tar' && d.type !== 'mine') { const dd = dist2(d, e); if (dd < bd && lineOfSight(state, e, d)) { bd = dd; target = { kind: 'device', ref: d }; } }
+    for (const p of state.players) if (p.alive) { const d = dist2(p, e); if (d < bd && lineOfSight(state, e, p, true)) { bd = d; target = { kind: 'player', ref: p }; } }
+    for (const d of state.devices) if (!d.dead && d.type !== 'tar' && d.type !== 'mine') { const dd = dist2(d, e); if (dd < bd && lineOfSight(state, e, d, true)) { bd = dd; target = { kind: 'device', ref: d }; } }
     const toBase = baseDist(state, e.x, e.y);
-    if (toBase <= def.range - 1 && (!target || toBase ** 2 < bd) && lineOfSight(state, e, state.base)) target = { kind: 'base', ref: state.base };
+    if (toBase <= def.range - 1 && (!target || toBase ** 2 < bd) && lineOfSight(state, e, state.base, true)) target = { kind: 'base', ref: state.base };
     if (target) {
       faceHint = target.ref;
       if (e.cd === 0) spit(state, e, def, target.ref);
@@ -912,7 +927,7 @@ function spit(state, e, def, ref) {
   const v = def.shotSpeed / TICK_RATE;
   state.shots.push({
     id: state.nextId++, team: 'e', owner: e.id, src: 'enemy', kind: 'spit',
-    x: e.x, y: e.y, vx: d.x * v, vy: d.y * v, life: Math.ceil((def.range + 1.5) / v),
+    x: e.x, y: e.y, vx: d.x * v, vy: d.y * v, life: Math.ceil((def.range + 1.5) / v), lvl: shotLevel(state, e.x, e.y, ref.x, ref.y).lvl,
     dmg: e.dmg, pierce: 0, splash: 0, hit: [], dead: false,
   });
 }
@@ -1022,7 +1037,7 @@ function updateShots(state) {
     for (let i = 1; i <= n; i++) {
       const tt = i / n;
       const tx = Math.floor(x0 + s.vx * tt), ty = Math.floor(y0 + s.vy * tt);
-      if (isRock(state.map, tx, ty)) { tWall = tt; wallK = ty * state.map.w + tx; break; }
+      if (blocksShot(state.map, tx, ty, s.lvl ?? 0)) { tWall = tt; wallK = ty * state.map.w + tx; break; }
     }
     // fuel tanks stop shots too
     for (const t of state.props) {

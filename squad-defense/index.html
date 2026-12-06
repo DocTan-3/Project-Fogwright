@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Squad Defense (working title)</title>
 <style>
-  :root { --bg: #0d0f0c; --panel: rgba(18, 22, 17, 0.92); --line: #2c3328; --text: #e4ead8; --dim: #8d977f; --accent: #58f0a0; }
+  :root { --bg: #0b0d10; --panel: #161b20; --line: #2a3138; --text: #dfe4e8; --dim: #8b959d; --accent: #f2b84b; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, Segoe UI, sans-serif; overflow: hidden; }
   #game { position: fixed; inset: 0; width: 100%; height: 100%; cursor: none; }
@@ -35,55 +35,97 @@
   h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); margin: 18px 0 8px; }
   .sub { color: var(--dim); margin: 0 0 10px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
-  .opt { background: #141912; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; cursor: pointer; user-select: none; }
+  .opt { background: #1b2127; border: 1px solid var(--line); border-radius: 3px; padding: 9px 11px; cursor: pointer; user-select: none; }
   .opt:hover { border-color: #4a5a44; }
-  .opt.on { border-color: var(--accent); background: #17261b; }
+  .opt.on { border-color: var(--accent); background: #2a2412; }
   .opt .t { font-weight: 700; display: flex; align-items: center; gap: 8px; }
   .opt .d { color: var(--dim); font-size: 12px; margin-top: 3px; }
   .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
   .row2 { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  input, select { background: #141912; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; }
-  button { background: var(--accent); color: #062012; border: 0; border-radius: 8px; padding: 10px 20px; font: inherit; font-weight: 700; cursor: pointer; }
+  input, select { background: #11151a; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; }
+  button { background: var(--accent); color: #1a1405; border: 0; border-radius: 3px; padding: 10px 20px; font: inherit; font-weight: 700; cursor: pointer; }
   button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
   table { border-collapse: collapse; width: 100%; font-size: 13px; }
   th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
   th { color: var(--dim); font-weight: 600; }
 
-  /* ---- start menu: phone first, one clear action, grouped tabs ---- */
-  .menu { position: fixed; inset: 0; display: flex; flex-direction: column; background: radial-gradient(ellipse at top, #18211a, #0b0d0a 70%); }
-  .mhead { display: flex; align-items: baseline; gap: 10px; padding: 14px 18px 6px; }
-  .logo { font-size: 22px; font-weight: 800; letter-spacing: 0.5px; }
+  /* ---- the ship hub: a walkable deck, stations open panels ---- */
+  .menu { position: fixed; inset: 0; display: flex; flex-direction: column; background: #090b0e; }
+  .mhead { display: flex; align-items: center; gap: 24px; padding: 8px 18px; background: #11151a; border-bottom: 1px solid var(--line); }
+  .who { display: flex; flex-direction: column; min-width: 190px; }
+  .logo { font-size: 18px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
   .tag { color: var(--dim); font-size: 12px; }
-  .mbody { flex: 1; overflow: auto; padding: 8px 16px 96px; width: 100%; max-width: 760px; margin: 0 auto; }
+  .xp { width: 220px; } .xp .meter { height: 6px; margin: 0 0 3px; border-radius: 1px; }
+  .bank { display: flex; gap: 16px; margin-left: auto; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  .bank b { margin-left: 6px; font-size: 14px; }
+  .dim { color: var(--dim); }
+  .stage { position: relative; flex: 1; min-height: 0; background: #06080c; }
+  #hub { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+  .keys { position: absolute; left: 14px; bottom: 10px; font-size: 12px; color: var(--dim); background: rgba(8,10,12,.7); padding: 4px 9px; border: 1px solid var(--line); }
+  #interact { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 11px 22px; border-radius: 3px; font-size: 14px; letter-spacing: .5px; box-shadow: 0 4px 18px rgba(0,0,0,.6); }
+  .panel { position: absolute; inset: 0; background: rgba(5,7,9,.78); display: flex; justify-content: center; align-items: stretch; padding: 22px; z-index: 5; }
+  .pwin { width: 100%; max-width: 1040px; background: var(--panel); border: 1px solid #39424b; display: flex; flex-direction: column; min-height: 0; }
+  .phead { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; font-size: 13px; }
+  .mbody { flex: 1; overflow: auto; padding: 8px 18px 20px; }
   .tab h2 { margin: 18px 0 8px; }
-  .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-top: 6px; }
-  .kicker { color: var(--dim); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; display: flex; justify-content: space-between; }
-  .mtitle { font-size: 22px; font-weight: 700; margin: 4px 0 2px; }
+  .hero { background: #1b2127; border: 1px solid var(--line); border-left: 4px solid var(--accent); padding: 16px 18px; margin-top: 12px; }
+  .kicker { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; display: flex; justify-content: space-between; }
+  .mtitle { font-size: 22px; font-weight: 800; margin: 4px 0 2px; text-transform: uppercase; letter-spacing: 1px; }
   .msub { color: var(--dim); }
-  button.big { display: block; width: 100%; margin-top: 16px; padding: 18px; font-size: 20px; border-radius: 12px; letter-spacing: 1px; text-transform: uppercase; }
-  .sumcard { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-top: 12px; cursor: pointer; }
+  button.big { display: block; width: 100%; margin-top: 14px; padding: 16px; font-size: 18px; letter-spacing: 3px; text-transform: uppercase; }
+  button.wide { width: 100%; margin-top: 8px; }
+  .sumcard { background: #1b2127; border: 1px solid var(--line); padding: 12px 16px; margin-top: 12px; cursor: pointer; }
   .sumcard .edit { color: var(--accent); text-transform: none; letter-spacing: 0; }
   .kv { display: flex; gap: 10px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 14px; } .kv:first-child { border-top: 0; }
   .kv .k { color: var(--dim); width: 70px; flex: none; } .kv .v { flex: 1; } .kv .dot { margin-right: 6px; vertical-align: -1px; }
-  .sumrow { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
-  .sumrow:last-child { border-bottom: 0; }
-  .sumrow span:first-child { color: var(--dim); }
-  .sumrow span:last-child { text-align: right; }
   .hint { color: var(--dim); font-size: 13px; margin: 12px 2px; }
-  .list { display: grid; grid-template-columns: 1fr; gap: 8px; }
-  @media (min-width: 700px) { .list { grid-template-columns: 1fr 1fr; } }
-  .list .opt { min-height: 56px; padding: 12px 14px; border-radius: 10px; }
-  .seg { display: flex; gap: 4px; background: #141912; border: 1px solid var(--line); border-radius: 10px; padding: 4px; position: sticky; top: 0; z-index: 2; }
-  .seg button { flex: 1; background: transparent; color: var(--text); border-radius: 8px; padding: 12px 6px; font-weight: 600; min-height: 44px; }
-  .seg button.on { background: var(--accent); color: #062012; }
-  .seg button span { display: block; font-size: 11px; font-weight: 500; opacity: .75; } .seg button span:empty { display: none; }
-  .adv { margin-top: 18px; color: var(--dim); }
-  .adv summary { cursor: pointer; padding: 10px 0; }
-  .locked { text-align: center; padding: 40px 10px; opacity: 0.85; }
-  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; background: rgba(12, 15, 11, 0.97); border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
-  .tabbar button { flex: 1; max-width: 140px; background: transparent; color: var(--dim); border-radius: 10px; padding: 8px 4px; font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 52px; }
-  .tabbar button .ic { font-size: 18px; line-height: 1; }
-  .tabbar button.on { color: var(--accent); background: #17261b; }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+  .list .opt { min-height: 56px; padding: 11px 13px; }
+  .seg { display: flex; gap: 2px; background: #11151a; border: 1px solid var(--line); padding: 3px; position: sticky; top: 0; z-index: 2; margin-top: 10px; }
+  .seg button { flex: 1; background: transparent; color: var(--text); padding: 9px 6px; font-weight: 700; letter-spacing: .5px; border-radius: 2px; }
+  .seg button.on { background: var(--accent); color: #1a1405; }
+  .seg button span { font-size: 11px; font-weight: 500; opacity: .75; } .seg button span:empty { display: none; }
+  .adv { margin-top: 18px; color: var(--dim); } .adv summary { cursor: pointer; padding: 10px 0; }
+  .mk { color: var(--accent); font-size: 12px; font-weight: 700; margin-left: 6px; text-transform: uppercase; }
+  button.small { padding: 6px 12px; font-size: 13px; }
+  button:disabled { opacity: .35; cursor: default; }
+  .div { background: #1b2127; border: 1px solid var(--line); padding: 10px 14px; margin-top: 10px; }
+  .div .dh { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .page { margin-top: 8px; } .page.shut { opacity: .5; }
+  .ph { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--accent); display: flex; gap: 10px; margin-bottom: 4px; }
+  .ph .dim { text-transform: none; letter-spacing: 0; }
+  .gear { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); }
+  .pts { padding: 10px 2px; } .pts b { color: var(--accent); font-size: 20px; }
+  .pills { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 10px; }
+  .pills button { flex: none; background: transparent; color: var(--text); border: 1px solid var(--c); padding: 7px 12px; font-weight: 700; }
+  .pills button.on { background: var(--c); color: #0b0d0a; }
+  .node { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
+  .node .d { grid-column: 1; } .node button { grid-column: 2; grid-row: 1 / span 2; }
+  .node.off { opacity: .5; } .node.notable { border-color: #6b7a5c; } .node.keystone { border-color: #b8923a; }
+  .gain { color: var(--accent); font-size: 15px; margin: 4px 0 10px; line-height: 1.6; } .gain .up { color: #ffe58a; font-weight: 700; }
+  .treelay { display: flex; gap: 12px; align-items: stretch; }
+  .treewrap { flex: 1; background: #07090b; border: 1px solid var(--line); overflow: hidden; }
+  .treesvg { width: 100%; height: calc(100vh - 290px); min-height: 300px; display: block; touch-action: none; cursor: grab; }
+  .treesvg { background: radial-gradient(circle at 50% 50%, #10151a, #07090b 70%); }
+  .treesvg .edges line { stroke: #2b3640; stroke-width: 4; } .treesvg .edges.on line { stroke-width: 6; stroke-linecap: round; }
+  .treesvg .tn { fill: #12171c; stroke: var(--c); stroke-width: 3; opacity: .4; }
+  .treesvg .tn.avail { opacity: 1; stroke-width: 4; animation: tpulse 1.6s ease-in-out infinite; } .treesvg .tn.taken { fill: var(--c); opacity: 1; stroke: #0b0d10; stroke-width: 3; }
+  .treesvg .tn.sel { stroke: #fff; stroke-width: 6; opacity: 1; }
+  .treesvg .pip { pointer-events: none; fill: var(--c); } .treesvg .pip.far { opacity: .35; } .treesvg .pip.taken { fill: #0b0d10; opacity: .7; }
+  .treesvg .blabel { font: 800 34px system-ui, sans-serif; letter-spacing: 4px; opacity: .85; pointer-events: none; }
+  .treesvg .tlabel { font: 700 16px system-ui, sans-serif; fill: #fff; opacity: .22; letter-spacing: 3px; pointer-events: none; }
+  .treesvg .nl { display: none; font: 600 15px system-ui, sans-serif; fill: #cfd6dc; pointer-events: none; paint-order: stroke; stroke: #07090b; stroke-width: 4px; } .treesvg .nl.k { fill: #f2d28a; font-weight: 800; }
+  .treesvg.z .nl { display: block; }
+  @keyframes tpulse { 50% { stroke-width: 6; } }
+  .nodeinfo { width: 250px; flex: none; background: #1b2127; border: 1px solid var(--line); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+  .nodeinfo .d { color: var(--dim); font-size: 13px; margin-top: 4px; }
+  @media (max-width: 760px) { .treelay { flex-direction: column; } .nodeinfo { width: auto; } .bank { display: none; } }
+  .loadgrid { display: grid; grid-template-columns: 260px 1fr; gap: 18px; align-items: start; }
+  .preview { position: sticky; top: 8px; margin-top: 10px; background: #14181c; border: 1px solid var(--line); }
+  .preview canvas { display: block; width: 100%; height: auto; } #previewText { padding: 10px 12px; font-size: 13px; border-top: 1px solid var(--line); line-height: 1.5; }
+  .opt.has-ico { display: flex; gap: 12px; align-items: center; } .opt .txt { flex: 1; min-width: 0; }
+  .ico { width: 116px; height: 68px; flex: none; background: #11151a; border: 1px solid var(--line); }
+  @media (max-width: 800px) { .loadgrid { grid-template-columns: 1fr; } .preview { display: none; } }
 </style>
 </head>
 <body>
@@ -96,34 +138,50 @@
   <div id="bottom"></div>
   <div id="obj"></div>
   <canvas id="mini" width="224" height="168"></canvas>
-  <div id="help">WASD move · Shift run · Mouse aim · Click fire · R reload · Q swap · 1-4 call support at cursor · Z/X backup items · Enter skip timer · Esc pause · walk over scrap to pick it up</div>
+  <div id="help">WASD move · Shift run · Mouse aim · Click fire · R reload · Q swap · 1-5 call support at cursor · Z/X backup items · Enter skip timer · Esc pause · walk over scrap to pick it up</div>
 </div>
 
 <div id="menu" class="menu">
-  <header class="mhead"><span class="logo">Squad Defense</span><span class="tag">working title · prototype</span></header>
-  <main class="mbody">
+  <header class="mhead">
+    <div class="who"><span class="logo" id="shipName">Squad Defense</span><span class="tag" id="rankLine"></span></div>
+    <div class="xp"><div class="meter"><div id="xpFill" style="width:0"></div></div><span class="tag" id="xpText"></span></div>
+    <div class="bank" id="bank"></div>
+  </header>
+  <div class="stage">
+    <canvas id="hub"></canvas>
+    <div class="keys">WASD walk · Shift run · E use a station · click to walk · wheel zoom</div>
+    <button id="interact" class="hidden" type="button"></button>
+  </div>
+  <div id="panel" class="panel hidden">
+    <div class="pwin">
+      <div class="phead"><span id="panelTitle"></span><button class="ghost small" id="panelClose" type="button">Back to ship · Esc</button></div>
+      <main class="mbody">
     <section id="tab-home" class="tab">
       <div class="hero">
         <div class="kicker">Next drop</div>
         <div class="mtitle" id="sumMission"></div>
         <div class="msub" id="sumMissionSub"></div>
         <button id="deploy" class="big" type="button">Deploy</button>
+        <button class="ghost wide" data-go="mission" type="button">Change mission</button>
       </div>
       <div class="sumcard" data-go="loadout">
         <div class="kicker">Your loadout <span class="edit">Change ›</span></div>
         <div id="sumLoadout"></div>
       </div>
-      <p class="hint">Complete the objectives while the swarm escalates, then reach the landing zone. Armored bugs show grey plates: flank them or bring heavier guns. Scrap only counts if you carry it out.</p>
+      <p class="hint">Complete the objectives while the swarm escalates, then reach the landing zone. Armored bugs show grey plates: flank them or bring heavier guns. Loot only counts if you carry it out.</p>
     </section>
 
     <section id="tab-loadout" class="tab hidden">
+      <div class="loadgrid"><aside class="preview"><canvas id="preview" width="260" height="300"></canvas><div id="previewText"></div></aside>
+      <div class="loadmain">
       <nav class="seg" id="loadoutSeg">
-        <button data-sub="class" class="on">Class<span></span></button><button data-sub="weapons">Weapons<span></span></button><button data-sub="support">Support <span id="cntSupport"></span></button><button data-sub="items">Items <span id="cntItems"></span></button>
+        <button data-sub="weapons" class="on">Weapons<span></span></button><button data-sub="support">Support <span id="cntSupport"></span></button><button data-sub="items">Items <span id="cntItems"></span></button><button data-sub="gear">Gear<span></span></button>
       </nav>
-      <div class="sub-page" data-sub="class"><div class="list" id="classes"></div></div>
-      <div class="sub-page hidden" data-sub="weapons"><h2>Main weapon</h2><div class="list" id="primary"></div><h2>Secondary</h2><div class="list" id="secondary"></div></div>
-      <div class="sub-page hidden" data-sub="support"><p class="hint">Pick 4. Called in with 1 to 4 at the cursor.</p><div class="list" id="strats"></div></div>
-      <div class="sub-page hidden" data-sub="items"><p class="hint">Pick 2. Used with Z and X.</p><div class="list" id="items"></div></div>
+      <div class="sub-page" data-sub="weapons"><h2>Main weapon</h2><div class="list" id="primary"></div><h2>Secondary</h2><div class="list" id="secondary"></div></div>
+      <div class="sub-page hidden" data-sub="support"><p class="hint" id="supportHint"></p><div class="list" id="strats"></div></div>
+      <div class="sub-page hidden" data-sub="items"><p class="hint" id="itemsHint"></p><div class="list" id="items"></div></div>
+      <div class="sub-page hidden" data-sub="gear"><p class="hint">Armor and helmet give small perks. Implants fit the slots you open on the skill tree.</p><h2>Armor</h2><div class="list" id="armors"></div><h2>Helmet</h2><div class="list" id="helmets"></div><h2>Implants</h2><div class="list" id="cybers"></div></div>
+    </div></div>
     </section>
 
     <section id="tab-mission" class="tab hidden">
@@ -131,17 +189,20 @@
       <div class="list" id="modes"></div>
       <h2>Squad size</h2>
       <nav class="seg" id="sizes"><button data-size="4">4</button><button data-size="8">8</button><button data-size="12">12</button></nav>
-      <p class="hint">Bots fill every empty slot. Bigger squads face bigger swarms.</p>
+      <p class="hint">Bots fill every empty slot, at your level. Bigger squads face bigger swarms.</p>
       <details class="adv"><summary>Advanced</summary>
         <div class="row2"><label>Seed <input id="seed" size="10"></label><button class="ghost" id="reroll" type="button">New seed</button></div>
+        <div class="row2" style="margin-top:12px"><button class="ghost" id="resetProfile" type="button">Reset my profile</button></div>
       </details>
     </section>
 
     <section id="tab-ship" class="tab hidden">
-      <div class="locked">
-        <div class="mtitle">Ship and R&amp;D</div>
-        <p class="hint">Your ship, the passive tree and the R&amp;D divisions arrive with the progression milestone. Scrap you extract with is already counted at the end of each mission.</p>
-      </div>
+      <nav class="seg" id="shipSeg">
+        <button data-sub="rnd" class="on">R&amp;D<span></span></button><button data-sub="skills">Skills <span id="cntPoints"></span></button><button data-sub="decks">Decks<span></span></button>
+      </nav>
+      <div class="sub-page" data-sub="rnd"><p class="hint">Research gear with what you bring back. Resources only count if you extract with them. Pages open in order.</p><div id="rndList"></div></div>
+      <div class="sub-page hidden" data-sub="skills"><nav class="seg" id="skillView" style="position:static;margin-top:8px"><button data-view="map" class="on">Map</button><button data-view="list">List</button></nav><div id="skillList"></div></div>
+      <div class="sub-page hidden" data-sub="decks"><label class="hint" style="display:block">Ship name <input id="shipNameInput" maxlength="24" size="22"></label><p class="hint">Upgrade each deck with data cores (from terminals and uplinks). Higher marks also need a higher level.</p><div class="list" id="deckList"></div></div>
     </section>
 
     <section id="tab-help" class="tab hidden">
@@ -149,18 +210,13 @@
       <div class="list">
         <div class="opt"><div class="t">Move and aim</div><div class="d">WASD to move, Shift to run (uses stamina), mouse to aim, click to fire.</div></div>
         <div class="opt"><div class="t">Weapons</div><div class="d">R reload, Q swap. Your view cone comes from the weapon in your hands.</div></div>
-        <div class="opt"><div class="t">Support and items</div><div class="d">1 to 4 call in support at the cursor. Z and X use backup items.</div></div>
+        <div class="opt"><div class="t">Support and items</div><div class="d">1 to 5 call in support at the cursor. Z and X use backup items.</div></div>
         <div class="opt"><div class="t">Other</div><div class="d">Enter starts the wave early (Hold the base). Esc pauses. Gamepad and touch controls come with the crossplay milestone.</div></div>
       </div>
     </section>
   </main>
-  <nav class="tabbar" id="tabbar">
-    <button data-tab="home" class="on"><span class="ic">▶</span>Deploy</button>
-    <button data-tab="loadout"><span class="ic">⚙</span>Loadout</button>
-    <button data-tab="mission"><span class="ic">◎</span>Mission</button>
-    <button data-tab="ship"><span class="ic">🔒</span>Ship</button>
-    <button data-tab="help"><span class="ic">?</span>Help</button>
-  </nav>
+    </div>
+  </div>
 </div>
 
 <div id="pause" class="screen hidden">
@@ -177,11 +233,12 @@
 <div id="over" class="screen hidden">
   <div class="card" style="max-width:760px">
     <h1 id="overTitle"></h1>
+    <div id="overGain" class="gain"></div>
     <p class="sub" id="overSub"></p>
     <table id="overStats"></table>
     <div class="row2" style="margin-top:16px">
       <button id="again" type="button">Replay this seed</button>
-      <button class="ghost" id="newMission" type="button">Back to loadout</button>
+      <button class="ghost" id="newMission" type="button">Back to the ship</button>
     </div>
   </div>
 </div>

@@ -135,3 +135,25 @@ export function hashCell(seed, ix, iy) {
   h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
 }
+
+// ---- Ledge fire -----------------------------------------------------------------------
+// A cliff tile (map.cliff) still stops walking, but shots and sight may cross it when the shooter
+// or the target stands at least as high as the cliff. Outcrops, walls and ruins block as always.
+
+// does a shot flying at height level `lvl` stop in this tile?
+export function blocksShot(map, tx, ty, lvl) {
+  if (!isRock(map, tx, ty)) return false;
+  const k = ty * map.w + tx;
+  return !(map.cliff && map.cliff[k] && map.height[k] <= lvl);
+}
+
+// true when a line from a to b is clear for fire and sight (not for walking)
+export function fireClear(map, ax, ay, bx, by) {
+  const top = Math.max(heightAt(map, ax, ay), heightAt(map, bx, by));
+  const dx = bx - ax, dy = by - ay;
+  const n = Math.ceil(Math.sqrt(dx * dx + dy * dy) / 0.5);
+  for (let i = 1; i < n; i++) {
+    if (blocksShot(map, Math.floor(ax + (dx * i) / n), Math.floor(ay + (dy * i) / n), top)) return false;
+  }
+  return true;
+}

@@ -32,3 +32,16 @@ export function runMission(opts) {
   while (!state.result) step(state, makeInputs(state));
   return state;
 }
+
+// What the profile needs to know about one player's mission: feeds progression.applyMission.
+// Loot is whatever this player still carries; applyMission only banks it if they extracted.
+export function missionSummary(state, player) {
+  return {
+    result: state.result,
+    extracted: !!player.extracted,
+    objectivesDone: state.op ? state.op.objectives.filter((o) => o.done).length : 0,
+    threat: state.op ? state.op.heat : 0,
+    waves: state.op ? 0 : state.waveIndex,
+    loot: { ...player.loot },
+  };
+}

@@ -359,12 +359,27 @@ export function drawSoldier(ctx, x, y, size, opts = {}) {
   drawTorso(S);
   c.save(); c.rotate(-R.twist); c.translate(-R.lean, 0); drawLegs(S, 'front'); c.restore();
   drawArmsAndWeapon(S);
-  drawPauldrons(S);
+  if (!opts.civilian) drawPauldrons(S); // civilians wear plain clothes
   drawSetExtras(S);
   drawHelmet(S);
   drawEffects(S);
   c.restore();
   c.restore();
+}
+
+// A weapon drawn alone, side-on, for menus: `size` is the on-screen length in px, centered on x, y.
+export function drawGunIcon(ctx, x, y, size, weapon) {
+  const wName = WEAPONS[weapon] ? weapon : 'rifle';
+  const W = WEAPONS[wName], K = { ...CLASSES.cadet }, AL = ARMOR_LOOKS.cadet;
+  const pal = { ...AL.pal, trim: CLASSES.cadet.accent, helmet: HELMET_LOOKS.cadet.color, accent: CLASSES.cadet.accent };
+  const len = Math.max(W.muzzle, 30) + 8;
+  const scale = size / len;
+  const R = rig({ pose: 'idle', t: 0 }, W, K);
+  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale); ctx.translate(-W.muzzle / 2 - 2, 0);
+  const P = painter(ctx, WORLD_LIGHT, scale, pal.outline);
+  const S = { c: ctx, P, K, W, wName, pal, R, L: WORLD_LIGHT, scale, facing: 0, t: 0, opts: {}, helmetLook: 'cadet', armorLook: 'cadet', clsId: 'cadet' };
+  drawWeaponGeometry(S, wName, { slung: true });
+  ctx.restore();
 }
 
 // --------------------------------------------------------------- shadow ---
@@ -379,7 +394,7 @@ function drawShadow(S) {
   c.save(); c.translate(SHADOW_OFFSET[0], SHADOW_OFFSET[1]); c.rotate(facing);
   blob(c, -4 + R.lean, 0, 38 * K.body, 35 * K.body, 0.5);
   const g = R.gun;
-  if (!R.slung) {
+  if (!R.slung && !S.opts.unarmed) {
     const len = W.muzzle;
     const mx = g.x + Math.cos(g.a) * len * 0.55, my = g.y + Math.sin(g.a) * len * 0.55;
     blob(c, mx, my, len * 0.5, 7, 0.4, g.a);
@@ -690,6 +705,21 @@ function drawArmsAndWeapon(S) {
   const b = K.body, br = R.breathe * 0.45;
   const shR = [-3, 20 * b + br], shL = [-2, -(18 * b + br)];
 
+  // unarmed (opts.unarmed): no weapon, arms hang and swing with the stride, used on the ship
+  if (S.opts.unarmed) {
+    const sw = R.pose === 'walk' || R.pose === 'run' ? Math.sin(S.t * TAU * 1.2) * 8 : 0; // stride swing
+    // hands hang nearly straight so the elbows hug the body instead of flaring out
+    // seen from above, arms hang at the sides: a short sleeve and glove by each shoulder that swing
+    // fore and aft with the stride. No elbow, so nothing flares out and nothing reaches forward.
+    const hR = [shR[0] + 3 + sw * 0.9, shR[1] + 5], hL = [shL[0] + 3 - sw * 0.9, shL[1] - 5];
+    for (const [sh, hd] of [[shR, hR], [shL, hL]]) {
+      S.P.part(() => capsule(S.c, sh[0], sh[1], hd[0], hd[1], 5.4, 4.6), S.pal.fabric, (sh[0] + hd[0]) / 2, (sh[1] + hd[1]) / 2, 8);
+    }
+    gloveAt(S, hR, 0.2); gloveAt(S, hL, -0.2);
+    S.muzzle = [0, 0]; S.eject = [0, 0]; S.gunAng = 0;
+    return;
+  }
+
   // --- build / revive: hands do work, weapon is slung ---
   if (R.holdTool || R.pose === 'revive') {
     const push = R.compress * (R.pose === 'revive' ? 2.4 : 1.2);
@@ -743,21 +773,22 @@ function drawArmsAndWeapon(S) {
     if (k > 0.8 && k < 0.9) { g.x -= 0.8; } // slap the bolt / slide
   }
 
+  // arms and gloves first, then the gun on top: the weapon is seen over the hands
   arm(S, shR, hGrip, 1);
+  arm(S, shL, hFore, -1);
+  gloveAt(S, hGrip, g.a + 0.3);
+  gloveAt(S, hFore, g.a - 0.9);
   c.save(); c.translate(g.x, g.y); c.rotate(g.a);
   drawWeaponGeometry(S, S.wName, { magOut, pump: R.pump });
   c.restore();
   // flamethrower hose from the pack to the gun
   if (S.wName === 'flamethrower') hose(S, toLocal(g, 4, 3.5));
-  arm(S, shL, hFore, -1);
-  gloveAt(S, hGrip, g.a + 0.3);
   if (magInHand) {
     c.save(); c.translate(hFore[0], hFore[1]); c.rotate(g.a + 1.2);
     S.P.part(() => rr(c, -1.5, -4, 3.5, 8, 0.8), '#30353a', 0, 0, 4, { rim: false, ow: 0.7 });
     if (S.P.hi) { c.fillStyle = '#c8a24a'; c.fillRect(-0.8, -4.6, 2, 1); }
     c.restore();
   }
-  gloveAt(S, hFore, g.a - 0.9);
   S.muzzle = toLocal(g, W.muzzle, 0);
   S.eject = toLocal(g, W.eject, 3.5);
   S.gunAng = g.a;
@@ -1086,17 +1117,16 @@ function helmetLight(S, hx, hr) {
   const { c, P, opts, t } = S;
   const slots = opts.loadout;
   if (!slots || !slots.length) return;
-  const n = slots.length, gap = n > 1 ? 0.22 : 0, r = hr + 1.6;
-  const pulse = 0.75 + 0.25 * Math.sin(t * 3);
-  c.save(); c.lineCap = 'round';
-  c.beginPath(); c.arc(hx, 0, r, 0, TAU); c.strokeStyle = 'rgba(8,10,8,0.85)'; c.lineWidth = 3.4; c.stroke();
+  // small colored pips on the back of the helmet, one per support slot; empty slots are dim
+  const n = slots.length, r = hr * 0.62;
+  c.save();
   for (let i = 0; i < n; i++) {
     const col = LOADOUT_COLORS[slots[i]];
-    const a0 = -Math.PI / 2 + (i / n) * TAU + gap / 2, a1 = -Math.PI / 2 + ((i + 1) / n) * TAU - gap / 2;
-    c.beginPath(); c.arc(hx, 0, r, a0, a1);
-    if (!col) { c.strokeStyle = 'rgba(60,64,60,0.9)'; c.lineWidth = 1.6; c.stroke(); continue; }
-    c.strokeStyle = alpha(col, 0.35 * pulse); c.lineWidth = 4.6; c.stroke();
-    c.strokeStyle = light(col, 0.25); c.lineWidth = 1.8; c.stroke();
+    const a = Math.PI + (i - (n - 1) / 2) * 0.62;
+    const px = hx + Math.cos(a) * r, py = Math.sin(a) * r;
+    c.beginPath(); c.arc(px, py, 1.25, 0, TAU);
+    c.fillStyle = col ? light(col, 0.15) : 'rgba(60,64,60,0.9)'; c.fill();
+    c.strokeStyle = 'rgba(8,10,8,0.8)'; c.lineWidth = 0.5; c.stroke();
   }
   c.restore();
 }
