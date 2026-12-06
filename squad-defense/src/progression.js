@@ -5,8 +5,11 @@
 //
 // Decisions behind this file are in PROGRESSION.md (Doc, 2026-12-06).
 
-import { ITEMS, PRIMARIES, SECONDARIES, STRATAGEMS, TIERS, WEAPONS } from './config.js';
-export { PRIMARIES, SECONDARIES, TIERS };
+import { ITEMS, PRIMARIES as PRIMARY_IDS, SECONDARIES as SECONDARY_IDS, STRATAGEMS, TIERS as TIER_LIST, WEAPONS } from './config.js';
+// re-exported for the client and tools
+export const PRIMARIES = PRIMARY_IDS;
+export const SECONDARIES = SECONDARY_IDS;
+export const TIERS = TIER_LIST;
 import { makeRng, randInt, randPick } from './rng.js';
 
 // ---- Levels and ranks -----------------------------------------------------------------
