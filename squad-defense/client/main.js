@@ -95,7 +95,7 @@ const ITEM_TEXT = {
 const PACK_TEXT = {
   lookout: 'Standing still 1 s: view cone +7 tiles, spread -20% (not built yet).', tool_rig: 'Support cooldowns -15%, deployables +10% health, move -3%.',
   triage: 'Healing done +15% (extra charge and faster revives not built yet).', reload_rig: 'Gives a Pike its spare rockets.',
-  wing: 'Space: boost 6 tiles in 0.6 s, 8 s recharge. Can fire, cannot reload.', heron: 'Drone that revives and heals (not built yet).',
+  wing: 'Space: boost 6 tiles in 0.6 s, 8 s recharge. Can fire, cannot reload.', heron: 'Key 4 launches or recalls a small drone that heals squadmates and revives a downed one it hovers by.',
 };
 const STRAT_TEXT = {
   resupply: 'Pod heals, refills ammo and one charge of each item.',
@@ -410,7 +410,7 @@ addEventListener('keydown', (e) => {
   else if (k === '2') { if (human.slot !== 1) pending.slot = 1; }
   else if (k === '3') {
     if (human.guns[2]) { if (human.slot !== 2) pending.slot = 2; } else showBanner('No support weapon', 'Call one in with Q', 1.5);
-  } else if (k === '4') showBanner(human.backpack === 'heron' ? 'Heron drone' : 'No pack action', human.backpack === 'heron' ? 'Not built yet' : 'Wing Pack boosts with Space', 1.5);
+  } else if (k === '4') { if (human.backpack === 'heron') { pending.pack = true; showBanner('Heron drone', human.drone ? 'Recalled' : 'Launched', 1.2); } else showBanner('No pack action', 'Wing Pack boosts with Space', 1.5); }
   else if (e.code === 'Space') { e.preventDefault(); pending.boost = true; }
   else if (k === 'g') { const i = human.items.findIndex((it) => it.id === 'frag'); if (i >= 0) pending.item = i; }
   else if (k === 'x') { const i = human.items.findIndex((it) => it.id !== 'frag'); if (i >= 0) pending.item = i; }

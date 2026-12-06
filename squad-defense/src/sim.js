@@ -280,6 +280,7 @@ export function step(state, inputs = {}) {
   updateWaves(state);
   for (const p of state.players) updatePlayer(state, p, inputs[p.id] || {});
   if (state.tick % TICK_RATE === 0) medicAura(state);
+  updateDrones(state);
   updateCalls(state);
   updateZones(state);
   updatePickups(state);
@@ -399,6 +400,10 @@ function updatePlayer(state, p, inp) {
     for (const g of p.guns) if (g) g.reloadLeft = 0;
     state.events.push({ type: 'boost', id: p.id, x: p.x, y: p.y, noise: 10 });
   }
+  if (inp.pack && p.backpack === 'heron') { // Heron: launch or recall the drone
+    p.drone = p.drone ? null : { x: p.x, y: p.y, work: 0 };
+    state.events.push({ type: 'drone', id: p.id, on: !!p.drone, x: p.x, y: p.y });
+  }
   if (p.boostUntil > t) moveWithCollision(state, p, p.boostDx * 0.5, p.boostDy * 0.5, RULES.playerRadius, solidForPlayer);
   if (p.running) exert(state, p, RULES.runDrain / TICK_RATE);
   else if (state.tick >= p.restAt) p.stamina = Math.min(maxStamina(p.mods), p.stamina + (RULES.staminaRegen * (1 + mod(p, 'regen'))) / TICK_RATE);
@@ -452,6 +457,33 @@ function medicAura(state) {
       if (m.alive && a && dist2(m, q) <= RULES.auraRadius ** 2) regen = Math.max(regen, a);
     }
     if (regen) q.hp = Math.min(q.maxHp, q.hp + healAmount(null, q, regen));
+  }
+}
+
+// Heron drone: small flier, ignores terrain. Follows its owner; heals the most hurt squadmate in
+// 6 tiles (4 HP/s), and revives a downed squadmate it hovers by after 3 s (no reinforcement spent).
+function updateDrones(state) {
+  for (const p of state.players) {
+    const d = p.drone;
+    if (!d) continue;
+    if (!p.alive) { p.drone = null; continue; }
+    const dx = p.x + 0.8 - d.x, dy = p.y - 0.8 - d.y, L = Math.hypot(dx, dy);
+    if (L > 0.3) { const sp = Math.min(L, 0.3); d.x += dx / L * sp; d.y += dy / L * sp; }
+    const downed = state.players.find((q) => !q.alive && !q.extracted && dist2(q, d) <= 36);
+    if (downed) {
+      d.work++; d.target = downed.id;
+      if (d.work >= 60) {
+        downed.alive = true; downed.hp = Math.ceil(downed.maxHp / 2); d.work = 0;
+        state.events.push({ type: 'revive', id: downed.id, x: downed.x, y: downed.y });
+      }
+      continue;
+    }
+    d.work = 0; d.target = 0;
+    if (state.tick % 5 === 0) {
+      let best = null;
+      for (const q of state.players) if (q.alive && q.hp < q.maxHp && dist2(q, d) <= 36 && (!best || q.hp / q.maxHp < best.hp / best.maxHp)) best = q;
+      if (best) { best.hp = Math.min(best.maxHp, best.hp + 1); d.target = best.id; }
+    }
   }
 }
 
@@ -874,6 +906,16 @@ function actEnemy(state, e) {
     if (d.type === 'tar' && !d.dead && dist2(d, e) <= DEVICES.tar.radius ** 2) { speed *= 1 - DEVICES.tar.slow; break; }
   }
   const reach = e.r + 0.45;
+  // Haze Canister: a dazed bug turns on the nearest other bug and ignores the squad
+  if (e.hazeUntil > state.tick) {
+    let o = null, bd = 64;
+    for (const q of state.enemies) { if (q === e || q.dead || ENEMIES[q.type].role === 'structure') continue; const dd = dist2(q, e); if (dd < bd) { bd = dd; o = q; } }
+    if (o) {
+      const d = norm(o.x - e.x, o.y - e.y);
+      if (d.l <= reach + o.r) { if (e.cd === 0) { e.cd = def.rate; damageEnemy(state, o, e.dmg, 0, 'bug', false, null); } } else moveWithCollision(state, e, d.x * speed, d.y * speed, e.r, solidForEnemy);
+      return;
+    }
+  }
   // watchdog: a bug that neither moved nor attacked for 2 seconds is stuck on a corner;
   // it ignores targets for a few seconds and just follows the flow field
   if (state.tick - (e.chkT ?? 0) >= TICK_RATE * 2) {
@@ -923,6 +965,15 @@ function actEnemy(state, e) {
     const ox = e.x, oy = e.y;
     moveWithCollision(state, e, d.x * speed, d.y * speed, e.r, solidForEnemy);
     if (Math.abs(e.x - ox) + Math.abs(e.y - oy) < speed * 0.3) frustrate(state, e, 1);
+    return;
+  }
+
+  // Echo Decoy: bugs within its range head for the noise and mill around it while it lasts
+  for (const z of state.zones) {
+    if (z.item !== 'decoy' || !z.armed || z.until <= state.tick) continue;
+    const dd = dist2(z, e);
+    if (dd > ITEMS.decoy.radius ** 2) continue;
+    if (dd > 1.5) { const d = norm(z.x - e.x, z.y - e.y); moveWithCollision(state, e, d.x * speed, d.y * speed, e.r, solidForEnemy); }
     return;
   }
 

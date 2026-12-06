@@ -223,3 +223,37 @@ test('strike calls: Ironfall blasts hard at the centre and Hailfall rains bomble
   assert.ok(available(pr).stratagems.includes('skybolt') && !available(pr).stratagems.includes('sunsweep'));
   assert.ok(armamentMult(pr) > 1.1);
 });
+
+test('haze makes bugs fight each other; the decoy pulls bugs toward it', () => {
+  const s = testMission('haze'); quiet(s);
+  const p = s.players[0];
+  spawnEnemy(s, 'warrior', { x: 26.5, y: 20.5 }, 1); spawnEnemy(s, 'warrior', { x: 27.4, y: 20.5 }, 1);
+  const [a, b] = s.enemies, hp = a.hp + b.hp;
+  throwAt(s, p, 'haze', 26.5, 20.5);
+  for (let i = 0; i < 80; i++) step(s, {});
+  assert.ok(a.hp + b.hp < hp || a.dead || b.dead, 'the dazed bugs hurt each other');
+  const t = testMission('decoy'); quiet(t);
+  const q = t.players[0]; q.x = 10.5; q.y = 20.5;
+  spawnEnemy(t, 'warrior', { x: 30.5, y: 20.5 }, 1);
+  const e = t.enemies[0];
+  throwAt(t, q, 'decoy', 18.5, 20.5);
+  q.x = 5.5; q.y = 5.5;
+  const x0 = e.x;
+  for (let i = 0; i < 60; i++) step(t, {});
+  assert.ok(e.x < x0 - 1, `bug moved toward the decoy: ${x0} -> ${e.x}`);
+});
+
+test('Heron drone launches, heals and revives', () => {
+  const s = testMission('heron', null, { primary: 'assault_rifle', secondary: 'sidearm', backpack: 'heron' });
+  quiet(s);
+  const [a, b] = s.players;
+  assert.equal(a.backpack, 'heron');
+  step(s, { [a.id]: { pack: true } });
+  assert.ok(a.drone);
+  b.x = a.x + 1; b.y = a.y; b.hp = 10;
+  for (let i = 0; i < 40; i++) step(s, {});
+  assert.ok(b.hp > 10);
+  b.alive = false; b.hp = 0;
+  for (let i = 0; i < 100; i++) step(s, {});
+  assert.ok(b.alive);
+});

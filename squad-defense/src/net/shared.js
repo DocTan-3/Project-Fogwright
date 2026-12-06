@@ -23,7 +23,7 @@ export function makeCode(rand = Math.random) {
 export function cleanCode(s) { return String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); }
 
 // Level fields persist between ticks; edge fields fire once, so the server holds them until a tick uses them.
-export const EDGE_FIELDS = ['swap', 'reload', 'item', 'interact', 'ready', 'boost', 'slot', 'strat', 'device'];
+export const EDGE_FIELDS = ['swap', 'reload', 'item', 'interact', 'ready', 'boost', 'pack', 'slot', 'strat', 'device'];
 export const LEVEL_FIELDS = ['mx', 'my', 'run', 'ax', 'ay', 'fire'];
 const num = (v, lo, hi) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0);
 
@@ -39,6 +39,7 @@ export function cleanInput(m) {
   if (m.interact) edges.interact = true;
   if (m.ready) edges.ready = true;
   if (m.boost) edges.boost = true; // Wing Pack
+  if (m.pack) edges.pack = true; // Heron drone
   if (Number.isInteger(m.slot) && m.slot >= 0 && m.slot < 3) edges.slot = m.slot; // 1 primary, 2 secondary, 3 support weapon
   if (Number.isInteger(m.item) && m.item >= 0 && m.item < 4) edges.item = m.item;
   for (const k of ['strat', 'device']) {

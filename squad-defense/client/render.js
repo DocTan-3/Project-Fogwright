@@ -13,6 +13,7 @@ import { blocksShot, heightAt, isRock } from '../src/map.js';
 import { viewCone, visibleEnemyIds } from '../src/vision.js';
 import { buildMiniTerrain, buildTerrain } from './terrain.js';
 import { createGore } from './gore.js';
+const TAU = Math.PI * 2;
 
 // [body, barrel, half size in tiles, barrel width]
 const SENTRY_LOOK = {
@@ -144,6 +145,7 @@ export function createRenderer(canvas, mini) {
     for (const e of state.enemies) if (seen.has(e.id) && onScreen(e.x, e.y)) drawEnemy(e, lerp(e));
     state0 = state;
     for (const p of state.players) drawPlayer(p, lerpP(p), view);
+    for (const p of state.players) if (p.drone) drawDrone(p.drone);
     gore.drawAir(ctx, V);
     for (const s of state.shots) if (onScreen(s.x, s.y)) drawShot(s, lerp(s));
     drawFx();
@@ -341,6 +343,19 @@ export function createRenderer(canvas, mini) {
     if (g.cd > 0 && g.cd > w.rate - 3) return ['fire', null];
     if (p.running) return ['run', null];
     return [moving ? 'walk' : 'idle', null];
+  }
+
+  function drawDrone(d) {
+    if (!onScreen(d.x, d.y)) return;
+    const [sx, sy] = toScreen(d.x, d.y), k = scale / 20, t = (state0 ? state0.tick : 0) * 0.9;
+    ctx.save(); ctx.translate(sx, sy);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(0, 10 * k, 6 * k, 2.5 * k, 0, 0, TAU); ctx.fill();
+    ctx.translate(0, -8 * k);
+    for (const a of [0.8, 2.4, 4.0, 5.5]) { ctx.save(); ctx.rotate(a); ctx.fillStyle = '#cfd4d2'; ctx.fillRect(4 * k, -0.8 * k, 5 * k, 1.6 * k); ctx.rotate(-a);
+      ctx.strokeStyle = 'rgba(220,230,230,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(Math.cos(a) * 8 * k, Math.sin(a) * 8 * k, 3.5 * k, 3.5 * k * Math.abs(Math.sin(t + a)), 0, 0, TAU); ctx.stroke(); ctx.restore(); }
+    ctx.fillStyle = '#eef0ee'; ctx.beginPath(); ctx.arc(0, 0, 4 * k, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#d33a2c'; ctx.fillRect(-1 * k, -2.5 * k, 2 * k, 5 * k); ctx.fillRect(-2.5 * k, -1 * k, 5 * k, 2 * k);
+    ctx.restore();
   }
 
   function drawPlayer(p, [x, y], view) {
