@@ -29,8 +29,18 @@ export function renderDecks(el, status, profile, onChange) {
 }
 
 // ---- R&D divisions --------------------------------------------------------------------
+
+// Resource icons (inline SVG, 20x20 box): scrap = cog, bio-samples = vial, alloy = ingots, data cores = chip.
+const RES_SVG = {
+  scrap: '<path d="M10 2.5l1.6 1.7 2.3-.5.9 2.2 2.2.9-.5 2.3 1.7 1.6-1.7 1.6.5 2.3-2.2.9-.9 2.2-2.3-.5L10 17.5l-1.6-1.7-2.3.5-.9-2.2-2.2-.9.5-2.3L1.8 9.3l1.7-1.6-.5-2.3 2.2-.9.9-2.2 2.3.5z" fill="#c9a24a" stroke="#4a3a14" stroke-width="1" stroke-linejoin="round"/><circle cx="10" cy="10" r="3" fill="#1b2127" stroke="#4a3a14"/>',
+  bio: '<path d="M7.5 2.5h5v1.6h-1v3.2l3.4 6.5a2.2 2.2 0 0 1-2 3.2H7.1a2.2 2.2 0 0 1-2-3.2l3.4-6.5V4.1h-1z" fill="#223326" stroke="#6bbf4a" stroke-width="1.1" stroke-linejoin="round"/><path d="M6.2 13h7.6l.9 1.7a1.2 1.2 0 0 1-1.1 1.8H6.4a1.2 1.2 0 0 1-1.1-1.8z" fill="#8cff57"/><circle cx="9" cy="14.2" r=".7" fill="#e8ffd0"/><circle cx="11.4" cy="15.1" r=".5" fill="#e8ffd0"/>',
+  alloy: '<path d="M2.5 14l2-4.5h6l2 4.5z" fill="#8fa3b5" stroke="#3b4a58" stroke-linejoin="round"/><path d="M7.5 9.5l2-4.5h6l2 4.5z" fill="#b4c4d4" stroke="#3b4a58" stroke-linejoin="round"/><path d="M9.5 14.5l2-4.5h6l2 4.5z" fill="#a0b2c2" stroke="#3b4a58" stroke-linejoin="round" transform="translate(-1.5 .5)"/><path d="M8.6 6.4h5" stroke="#eef4fa" stroke-width=".9"/>',
+  data: '<path d="M10 2l6.5 3.75v7.5L10 17l-6.5-3.75v-7.5z" fill="#14303c" stroke="#62d6ff" stroke-width="1.1" stroke-linejoin="round"/><rect x="7" y="7" width="6" height="6" rx="1" fill="#62d6ff"/><path d="M10 2v3M10 17v-3M3.5 5.75l2.6 1.5M16.5 5.75l-2.6 1.5M3.5 13.25l2.6-1.5M16.5 13.25l-2.6-1.5" stroke="#62d6ff" stroke-width=".9"/>',
+};
+export const resIcon = (r, px = 16) => `<svg class="resico" width="${px}" height="${px}" viewBox="0 0 20 20" aria-hidden="true" style="vertical-align:-3px;margin-right:4px">${RES_SVG[r] ?? ''}</svg>`;
+
 function costText(cost) {
-  return Object.entries(cost).map(([r, v]) => `${v} ${RESOURCES[r].name.toLowerCase()}`).join(' + ');
+  return Object.entries(cost).map(([r, v]) => `<span class="cost">${v}\u00a0${resIcon(r, 14)}${RESOURCES[r].name.toLowerCase()}</span>`).join(' + ');
 }
 
 export function renderRnd(el, profile, onChange, sel = null, onPick = null) {

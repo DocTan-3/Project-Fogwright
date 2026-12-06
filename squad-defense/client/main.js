@@ -18,7 +18,7 @@ import { shipStatus } from '../src/ship.js';
 import { createRenderer } from './render.js';
 import { createSfx } from './audio.js';
 import { loadChoice, loadProfile, saveChoice, saveProfile, testMode } from './profile.js';
-import { renderDecks, renderRnd, renderSkills } from './ship.js';
+import { renderDecks, renderRnd, renderSkills, resIcon } from './ship.js';
 import { createHub } from './hub.js';
 import { GAME_WEAPON_ART, drawSoldier } from '../art/soldier.js';
 import { drawGear } from './gearart.js';
@@ -136,7 +136,7 @@ const MODES = {
   defense: { name: 'Hold the base', desc: 'Survive the waves around your base, then extract.' },
 };
 const short = (ids, table) => (ids.length ? ids.map((id) => table[id]?.name ?? id).join(', ') : 'none');
-const fmtRes = (r) => RESOURCE_IDS.filter((k) => r[k]).map((k) => `${r[k]} ${RESOURCES[k].name.toLowerCase()}`).join(', ');
+const fmtRes = (r) => RESOURCE_IDS.filter((k) => r[k]).map((k) => `${r[k]}\u00a0${resIcon(k, 14)}${RESOURCES[k].name.toLowerCase()}`).join(', ');
 
 // Keep the saved choice inside what the profile owns and the slots allow.
 function fitChoice() {
@@ -153,7 +153,7 @@ function renderHeader() {
   const maxed = profile.level >= MAX_LEVEL;
   $('xpFill').style.width = `${maxed ? 100 : Math.round((100 * profile.xp) / need)}%`;
   $('xpText').textContent = maxed ? 'Max level' : `${profile.xp}/${need} XP`;
-  $('bank').innerHTML = RESOURCE_IDS.map((r) => `<span style="color:${RESOURCES[r].color}">${RESOURCES[r].name}<b>${profile.bank[r]}</b></span>`).join('');
+  $('bank').innerHTML = RESOURCE_IDS.map((r) => `<span style="color:${RESOURCES[r].color}" title="${RESOURCES[r].name}">${resIcon(r, 18)}${RESOURCES[r].name}<b>${profile.bank[r]}</b></span>`).join('');
 }
 
 function renderMenu() {
@@ -707,7 +707,7 @@ function gearInfo(gid) {
   const pct = (v) => `${Math.round(v * 100)}%`;
   if (k === 'w') {
     const w = WEAPONS[id];
-    const rows = [['Damage', `${w.dmg}${w.pellets > 1 ? ` × ${w.pellets} pellets` : ''}`], ['Fire rate', w.type === 'shield' ? '—' : `${Math.round(60 * TICK_RATE / w.rate)} RPM`], ['Reload', w.infinite ? '—' : `${(w.reload / TICK_RATE).toFixed(1)} s`], ['Magazine', w.infinite ? 'infinite' : `${w.mag}`], ['Reserve', w.infinite ? '—' : `${w.reserve}`], ['Armor pen', AP_NAMES[w.ap]], ['Range', `${w.range} tiles`], ['Noise', `${w.noise} tiles`], ['Hands', w.hands === 1 ? 'one-handed' : 'two-handed']];
+    const rows = [['Damage', `${w.dmg}${w.pellets > 1 ? ` × ${w.pellets} pellets` : ''}`], ['Fire rate', w.type === 'shield' ? '—' : `${Math.round(60 * TICK_RATE / w.rate)} RPM`], ['Reload', w.infinite ? '—' : `${(w.reload / TICK_RATE).toFixed(1)} s`], ['Magazine', w.infinite ? 'infinite' : `${w.mag}`], ['Reserve', w.infinite ? '—' : `${w.reserve}`], ['Armor pen', AP_NAMES[w.ap]], ['Range', `${w.range} tiles`], ['Noise', `${w.noise} tiles`], ['Grip', w.hands === 1 ? 'one-handed' : 'two-handed']];
     return { art: ['weapon', id], type: `${w.type} · ${PRIMARIES.includes(id) ? 'primary' : SECONDARIES.includes(id) ? 'secondary' : 'support weapon'}`, text: w.type === 'shield' ? 'Held in front: blocks bugs and fire from the front, 400 damage then a 10 s recharge. Slows you 10%.' : '', rows, tags: w.tags ?? [] };
   }
   if (k === 'i') { const it = ITEMS[id]; return { art: ['item', id], type: 'throwable / item', text: ITEM_TEXT[id] ?? '', rows: [['Uses per mission', `${it.charges}`]], tags: [] }; }
@@ -725,7 +725,7 @@ function renderRndDetail() {
   if (!rndSel) { el.innerHTML = '<p class="hint">Tap any item below to see exactly what you get.</p>'; return; }
   const gid = rndSel, f = findGear(gid), info = gearInfo(gid), have = owns(profile, gid);
   const cost = gearCost(f.div, f.page, profile);
-  const costStr = Object.entries(cost).map(([r, v]) => `${v} ${RESOURCES[r].name.toLowerCase()}`).join(' + ');
+  const costStr = Object.entries(cost).map(([r, v]) => `${v}\u00a0${resIcon(r, 16)}${RESOURCES[r].name.toLowerCase()}`).join(' + ');
   const afford = Object.entries(cost).every(([r, v]) => (profile.bank[r] ?? 0) >= v);
   const open = pageOpen(profile, f.div, f.page);
   const need = Math.ceil((f.div.pages[f.page - 1]?.length ?? 0) / 2);
