@@ -189,3 +189,8 @@ Ideas floated and not chosen: a mission-end drop of "a sure division plus a few 
 - Noise numbers (radius per weapon and armor tier, and the suppression damage and range cost) are first guesses.
 - Names for the light, medium and heavy armor sets in each division.
 - Item lists for pages 4 to 6, and what the backpack items do exactly.
+
+## 9. Unlocking whole divisions (Doc Tan, 2026-12-06)
+- A new R&D division (a covert, quiet-play division is being considered) exists with its own pages, unlockables and theme.
+- **Unlocking a new division needs a separate kind of data pack** that only drops in higher-difficulty missions or themed missions. This is different from the per-division packs that unlock pages. [Decided]
+- Open: which divisions need an access pack (only new ones, or all but the starting ones); the pack's name; which tiers and themed missions drop it.
