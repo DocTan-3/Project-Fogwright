@@ -32,110 +32,144 @@ export function buildTerrain(map, px = 16) {
   };
   const maxLvl = map.height ? Math.max(...map.height) : 0;
 
-  // 1. ground: each level has its own tone, drawn as soft blobs
+  // 1. low ground
   g.fillStyle = TOP[0];
   g.fillRect(0, 0, c.width, c.height);
+
+  // 2. plateaus as smooth, noise-warped contours. Each level is a blurred copy of its tile mask, cut at
+  //    a threshold that wanders with noise, so edges become flowing lobes and coves instead of tile steps.
+  //    The cliff face is the band between the outer contour and a second one pulled inward; a soft
+  //    shadow falls on the lower ground to the south. This is only the look: the grid is untouched.
+  const F = 8; // field pixels per tile
+  const FW = map.w * F, FH = map.h * F;
+  const noise = new Float32Array(FW * FH);
+  const vn = (sd, x, y, cell) => {
+    const gx = Math.floor(x / cell), gy = Math.floor(y / cell), fx = x / cell - gx, fy = y / cell - gy;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const a = hashCell(sd, gx, gy), b = hashCell(sd, gx + 1, gy), c2 = hashCell(sd, gx, gy + 1), d2 = hashCell(sd, gx + 1, gy + 1);
+    return (a + (b - a) * sx) + ((c2 + (d2 - c2) * sx) - (a + (b - a) * sx)) * sy;
+  };
+  for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
+    noise[y * FW + x] = 0.6 * vn(301, x, y, F * 2.6) + 0.3 * vn(302, x, y, F * 1.1) + 0.1 * vn(303, x, y, F * 0.45);
+  }
+  const boxBlur = (a, r) => { // separable box blur, run twice for a soft falloff
+    const t = new Float32Array(a.length);
+    for (let pass = 0; pass < 2; pass++) {
+      for (let y = 0; y < FH; y++) {
+        let sum = 0; const o = y * FW;
+        for (let x = -r; x <= r; x++) sum += a[o + Math.min(FW - 1, Math.max(0, x))];
+        for (let x = 0; x < FW; x++) {
+          t[o + x] = sum / (2 * r + 1);
+          sum += a[o + Math.min(FW - 1, x + r + 1)] - a[o + Math.max(0, x - r)];
+        }
+      }
+      for (let x = 0; x < FW; x++) {
+        let sum = 0;
+        for (let y = -r; y <= r; y++) sum += t[Math.min(FH - 1, Math.max(0, y)) * FW + x];
+        for (let y = 0; y < FH; y++) {
+          a[y * FW + x] = sum / (2 * r + 1);
+          sum += t[Math.min(FH - 1, y + r + 1) * FW + x] - t[Math.max(0, y - r) * FW + x];
+        }
+      }
+    }
+  };
+  const mix = (a, b, t) => a + (b - a) * t;
+  const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   for (let lvl = 1; lvl <= maxLvl; lvl++) {
+    const v = new Float32Array(FW * FH);
+    for (let ty = 0; ty < map.h; ty++) for (let tx = 0; tx < map.w; tx++) {
+      if (H(tx, ty) < lvl) continue;
+      for (let yy = 0; yy < F; yy++) v.fill(1, (ty * F + yy) * FW + tx * F, (ty * F + yy) * FW + tx * F + F);
+    }
+    boxBlur(v, 4);
+    const layer = document.createElement('canvas');
+    layer.width = FW; layer.height = FH;
+    const lg = layer.getContext('2d');
+    const img = lg.createImageData(FW, FH), px4 = img.data;
+    const topC = hex(TOP[lvl]), footC = hex(FACE_BOT), midC = hex('#5a4535'), litC = hex(FACE_TOP[Math.min(3, lvl)]), glow = hex('#ffe9c4');
+    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
+      const k = y * FW + x, n = noise[(((y + lvl * 37) % FH) * FW + ((x + lvl * 53) % FW))];
+      const T0 = 0.5 + (n - 0.5) * 0.5, T1 = T0 + 0.3;
+      const val = v[k];
+      let r = 0, gg = 0, b = 0, a = 0;
+      if (val >= T1) {
+        r = topC[0]; gg = topC[1]; b = topC[2]; a = 255;
+        const lip = (val - T1) / 0.06;
+        if (lip < 1) { const t = 0.38 * (1 - lip); r = mix(r, glow[0], t); gg = mix(gg, glow[1], t); b = mix(b, glow[2], t); }
+      } else if (val >= T0) {
+        const t = (val - T0) / (T1 - T0);
+        const lo = t < 0.55 ? t / 0.55 : 1;
+        const hi = t < 0.55 ? 0 : (t - 0.55) / 0.45;
+        const grain = 0.9 + 0.2 * hashCell(9, x >> 1, y >> 1);
+        r = mix(mix(footC[0], midC[0], lo), litC[0], hi) * grain; gg = mix(mix(footC[1], midC[1], lo), litC[1], hi) * grain; b = mix(mix(footC[2], midC[2], lo), litC[2], hi) * grain;
+        a = 255;
+      } else {
+        const vs = y >= 5 ? v[k - 5 * FW] : 0; // light from the north: the shadow falls south
+        const sh = Math.max(0, Math.min(1, (Math.max(val, vs) - (T0 - 0.24)) / 0.34));
+        if (sh > 0) { a = Math.round(150 * sh * sh); }
+      }
+      const o = k * 4; px4[o] = r; px4[o + 1] = gg; px4[o + 2] = b; px4[o + 3] = a;
+    }
+    lg.putImageData(img, 0, 0);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(layer, 0, 0, c.width, c.height);
+    // surface pattern for this level, so height reads without color: level 1 stippling, level 2 short
+    // curved cracks, level 3 clustered pebbles (only well inside the plateau)
+    const jit = (a, x, y) => hashCell(a, x, y);
     for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
-      if (H(x, y) < lvl || isCliff(x, y)) continue;
-      blob(x, y, 0.74, TOP[lvl]);
+      if (H(x, y) !== lvl || rock(x, y)) continue;
+      let inner = true;
+      for (const [dx, dy] of DIRS) if (!inMap(x + dx, y + dy) || H(x + dx, y + dy) < lvl) inner = false;
+      if (!inner) continue;
+      const X = x * px, Y = y * px;
+      if (lvl === 1) {
+        g.fillStyle = 'rgba(255,235,200,0.12)';
+        for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(X + jit(21 + i, x, y) * px, Y + jit(31 + i, x, y) * px, 0.9 + jit(51 + i, x, y), 0, 6.3); g.fill(); }
+      } else if (lvl === 2) {
+        if (jit(61, x, y) < 0.55) {
+          g.strokeStyle = 'rgba(25,12,6,0.22)'; g.lineWidth = 1; g.lineCap = 'round';
+          const cx = X + jit(62, x, y) * px, cy = Y + jit(63, x, y) * px, a = jit(64, x, y) * 6.3, l = px * (0.4 + 0.5 * jit(65, x, y));
+          g.beginPath(); g.moveTo(cx, cy); g.quadraticCurveTo(cx + Math.cos(a) * l * 0.6 - Math.sin(a) * 3, cy + Math.sin(a) * l * 0.6 + Math.cos(a) * 3, cx + Math.cos(a) * l, cy + Math.sin(a) * l); g.stroke();
+        }
+      } else if (jit(71, x, y) < 0.7) {
+        for (let i = 0; i < 3; i++) {
+          const cx = X + jit(72 + i, x, y) * px, cy = Y + jit(75 + i, x, y) * px, r = 1.5 + 2.2 * jit(78 + i, x, y);
+          g.fillStyle = 'rgba(255,240,215,0.13)'; g.beginPath(); g.arc(cx, cy, r, 0, 6.3); g.fill();
+          g.strokeStyle = 'rgba(25,12,6,0.22)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, r, 0.4, 3.5); g.stroke();
+        }
+      }
     }
   }
-  // each level also gets its own surface pattern, so the height reads without color: low ground is
-  // rough, level 1 has stippling, level 2 faint flagstone seams, level 3 tighter paving
-  g.save();
-  for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
-    const lv = H(x, y);
-    if (lv === 0 || rock(x, y) || lv > 3) continue;
-    const X = x * px, Y = y * px;
-    if (lv === 1) {
-      g.fillStyle = 'rgba(255,235,200,0.10)';
-      for (let i = 0; i < 4; i++) g.fillRect(X + hashCell(21 + i, x, y) * px, Y + hashCell(31 + i, x, y) * px, 1.5, 1.5);
-    } else {
-      g.strokeStyle = lv === 2 ? 'rgba(20,10,5,0.16)' : 'rgba(20,10,5,0.24)';
-      g.lineWidth = 1;
-      const step = lv === 2 ? px : px / 2;
-      g.beginPath();
-      for (let o = 0; o < px; o += step) { g.moveTo(X + o + 0.5, Y); g.lineTo(X + o + 0.5, Y + px); g.moveTo(X, Y + o + 0.5); g.lineTo(X + px, Y + o + 0.5); }
-      g.stroke();
-    }
-  }
-  g.restore();
+  const jit = (a, x, y) => hashCell(a, x, y);
 
-  // 2. shadows thrown by every cliff onto the lower ground, longest to the south
-  for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
-    if (!isCliff(x, y)) continue;
-    const d = lowerDir(x, y);
-    if (!d) continue;
-    const len = (d[1] > 0 ? 1.6 : d[0] > 0 ? 1.1 : 0.9) * px * (0.6 + 0.4 * (H(x, y) - H(x + d[0], y + d[1])));
-    const x0 = (x + (d[0] > 0 ? 1 : 0)) * px, y0 = (y + (d[1] > 0 ? 1 : 0)) * px;
-    const gr = g.createLinearGradient(x0, y0, x0 + d[0] * len, y0 + d[1] * len);
-    gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = gr;
-    const rx = d[0] === 0 ? x * px - 2 : d[0] > 0 ? x0 : x0 - len, ry = d[1] === 0 ? y * px - 2 : d[1] > 0 ? y0 : y0 - len;
-    g.fillRect(rx, ry, d[0] === 0 ? px + 4 : len, d[1] === 0 ? px + 4 : len);
-  }
-
-  // 3. cliff faces: a lit lip at the top fading to a dark foot, with vertical rock striations
-  for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
-    if (!isCliff(x, y)) continue;
-    const d = lowerDir(x, y) ?? [0, 1];
-    const X = x * px - 1, Y = y * px - 1, S = px + 2;
-    // the face is lit at the plateau edge (away from the drop) and dark at the foot
-    const gx0 = X + (d[0] < 0 ? S : 0) + (d[0] === 0 ? 0 : 0), gy0 = Y + (d[1] < 0 ? S : 0);
-    const gr = g.createLinearGradient(d[0] === 0 ? X : (d[0] > 0 ? X : X + S), d[1] === 0 ? Y : (d[1] > 0 ? Y : Y + S), d[0] === 0 ? X : (d[0] > 0 ? X + S : X), d[1] === 0 ? Y : (d[1] > 0 ? Y + S : Y));
-    gr.addColorStop(0, FACE_TOP[Math.min(3, H(x, y))]); gr.addColorStop(0.35, '#5a4535'); gr.addColorStop(1, FACE_BOT);
-    g.fillStyle = gr; g.fillRect(X, Y, S, S);
-    g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1;
-    g.beginPath();
-    for (let i = 0; i < 3; i++) {
-      const o = (0.15 + 0.3 * hashCell(41 + i, x, y) + i * 0.28) * px;
-      if (d[1] !== 0) { g.moveTo(X + 1 + o, Y); g.lineTo(X + 1 + o, Y + S); } else { g.moveTo(X, Y + 1 + o); g.lineTo(X + S, Y + 1 + o); }
-    }
-    g.stroke();
-  }
-  // a bright lip along every plateau edge, brightest where the edge faces north (light from the north)
-  for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
-    if (!isCliff(x, y)) continue;
-    const d = lowerDir(x, y);
-    if (!d) continue;
-    const X = x * px, Y = y * px;
-    g.strokeStyle = d[1] < 0 ? 'rgba(255,240,210,0.30)' : 'rgba(255,240,210,0.55)'; g.lineWidth = 2;
-    g.beginPath();
-    if (d[1] > 0) { g.moveTo(X, Y + 1); g.lineTo(X + px, Y + 1); } else if (d[1] < 0) { g.moveTo(X, Y + px - 1); g.lineTo(X + px, Y + px - 1); }
-    else if (d[0] > 0) { g.moveTo(X + 1, Y); g.lineTo(X + 1, Y + px); } else { g.moveTo(X + px - 1, Y); g.lineTo(X + px - 1, Y + px); }
-    g.stroke();
-  }
-
-  // 4. ramps: a slope that blends the upper tone into the lower one, side rails and chevrons pointing uphill
+  // 4. ramps: a soft slope of blended ground, lighter in the middle, with uphill chevrons drawn freehand
   for (const q of map.ramps ?? []) {
     const d = q.down, sx = d[1] !== 0 ? 1 : 0, sy = d[0] !== 0 ? 1 : 0;
-    const w3 = [-1, 0, 1].filter((o) => inMap(q.x + sx * o, q.y + sy * o) && map.tiles[(q.y + sy * o) * map.w + q.x + sx * o] === 0);
-    if (!w3.length) continue;
-    const a = Math.min(...w3), b = Math.max(...w3);
-    // rectangle covering the opened strip and one tile each way along the slope
-    const ux = q.x - d[0], uy = q.y - d[1]; // one tile uphill
-    const rx0 = Math.min(q.x + sx * a, q.x + sx * b), ry0 = Math.min(q.y + sy * a, q.y + sy * b);
-    const wTiles = b - a + 1;
-    const rw = (sx ? wTiles : 2) * px, rh = (sy ? wTiles : 2) * px;
-    const rxs = (sx ? rx0 : Math.min(q.x, q.x + d[0])) * px, rys = (sy ? ry0 : Math.min(q.y, q.y + d[1])) * px;
-    const gx = d[0] === 0 ? 0 : d[0] > 0 ? rxs : rxs + rw, gy = d[1] === 0 ? 0 : d[1] > 0 ? rys : rys + rh;
-    const grad = g.createLinearGradient(gx, gy, gx + d[0] * rw, gy + d[1] * rh);
-    grad.addColorStop(0, '#b79a78'); grad.addColorStop(1, '#7a6350');
-    g.fillStyle = grad; g.fillRect(rxs, rys, rw, rh);
-    // side rails
-    g.strokeStyle = 'rgba(255,235,190,0.7)'; g.lineWidth = 2;
-    g.beginPath();
-    if (sx) { g.moveTo(rxs, rys); g.lineTo(rxs, rys + rh); g.moveTo(rxs + rw, rys); g.lineTo(rxs + rw, rys + rh); } else { g.moveTo(rxs, rys); g.lineTo(rxs + rw, rys); g.moveTo(rxs, rys + rh); g.lineTo(rxs + rw, rys + rh); }
-    g.stroke();
-    // chevrons pointing uphill (opposite the way down)
-    g.strokeStyle = 'rgba(30,15,5,0.55)'; g.lineWidth = 2; g.lineJoin = 'round';
-    const cx = rxs + rw / 2, cy = rys + rh / 2;
+    const open = [-1, 0, 1].filter((o) => inMap(q.x + sx * o, q.y + sy * o) && map.tiles[(q.y + sy * o) * map.w + q.x + sx * o] === 0);
+    if (!open.length) continue;
+    for (const o of open) for (let t = -1; t <= 1; t++) {
+      const x = q.x + sx * o + d[0] * t, y = q.y + sy * o + d[1] * t;
+      if (!inMap(x, y) || rock(x, y)) continue;
+      const k = (t + 1) / 2; // 0 uphill .. 1 downhill
+      const hi = [0xb7, 0x9a, 0x78], lo = [0x84, 0x6b, 0x56];
+      const col = `rgb(${Math.round(hi[0] + (lo[0] - hi[0]) * k)},${Math.round(hi[1] + (lo[1] - hi[1]) * k)},${Math.round(hi[2] + (lo[2] - hi[2]) * k)})`;
+      blob(x, y, 0.7 + 0.1 * jit(111, x, y), col, (jit(112, x, y) - 0.5) * 0.15, (jit(113, x, y) - 0.5) * 0.15);
+    }
+    // worn edges: pale pebbles along both sides
+    g.fillStyle = 'rgba(255,238,200,0.5)';
+    for (const o of [open[0] - 0.55, open[open.length - 1] + 0.55]) for (let t = -1; t <= 1; t += 0.5) {
+      const cx = (q.x + 0.5 + sx * o + d[0] * t) * px, cy = (q.y + 0.5 + sy * o + d[1] * t) * px;
+      g.beginPath(); g.arc(cx + (jit(114, q.x, q.y + t) - 0.5) * 3, cy + (jit(115, q.x, q.y + t) - 0.5) * 3, 1.6 + 1.2 * jit(116, q.x + t, q.y), 0, 6.3); g.fill();
+    }
+    // chevrons pointing uphill
+    g.strokeStyle = 'rgba(40,22,10,0.55)'; g.lineWidth = 2.2; g.lineJoin = 'round'; g.lineCap = 'round';
+    const mid = (open[0] + open[open.length - 1]) / 2;
+    const cx = (q.x + 0.5 + sx * mid) * px, cy = (q.y + 0.5 + sy * mid) * px;
     for (let n = -1; n <= 1; n++) {
-      const px0 = cx + d[0] * n * px * 0.6, py0 = cy + d[1] * n * px * 0.6, k = px * 0.42;
+      const x0 = cx + d[0] * n * px * 0.62, y0 = cy + d[1] * n * px * 0.62, k = px * 0.4;
       g.beginPath();
-      if (d[1] !== 0) { g.moveTo(px0 - k, py0 + d[1] * k * 0.6); g.lineTo(px0, py0 - d[1] * k * 0.3); g.lineTo(px0 + k, py0 + d[1] * k * 0.6); }
-      else { g.moveTo(px0 + d[0] * k * 0.6, py0 - k); g.lineTo(px0 - d[0] * k * 0.3, py0); g.lineTo(px0 + d[0] * k * 0.6, py0 + k); }
+      if (d[1] !== 0) { g.moveTo(x0 - k, y0 + d[1] * k * 0.55); g.quadraticCurveTo(x0 - k * 0.3, y0 - d[1] * k * 0.2, x0, y0 - d[1] * k * 0.35); g.quadraticCurveTo(x0 + k * 0.3, y0 - d[1] * k * 0.2, x0 + k, y0 + d[1] * k * 0.55); }
+      else { g.moveTo(x0 + d[0] * k * 0.55, y0 - k); g.quadraticCurveTo(x0 - d[0] * k * 0.2, y0 - k * 0.3, x0 - d[0] * k * 0.35, y0); g.quadraticCurveTo(x0 - d[0] * k * 0.2, y0 + k * 0.3, x0 + d[0] * k * 0.55, y0 + k); }
       g.stroke();
     }
   }
