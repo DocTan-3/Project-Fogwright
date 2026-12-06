@@ -25,3 +25,28 @@ def scratch(*pts): return ''.join(line(*p,c='#d9dee0',w=.9,o=.35) for p in pts)
 def text(x,y,s,c='#cfd6da',sz=15,w='normal',a='start',mono=False):
     f='DejaVu Sans Mono, monospace' if mono else 'DejaVu Sans, sans-serif'
     return f'<text x="{x}" y="{y}" fill="{c}" font-family="{f}" font-size="{sz}" font-weight="{w}" text-anchor="{a}">{s}</text>'
+def stipple_poly(pts,step=6,inset=3.2,r=1.0):
+    P=[tuple(map(float,p.split(','))) for p in pts.split()]
+    xs=[p[0] for p in P];ys=[p[1] for p in P]
+    def inside(x,y):
+        c=False;n=len(P)
+        for i in range(n):
+            x1,y1=P[i];x2,y2=P[(i+1)%n]
+            if (y1>y)!=(y2>y) and x<(x2-x1)*(y-y1)/(y2-y1)+x1: c=not c
+        return c
+    def dist(x,y):
+        d=1e9
+        for i in range(len(P)):
+            x1,y1=P[i];x2,y2=P[(i+1)%len(P)]
+            dx,dy=x2-x1,y2-y1;L=dx*dx+dy*dy or 1
+            t=max(0,min(1,((x-x1)*dx+(y-y1)*dy)/L))
+            d=min(d,((x-x1-t*dx)**2+(y-y1-t*dy)**2)**.5)
+        return d
+    out=[];row=0;y=min(ys)+inset
+    while y<max(ys)-inset:
+        x=min(xs)+inset+(step/2 if row%2 else 0)
+        while x<max(xs):
+            if inside(x,y) and dist(x,y)>=inset: out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="#000" opacity=".5"/>')
+            x+=step
+        y+=step*0.87;row+=1
+    return ''.join(out)

@@ -10,7 +10,7 @@ def lancer_side():
     o=[poly('10,64 98,60 98,94 70,100 42,98 10,104',pl),cut(34,70,40,18,8),rect(2,62,10,44,bk,3),poly('52,60 98,58 98,64 52,66',bk,2)+hi(56,60,40),   # skeleton stock, cheek riser
        rect(96,54,112,36,gm,4),hi(100,56,104),rect(142,60,36,12,'#20262b',2,1.8),rect(100,48,100,7,bk,1.5,2),ticks(104,196,49,54,6,'#9aa4ac',1.3,.5),
        rect(106,38,14,10,bk,1.5,1.8),circ(190,76,2.4,st,1),rect(98,60,12,9,st,2,1.8),
-       poly('112,90 138,90 122,134 98,134',pl),stipple(106,98,20,28,5),path('M140 90 q-2 22 22 20',sw=2.4),rect(152,92,5,12,bk,1.5),
+       poly('112,90 138,90 122,134 98,134',pl),stipple_poly('112,90 138,90 122,134 98,134'),path('M140 90 q-2 22 22 20',sw=2.4),rect(152,92,5,12,bk,1.5),
        poly('164,90 190,90 192,140 168,142',bk),rect(166,138,28,6,st,1.5,1.8),rect(172,98,14,8,'#d6d2b4',1.5,1.4),
        rect(206,58,112,26,gm,3),''.join(rect(218+i*20,64,12,5,'#0a0c0d',1.5,1.2) for i in range(5)),hi(208,60,108),     # slim M-LOK handguard
        rect(316,66,84,9,gm,1.8,2),rect(396,60,22,22,bk,2),ticks(400,414,62,80,5,'#8a949c',1.5,.6),rect(330,56,5,10,bk,1,1.6),    # long barrel + brake + front sight
@@ -42,10 +42,10 @@ def longview_top():
 def longview_side():
     # BULLPUP heavy marksman rifle: action runs back to the shoulder, mag sits BEHIND the grip
     gm,bk,st,wd=G(GM),G(BK),G(ST),G(('#6e5236','#35261a'))
-    o=[poly('10,56 130,52 130,104 40,110 10,106',wd),rect(2,56,10,50,bk,3),poly('36,46 112,44 112,54 36,56',bk,2),hi(40,47,70),   # rear shell + cheek riser
-       rect(126,52,128,46,gm,4),hi(130,54,120),rect(178,60,38,13,'#20262b',2,1.8),circ(140,62,2.4,st,1),
+    o=[poly('10,56 254,52 254,98 142,100 142,104 40,110 10,106',gm,4),hi(14,57,236),line(124,56,124,98,OL,1.2,.5),rect(2,56,10,50,bk,3),rect(96,98,50,8,bk,2,2),poly('36,46 112,44 112,54 36,56',bk,2),hi(40,47,70),   # rear shell + cheek riser
+       rect(178,60,38,13,'#20262b',2,1.8),circ(140,62,2.4,st,1),
        rect(116,44,138,8,bk,1.5,2),ticks(120,250,45,51,7,'#9aa4ac',1.3,.5),poly('184,44 192,32 228,32 236,44',bk,2),rect(196,26,24,6,bk,1.5,1.8),  # top rail + sight riser
-       poly('150,98 178,98 182,140 158,144',bk),stipple(154,106,20,26,5),path('M186 98 q-2 22 -28 20',sw=2.4),rect(176,100,5,12,bk,1.5),            # grip + guard + trigger
+       poly('150,98 178,98 182,140 158,144',bk),stipple_poly('150,98 178,98 182,140 158,144'),path('M186 98 q-2 22 -28 20',sw=2.4),rect(176,100,5,12,bk,1.5),            # grip + guard + trigger
        poly('100,100 138,100 136,142 98,142',bk),rect(98,138,40,6,st,1.5,1.8),rect(108,108,20,8,'#d6d2b4',1.5,1.4),                            # magazine behind grip
        rect(252,54,78,34,gm,3),''.join(circ(264+i*12,71,3,'#0a0c0d',1) for i in range(5)),hi(254,56,74),
        rect(328,64,50,12,gm,2.2),line(332,70,374,70,OL,1.4,.6),rect(374,56,34,28,bk,2.4),ticks(380,404,58,82,6,'#8a949c',1.6,.6),
@@ -53,7 +53,7 @@ def longview_side():
     return ''.join(o)
 def longview_top():
     gm,bk,st=G(GM),G(BK),G(ST); wd=G(('#6e5236','#35261a'))
-    return ''.join([rect(10,-14,120,28,wd,3),rect(2,-15,10,30,bk,3),rect(126,-14,128,28,gm,4),hi(130,-12,120),rect(178,3,38,8,'#20262b',2,1.6),
+    return ''.join([rect(10,-14,244,28,gm,4),hi(14,-12,236),line(124,-14,124,14,OL,1.2,.5),rect(2,-15,10,30,bk,3),rect(178,3,38,8,'#20262b',2,1.6),
        rect(116,-6,138,12,bk,1.5,2),ticks(120,250,-5,5,7,'#9aa4ac',1.3,.5),rect(184,-9,52,18,bk,2,1.8),
        rect(252,-14,78,28,gm,3),''.join(circ(264+i*12,0,3,'#0a0c0d',1) for i in range(5)),rect(328,-6,50,12,gm,2.2),rect(374,-14,34,28,bk,2.4),ticks(380,404,-13,13,6,'#8a949c',1.6,.6),rect(236,-14,12,5,AMB,1.2,1.5)])
 def farsight_side():
@@ -63,7 +63,7 @@ def farsight_side():
        path('M154 72 L154 100',sw=7),path('M154 72 L154 100',stroke='#aab3b9',sw=4),circ(154,104,6,st,2),                                         # bolt handle with knob
        rect(100,48,92,8,bk,1.5,2),rect(118,36,16,14,bk,2,1.8),rect(170,36,16,14,bk,2,1.8),                                                       # scope rings
        rect(114,22,90,16,grad('#3a4046','#1d2226'),7,2.6),rect(198,20,12,20,gm,3,2.4),circ(204,30,5,'#7fd69a',1.4),rect(108,24,10,12,gm,3,2),hi(120,24,76),   # integral scope
-       poly('112,88 134,88 124,126 100,126',pl),stipple(108,96,18,26,5),path('M136 88 q-2 20 20 18',sw=2.4),rect(146,90,5,12,bk,1.5),
+       poly('112,88 134,88 124,126 100,126',pl),stipple_poly('112,88 134,88 124,126 100,126'),path('M136 88 q-2 20 20 18',sw=2.4),rect(146,90,5,12,bk,1.5),
        poly('150,88 178,88 178,104 150,104',bk),rect(152,100,24,5,st,1.5,1.6),                                                                   # box magazine
        rect(190,62,150,11,gm,2),rect(190,58,64,20,gm,3),ticks(196,248,60,76,6,OL,2,.4),ticks(262,330,63,72,10,OL,3,.35),rect(338,58,54,20,bk,2.4),ticks(344,388,60,76,8,'#8a949c',1.6,.6),rect(380,56,12,24,st,2),   # long fluted barrel + brake
        rect(160,90,22,5,AMB,1.2,1.5),text(110,84,'MR90',AMB,8,'bold','start',True),scratch((106,60,150,60),(200,66,320,66))]
@@ -80,7 +80,7 @@ def longbolt_side():
        rect(106,50,132,50,gm,4),hi(110,52,124),
        rect(128,36,38,16,grad('#4a5560','#252b31'),5,2.4),rect(172,36,38,16,grad('#4a5560','#252b31'),5,2.4),rect(134,40,26,4,cy,1.5,1),rect(178,40,26,4,cy,1.5,1),   # capacitor cylinders w/ charge strip
        rect(116,92,40,12,bk,2,2),path('M120 104 q-30 22 -70 26 L16 128',sw=6),path('M120 104 q-30 22 -70 26 L16 128',stroke='#e0b234',sw=2.2,extra='stroke-dasharray="4 3"'),  # power cable to the rig
-       poly('126,98 154,98 140,140 114,140',pl),stipple(122,106,22,26,5),path('M156 98 q-2 22 22 20',sw=2.4),rect(166,94,5,12,bk,1.5),
+       poly('126,98 154,98 140,140 114,140',pl),stipple_poly('126,98 154,98 140,140 114,140'),path('M156 98 q-2 22 22 20',sw=2.4),rect(166,94,5,12,bk,1.5),
        rect(236,52,56,26,gm,3),''.join(rect(262,48,10,34,bk,2,1.8) for _ in (0,)),
        # twin rails with glowing coil rings along the gap
        rect(290,54,126,9,grad('#aeb7bd','#5b646b'),2.2),rect(290,70,126,9,grad('#aeb7bd','#5b646b'),2.2),
