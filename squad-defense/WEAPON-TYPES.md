@@ -112,3 +112,5 @@ Shield rule (decided 2026-12-06): a held shield blocks bug hits from the front a
 
 ## Support weapons (decided 2026-12-06; not in code)
 A third weapon tier with its own slot, separate from primary and secondary. It holds the heavy launchers and the Railgun: Rocket Launcher (Pike), later the Backpack Mortar, rail weapons, and similar. The Grenade Launcher (Thumper) stays a secondary. The "Explosive" primary and secondary types are replaced by this tier. The slot is open from level 1 and starts empty until a support weapon is researched (decided). Open: how backpack items such as the Reload Rig fit with it.
+
+Support weapons that need a backpack (decided 2026-12-06): they drop with their own backpack, so the Reload Rig is not a separate unlock. The Pike comes with its rig. Open: whether the bundled backpack takes your backpack slot.
