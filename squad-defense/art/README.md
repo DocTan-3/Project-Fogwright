@@ -197,3 +197,54 @@ sandbags. `GAME_STRUCTURE_ART` maps the game's device and objective ids.
 
 None of this is wired into `client/render.js` yet, on purpose: that belongs to
 the build work, like the soldier hookup above.
+
+# Design decisions so far (Doc's picks, 2026-12-06)
+
+Read this before changing the art. Doc's rule: **ask design questions
+(multiple-choice cards with a recommendation) before drawing anything new.**
+
+**No classes.** Everyone starts as a cadet. `cls` survives only as a legacy
+look id; the default is `cadet`.
+
+**Soldier layers (transmog).** Helmets and armor carry perks in the game, but
+looks are separate: any look over any gear. Layers: body, armor, backpack,
+helmet, helmet light, and a reserved `cyber` layer for cybernetics later.
+- Default look: cadet "plain issue kit" (clean olive helmet, basic carrier,
+  one pouch each side). Other looks unlock later.
+- Helmet looks: cadet, the four old class helmets, full-visor pilot helmet,
+  boonie hat, plus one per armor set.
+- Armor looks are **themed sets, one per skill-tree branch**, each with a
+  matching helmet and **bold silhouettes, no capes**: Lifeline (green),
+  Breacher (red), Bulwark (yellow), Strike Command (purple), Logistics (blue).
+
+**Helmet loadout light.** A ring round the helmet, one colored segment per
+support slot (`opts.loadout`): medical green, anti-armor red, sentries/mines/
+defenses yellow, airstrikes purple, supply and recon blue.
+
+**Support items are all called in** (no scrap building). Each call-in is a
+thrown beacon, then an armored drop pod that lands (crushing what is under it)
+and opens its petals. Call-ins kept: gun, rocket and flame sentries (one
+shared body, only the weapon on top changes, `weapon` option on `sentry`),
+heavy sentry, barricade, mine, anti-tank mine, tar pit, supply pod.
+
+**Anti-armor.** Disposable one-shot rocket tube (`weapon: 'rocket'`, like an
+EAT, no backpack; backpack-fed reloadable launchers come later from an
+explosives R&D division), self-contained railgun with a swappable power cell
+(`weapon: 'railgun'`), anti-tank mines.
+
+**Bugs.** Hard-shell arachnids, rust chitin with acid green glow. Elites:
+bone crest, darker shell, glowing veins, doubled front armor. Roster: the
+game's six plus Burrower, Bile Bomber, Shrieker. Every bug shows front/side
+plates and a soft glowing rear weak spot (armor per facing, flank or use AP).
+`BUG_ARMOR` is a suggestion; the game's own armor values live in
+`src/config.js` and win.
+
+**World.** Military prefab gear on rusty alien rock.
+
+## Previews
+- `preview.html`: soldiers (serve the folder, open it).
+- `world.html`: bugs, call-ins, structures, terrain, live battle scene.
+- One-file build of `world.html`: `python3 art/build-preview.py out.html`.
+- Published preview (Doc's account): https://claude.ai/artifact/XRtgfcpYmHAB8JGNbvJia4
+
+Nothing here is wired into `client/render.js` yet.
