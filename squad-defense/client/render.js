@@ -422,6 +422,15 @@ export function createRenderer(canvas, mini) {
       loadout: lightRing(p),
     });
     if (!p.alive) return;
+    if (p.shield) { // held shield: a bright 120 degree arc in front while it holds, a dim dashed one while it recharges
+      const f = Math.atan2(p.fy, p.fx), up = p.shield.hp > 0, k = Math.max(0, p.shield.hp) / 400;
+      ctx.save(); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(sx, sy, r * 2.2, f - Math.PI / 3, f + Math.PI / 3);
+      ctx.strokeStyle = 'rgba(10,12,12,0.7)'; ctx.lineWidth = 6; ctx.stroke();
+      if (up) { ctx.strokeStyle = `rgba(255,${Math.round(150 + 80 * k)},70,${0.5 + 0.5 * k})`; ctx.lineWidth = 3.5; ctx.stroke(); }
+      else { ctx.setLineDash([4, 5]); ctx.strokeStyle = 'rgba(160,170,170,0.45)'; ctx.lineWidth = 2.5; ctx.stroke(); }
+      ctx.restore();
+    }
     if (p.id === view.humanId) { const cy = sy - r * 3.3; ctx.fillStyle = '#ffe58a'; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx - 4, cy - 5); ctx.lineTo(sx + 4, cy - 5); ctx.lineTo(sx, cy); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     if (p.carrying) drawStructure(ctx, sx, sy - r * 2.8, art(26), { kind: 'sample', t: now() });
     bar(sx - r * 1.3, sy - r * 2.3, r * 2.6, 3, p.hp / p.maxHp, '#7dff9a');

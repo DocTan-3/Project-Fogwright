@@ -281,7 +281,7 @@ export const DIVISIONS = [
   { id: 'engineers', name: 'Combat Engineers', theme: 'Holding ground', res: 'alloy',
     pages: [['w:smg', 'a:fortifier', 'h:hardhatMk'], ['w:machine_pistol', 'i:foam', 's:gun_sentry', 's:flame_sentry'], ['w:smg_quiet', 'b:tool_rig', 'a:forge', 'h:forgeCowl', 'c:spine_brace', 's:barricades', 's:tar_pit', 's:sentry_drop', 'p:quick_hands', 'p:fieldworks'], ['s:rocket_sentry']] },
   { id: 'shock', name: 'Shock Trooper Division', theme: 'Front-line assault', res: 'alloy',
-    pages: [['w:saber', 'w:shotgun', 'i:stun', 'h:bulwarkHelm'], ['a:breacherPlate', 'w:magnum', 'w:lmg'], ['w:breaching_shotgun', 'w:flamer', 'a:juggernaut', 'h:juggernautVisor', 'c:sprint_legs', 'p:close_quarters', 'p:pack_tactics'], ['w:hammer']] },
+    pages: [['w:saber', 'w:shotgun', 'i:stun', 'h:bulwarkHelm'], ['a:breacherPlate', 'w:magnum', 'w:lmg'], ['w:breaching_shotgun', 'w:flamer', 'a:juggernaut', 'h:juggernautVisor', 'c:sprint_legs', 'w:shield', 'p:close_quarters', 'p:pack_tactics'], ['w:hammer']] },
   { id: 'marksman', name: 'Marksman Division', theme: 'Precision and vision', res: 'data',
     pages: [['w:battle_rifle', 'a:ghillie', 'b:lookout', 'h:spotterHood'], ['w:marksman_rifle', 'i:decoy', 'c:hawk_eyes', 'p:smooth_bolt'], ['w:sniper', 's:railgun_drop', 'c:stabilizer_arms', 'x:eagle_scope', 'x:steady_bipod', 'p:heavy_trace'], ['w:railgun']] },
   { id: 'explosives', name: 'Explosives Division', theme: 'Blowing things up', res: 'bio',
@@ -417,6 +417,7 @@ export function buildFor(profile, choice) {
     }
     if (list.length) loadout.attach[slot] = list;
   }
+  if (loadout.primary === 'shield' && WEAPONS[loadout.secondary].hands !== 1) loadout.secondary = av.secondary.find((w) => WEAPONS[w].hands === 1) ?? 'sidearm'; // a held shield leaves one hand
   if (!loadout.items.length) loadout.items = av.items.slice(0, mods.itemSlots);
   addMods(mods, BACKPACKS[loadout.backpack].mods);
   const look = { helmet: profile.gear.look.helmet, armor: profile.gear.look.armor, backpack: loadout.backpack };

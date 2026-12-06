@@ -103,6 +103,7 @@ export const WEAPONS = {
   syringe: { code: 'PS18', nick: 'Syringe', name: 'PS18 Syringe', type: 'pistol', hands: 1, noise: 3, bullet: 'S', tags: ['heals'], healDart: { heal: 20, perTarget: 100, window: sec(10) }, ap: 1, view: [11, 0.819], dmg: 14, rate: 7, mag: 15, reserve: 60, reload: sec(1.2), range: 11, speed: 36, spread: 0.03, pellets: 1, pierce: 0, splash: 0 }, // heals teammates 20/dart: see sim healDart
   kestrel: { code: 'PS30', nick: 'Kestrel', name: 'PS30 Kestrel', type: 'pistol', hands: 1, noise: 11, bullet: 'S', tags: [], burst: 3, ap: 2, view: [13, 0.819], dmg: 12, rate: 13, burstGap: 1, mag: 18, reserve: 72, reload: sec(1.4), range: 13, speed: 38, spread: 0.03, pellets: 1, pierce: 0, splash: 0 },
   grenade_launcher: { code: 'EX40', nick: 'Thumper', name: 'EX40 Thumper', type: 'explosive', hands: 1, noise: 20, bullet: 'L', tags: ['explosive'], ap: 3, view: [13, 0.819], dmg: 60, rate: 12, mag: 6, reserve: 24, reload: sec(3), range: 12, speed: 14, spread: 0.03, pellets: 1, pierce: 0, splash: 1.6 },
+  shield: { code: 'SH100', nick: 'Rampart', name: 'SH100 Rampart', type: 'shield', slot: 'primary', hands: 1, noise: 10, bullet: '', tags: [], shieldDef: { arc: 0.5, hp: 400, recharge: sec(10), move: -0.1 }, ap: 0, view: [8, 0.574], dmg: 0, rate: 30, mag: 1, reserve: 0, infinite: true, reload: 1, range: 1, speed: 1, spread: 0, pellets: 1, pierce: 0, splash: 0 }, // held, always raised while carried; the other hand fires the secondary
   saber: { code: 'SW30', nick: 'Saber', name: 'SW30 Saber', type: 'melee', slot: 'secondary', hands: 1, noise: 4, bullet: '', tags: [], melee: { range: 1.5, cos: 0.26 }, ap: 1, view: [8, 0.574], dmg: 30, rate: 10, mag: 1, reserve: 0, infinite: true, reload: 1, range: 1.5, speed: 1, spread: 0, pellets: 1, pierce: 0, splash: 0 },
   // Support weapons (third slot; for now they replace the secondary until the slot is built) --------
   rocket: { code: 'EX110', nick: 'Pike', name: 'EX110 Pike', type: 'support', noise: 24, bullet: 'XL', tags: ['explosive', 'plate-breaker'], ap: 4, view: [18, 0.906], dmg: 110, rate: 30, mag: 1, reserve: 8, reload: sec(2.5), range: 18, speed: 18, spread: 0, pellets: 1, pierce: 0, splash: 2.0 },
@@ -117,7 +118,7 @@ export const WEAPONS = {
 export const WEAPON_TYPES = {
   ar: { name: 'Assault Rifle', slot: 'primary' }, smg: { name: 'SMG', slot: 'primary' }, shotgun: { name: 'Shotgun', slot: 'primary' },
   lmg: { name: 'LMG', slot: 'primary' }, marksman: { name: 'Marksman', slot: 'primary' }, spray: { name: 'Spray', slot: 'primary' },
-  pistol: { name: 'Pistol', slot: 'secondary' }, melee: { name: 'Melee', slot: 'primary' }, explosive: { name: 'Explosive', slot: 'secondary' }, support: { name: 'Support weapon', slot: 'support' },
+  shield: { name: 'Shield', slot: 'primary' }, pistol: { name: 'Pistol', slot: 'secondary' }, melee: { name: 'Melee', slot: 'primary' }, explosive: { name: 'Explosive', slot: 'secondary' }, support: { name: 'Support weapon', slot: 'support' },
 };
 const slotIds = (slot) => Object.keys(WEAPONS).filter((id) => (WEAPONS[id].slot ?? WEAPON_TYPES[WEAPONS[id].type].slot) === slot);
 export const PRIMARIES = slotIds('primary');

@@ -357,3 +357,22 @@ test('weapon sounds are packed and mapped by weapon type', async () => {
   const { createSfx } = await import('../client/audio.js');
   assert.equal(typeof createSfx().onEvent, 'function');
 });
+
+test('a held shield soaks front hits, not rear hits, and recharges', () => {
+  const s = testMission('sh', null, { primary: 'shield', secondary: 'sidearm' });
+  quiet(s);
+  const p = s.players[0]; p.x = 20; p.y = 20; p.fx = 1; p.fy = 0;
+  assert.equal(p.slot, 1);
+  assert.ok(p.shield && p.shield.hp === 400);
+  step(s, { 1: { slot: 0 } }); assert.equal(p.slot, 1); // the shield is not a gun to switch to
+  spawnEnemy(s, 'warrior', { x: 21, y: 20 }, 1);
+  const e = s.enemies[0]; e.dmg = 50; e.cd = 0;
+  for (let i = 0; i < 40 && p.shield.hp === 400; i++) step(s, { 1: { ax: 30, ay: 20 } });
+  assert.ok(p.shield.hp < 400 && p.hp === p.maxHp, 'front hit absorbed');
+  s.enemies = [];
+  spawnEnemy(s, 'warrior', { x: 19, y: 20 }, 1);
+  const hp0 = p.hp; s.enemies[0].dmg = 50; s.enemies[0].cd = 0;
+  for (let i = 0; i < 40 && p.hp === hp0; i++) step(s, { 1: { ax: 30, ay: 20 } });
+  assert.ok(p.hp < hp0, 'rear hit goes through');
+  assert.throws(() => testMission('sh2', null, { primary: 'shield', secondary: 'shotgun' }));
+});

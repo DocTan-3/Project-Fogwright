@@ -27,6 +27,7 @@ const S = {
   magnum: { hold: 'pistol', gripU: 3, muzzleU: 20, gripX: 70, foreX: 70, magX: 70, base: 'pistol' },
   machine_pistol: { hold: 'pistol', gripU: 3, muzzleU: 20, gripX: 66, foreX: 66, magX: 56, base: 'pistol' },
   syringe: { hold: 'pistol', gripU: 3, muzzleU: 18, gripX: 66, foreX: 66, magX: 66, base: 'pistol' },
+  shield: { hold: 'pistol', gripU: 3, muzzleU: 14, gripX: 40, foreX: 40, magX: 40, base: 'pistol' },
   kestrel: { hold: 'pistol', gripU: 3, muzzleU: 20, gripX: 66, foreX: 66, magX: 60, base: 'pistol' },
   grenade_launcher: { hold: 'shoulder', gripU: 19, muzzleU: 48, gripX: 108, foreX: 258, magX: 150, base: 'shotgun' },
   rocket: { hold: 'shoulder', gripU: 21, muzzleU: 56, gripX: 184, foreX: 256, magX: 184, base: 'rocket', foreV: -1.2 },

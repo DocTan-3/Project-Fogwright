@@ -44,6 +44,7 @@ export function validateLoadout(lo, mods = DEFAULT_MODS) {
     stratagems: (lo?.stratagems ?? ['resupply', 'gun_sentry', 'minefield', 'napalm'].slice(0, mods.supportSlots ?? 4)).slice(),
   };
   if (!PRIMARIES.includes(out.primary)) throw new Error(`${out.primary} is not a main weapon`);
+  if (out.primary === 'shield' && WEAPONS[out.secondary].hands !== 1) throw new Error('a shield pairs with a one-handed weapon only');
   if (!SECONDARIES.includes(out.secondary)) throw new Error(`${out.secondary} is not a secondary`);
   if (!BACKPACK_IDS.includes(out.backpack)) throw new Error(`${out.backpack} is not a backpack`);
   if (out.support && !SUPPORT_WEAPONS.includes(out.support)) throw new Error(`${out.support} is not a support weapon`);
@@ -74,7 +75,7 @@ function pickN(r, ids, n) {
 
 export function randomLoadout(r) {
   return {
-    primary: randPick(r, PRIMARIES),
+    primary: randPick(r, PRIMARIES.filter((w) => w !== 'shield')),
     secondary: randPick(r, SECONDARIES),
     items: pickN(r, ITEM_IDS, LOADOUT_SLOTS.items),
     stratagems: pickN(r, STRATAGEM_IDS, LOADOUT_SLOTS.stratagems),
@@ -154,7 +155,8 @@ export function createMission(opts) {
       x: pos.x, y: pos.y, fx: 1, fy: 0,
       hp: maxHp, maxHp, alive: true, downAt: 0, extracted: false,
       stamina: maxStamina(mods), restAt: 0, exhausted: false, running: false,
-      slot: 0,
+      slot: lo.primary === 'shield' ? 1 : 0, // with a shield in the off hand you fight with the secondary
+      shield: lo.primary === 'shield' ? { hp: WEAPONS.shield.shieldDef.hp, until: 0 } : null,
       perk: lo.perk, teamPerk: lo.teamPerk, stillTicks: 0, hasteUntil: 0, hasteMult: 0, manning: 0,
       guns: [lo.primary, lo.secondary, lo.support].map((id, i) => (id ? newGun(id, i < 2 ? lo.attach[i ? 'secondary' : 'primary'] : null) : null)), // [primary, secondary, support or null]
       backpack: lo.backpack, boostUntil: 0, boostReadyAt: 0, boostDx: 0, boostDy: 0,
@@ -448,6 +450,8 @@ function updatePlayer(state, p, inp) {
   p.running = !!inp.run && m.l > 0 && !p.exhausted && p.stamina > 0 && !p.carrying;
   // perks and attachments that change speed
   let extra = 0;
+  if (p.shield && shieldUp(state, p)) extra += WEAPONS.shield.shieldDef.move;
+  if (p.shield && p.shield.hp <= 0 && t >= p.shield.until) p.shield.hp = WEAPONS.shield.shieldDef.hp; // back up after the recharge
   if (p.perk === 'clear_head' && t % 5 === 0) p.clearHead = !state.enemies.some((e) => !e.dead && dist2(e, p) <= 64);
   if (p.perk === 'clear_head' && p.clearHead) extra += 0.06;
   if (p.hasteUntil > t) extra += p.hasteMult;
@@ -490,7 +494,8 @@ function updatePlayer(state, p, inp) {
   // weapons
   if (inp.swap || inp.slot !== undefined) {
     // swap toggles primary and secondary (a support weapon goes back to the primary); slot picks one directly
-    const to = inp.slot !== undefined ? inp.slot : p.slot === 0 ? 1 : 0;
+    let to = inp.slot !== undefined ? inp.slot : p.slot === 0 ? 1 : 0;
+    if (p.shield && to === 0) to = 1; // the shield is not a gun you switch to
     if (p.guns[to] && to !== p.slot) { p.guns[p.slot].reloadLeft = 0; p.slot = to; }
   }
   const g = p.guns[p.slot];
@@ -1147,7 +1152,7 @@ function melee(state, e, def, target) {
   if (e.cd > 0) return;
   e.cd = def.rate;
   state.events.push({ type: 'bug_attack', x: e.x, y: e.y, bug: e.type });
-  if (target.kind === 'player') damagePlayer(state, target.ref, e.dmg);
+  if (target.kind === 'player') damagePlayer(state, target.ref, e.dmg, e);
   else if (target.kind === 'device') damageDevice(state, target.ref, e.dmg * (def.deviceMult ?? 1));
 }
 
@@ -1181,8 +1186,20 @@ function friendlyHit(state, p, dmg, ownerId) {
   damagePlayer(state, p, dmg);
 }
 
-function damagePlayer(state, p, dmg) {
+const shieldUp = (state, p) => p.shield && p.shield.hp > 0;
+// A raised shield soaks hits that come from the front 120 degrees; sides, rear, blasts and friendly fire go through.
+function damagePlayer(state, p, dmg, src = null) {
   if (!p.alive) return;
+  if (src && p.shield && shieldUp(state, p)) {
+    const d = norm(src.x - p.x, src.y - p.y);
+    if (d.l > 0 && d.x * p.fx + d.y * p.fy >= WEAPONS.shield.shieldDef.arc) {
+      p.shield.hp -= dmg;
+      addNoise(state, p.x, p.y, WEAPONS.shield.noise, 1.5);
+      state.events.push({ type: 'shield_hit', id: p.id, x: p.x, y: p.y, hp: Math.max(0, p.shield.hp) });
+      if (p.shield.hp <= 0) { p.shield.hp = 0; p.shield.until = state.tick + WEAPONS.shield.shieldDef.recharge; state.events.push({ type: 'shield_break', id: p.id, x: p.x, y: p.y }); }
+      return;
+    }
+  }
   const taken = dmg * (1 - Math.min(MOD_CAPS.armor, mod(p, 'armor')));
   p.hp -= taken;
   state.events.push({ type: 'player_hit', x: p.x, y: p.y, dmg: taken, max: p.maxHp }); // look-only (client blood)
@@ -1342,7 +1359,7 @@ function updateShots(state) {
         if (t !== null && t < bt) { bt = t; best = { kind: 'device', ref: d }; }
       }
       if (best) {
-        if (best.kind === 'player') damagePlayer(state, best.ref, s.dmg); else damageDevice(state, best.ref, s.dmg);
+        if (best.kind === 'player') damagePlayer(state, best.ref, s.dmg, { x: s.x - s.vx * 3, y: s.y - s.vy * 3 }); else damageDevice(state, best.ref, s.dmg);
         s.dead = true;
       } else if (inBase(state, x1, y1)) {
         state.base.hp -= s.dmg;
