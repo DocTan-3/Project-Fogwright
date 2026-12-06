@@ -217,9 +217,23 @@ helmet, helmet light, and a reserved `cyber` layer for cybernetics later.
   matching helmet and **bold silhouettes, no capes**: Lifeline (green),
   Breacher (red), Bulwark (yellow), Strike Command (purple), Logistics (blue).
 
-**Helmet loadout light.** A ring round the helmet, one colored segment per
-support slot (`opts.loadout`): medical green, anti-armor red, sentries/mines/
-defenses yellow, airstrikes purple, supply and recon blue.
+## Helmet light ring rule
+
+Every helmet has a light ring so squadmates can read your loadout at a glance
+(this replaces classes as the way to tell roles apart):
+- The ring is split into **one segment per support slot** the player brought
+  (1 to 5 slots). Empty slots show as dark segments.
+- Each segment takes the color of that support item's role / tree branch:
+  - **green**: medical (Lifeline)
+  - **red**: anti-armor, e.g. rocket tube, railgun, AT mines (Breacher)
+  - **yellow**: sentries, mines, barricades, defenses (Bulwark)
+  - **purple**: airstrikes and other strikes (Strike Command)
+  - **blue**: supply and recon (Logistics)
+- Mixed loadouts are shown honestly, segment by segment (two medical plus one
+  anti-armor = two green segments and one red), never blended or majority-only.
+- Code: `drawSoldier(..., { loadout: ['medical', 'medical', 'antiarmor'] })`,
+  colors in `LOADOUT_COLORS` in `soldier.js`. The game should build `loadout`
+  from the player's equipped support calls, in slot order.
 
 **Support items are all called in** (no scrap building). Each call-in is a
 thrown beacon, then an armored drop pod that lands (crushing what is under it)
