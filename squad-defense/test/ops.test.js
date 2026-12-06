@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OPS, PERSONALITIES, VISION, WEAPONS } from '../src/config.js';
-import { FLOOR, ROCK, WALL, heightAt, reachable } from '../src/map.js';
+import { FLOOR, ROCK, WALL, heightAt, reachable, buildFine } from '../src/map.js';
 import { generateOpMap } from '../src/opmap.js';
 import { createMission, damageWall, explode, serialize, stateHash, step } from '../src/sim.js';
 import { makeInputs, traits } from '../src/bots.js';
@@ -106,6 +106,7 @@ test('view cones follow the active weapon and aim; rock blocks sight', () => {
   // clear a strip of open ground around the player
   const cx = 40, cy = 40;
   for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 26; x <= cx + 26; x++) s.map.tiles[y * s.map.w + x] = FLOOR;
+  buildFine(s.map);
   me.x = cx + 0.5; me.y = cy + 0.5; me.fx = 1; me.fy = 0;
   me.guns[me.slot].id = 'marksman_rifle';
   const range = WEAPONS.marksman_rifle.view[0];
@@ -117,6 +118,7 @@ test('view cones follow the active weapon and aim; rock blocks sight', () => {
   assert.ok(playerSees(s, me, me.x + 6, me.y + 3), 'an SMG sees wide');
   assert.ok(!playerSees(s, me, me.x + range - 1, me.y), 'but not far');
   s.map.tiles[cy * s.map.w + cx + 3] = ROCK;
+  buildFine(s.map); // the fine mask follows the tiles
   assert.ok(!playerSees(s, me, me.x + 5, me.y), 'rock blocks sight');
 });
 

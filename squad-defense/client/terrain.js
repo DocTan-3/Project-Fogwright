@@ -6,7 +6,7 @@
 // with the tests that check art and collision agree. The picture is baked per chunk of the map, at the
 // resolution the screen needs right now (16 to 64 pixels per tile), so it never looks stretched.
 
-import { ROCK, hashCell } from '../src/map.js';
+import { ROCK, FS, hashCell, buildFine } from '../src/map.js';
 
 // ground tone per height level: low ground is dark and cool, every step up is lighter and warmer
 const TOP = ['#4a382f', '#6f5846', '#94775c', '#b89a74'];
@@ -16,7 +16,7 @@ const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const F = 8; // field samples per tile
 const CT = 12; // tiles per chunk side
 const TIERS = [16, 24, 32, 48, 64]; // pixels per tile a chunk can be baked at
-export const SOLID_THR = 0.42; // a field above this is drawn as solid (a little under 0.5 so diagonal pinches join up)
+export const SOLID_THR = 0.5; // a field above this is drawn as solid (a little under 0.5 so diagonal pinches join up)
 
 const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const mix = (a, b, t) => a + (b - a) * t;
@@ -66,13 +66,26 @@ export function buildFields(map) {
     boxBlur(v, r);
     return v;
   };
+  // fields from the FINE collision mask: what you see is what stops you. allV is the silhouette (lightly
+  // softened, so its 0.5 contour is a smooth curve through the cell edges); the others only colour it.
+  if (!map.fine) buildFine(map);
+  const fine = map.fine, FWc = map.w * FS, K = F / FS;
+  const maskFine = (pred, r) => {
+    const v = new Float32Array(FW * FH);
+    for (let cy = 0; cy < map.h * FS; cy++) for (let cx = 0; cx < FWc; cx++) {
+      if (!pred(fine[cy * FWc + cx])) continue;
+      for (let j = 0; j < K; j++) v.fill(1, (cy * K + j) * FW + cx * K, (cy * K + j) * FW + cx * K + K);
+    }
+    boxBlur(v, r);
+    return v;
+  };
   const cliffV = [null], topV = [null];
   for (let lvl = 1; lvl <= maxLvl; lvl++) {
-    cliffV.push(mask((x, y) => isCliff(x, y) && H(x, y) === lvl, 2));
+    cliffV.push(maskFine((c) => c === 1 + lvl, 2));
     topV.push(mask((x, y) => H(x, y) >= lvl, 3));
   }
-  const outV = mask((x, y) => rock(x, y) && !isCliff(x, y), 2);
-  const allV = mask((x, y) => rock(x, y), 2); // the whole silhouette: any rock or cliff tile
+  const outV = maskFine((c) => c === 1, 2);
+  const allV = maskFine((c) => c !== 0, 1);
   const rampV = mask((x, y) => isRamp(x, y), 2);
 
   // which ramp record each ramp tile belongs to (nearest centre), for its slope direction
@@ -128,8 +141,12 @@ export function buildTerrain(map) {
         const grain = 0.96 + 0.08 * hashCell(9, Math.floor(wx * 3), Math.floor(wy * 3));
         const tx = Math.min(map.w - 1, Math.floor(wx)), ty = Math.min(map.h - 1, Math.floor(wy));
         const lv = H(tx, ty);
-        const t0 = topC[Math.min(3, lv)];
-        let r = t0[0], gg = t0[1], b = t0[2];
+        // ground tone: a smooth blend by height level, so tone never steps along the tile grid
+        let r = topC[0][0], gg = topC[0][1], b = topC[0][2], lvF = 0;
+        for (let l = 1; l <= maxLvl; l++) {
+          const q = clamp01((smp(topV[l], wx, wy) - 0.3) / 0.4), a = q * q * (3 - 2 * q), tc = topC[Math.min(3, l)];
+          r = mix(r, tc[0], a); gg = mix(gg, tc[1], a); b = mix(b, tc[2], a); lvF += a;
+        }
         // solid ground: the silhouette is the tile mask (softened); inside it, a cliff face or an outcrop
         const va = smp(allV, wx, wy);
         let face = false;
@@ -153,8 +170,8 @@ export function buildTerrain(map) {
           }
         } else {
           // shadow: light from the north, so ground south of a taller cliff or a rock is darker
-          for (let l = lv + 1; l <= maxLvl; l++) {
-            const sh = clamp01((smp(cliffV[l], wx, wy - S) - 0.3) / 0.4);
+          for (let l = 1; l <= maxLvl; l++) {
+            const sh = clamp01((smp(cliffV[l], wx, wy - S) - 0.3) / 0.4) * clamp01(l - lvF);
             if (sh > 0) { const k = 1 - 0.6 * sh * sh; r *= k; gg *= k; b *= k; }
           }
           const sh = clamp01((smp(outV, wx, wy - S) - 0.3) / 0.35);
@@ -170,9 +187,12 @@ export function buildTerrain(map) {
             const s = clamp01(a / 3.6 + 0.5);
             const hiC = topC[Math.min(3, q.lvl)], loC = topC[Math.max(0, Math.min(3, q.lvl - 1))];
             let nr = mix(mix(hiC[0], loC[0], s), 205, 0.4), ng = mix(mix(hiC[1], loC[1], s), 172, 0.4), nb = mix(mix(hiC[2], loC[2], s), 125, 0.4);
-            const fr = (((a + 1.8) / 0.9) % 1 + 1) % 1, line = Math.min(fr, 1 - fr);
-            if (line < 0.08) { nr *= 0.55; ng *= 0.55; nb *= 0.55; }
-            else if (line < 0.14) { nr = mix(nr, 255, 0.14); ng = mix(ng, 238, 0.14); nb = mix(nb, 200, 0.14); }
+            // chevrons pointing downhill, and darker rails along the edges, so a ramp reads as a way through
+            const bb = -(wx - q.x) * q.down[1] + (wy - q.y) * q.down[0];
+            const fr = ((((a - 0.55 * Math.abs(bb)) + 1.8) / 0.95) % 1 + 1) % 1;
+            if (fr < 0.16) { nr *= 0.62; ng *= 0.62; nb *= 0.62; }
+            else if (fr < 0.26) { nr = mix(nr, 255, 0.2); ng = mix(ng, 238, 0.2); nb = mix(nb, 200, 0.2); }
+            if (rv < 0.62) { nr *= 0.7; ng *= 0.7; nb *= 0.7; }
             r = mix(r, nr * grain, al); gg = mix(gg, ng * grain, al); b = mix(b, nb * grain, al);
           }
         }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildSquad } from '../src/mission.js';
 import { createMission, step } from '../src/sim.js';
-import { ROCK } from '../src/map.js';
+import { solidAt } from '../src/map.js';
 
 // Runs real missions (bots and bugs, every enemy type that spawns) and watches every mover: nobody may stand
 // inside rock or a cliff, and nobody may change height level except on a ramp tile (what the art shows as a slope).
@@ -17,7 +17,7 @@ test('movers never end up inside rock and only change level on ramps', () => {
       for (const e of [...s.players, ...s.enemies]) {
         if (e.dead || e.hp <= 0 || e.fly) continue;
         const tx = Math.floor(e.x), ty = Math.floor(e.y), k = ty * m.w + tx;
-        assert.notEqual(m.tiles[k], ROCK, `${seed} t${t}: ${e.type ?? 'player'} ${e.id} stands inside rock at ${tx},${ty}`);
+        assert.ok(!solidAt(m, e.x, e.y), `${seed} t${t}: ${e.type ?? 'player'} ${e.id} stands inside rock at ${e.x.toFixed(2)},${e.y.toFixed(2)}`);
         const prev = last.get(e);
         if (prev !== undefined && prev.k !== k && Math.hypot(prev.x - e.x, prev.y - e.y) < 1.5) { // a longer jump is a drop, respawn or teleport, not walking
           moved++;

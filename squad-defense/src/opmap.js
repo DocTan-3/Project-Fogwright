@@ -5,7 +5,7 @@
 
 import { makeRng, rand, randInt, shuffled } from './rng.js';
 import { OBJECTIVE_TYPES, OPS } from './config.js';
-import { FLOOR, ROCK, WALL, carve, hashCell } from './map.js';
+import { FLOOR, ROCK, WALL, carve, hashCell, buildFine } from './map.js';
 
 // smooth value noise on a lattice (no trig), seeded
 function valueNoise(seedHash, x, y, cell) {
@@ -260,6 +260,7 @@ export function generateOpMap(seed, opts = {}) {
   });
 
   map.drop = { x: drop.x + 0.5, y: drop.y + 0.5 };
+  buildFine(map);
   map.extract = { x: extract.x + 0.5, y: extract.y + 0.5 };
   map.objectives = objectives;
   map.tanks = tanks;

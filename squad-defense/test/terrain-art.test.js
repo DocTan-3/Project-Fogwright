@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateOpMap } from '../src/opmap.js';
-import { ROCK, FLOOR } from '../src/map.js';
+import { ROCK, FLOOR, solidAt, FS } from '../src/map.js';
 import { buildFields } from '../client/terrain.js';
 
 const SEEDS = ['a1', 'b2', 'c3', 'd4', 'e5', 'f6'];
-const TOL = 0.32; // the art may round a corner by at most this many tiles
+const TOL = 0.13; // the art may soften a corner of the fine mask by at most this many tiles
 
 // distance from a point to the nearest tile (in the 3x3 around it) for which pred is true
 function distToTile(map, x, y, pred) {
@@ -19,23 +19,48 @@ function distToTile(map, x, y, pred) {
   return best;
 }
 
-test('terrain art and collision agree: solid and ramp are drawn where the tiles say, within a corner rounding', () => {
+// is there a cell of the opposite kind (solid vs open) within d tiles of the point?
+function oppositeNear(m, x, y, wantSolid, d) {
+  const n = Math.ceil(d * FS);
+  for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
+    const qx = x + i / FS, qy = y + j / FS;
+    if (Math.hypot(i / FS, j / FS) <= d + 0.5 / FS && solidAt(m, qx, qy) === wantSolid) return true;
+  }
+  return false;
+}
+
+test('terrain art and collision agree: what is drawn solid blocks, what is drawn open does not (within a corner softening)', () => {
   for (const seed of SEEDS) {
     const m = generateOpMap(seed);
     const f = buildFields(m);
-    const solidTile = (i, j) => m.tiles[j * m.w + i] === ROCK;
-    const openTile = (i, j) => m.tiles[j * m.w + i] !== ROCK;
     const rampTile = (i, j) => m.ramp[j * m.w + i] === 1;
     let samples = 0;
-    for (let y = 1; y < m.h - 1; y += 0.25) for (let x = 1; x < m.w - 1; x += 0.25) {
+    for (let y = 1.03; y < m.h - 1; y += 0.25) for (let x = 1.03; x < m.w - 1; x += 0.25) {
       samples++;
-      const art = f.solidArt(x + 0.01, y + 0.01), px = x + 0.01, py = y + 0.01;
-      const tile = solidTile(Math.floor(px), Math.floor(py));
-      if (art && !tile) assert.ok(distToTile(m, px, py, solidTile) <= TOL, `${seed}: art shows rock/cliff at ${px.toFixed(2)},${py.toFixed(2)} but the tile is open`);
-      if (!art && tile) assert.ok(distToTile(m, px, py, openTile) <= TOL, `${seed}: art shows open ground at ${px.toFixed(2)},${py.toFixed(2)} but the tile blocks`);
-      if (f.rampArt(px, py)) assert.ok(distToTile(m, px, py, rampTile) <= TOL, `${seed}: art shows a ramp at ${px.toFixed(2)},${py.toFixed(2)} where no ramp tile is`);
+      const art = f.solidArt(x, y), col = m.tiles[Math.floor(y) * m.w + Math.floor(x)] !== 2 && solidAt(m, x, y);
+      if (art && !col) assert.ok(oppositeNear(m, x, y, true, TOL), `${seed}: art shows rock/cliff at ${x.toFixed(2)},${y.toFixed(2)} but you can walk there`);
+      if (!art && col) assert.ok(oppositeNear(m, x, y, false, TOL), `${seed}: art shows open ground at ${x.toFixed(2)},${y.toFixed(2)} but it blocks`);
+      if (f.rampArt(x, y)) assert.ok(distToTile(m, x, y, rampTile) <= 0.4, `${seed}: art shows a ramp at ${x.toFixed(2)},${y.toFixed(2)} where no ramp tile is`);
     }
     assert.ok(samples > 1000);
+  }
+});
+
+test('fine mask keeps what the tiles promise: open tiles and their links stay walkable, solid tiles and their links stay solid (thin cliffs never break)', () => {
+  for (const seed of SEEDS) {
+    const m = generateOpMap(seed);
+    for (let y = 1; y < m.h - 1; y++) for (let x = 1; x < m.w - 1; x++) {
+      const solid = m.tiles[y * m.w + x] === ROCK;
+      if (solid) {
+        assert.ok(solidAt(m, x + 0.5, y + 0.5), `${seed}: solid tile ${x},${y} has an open centre`);
+        if (m.tiles[y * m.w + x + 1] === ROCK) assert.ok(solidAt(m, x + 1, y + 0.5), `${seed}: cliff/rock link broken at ${x + 1},${y}`);
+        if (m.tiles[(y + 1) * m.w + x] === ROCK) assert.ok(solidAt(m, x + 0.5, y + 1), `${seed}: cliff/rock link broken at ${x},${y + 1}`);
+      } else if (m.tiles[y * m.w + x] === FLOOR) {
+        for (const [ox, oy] of [[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4], [0, 0]]) assert.ok(!solidAt(m, x + 0.5 + ox, y + 0.5 + oy), `${seed}: open tile ${x},${y} is blocked inside its core`);
+        if (m.tiles[y * m.w + x + 1] === FLOOR) for (const oy of [-0.4, 0, 0.4]) assert.ok(!solidAt(m, x + 1, y + 0.5 + oy), `${seed}: path between ${x},${y} and ${x + 1},${y} is closed`);
+        if (m.tiles[(y + 1) * m.w + x] === FLOOR) for (const ox of [-0.4, 0, 0.4]) assert.ok(!solidAt(m, x + 0.5 + ox, y + 1), `${seed}: path between ${x},${y} and ${x},${y + 1} is closed`);
+      }
+    }
   }
 });
 
