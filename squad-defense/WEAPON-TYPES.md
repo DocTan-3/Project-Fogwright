@@ -107,3 +107,5 @@ Bolt action belongs to sniper rifles only: each shot needs a bolt cycle, shots a
 
 ## Grips and shields (decided 2026-12-06; not in code)
 Weapons have a grip: one-handed or two-handed. Two-handed guns (rifles, shotguns, LMG, Hammer, snipers) are steadier and stronger. One-handed guns (pistols, machine pistols, SMGs, Arming Sword) aim faster and leave a hand free for a shield. Shields become a primary-slot weapon type, so shield-and-sword and shield-and-pistol builds exist. Open: how a shield blocks (frontal arc, durability, can you shoot while holding it) and which division carries the shields (Shock Trooper likely).
+
+Shield rule (decided 2026-12-06): a held shield blocks bug hits from the front arc until its durability runs out, then recharges. You can fire a one-handed gun from behind it. Open: durability numbers, recharge time, and which division carries shields.
