@@ -43,7 +43,7 @@ def longview_side():
     # BULLPUP heavy marksman rifle: action runs back to the shoulder, mag sits BEHIND the grip
     gm,bk,st,wd=G(GM),G(BK),G(ST),G(('#6e5236','#35261a'))
     o=[poly('10,56 254,52 254,98 142,100 142,104 40,110 10,106',gm,4),hi(14,57,236),line(124,56,124,98,OL,1.2,.5),rect(2,56,10,50,bk,3),rect(96,98,50,8,bk,2,2),poly('36,46 112,44 112,54 36,56',bk,2),hi(40,47,70),   # rear shell + cheek riser
-       rect(178,60,38,13,'#20262b',2,1.8),circ(140,62,2.4,st,1),
+       rect(48,62,40,13,'#20262b',2,1.8),circ(140,62,2.4,st,1),
        rect(116,44,138,8,bk,1.5,2),ticks(120,250,45,51,7,'#9aa4ac',1.3,.5),poly('184,44 192,32 228,32 236,44',bk,2),rect(196,26,24,6,bk,1.5,1.8),  # top rail + sight riser
        poly('150,98 178,98 182,140 158,144',bk),stipple_poly('150,98 178,98 182,140 158,144'),path('M172 98 q2 22 -14 20',sw=5.8),path('M172 98 q2 22 -14 20',stroke='#8b959c',sw=3.0),poly('163,98 168,98 164,111 160,110','#aab3b9'),            # grip + guard + trigger
        poly('100,100 138,100 136,142 98,142',bk),rect(98,138,40,6,st,1.5,1.8),rect(108,108,20,8,'#d6d2b4',1.5,1.4),                            # magazine behind grip
@@ -53,7 +53,7 @@ def longview_side():
     return ''.join(o)
 def longview_top():
     gm,bk,st=G(GM),G(BK),G(ST); wd=G(('#6e5236','#35261a'))
-    return ''.join([rect(10,-14,244,28,gm,4),hi(14,-12,236),line(124,-14,124,14,OL,1.2,.5),rect(2,-15,10,30,bk,3),rect(178,3,38,8,'#20262b',2,1.6),
+    return ''.join([rect(10,-14,244,28,gm,4),hi(14,-12,236),line(124,-14,124,14,OL,1.2,.5),rect(2,-15,10,30,bk,3),rect(48,3,40,8,'#20262b',2,1.6),
        rect(116,-6,138,12,bk,1.5,2),ticks(120,250,-5,5,7,'#9aa4ac',1.3,.5),rect(184,-9,52,18,bk,2,1.8),
        rect(252,-14,78,28,gm,3),''.join(circ(264+i*12,0,3,'#0a0c0d',1) for i in range(5)),rect(328,-6,50,12,gm,2.2),rect(374,-14,34,28,bk,2.4),ticks(380,404,-13,13,6,'#8a949c',1.6,.6),rect(236,-14,12,5,AMB,1.2,1.5)])
 def farsight_side():
@@ -64,7 +64,7 @@ def farsight_side():
        rect(100,48,92,8,bk,1.5,2),rect(118,36,16,14,bk,2,1.8),rect(170,36,16,14,bk,2,1.8),                                                       # scope rings
        rect(114,22,90,16,grad('#3a4046','#1d2226'),7,2.6),rect(198,20,12,20,gm,3,2.4),circ(204,30,5,'#7fd69a',1.4),rect(108,24,10,12,gm,3,2),hi(120,24,76),   # integral scope
        poly('112,88 134,88 124,126 100,126',pl),stipple_poly('112,88 134,88 124,126 100,126'),path('M150 88 q2 20 -14 18',sw=5.8),path('M150 88 q2 20 -14 18',stroke='#8b959c',sw=3.0),poly('141,88 146,88 142,101 138,100','#aab3b9'),
-       poly('158,88 186,88 186,104 158,104',bk),rect(160,100,24,5,st,1.5,1.6),                                                                   # box magazine
+       rect(150,86,40,8,bk,2,1.8),poly('158,88 186,88 186,104 158,104',bk),rect(160,100,24,5,st,1.5,1.6),                                                                   # box magazine
        rect(190,62,150,11,gm,2),rect(190,58,64,20,gm,3),ticks(196,248,60,76,6,OL,2,.4),ticks(262,330,63,72,10,OL,3,.35),rect(338,58,54,20,bk,2.4),ticks(344,388,60,76,8,'#8a949c',1.6,.6),rect(380,56,12,24,st,2),   # long fluted barrel + brake
        rect(190,90,22,5,AMB,1.2,1.5),text(110,84,'MR90',AMB,8,'bold','start',True),scratch((106,60,150,60),(200,66,320,66))]
     return ''.join(o)

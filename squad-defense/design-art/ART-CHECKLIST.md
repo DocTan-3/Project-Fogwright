@@ -10,3 +10,4 @@
 
 - Mags must continue the grip/well rake (no crooked mags); pouches/accessories mount on sensible parts (not on the barrel/handguard heat zone); grip texture dots must stay inside the grip outline (use stipple_poly).
 - Check trigger guard + trigger clear the magazine/ammo box (zoom on mid-grey bg, 4x); guards end ~14px ahead of grip, mags sit forward of that.
+- Reference first (Doc): web-search real firearms before designing/redrawing. Real rules: pistol mag lives inside the grip (magwell at grip bottom, flared); rifle guard ends flush on the magwell rear wall; bullpup = grip ahead of mag, port near face, receiver is the stock.

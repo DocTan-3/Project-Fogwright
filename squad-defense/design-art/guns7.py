@@ -17,7 +17,7 @@ def trencher_side():
        poly('222,86 240,86 238,118 224,118',pl),stipple_poly('222,86 240,86 238,118 224,118'),                                                  # vertical foregrip
        rect(262,66,28,10,gm,2),rect(288,58,16,26,bk,2.4),ticks(292,302,60,82,4,'#8a949c',1.5,.6),
        rect(204,86,12,5,AMB,1.2,1.5),text(94,84,'SMG15',AMB,7,'bold','start',True),scratch((92,58,140,58),(212,60,260,60))]
-    o+=[rect(90,40,12,6,st,1.5,1.6),circ(108,66,3.6,st,1.6),line(108,66,114,60,'#8b959c',2,1),''.join(circ(176,102+i*10,1.8,'#0a0c0d',.5) for i in range(4)),rect(157,86,34,6,bk,2,1.8),circ(151,100,2.6,st,1.2),rect(96,128,34,4,bk,1.5,1.6),circ(112,126,0,'none'),rect(236,88,10,4,st,1.2,1.4),''.join(circ(214+i*0,0,0,'none') for i in range(1)),rect(122,56,24,6,'#20262b',1.5,1.4),''.join(line(130+i*5,56,130+i*5,62,'#566069',1,.7) for i in range(4)),rect(268,66,10,10,'#20262b',2,1.6),circ(240,70,2,st,1)]
+    o+=[rect(90,40,12,6,st,1.5,1.6),circ(108,66,3.6,st,1.6),line(108,66,114,60,'#8b959c',2,1),''.join(circ(176,102+i*10,1.8,'#0a0c0d',.5) for i in range(4)),rect(150,86,42,7,bk,2,1.8),circ(151,100,2.6,st,1.2),rect(96,128,34,4,bk,1.5,1.6),circ(112,126,0,'none'),rect(236,88,10,4,st,1.2,1.4),''.join(circ(214+i*0,0,0,'none') for i in range(1)),rect(122,56,24,6,'#20262b',1.5,1.4),''.join(line(130+i*5,56,130+i*5,62,'#566069',1,.7) for i in range(4)),rect(268,66,10,10,'#20262b',2,1.6),circ(240,70,2,st,1)]
     return ''.join(o)
 def trencher_top():
     gm,bk,st,pl=G(GM),G(BK),G(ST),G(OLV)
@@ -50,7 +50,7 @@ def whisper_side():
        rect(172,50,116,38,pl,10,2.6),hi(176,52,108),''.join(circ(188+i*10,62,1.7,'#0a0c0d',.4)+circ(188+i*10,76,1.7,'#0a0c0d',.4) for i in range(10)),   # fat perforated integral suppressor shroud
        rect(284,54,10,30,bk,3),rect(168,52,8,34,st,2,2),
        text(78,84,'SMG9',AMB,7,'bold','start',True)]
-    o+=[rect(76,42,10,6,st,1.5,1.6),circ(92,70,3.6,st,1.6),line(92,70,98,64,'#8b959c',2,1),''.join(circ(152,100+i*9,1.8,'#0a0c0d',.5) for i in range(4)),rect(138,86,30,6,bk,2,1.8),ticks(284,296,56,82,3,'#3a444c',1.2,.6),rect(112,44,26,4,'#20262b',1,1.2),''.join(line(88+i*10,44,88+i*10,52,'#566069',1,.7) for i in range(5)),rect(76,96,10,4,st,1.2,1.4),rect(158,60,14,4,AMB,1,1.2)]
+    o+=[rect(76,42,10,6,st,1.5,1.6),circ(92,70,3.6,st,1.6),line(92,70,98,64,'#8b959c',2,1),''.join(circ(152,100+i*9,1.8,'#0a0c0d',.5) for i in range(4)),rect(130,86,38,6,bk,2,1.8),ticks(284,296,56,82,3,'#3a444c',1.2,.6),rect(112,44,26,4,'#20262b',1,1.2),''.join(line(88+i*10,44,88+i*10,52,'#566069',1,.7) for i in range(5)),rect(76,96,10,4,st,1.2,1.4),rect(158,60,14,4,AMB,1,1.2)]
     return ''.join(o)
 def whisper_top():
     gm,bk,st,pl=G(GM),G(BK),G(ST),G(('#4c555d','#2b3238'))
@@ -85,7 +85,7 @@ def sparrow_side():
        rect(94,64,38,22,grad('#9aa06f','#5b6039'),3,2.2),rect(96,64,34,6,'#6e7449',2,1.6),rect(104,70,14,12,'#d6d2b4',1.5,1.4),     # side mag pouch with flap
        rect(296,66,28,10,gm,2),rect(322,58,16,26,bk,2.4),ticks(326,336,60,82,4,'#8a949c',1.5,.6),
        rect(206,86,12,5,AMB,1.2,1.5),text(142,84,'AR31',AMB,7,'bold','start',True),scratch((96,56,150,56),(220,60,290,60))]
-    o+=[rect(94,42,12,6,st,1.5,1.6),circ(110,66,3.6,st,1.6),line(110,66,116,60,'#8b959c',2,1),''.join(circ(180,98+i*9,1.8,'#0a0c0d',.5) for i in range(4)),rect(160,86,34,6,bk,2,1.8),circ(154,98,2.6,st,1.2),rect(112,126,0,0,bk),rect(300,66,22,8,'#20262b',1.5,1.4),rect(100,86,40,4,'#d8dcde',1,1),''.join(line(224+i*13,62,224+i*13,78,'#8a949c',.8,.5) for i in range(5)),rect(176,44,10,4,st,1,1.2)]
+    o+=[rect(94,42,12,6,st,1.5,1.6),circ(110,66,3.6,st,1.6),line(110,66,116,60,'#8b959c',2,1),''.join(circ(180,98+i*9,1.8,'#0a0c0d',.5) for i in range(4)),rect(150,86,46,7,bk,2,1.8),circ(154,98,2.6,st,1.2),rect(112,126,0,0,bk),rect(300,66,22,8,'#20262b',1.5,1.4),rect(100,86,40,4,'#d8dcde',1,1),''.join(line(224+i*13,62,224+i*13,78,'#8a949c',.8,.5) for i in range(5)),rect(176,44,10,4,st,1,1.2)]
     return ''.join(o)
 def sparrow_top():
     gm,bk,st,pl=G(GM),G(BK),G(ST),G(WH)

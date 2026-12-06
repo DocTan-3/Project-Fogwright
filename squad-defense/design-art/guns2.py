@@ -18,6 +18,8 @@ def vanguard(opts=None):
         path('M162 108 q2 22 -14 20',sw=5.6),path('M162 108 q2 22 -14 20',stroke='#8b959c',sw=2.8000000000000003),poly('153,108 158,108 154,121 150,120','#aab3b9'),  # trigger guard
         rect(180,96,10,5,st,1.5), # mag release
         circ(130,98,3.5,st,1.4),circ(204,96,3,st,1.2),rect(120,90,14,4,st,1)] # selector
+    # magwell housing: guard ends flush against its rear wall (as on a real AR lower)
+    o+=[rect(160,104,56,9,pl,2,2)]
     # magwell + mag
     if opts.get('mag')=='quick':
         o+=[poly('176,106 202,106 208,140 188,146 180,140',bk),rect(184,140,24,6,'#6fb6e8',1.5,1.8),path('M193 118 l5 -4 l5 4',sw=1.6,stroke='#e8eef0'),hi(178,108,3,24,.25)]
