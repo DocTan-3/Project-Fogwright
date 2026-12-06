@@ -198,3 +198,7 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 ### Gun Deck unlock layout (Doc 08:58Z) - APPROVED
 - Ship-gun calls unlock through Gun Deck (armament) Mk tiers, not Air Wing pages: Mk I Guard Orbit (default), Mk II Rolling Salvo (moved from Air Wing), Mk III Skybolt (pitched, awaiting approval), Mk IV a beam call (to pitch), Mk V a top-tier call (to pitch). Calls still get +10% per tier via armamentMult.
 - Jet strafing runs (Burn Run, Ironfall, Hailfall) stay in Air Wing. Lance Beam was rejected.
+
+### Skybolt (Gun Deck Mk III call, purple, ship guns) - APPROVED as pitched
+- Call delay 4 s after beacon; one bolt 150 damage, chains to nearest bug within 4 tiles, up to 12 jumps, -10% damage per jump. Stuns 2 s (armor 3+ not stunned). Pen 2, electric tag. No chain to squadmates. Cooldown 110 s, 3 uses per mission. Noise 40. Scales with armamentMult.
+- Look: jagged white-violet bolt from above, forked branches arc between bugs, flash and blue sparks on each hit.
