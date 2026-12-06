@@ -40,7 +40,7 @@ export function buildTerrain(map, px = 16) {
   //    a threshold that wanders with noise, so edges become flowing lobes and coves instead of tile steps.
   //    The cliff face is the band between the outer contour and a second one pulled inward; a soft
   //    shadow falls on the lower ground to the south. This is only the look: the grid is untouched.
-  const F = 8; // field pixels per tile
+  const F = 12; // field pixels per tile
   const FW = map.w * F, FH = map.h * F;
   const noise = new Float32Array(FW * FH);
   const vn = (sd, x, y, cell) => {
@@ -81,7 +81,7 @@ export function buildTerrain(map, px = 16) {
       if (H(tx, ty) < lvl) continue;
       for (let yy = 0; yy < F; yy++) v.fill(1, (ty * F + yy) * FW + tx * F, (ty * F + yy) * FW + tx * F + F);
     }
-    boxBlur(v, 4);
+    boxBlur(v, 6);
     const layer = document.createElement('canvas');
     layer.width = FW; layer.height = FH;
     const lg = layer.getContext('2d');
@@ -104,7 +104,7 @@ export function buildTerrain(map, px = 16) {
         r = mix(mix(footC[0], midC[0], lo), litC[0], hi) * grain; gg = mix(mix(footC[1], midC[1], lo), litC[1], hi) * grain; b = mix(mix(footC[2], midC[2], lo), litC[2], hi) * grain;
         a = 255;
       } else {
-        const vs = y >= 5 ? v[k - 5 * FW] : 0; // light from the north: the shadow falls south
+        const vs = y >= 7 ? v[k - 7 * FW] : 0; // light from the north: the shadow falls south
         const sh = Math.max(0, Math.min(1, (Math.max(val, vs) - (T0 - 0.24)) / 0.34));
         if (sh > 0) { a = Math.round(150 * sh * sh); }
       }
@@ -174,15 +174,44 @@ export function buildTerrain(map, px = 16) {
     }
   }
 
-  // outcrops (rock that is not a cliff edge) and the map border: one merged mass per pass, so the
-  // inside reads as a single lump and only the north rim catches the light
-  const outcrop = [];
-  for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) if (rock(x, y) && !lower(x, y)) outcrop.push([x, y, hashCell(7, x, y)]);
-  for (const [x, y, j] of outcrop) blob(x, y, 0.72 + j * 0.1, '#1a130f', 0.06, 0.2);
-  for (const [x, y, j] of outcrop) blob(x, y, 0.66 + j * 0.08, '#4d4038');
-  for (const [x, y] of outcrop) {
-    if (y > 0 && rock(x, y - 1)) continue;
-    blob(x, y, 0.42, '#6f5d50', 0, -0.22);
+  // outcrops (rock that is not a cliff edge) and the map border: the same smooth noise-warped contour as
+  // the plateaus, so a clump reads as one lump of rock with a dark rim, a shadow to the south and a lit
+  // north edge, never a string of circles
+  {
+    const v = new Float32Array(FW * FH);
+    for (let ty = 0; ty < map.h; ty++) for (let tx = 0; tx < map.w; tx++) {
+      if (!rock(tx, ty) || lower(tx, ty)) continue;
+      for (let yy = 0; yy < F; yy++) v.fill(1, (ty * F + yy) * FW + tx * F, (ty * F + yy) * FW + tx * F + F);
+    }
+    boxBlur(v, 5);
+    const layer = document.createElement('canvas');
+    layer.width = FW; layer.height = FH;
+    const lg = layer.getContext('2d');
+    const img = lg.createImageData(FW, FH), d4 = img.data;
+    const rim = hex('#2a201a'), body = hex('#4d4038'), lit = hex('#9a8272');
+    const L = 3 * F / 4; // sample distance for the light direction
+    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
+      const k = y * FW + x, n = noise[((y + 211) % FH) * FW + ((x + 97) % FW)];
+      const T0 = 0.5 + (n - 0.5) * 0.4, val = v[k];
+      let r = 0, gg = 0, b = 0, a = 0;
+      if (val >= T0) {
+        const t = Math.min(1, (val - T0) / 0.35);
+        const grain = 0.92 + 0.16 * hashCell(13, x >> 1, y >> 1);
+        r = mix(rim[0], body[0], t) * grain; gg = mix(rim[1], body[1], t) * grain; b = mix(rim[2], body[2], t) * grain; a = 255;
+        // lit where the edge faces north: the ground to the north is lower than the ground to the south
+        const up = y >= L ? v[k - L * FW] : 0, dn = y + L < FH ? v[k + L * FW] : 1;
+        const lightAmt = Math.max(0, Math.min(1, (dn - up) * 1.4)) * (1 - t) * (0.5 + 0.5 * hashCell(17, x >> 2, y >> 2));
+        r = mix(r, lit[0], lightAmt); gg = mix(gg, lit[1], lightAmt); b = mix(b, lit[2], lightAmt);
+      } else {
+        const vs = y >= 6 ? v[k - 6 * FW] : 0;
+        const sh = Math.max(0, Math.min(1, (Math.max(val, vs) - (T0 - 0.22)) / 0.32));
+        if (sh > 0) a = Math.round(170 * sh * sh);
+      }
+      const o = k * 4; d4[o] = r; d4[o + 1] = gg; d4[o + 2] = b; d4[o + 3] = a;
+    }
+    lg.putImageData(img, 0, 0);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(layer, 0, 0, c.width, c.height);
   }
   // tufts
   for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {

@@ -28,7 +28,7 @@ const COLORS = {
   skitter: '#d8b36a', warrior: '#e0524f', spitter: '#7bd64a', ravager: '#a8683a', broodmother: '#b04fd8', nest: '#8a3f6e',
   elite: '#ffd34d', base: '#2f6f8f', baseInner: '#8fd3ff', hive: '#6e2a2a',
 };
-const TERRAIN_PX = 16;
+const TERRAIN_PX = 32;
 
 export function createRenderer(canvas, mini) {
   const ctx = canvas.getContext('2d');
