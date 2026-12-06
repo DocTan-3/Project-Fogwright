@@ -221,3 +221,7 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 ### Burner Turret (automatic flame turret call, Engineers) - APPROVED as pitched
 - Call delay 3 s after beacon. Cone 6 tiles long, 90-degree arc, 10 damage per tick 5x/s plus burn, pen 2, incendiary. Fuel for 20 s of firing, 200 health, lasts 50 s. Cooldown 100 s, 2 uses per mission. No friendly fire. Noise 12 firing.
 - Look: low round-bodied turret on short legs, red fuel tank on back, short nozzle, blue pilot flame flaring orange when firing.
+
+### Anvil Turret (automatic anti-armor turret call, Engineers) - APPROVED as pitched
+- Call delay 4 s after beacon. One shell every 1.5 s, 80 damage, pen 4, plate-breaker, range 18, 90-degree arc, 30 shells then spent, 300 health, lasts 60 s. Cooldown 120 s, 2 uses per mission. No friendly fire. Noise 24 per shot.
+- Look: squat armored block, thick short cannon barrel, sloped front plate, shell hatch on top, yellow hazard stripe on base.
