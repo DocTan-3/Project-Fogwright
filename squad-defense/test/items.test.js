@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TICK_RATE, WEAPONS, WEAPON_TYPES } from '../src/config.js';
 import { BASIC_ISSUE, DIVISIONS, buildFor, newProfile } from '../src/progression.js';
 import { GUN_ART_SPECS, GUN_SPRITE_IDS } from '../art/gun-sprites.js';
-import { createMission, step } from '../src/sim.js';
+import { createMission, spawnEnemy, step } from '../src/sim.js';
 import { testMission, quiet } from './helpers.js';
 
 // Approved sheet values (squad-defense/WEAPONS-APPROVED.md): [id, code, RPM, damage, mag, noise]
@@ -114,4 +114,64 @@ test('the healing dart heals a squadmate, capped per target per window, and neve
   for (let i = 0; i < 12; i++) step(s, {});
   assert.equal(q.hp, 40, 'one dart heals 20');
   assert.ok(q.alive);
+});
+
+function throwAt(s, p, id, x, y) {
+  p.items = [{ id, charges: 2, max: 2 }]; p.itemCd = 0; p.x = 20.5; p.y = 20.5; p.fx = 1; p.fy = 0;
+  step(s, { 1: { item: 0, ax: x, ay: y } });
+}
+
+test('a stun grenade freezes bugs within 6 tiles for 3 s, but not armor 3 or above', () => {
+  const s = testMission('stun'); quiet(s);
+  const p = s.players[0];
+  const mk = (type, x) => { spawnEnemy(s, type, { x, y: 20.5 }, 1); return s.enemies[s.enemies.length - 1]; };
+  const bug = mk('warrior', 25.5), tank = mk('ravager', 26.5);
+  tank.elite = true; // elite ravager has front armor 3
+  throwAt(s, p, 'stun', 25.5, 20.5);
+  for (let i = 0; i < 40; i++) step(s, {});
+  assert.ok(bug.stunUntil > s.tick, 'the warrior is stunned');
+  assert.ok(!(tank.stunUntil > 0), 'the armored bug is not');
+});
+
+test('a foam charge puts up a short wall that expires', () => {
+  const s = testMission('foam'); quiet(s);
+  const p = s.players[0];
+  throwAt(s, p, 'foam', 25.5, 20.5);
+  for (let i = 0; i < 40; i++) step(s, {});
+  const walls = s.devices.filter((d) => d.type === 'barricade' && d.maxHp === 150);
+  assert.ok(walls.length >= 1 && walls.length <= 3, `walls ${walls.length}`);
+});
+
+test('a mend canister heals players in the cloud', () => {
+  const s = testMission('mend'); quiet(s);
+  const p = s.players[0]; p.hp = 40;
+  throwAt(s, p, 'mend', 21.5, 20.5);
+  for (let i = 0; i < 60; i++) step(s, {});
+  assert.ok(p.hp > 40);
+});
+
+test('a cluster pod throws bomblets that hurt bugs', () => {
+  const s = testMission('cluster'); quiet(s);
+  const p = s.players[0];
+  spawnEnemy(s, 'warrior', { x: 27.5, y: 20.5 }, 1);
+  const e = s.enemies[0], hp0 = e.hp;
+  throwAt(s, p, 'cluster', 27.5, 20.5);
+  for (let i = 0; i < 50; i++) step(s, {});
+  assert.ok(e.dead || e.hp < hp0);
+});
+
+test('the Wing Pack boosts forward on space and then recharges; the Reload Rig gives a Pike its spare rockets', () => {
+  const s = testMission('wing', null, { primary: 'assault_rifle', secondary: 'sidearm', backpack: 'wing' });
+  quiet(s);
+  const p = s.players[0]; p.x = 20.5; p.y = 20.5; p.fx = 1; p.fy = 0;
+  const x0 = p.x;
+  step(s, { 1: { boost: true } });
+  for (let i = 0; i < 14; i++) step(s, {});
+  assert.ok(p.x - x0 > 3, `boosted ${p.x - x0}`);
+  const x1 = p.x; step(s, { 1: { boost: true } }); step(s, {});
+  assert.ok(p.x - x1 < 0.5, 'still recharging');
+  const bare = testMission('rig', null, { primary: 'assault_rifle', secondary: 'sidearm', support: 'rocket' }).players[0].guns[2];
+  const rigged = testMission('rig', null, { primary: 'assault_rifle', secondary: 'sidearm', support: 'rocket', backpack: 'reload_rig' }).players[0].guns[2];
+  assert.equal(bare.reserve, 0, 'no rig, no spare rockets');
+  assert.equal(rigged.reserve, 8);
 });

@@ -3,7 +3,7 @@
 // Menu state lives in the profile (progression.js); the sim only ever sees buildFor's output.
 
 import {
-  ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS,
+  BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS,
 } from '../src/config.js';
 import { createMission, spawnEnemy, step } from '../src/sim.js';
 import { isRock } from '../src/map.js';
@@ -32,7 +32,7 @@ const renderer = createRenderer(canvas, $('mini'));
 // ---- Profile and loadout choices ---------------------------------------------------
 let profile = loadProfile();
 let status = shipStatus(profile);
-const choice = loadChoice({ primary: null, secondary: null, support: null, items: ['frag'], stratagems: [], mode: 'op', size: 4 });
+const choice = loadChoice({ primary: null, secondary: null, support: null, backpack: 'none', items: ['frag'], stratagems: [], mode: 'op', size: 4 });
 const skillUi = { branch: null, view: 'map' };
 const treeUi = {};
 
@@ -86,7 +86,17 @@ function toggle(list, id, max) {
   else { list.push(id); if (list.length > max) list.shift(); }
 }
 
-const ITEM_TEXT = { frag: 'Thrown at the cursor. Friendly fire applies.', medkit: 'Heals you and squadmates close by.', ammo: 'Refills ammo for you and squadmates close by.' };
+const ITEM_TEXT = {
+  frag: 'Thrown at the cursor. Friendly fire applies.', medkit: 'Heals you and squadmates close by.', ammo: 'Refills ammo for you and squadmates close by.',
+  stun: 'Thrown. 6 tile blast, bugs frozen 3 s. Armor 3 and up shrug it off.', foam: 'Thrown. Hardens into a 3 tile wall for 8 s.',
+  mend: 'Thrown. A 3 tile cloud heals 8 health a second for 6 s.', cluster: 'Thrown. Splits into five bomblets over a 4 tile patch.',
+  haze: 'Thrown. A 5 tile cloud dazes bugs for 10 s (armor 3 and up resist).', decoy: 'Thrown. Makes noise that draws bugs for 8 s.',
+};
+const PACK_TEXT = {
+  lookout: 'Standing still 1 s: view cone +7 tiles, spread -20% (not built yet).', tool_rig: 'Support cooldowns -15%, deployables +10% health, move -3%.',
+  triage: 'Healing done +15% (extra charge and faster revives not built yet).', reload_rig: 'Gives a Pike its spare rockets.',
+  wing: 'Space: boost 6 tiles in 0.6 s, 8 s recharge. Can fire, cannot reload.', heron: 'Drone that revives and heals (not built yet).',
+};
 const STRAT_TEXT = {
   resupply: 'Pod heals, refills ammo and one charge of each item.',
   repair: 'Patches the base (or devices near the beacon in operations).',
@@ -135,6 +145,7 @@ function renderMenu() {
 
   optionGrid($('primary'), av.primary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.primary, (id) => { choice.primary = id; }, ['weapon', (id) => id]);
   optionGrid($('support'), av.support, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.support, (id) => { choice.support = choice.support === id ? null : id; }, ['weapon', (id) => id]);
+  optionGrid($('backpack'), av.backpack, (id) => BACKPACKS[id].name, (id) => PACK_TEXT[id], (id) => id === choice.backpack, (id) => { choice.backpack = choice.backpack === id ? 'none' : id; }, ['backpack', (id) => id]);
   optionGrid($('secondary'), av.secondary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.secondary, (id) => { choice.secondary = id; }, ['weapon', (id) => id]);
   optionGrid($('items'), av.items, (id) => ITEMS[id].name, (id) => `${ITEM_TEXT[id]} ${ITEMS[id].charges} uses.`, (id) => choice.items.includes(id), (id) => toggle(choice.items, id, mods.itemSlots), ['item', (id) => id]);
   $('itemsHint').textContent = `Pick up to ${mods.itemSlots}. Used with Z and X.`;
@@ -391,7 +402,8 @@ addEventListener('keydown', (e) => {
   else if (k === '2') { if (human.slot !== 1) pending.slot = 1; }
   else if (k === '3') {
     if (human.guns[2]) { if (human.slot !== 2) pending.slot = 2; } else showBanner('No support weapon', 'Call one in with Q', 1.5);
-  } else if (k === '4') showBanner('No backpack equipped', 'Backpacks are not in this build yet', 1.5);
+  } else if (k === '4') showBanner(human.backpack === 'heron' ? 'Heron drone' : 'No pack action', human.backpack === 'heron' ? 'Not built yet' : 'Wing Pack boosts with Space', 1.5);
+  else if (e.code === 'Space') { e.preventDefault(); pending.boost = true; }
   else if (k === 'g') { const i = human.items.findIndex((it) => it.id === 'frag'); if (i >= 0) pending.item = i; }
   else if (k === 'x') { const i = human.items.findIndex((it) => it.id !== 'frag'); if (i >= 0) pending.item = i; }
   else if (k === 'e') pending.interact = true;

@@ -17,7 +17,7 @@
 import { hitMult } from './armor.js';
 import { makeRng, rand, randInt, randPick } from './rng.js';
 import {
-  DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TIERS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
+  BACKPACKS, BACKPACK_IDS, DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TIERS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
   STRATAGEM_IDS, TICK_RATE, WEAPONS, headcountScale,
 } from './config.js';
 import { FLOOR, WALL, generateMap, isRock, heightAt, blocksShot, fireClear } from './map.js';
@@ -36,12 +36,14 @@ export function validateLoadout(lo, mods = DEFAULT_MODS) {
   const out = {
     primary: lo?.primary ?? 'assault_rifle',
     secondary: lo?.secondary ?? 'sidearm',
+    backpack: lo?.backpack ?? 'none',
     support: lo?.support ?? null, // third slot: rocket launcher, railgun or disposable tube (starts empty)
     items: (lo?.items ?? ITEM_IDS.slice(0, mods.itemSlots ?? 2)).slice(),
     stratagems: (lo?.stratagems ?? ['resupply', 'gun_sentry', 'minefield', 'napalm'].slice(0, mods.supportSlots ?? 4)).slice(),
   };
   if (!PRIMARIES.includes(out.primary)) throw new Error(`${out.primary} is not a main weapon`);
   if (!SECONDARIES.includes(out.secondary)) throw new Error(`${out.secondary} is not a secondary`);
+  if (!BACKPACK_IDS.includes(out.backpack)) throw new Error(`${out.backpack} is not a backpack`);
   if (out.support && !SUPPORT_WEAPONS.includes(out.support)) throw new Error(`${out.support} is not a support weapon`);
   const check = (list, ids, n, what) => {
     if (list.length > n || new Set(list).size !== list.length || !list.every((x) => ids.includes(x))) throw new Error(`bad ${what}: ${list}`);
@@ -98,6 +100,7 @@ export function createMission(opts) {
     shots: [],
     devices: [],
     calls: [],
+    zones: [], // thrown items working on the ground: fuses, cloud, decoy
     pickups: [], // loot (scrap and R&D resources) and dropped support weapons
     banked: { scrap: 0, bio: 0, alloy: 0, data: 0 }, // loot carried onto the dropship
     tier: opts.tier ?? null,
@@ -141,6 +144,7 @@ export function createMission(opts) {
       stamina: maxStamina(mods), restAt: 0, exhausted: false, running: false,
       slot: 0,
       guns: [lo.primary, lo.secondary, lo.support].map((id) => (id ? newGun(id) : null)), // [primary, secondary, support or null]
+      backpack: lo.backpack, boostUntil: 0, boostReadyAt: 0, boostDx: 0, boostDy: 0,
       items: lo.items.map((id) => ({ id, charges: itemMax(mods, id), max: itemMax(mods, id) })),
       strats: lo.stratagems.map((id) => ({ id, readyAt: 0, charges: STRATAGEMS[id].kind === 'charge' ? STRATAGEMS[id].charges + (mods.charges ?? 0) : null })),
       itemCd: 0,
@@ -148,6 +152,7 @@ export function createMission(opts) {
       stats: { kills: 0, damage: 0, deviceDamage: 0, teamDamage: 0, deaths: 0, devicesPlaced: 0, itemsUsed: 0, stratsUsed: 0, shots: 0 },
     });
   });
+  for (const p of state.players) rigGun(p, p.guns[2]);
   return state;
 }
 
@@ -162,7 +167,7 @@ function itemMax(mods, id) {
   return ITEMS[id].charges + (mods.itemCharges ?? 0) + (id === 'frag' ? (mods.frag ?? 0) : 0);
 }
 // cooldown multiplier for a call: the tree's per-role cooldown cut, capped
-function cdMult(p, def) { return 1 - Math.min(MOD_CAPS.cd, mod(p, `cd_${def.role}`)); }
+function cdMult(p, def) { return 1 - Math.min(MOD_CAPS.cd, mod(p, `cd_${def.role}`) + mod(p, 'cd_all')); }
 export function healAmount(giver, taker, amount) {
   return Math.round(amount * (1 + (giver ? mod(giver, 'healDone') : 0)) * (1 + mod(taker, 'healRecv')) * (mod(taker, 'berserk') ? 0.5 : 1));
 }
@@ -276,6 +281,7 @@ export function step(state, inputs = {}) {
   for (const p of state.players) updatePlayer(state, p, inputs[p.id] || {});
   if (state.tick % TICK_RATE === 0) medicAura(state);
   updateCalls(state);
+  updateZones(state);
   updatePickups(state);
   refreshCaches(state);
   updateDevices(state);
@@ -386,6 +392,14 @@ function updatePlayer(state, p, inp) {
   p.running = !!inp.run && m.l > 0 && !p.exhausted && p.stamina > 0 && !p.carrying;
   const sp = (RULES.playerSpeed / TICK_RATE) * (1 + mod(p, 'move')) * (p.running ? RULES.runSpeedMult * (1 + mod(p, 'run')) : 1) * (p.carrying ? Math.min(1, OPS.sample.speedMult + mod(p, 'carry')) : 1);
   if (m.l > 0) moveWithCollision(state, p, m.x * sp, m.y * sp, RULES.playerRadius, solidForPlayer);
+  // Wing Pack: boost 6 tiles forward in 0.6 s (12 ticks), 8 s recharge, ground only (walls stop it, no flying)
+  if (inp.boost && p.backpack === 'wing' && t >= p.boostReadyAt) {
+    const d = m.l > 0 ? m : { x: p.fx, y: p.fy };
+    p.boostUntil = t + 12; p.boostReadyAt = t + 12 + 160; p.boostDx = d.x; p.boostDy = d.y;
+    for (const g of p.guns) if (g) g.reloadLeft = 0;
+    state.events.push({ type: 'boost', id: p.id, x: p.x, y: p.y, noise: 10 });
+  }
+  if (p.boostUntil > t) moveWithCollision(state, p, p.boostDx * 0.5, p.boostDy * 0.5, RULES.playerRadius, solidForPlayer);
   if (p.running) exert(state, p, RULES.runDrain / TICK_RATE);
   else if (state.tick >= p.restAt) p.stamina = Math.min(maxStamina(p.mods), p.stamina + (RULES.staminaRegen * (1 + mod(p, 'regen'))) / TICK_RATE);
   // aim
@@ -411,7 +425,7 @@ function updatePlayer(state, p, inp) {
   const g = p.guns[p.slot];
   const w = WEAPONS[g.id];
   if (g.cd > 0) g.cd--;
-  if (inp.reload) startReload(p, g, w);
+  if (inp.reload && !(p.boostUntil > t)) startReload(p, g, w);
   if (g.reloadLeft > 0 && w.roundReload && inp.fire && g.mag > 0 && g.cd === 0) g.reloadLeft = 0; // shell-by-shell reloads can be cut short by firing
   if (g.reloadLeft > 0) {
     g.reloadLeft--;
@@ -460,7 +474,7 @@ function reinforce(state, p) {
     p.x = c.x; p.y = c.y;
   }
   p.hp = p.maxHp; p.alive = true;
-  for (const g of p.guns) if (g) { g.reloadLeft = 0; refillGun(g); }
+  for (const g of p.guns) if (g) { g.reloadLeft = 0; refillGun(g); rigGun(p, g); }
   explode(state, p.x, p.y, 1.2, 80, p.id, 'pod', false, 4);
   state.events.push({ type: 'reinforce', id: p.id, x: p.x, y: p.y });
 }
@@ -502,6 +516,8 @@ function startReload(p, g, w) {
 }
 
 function newGun(id) { return { id, mag: WEAPONS[id].mag, reserve: WEAPONS[id].reserve, cd: 0, reloadLeft: 0, burstLeft: 0 }; }
+// The Pike only has spare rockets while its owner wears a Reload Rig (support weapons that need a rig)
+function rigGun(p, g) { if (g && g.id === 'rocket' && p.backpack !== 'reload_rig') g.reserve = 0; }
 
 function finishReload(g, w, p) {
   if (w.roundReload) {
@@ -571,6 +587,17 @@ function useItem(state, p, slot, inp) {
       dmg: def.dmg, ap: def.ap, pierce: 0, splash: def.splash, hit: [], dead: false, noHit: true,
     });
     exert(state, p, RULES.exertion.throw);
+  } else if (def.throw) {
+    const tx = inp.ax ?? p.x + p.fx * 5, ty = inp.ay ?? p.y + p.fy * 5;
+    const d = norm(tx - p.x, ty - p.y);
+    const dist = Math.min(d.l, def.range);
+    const v = 12 / TICK_RATE;
+    state.shots.push({
+      id: state.nextId++, team: 'p', owner: p.id, src: 'item', kind: it.id, land: it.id,
+      x: p.x, y: p.y, vx: d.x * v, vy: d.y * v, life: Math.max(1, Math.ceil(dist / v)), lvl: shotLevel(state, p.x, p.y, tx, ty).lvl,
+      dmg: 0, ap: 0, pierce: 0, splash: 0, hit: [], dead: false, noHit: true,
+    });
+    exert(state, p, RULES.exertion.throw);
   } else if (it.id === 'medkit') {
     for (const q of state.players) {
       if (q.alive && dist2(q, p) <= def.radius ** 2) q.hp = Math.min(q.maxHp, q.hp + healAmount(p, q, def.heal));
@@ -589,7 +616,7 @@ function refillAmmo(q) {
   for (const g of q.guns) {
     if (!g) continue;
     const w = WEAPONS[g.id];
-    if (!w.infinite) g.reserve = w.reserve;
+    if (!w.infinite) g.reserve = g.id === 'rocket' && q.backpack !== 'reload_rig' ? 0 : w.reserve;
   }
 }
 
@@ -714,7 +741,7 @@ function updatePickups(state) {
       } else if (k.kind === 'weapon') {
         if (p.guns[2]?.id === k.weapon || (k.owner && k.owner !== p.id && state.tick < k.ownerUntil)) continue;
         // support weapons go in the third slot (it replaces whatever was there)
-        p.guns[2] = newGun(k.weapon);
+        p.guns[2] = newGun(k.weapon); rigGun(p, p.guns[2]);
         k.taken = true;
         state.events.push({ type: 'pickup', id: p.id, weapon: k.weapon, x: k.x, y: k.y });
       }
@@ -821,7 +848,9 @@ function actEnemy(state, e) {
   const def = ENEMIES[e.type];
   if (e.cd > 0) e.cd--;
   if (def.role === 'structure') { updateNest(state, e, def); return; }
+  if (e.stunUntil > state.tick) return; // stunned
   let speed = def.speed / TICK_RATE;
+  if (e.hazeUntil > state.tick) speed *= 0.5; // Haze Canister: dazed (the bugs-fight-each-other part is not built yet)
   for (const d of state.devices) {
     if (d.type === 'tar' && !d.dead && dist2(d, e) <= DEVICES.tar.radius ** 2) { speed *= 1 - DEVICES.tar.slow; break; }
   }
@@ -1154,15 +1183,62 @@ function updateShots(state) {
       }
       if (s.team === 'e') { const shooter = state.enemies.find((x) => x.id === s.owner); if (shooter) frustrate(state, shooter, 14); }
       if (s.splash) explode(state, x0 + s.vx * tWall, y0 + s.vy * tWall, s.splash, s.dmg, s.owner, s.src, true, s.ap);
+      if (s.land) land(state, s, x0 + s.vx * Math.max(0, tWall - 0.05), y0 + s.vy * Math.max(0, tWall - 0.05));
       continue;
     }
     s.x = x1; s.y = y1;
     if (--s.life <= 0) {
       s.dead = true;
       if (s.splash) explode(state, s.x, s.y, s.splash, s.dmg, s.owner, s.src, true, s.ap);
+      if (s.land) land(state, s, s.x, s.y);
     }
   }
 }
+
+// ---- Thrown items on the ground (stun, foam, mend, cluster, haze, decoy) -----------------------------
+function land(state, s, x, y) {
+  const def = ITEMS[s.land];
+  state.zones.push({ id: state.nextId++, item: s.land, x, y, owner: s.owner, armed: false, at: state.tick + (def.fuse ?? 0), until: 0, fx: s.vx, fy: s.vy });
+  state.events.push({ type: 'land', item: s.land, x, y });
+}
+const armorFront = (e) => (ENEMIES[e.type].armor || [0])[0] + (e.elite ? ELITE.eliteFront : 0);
+function updateZones(state) {
+  const t = state.tick;
+  for (const z of state.zones) {
+    const def = ITEMS[z.item];
+    if (!z.armed) {
+      if (t < z.at) continue;
+      z.armed = true; z.until = t + (def.life ?? 1);
+      state.events.push({ type: 'pop', item: z.item, x: z.x, y: z.y, noise: def.noise });
+      if (z.item === 'stun') {
+        for (const e of state.enemies) if (!e.dead && dist2(e, z) <= def.radius ** 2 && armorFront(e) < 3) e.stunUntil = t + def.stun;
+      } else if (z.item === 'cluster') {
+        for (let i = 0; i < def.bomblets; i++) {
+          const a = rand(state.rng) * Math.PI * 2, r = Math.sqrt(rand(state.rng)) * def.spread;
+          explode(state, z.x + Math.cos(a) * r, z.y + Math.sin(a) * r, def.splash, def.dmg, z.owner, 'item', true, def.ap);
+        }
+      } else if (z.item === 'foam') {
+        // a 3 tile wall across the line of the throw
+        const f = norm(z.fx, z.fy), nx = -f.y, ny = f.x;
+        for (const k of [-1, 0, 1]) {
+          const tx = Math.floor(z.x + nx * k), ty = Math.floor(z.y + ny * k);
+          if (isRock(state.map, tx, ty) || state.devices.some((d) => !d.dead && d.tx === tx && d.ty === ty)) continue;
+          addDevice(state, 'barricade', tx, ty, z.owner, t + def.life);
+          const d = state.devices[state.devices.length - 1]; d.hp = d.maxHp = def.hp;
+        }
+      }
+    }
+    if (z.until && t < z.until) {
+      if (z.item === 'mend') {
+        for (const q of state.players) if (q.alive && dist2(q, z) <= def.radius ** 2) q.hp = Math.min(q.maxHp, q.hp + def.heal / TICK_RATE);
+      } else if (z.item === 'haze') {
+        for (const e of state.enemies) if (!e.dead && dist2(e, z) <= def.radius ** 2 && armorFront(e) < 3) e.hazeUntil = t + sec6;
+      } else if (z.item === 'decoy') z.noiseOn = true;
+    }
+  }
+  state.zones = state.zones.filter((z) => !(z.armed && t >= z.until));
+}
+const sec6 = 6 * TICK_RATE;
 
 // first t in [0,1] where the segment from (x,y) moving by (vx,vy) touches the circle, or null
 function segCircle(x, y, vx, vy, cx, cy, r) {
