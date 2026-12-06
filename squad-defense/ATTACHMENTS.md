@@ -1,0 +1,36 @@
+---
+title: Weapon attachment system (draft)
+status: DRAFT, slot layout awaiting Doc approval. Doc approved designing it at 09:40Z.
+---
+# Weapon attachments (draft)
+
+## Rules (my proposal)
+- Each attachment is stat modifiers (and sometimes a tag), always with a trade-off: every plus has a minus.
+- One attachment per slot. Slots depend on weapon TYPE (not per gun).
+- Attachments unlock through division pages (resources, some need packs), like other items. Equipped in the loadout screen per weapon.
+- Visual: icon + shown on the large gun picture in the loadout screen. NOT drawn on the in-mission top-down gun (too small). Art cost: one icon per attachment plus one overlay per weapon type it fits.
+- Not available: melee, support weapons, throwables.
+- Stats touched: damage, RPM, range, noise, reload, magazine, spread, view. No armor-pen changes, to keep pen readable.
+
+## Slots by weapon type
+| Type | Slots |
+|---|---|
+| AR | Muzzle, Optic, Grip, Magazine |
+| SMG | Muzzle, Optic, Grip, Magazine |
+| Shotgun | Muzzle (choke), Grip, Ammo type, Shell tube |
+| LMG | Muzzle, Optic, Bipod/Grip, Belt box |
+| Marksman | Muzzle, Optic, Stock, Magazine |
+| Spray | Nozzle, Fuel tank, Grip |
+| Pistol / revolver | Muzzle, Optic (red dot), Magazine |
+
+## Example attachments (guesses, each to be pitched one at a time)
+- Suppressor (muzzle): noise -60%, range -15%, damage -5%.
+- Compensator (muzzle): spread -20%, noise +2.
+- Choke (shotgun muzzle): tighter spread, range +15%, damage per pellet unchanged.
+- Long Optic: view +4, aim time +20%.
+- Fast Mag: reload -25%, magazine -20%.
+- Extended Mag: magazine +40%, reload +25%.
+- Foregrip: spread -15%.
+- Bipod: spread -30% when still, -10% move speed with it deployed.
+- Slug rounds (shotgun ammo): one slug of 90 damage instead of 8 pellets.
+- Wide Nozzle (spray): wider cone, shorter range.
