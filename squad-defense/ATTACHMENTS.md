@@ -5,6 +5,7 @@ status: RULES AND SLOTS APPROVED by Doc 09:41Z. Individual attachments pitched o
 # Weapon attachments (draft)
 
 ## Rules (my proposal)
+- (Doc 09:42Z) Every gun is complete and balanced with NO attachments. Attachments are optional SIDEGRADES, never required and never strictly better.
 - Each attachment is stat modifiers (and sometimes a tag), always with a trade-off: every plus has a minus.
 - One attachment per slot. Slots depend on weapon TYPE (not per gun).
 - Attachments unlock through division pages (resources, some need packs), like other items. Equipped in the loadout screen per weapon.
