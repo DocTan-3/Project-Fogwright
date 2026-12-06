@@ -130,3 +130,6 @@ Shield (primary slot, one-handed), Shock Trooper page 3. Blocks a 120 degree fro
 
 ## Stun Grenade (set by Doc Tan 2026-12-06)
 Throwable, Shock Trooper page 2. A standard stun grenade: 6 tile radius, 3 s stun, does not affect bugs with armor 3 or above. Other numbers (charges, throw range, fuse, noise) are my defaults: 3 charges, range 8, fuse 0.8 s, noise 20, no damage.
+
+## Shock Trooper armor (approved 2026-12-06)
+Breacher Plate (medium, Shock page 2) and Juggernaut Suit (heavy, Shock page 4). No light armor in Shock Trooper. Weight class stats only.
