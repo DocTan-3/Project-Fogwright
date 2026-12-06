@@ -85,3 +85,6 @@ Backpack, Combat Engineers page 3. Support call cooldowns -15%, deployables last
 
 ## Foam Charge (approved 2026-12-06)
 Throwable, Combat Engineers page 2. 2 charges per mission, throw range 10, fuse 1 s, blocks a 3 tile line for 8 s (health 150), no damage, noise 8.
+
+## Engineers armor (approved 2026-12-06)
+Fortifier Plate (medium, Engineers page 2) and Forge Frame (heavy, Engineers page 4). No light armor in Engineers. Weight class stats only.
