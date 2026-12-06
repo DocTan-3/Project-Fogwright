@@ -183,6 +183,13 @@ The target is "impossible odds": bots should lose most missions, but not nearly 
 
 These are bot-played numbers, so they measure what bots do well.
 
+## Roadmap
+
+- **Now:** move all support items from scrap-built to called in (stratagem-style cooldowns and charges, no scrap). Add rocket and flame sentries and anti-tank mines.
+- **Next:** leveling and unlocks. A new Cadet starts with a small starter kit per class. Levels unlock the other weapons, support items and backup items, plus extra loadout slots. Unlocks add options, not raw power. The plan, with the level table, is in [PROGRESSION.md](PROGRESSION.md).
+- **Then:** persistent loadouts and each player's personal ship hub, where the profile, unlocks and loadouts live.
+- **Later:** two squads on one map; the Headhunter class (planned for level 15); cybernetics and augments as long-term progression.
+
 ## Open design questions
 
 Milestone 2:
