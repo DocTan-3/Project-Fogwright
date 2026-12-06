@@ -23,6 +23,12 @@
   .slot .k { display: inline-block; min-width: 17px; text-align: center; background: var(--accent); color: #1a1405; font-size: 11px; font-weight: 800; padding: 0 3px; margin-right: 6px; }
   .slot .n { color: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
   .slot.off { opacity: 0.45; }
+  .slot.on { border-color: var(--accent); border-bottom-color: var(--accent); }
+  #ring { position: fixed; width: 0; height: 0; z-index: 6; }
+  #ring .ringbg { position: absolute; left: -62px; top: -62px; width: 124px; height: 124px; border: 1px solid var(--line); border-radius: 50%; background: rgba(11,13,16,.55); }
+  #ring .rs { position: absolute; transform: translate(-50%, -50%); background: var(--panel); border: 1px solid var(--line); border-bottom: 2px solid #3a4651; padding: 5px 9px; font-size: 12px; white-space: nowrap; text-align: center; }
+  #ring .rs.sel { border-color: var(--accent); border-bottom-color: var(--accent); background: #2a2412; }
+  #ring .rs.off { opacity: .4; } #ring .n { color: var(--dim); font-size: 11px; }
   .meter { height: 4px; background: #05070a; margin-top: 4px; }
   .meter > div { height: 100%; background: var(--accent); }
   #banner { position: absolute; top: 20%; left: 50%; transform: translateX(-50%); font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: 3px; text-align: center; background: rgba(11,13,16,.88); border: 1px solid var(--line); border-top: 2px solid var(--accent); padding: 8px 26px; }
@@ -140,9 +146,10 @@
   <div id="squad"></div>
   <div id="banner"></div>
   <div id="bottom"></div>
+  <div id="ring" class="hidden"></div>
   <div id="obj"></div>
   <canvas id="mini" width="224" height="168"></canvas>
-  <div id="help">WASD move · Shift run · Mouse aim · Click fire · R reload · Q swap · 1-5 call support at cursor · Z/X backup items · Enter skip timer · Esc pause · walk over scrap to pick it up</div>
+  <div id="help">WASD move · Shift run · Mouse aim · Click fire · R reload · 1 primary · 2 secondary · 3 support · 4 backpack · G grenade · X backup item · E interact · hold Q support calls, release, click to place · M map · Enter skip timer · Esc pause</div>
 </div>
 
 <div id="menu" class="menu">

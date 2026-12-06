@@ -607,5 +607,5 @@ export function createRenderer(canvas, mini) {
     ctx.fillStyle = color; ctx.fillRect(x, y, w * Math.max(0, Math.min(1, f)), h);
   }
 
-  return { draw, addEvents, toWorld, reset, toggleMap: () => { mapOpen = !mapOpen; } };
+  return { draw, addEvents, toWorld, toScreen, reset, toggleMap: () => { mapOpen = !mapOpen; } };
 }

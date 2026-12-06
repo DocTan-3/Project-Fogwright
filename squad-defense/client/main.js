@@ -274,35 +274,71 @@ const keys = new Set();
 const mouse = { sx: 0, sy: 0, down: false };
 let pending = {}; // edge-triggered actions waiting for the next tick
 
+// Controls: 1 primary, 2 secondary, 3 support weapon, 4 backpack, G grenade, X other backup item,
+// E interact, Q opens the support-call ring (hold Q, point at a call, let go, then click to place it).
+const ring = { open: false, sel: -1, ax: 0, ay: 0 };
+let armed = null; // support call slot waiting for a click
+const cancelArmed = () => { armed = null; banner = { text: '', sub: '', until: 0 }; };
+const stratOk = (st) => st.readyAt - state.tick <= 0 && st.charges !== 0;
+function ringSel() {
+  const n = human.strats.length;
+  const [cx, cy] = renderer.toScreen(human.x, human.y);
+  const dx = mouse.sx - cx, dy = mouse.sy - cy;
+  if (!n || dx * dx + dy * dy < 34 * 34) return -1;
+  const a = (Math.atan2(dy, dx) + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2);
+  return Math.floor(((a + Math.PI / n) % (Math.PI * 2)) / ((Math.PI * 2) / n));
+}
+
 addEventListener('keydown', (e) => {
   if (!running) return;
   const k = e.key.toLowerCase();
-  if (k === 'escape') { setPaused(!paused); return; }
+  if (k === 'escape') { if (armed !== null) { cancelArmed(); return; } if (ring.open) { ring.open = false; return; } setPaused(!paused); return; }
   if (e.repeat) { keys.add(e.code); return; }
   keys.add(e.code);
-  const [wx, wy] = renderer.toWorld(mouse.sx, mouse.sy);
   if (k === 'r') pending.reload = true;
   else if (k === 'm') renderer.toggleMap();
-  else if (k === 'q') pending.swap = true;
-  else if (k === 'enter') pending.ready = true;
-  else if (k >= '1' && k <= '5') pending.strat = { slot: Number(k) - 1, x: wx, y: wy };
-  else if (k === 'z' || k === 'x') pending.item = k === 'z' ? 0 : 1;
+  else if (k === '1') { if (human.slot !== 0) pending.swap = true; }
+  else if (k === '2') { if (human.slot !== 1 && !WEAPONS[human.guns[1].id].disposable) pending.swap = true; }
+  else if (k === '3') {
+    if (WEAPONS[human.guns[1].id].disposable) { if (human.slot !== 1) pending.swap = true; } else showBanner('No support weapon', 'Call one in with Q', 1.5);
+  } else if (k === '4') showBanner('No backpack equipped', 'Backpacks are not in this build yet', 1.5);
+  else if (k === 'g') { const i = human.items.findIndex((it) => it.id === 'frag'); if (i >= 0) pending.item = i; }
+  else if (k === 'x') { const i = human.items.findIndex((it) => it.id !== 'frag'); if (i >= 0) pending.item = i; }
+  else if (k === 'e') pending.interact = true;
+  else if (k === 'q') {
+    if (armed !== null) { cancelArmed(); }
+    else if (human.strats.length) { ring.open = true; ring.sel = -1; [ring.ax, ring.ay] = renderer.toWorld(mouse.sx, mouse.sy); }
+  } else if (k === 'enter') pending.ready = true;
   if (['Tab', 'Space'].includes(e.code)) e.preventDefault();
 });
-addEventListener('keyup', (e) => keys.delete(e.code));
-addEventListener('blur', () => { keys.clear(); mouse.down = false; });
-canvas.addEventListener('mousemove', (e) => { mouse.sx = e.clientX; mouse.sy = e.clientY; });
-canvas.addEventListener('mousedown', (e) => { if (e.button === 0) mouse.down = true; });
+addEventListener('keyup', (e) => {
+  keys.delete(e.code);
+  if (e.key.toLowerCase() === 'q' && ring.open) {
+    ring.open = false;
+    const st = human.strats[ring.sel];
+    if (st && stratOk(st)) { armed = ring.sel; showBanner(STRATAGEMS[st.id].name, 'Click to call it in · Esc or Q cancels', 600); }
+  }
+});
+addEventListener('blur', () => { keys.clear(); mouse.down = false; ring.open = false; });
+canvas.addEventListener('mousemove', (e) => { mouse.sx = e.clientX; mouse.sy = e.clientY; if (ring.open) ring.sel = ringSel(); });
+canvas.addEventListener('mousedown', (e) => {
+  if (ring.open) return;
+  if (armed !== null) {
+    if (e.button === 0) { const [wx, wy] = renderer.toWorld(mouse.sx, mouse.sy); pending.strat = { slot: armed, x: wx, y: wy }; }
+    cancelArmed(); return;
+  }
+  if (e.button === 0) mouse.down = true;
+});
 addEventListener('mouseup', (e) => { if (e.button === 0) mouse.down = false; });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 function humanInput() {
-  const [ax, ay] = renderer.toWorld(mouse.sx, mouse.sy);
+  const [ax, ay] = ring.open ? [ring.ax, ring.ay] : renderer.toWorld(mouse.sx, mouse.sy);
   const inp = {
     mx: (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0),
     my: (keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0),
     run: keys.has('ShiftLeft') || keys.has('ShiftRight'),
-    ax, ay, fire: mouse.down,
+    ax, ay, fire: mouse.down && !ring.open,
     ...pending,
   };
   pending = {};
@@ -388,21 +424,37 @@ function drawHud() {
     return `<div class="row"><span><span class="dot" style="background:${p.id === human.id ? '#58f0a0' : '#9fb0a0'}"></span> ${who}</span><span>${p.carrying ? '◆ ' : ''}${st}</span></div>`;
   }).join('');
 
-  const g = human.guns[human.slot];
-  const w = WEAPONS[g.id];
-  const reload = g.reloadLeft > 0 ? `<div class="meter"><div style="width:${100 - (100 * g.reloadLeft) / w.reload}%;background:#ffe58a"></div></div>` : '';
   const slots = [];
-  slots.push(`<div class="slot"><span class="k">Q</span>${w.name} <span class="n">AP ${w.ap}</span><br><span class="n">${g.mag}/${w.mag} · ${w.infinite ? '∞' : g.reserve}</span>${reload}</div>`);
+  const gunSlot = (i, key) => {
+    const g = human.guns[i], w = WEAPONS[g.id];
+    const reload = i === human.slot && g.reloadLeft > 0 ? `<div class="meter"><div style="width:${100 - (100 * g.reloadLeft) / w.reload}%;background:#ffe58a"></div></div>` : '';
+    return `<div class="slot ${i === human.slot ? 'on' : ''}"><span class="k">${key}</span>${w.name} <span class="n">AP ${w.ap}</span><br><span class="n">${g.mag}/${w.mag} · ${w.infinite ? '∞' : g.reserve}</span>${reload}</div>`;
+  };
+  slots.push(gunSlot(0, '1'));
+  slots.push(gunSlot(1, WEAPONS[human.guns[1].id].disposable ? '3' : '2'));
+  const sup = WEAPONS[human.guns[1].id].disposable;
+  slots.push(`<div class="slot off"><span class="k">${sup ? '2' : '3'}</span>${sup ? WEAPONS[human.stowed?.id]?.name || 'Sidearm' : 'Support weapon'}<br><span class="n">${sup ? 'stowed' : 'none'}</span></div>`);
+  slots.push('<div class="slot off"><span class="k">4</span>Backpack<br><span class="n">none</span></div>');
   slots.push(`<div class="slot"><span class="k">⇧</span>Stamina<div class="meter"><div style="width:${human.stamina}%;background:${human.exhausted ? '#ff6b5a' : '#7fd0ff'}"></div></div></div>`);
-  human.items.forEach((it, i) => slots.push(`<div class="slot ${it.charges ? '' : 'off'}"><span class="k">${i ? 'X' : 'Z'}</span>${ITEMS[it.id].name}<br><span class="n">${it.charges} left</span></div>`));
-  human.strats.forEach((st, i) => {
-    const def = STRATAGEMS[st.id];
-    const cd = st.readyAt - s.tick;
-    let status = cd > 0 ? fmtTime(cd) : 'ready';
-    if (st.charges !== null) status = `${st.charges} left${cd > 0 && st.charges ? ` · ${fmtTime(cd)}` : ''}`;
-    slots.push(`<div class="slot ${cd > 0 || st.charges === 0 ? 'off' : ''}"><span class="k">${i + 1}</span>${def.name}<br><span class="n">${status}</span></div>`);
-  });
+  human.items.forEach((it) => slots.push(`<div class="slot ${it.charges ? '' : 'off'}"><span class="k">${it.id === 'frag' ? 'G' : 'X'}</span>${ITEMS[it.id].name}<br><span class="n">${it.charges} left</span></div>`));
+  const ready = human.strats.filter(stratOk).length;
+  if (human.strats.length) slots.push(`<div class="slot ${ready ? '' : 'off'}"><span class="k">Q</span>Support calls<br><span class="n">${ready}/${human.strats.length} ready · hold</span></div>`);
   $('bottom').innerHTML = slots.join('');
+
+  // support-call ring: one wedge per call around you, chosen by pointing the mouse
+  const r = $('ring');
+  if (ring.open) {
+    const [cx, cy] = renderer.toScreen(human.x, human.y), n = human.strats.length;
+    r.classList.remove('hidden');
+    r.style.left = `${cx}px`; r.style.top = `${cy}px`;
+    r.innerHTML = '<i class="ringbg"></i>' + human.strats.map((st, i) => {
+      const def = STRATAGEMS[st.id], cd = st.readyAt - s.tick;
+      let status = cd > 0 ? fmtTime(cd) : 'ready';
+      if (st.charges !== null) status = `${st.charges} left${cd > 0 && st.charges ? ` · ${fmtTime(cd)}` : ''}`;
+      const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+      return `<div class="rs ${i === ring.sel ? 'sel' : ''} ${stratOk(st) ? '' : 'off'}" style="left:${Math.cos(a) * 92}px;top:${Math.sin(a) * 92}px">${def.name}<br><span class="n">${status}</span></div>`;
+    }).join('');
+  } else { r.classList.add('hidden'); }
 
   const show = performance.now() < banner.until;
   $('banner').innerHTML = show ? `${banner.text}<small>${banner.sub}</small>` : '';
