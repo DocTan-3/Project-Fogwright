@@ -416,7 +416,7 @@ export function createRenderer(canvas, mini) {
       cls: 'cadet',
       helmet: p.look?.helmet, armor: p.look?.armor, backpack: p.look?.backpack ?? 'none',
       weapon: GAME_WEAPON_ART[g.id] ?? 'rifle',
-      pose, progress,
+      pose, progress, droneOut: !!p.drone, boosting: !!(state0 && p.boostUntil > state0.tick),
       facing: Math.atan2(p.fy, p.fx),
       t: now() + p.id * 0.37,
       loadout: lightRing(p),

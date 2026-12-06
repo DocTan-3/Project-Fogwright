@@ -21,6 +21,7 @@
 // stays there as the soldier turns.
 
 import { installArmorSets } from './armor-sets.js';
+import { packTop } from './packs.js';
 import { GUN_ART_SPECS, gunImage, gunSpriteBox } from './gun-sprites.js';
 
 const TAU = Math.PI * 2;
@@ -111,7 +112,7 @@ export const BACKPACKS = {
   shield: { name: 'Shield Plate', pal: { armor: '#3e4346', pack: '#3b4144' } },
   tools: { name: 'Tool Pack', pal: { pack: '#57603f' } },
   medic: { name: 'Med Pack', pal: { pack: '#4f5c4b' } },
-  // approved division packs (colors only; the drawn pack models are still to do)
+  // approved division packs; drawn models live in packs.js
   lookout: { name: 'Lookout Pack', pal: { pack: '#6b6f48' } },
   tool_rig: { name: 'Tool Rig', pal: { pack: '#d6a62a' } },
   triage: { name: 'Triage Pack', pal: { pack: '#e4e8e4' } },
@@ -494,7 +495,7 @@ function drawPack(S0) {
   const id = BACKPACKS[S0.opts.backpack] ? S0.opts.backpack : 'none';
   if (id === 'none') return; // drawTorso adds the carrier's back panel instead
   const S = { ...S0, pal: { ...S0.pal, ...BACKPACKS[id].pal, accent: S0.pal.accent } };
-  ({ radio: packAssault, shield: packVanguard, tools: packEngineer, medic: packMedic })[id](S);
+  (packTop[id] || { radio: packAssault, shield: packVanguard, tools: packEngineer, medic: packMedic }[id])(S);
   // pack shoulder straps
   const { c, P, pal, K } = S;
   for (const s of [-1, 1]) {
