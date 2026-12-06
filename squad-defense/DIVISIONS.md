@@ -170,3 +170,10 @@ Ideas floated and not chosen: a mission-end drop of "a sure division plus a few 
 - Marksman and Air Wing no longer wait on scarce data; they need their own packs instead. That also fixes the data bottleneck I flagged.
 - Pack gates probably sit on pages, or on flagship items, so the rare pack gates the rare item. [Open]
 - Each pack is an optional objective: a risk-and-reward choice during a mission (a detour, noise, carrying it out). That fits the carry-it-or-lose-it loot rule.
+
+### Pack and cost rules [Decided, 2026-12-06]
+- **Unlocking a page needs data packs** of that division.
+- **General items** cost resources only (scrap plus the division's resource), priced per item with rarity.
+- **Specialized items** (for example the Railgun, the backpack launcher, suppressed guns, orbital barrage) need data packs as well as resources.
+- **Noise:** all movement makes noise, not only shots. Heavy armor and sprinting are louder, light armor is quieter. [Decided]
+- Open details: how many packs a page needs, and whether higher pages need more. [Open]
