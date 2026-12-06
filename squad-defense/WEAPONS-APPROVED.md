@@ -159,3 +159,6 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 - Air Wing. Health -10, move +5%, footstep noise 4 tiles. Weight class + look only, no effects.
 - Look: pale blue and white padded suit, orange shoulder panels, round visor helmet, wing patch on chest.
 - (Gantry Flight Rig medium set dropped.)
+
+### Clear Head (Air Wing personal perk) - APPROVED as pitched
+- While no bug is within 8 tiles, move +6%. Switches off when a bug gets close. Needs no specific item held. Look: thin pale blue HUD ring that fills while active.
