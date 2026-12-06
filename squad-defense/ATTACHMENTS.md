@@ -46,3 +46,7 @@ status: RULES AND SLOTS APPROVED by Doc 09:41Z. Individual attachments pitched o
 ### BP6 Steady Bipod (grip; Marksman and LMG types; Marksman page 3, rare) - APPROVED as pitched
 - Standing still 1 s: spread -30%, recoil removed. Auto-folds when you move; re-deploying takes 1 s. -10% move speed while carried. No tags, no noise change.
 - Look: two thin steel legs folded under the barrel, rubber feet, small blue light when set.
+
+### MZ3 Skyline Compensator (muzzle; AR, SMG, Pistol; Air Wing page 1, common) - APPROVED as pitched
+- Spread -20%, recoil -15%, noise +2. Range unchanged. No tags.
+- Look: short blunt muzzle cap with three side vents, pale blue with a thin white band.
