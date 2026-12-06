@@ -1,0 +1,28 @@
+name: Build Squad Defense host exe
+
+# Makes the one-file Windows host program. Run it from the Actions tab ("Run workflow"),
+# then download SquadDefenseHost from the run's Artifacts.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/alpha-server-*']
+    paths: ['squad-defense/**', '.github/workflows/build-host-exe.yml']
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: squad-defense
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SquadDefenseHost
+          path: squad-defense/dist/exe/SquadDefenseHost.exe

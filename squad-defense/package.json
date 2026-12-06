@@ -8,6 +8,16 @@
     "test": "node --test test/*.test.js",
     "balance": "node tools/balance.mjs",
     "serve": "python3 -m http.server 8000",
-    "build": "node tools/build-single.mjs"
+    "build": "node tools/build-single.mjs",
+    "host": "node server/run.mjs --open",
+    "host:tunnel": "node server/run.mjs --open --tunnel",
+    "build:exe": "node tools/build-exe.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "postject": "^1.0.0-alpha.6"
   }
 }

@@ -163,3 +163,13 @@ From milestone 1, still open:
 13. **Elites and bosses:** one boss so far (the Broodmother). What else, and should bosses have weak points?
 
 **Loadout pictures:** every weapon, item, support call, armor, helmet and implant has a drawn picture next to its stats (`client/gearart.js`; weapons and armor reuse the soldier art), and the Loadout panel shows your soldier wearing and holding what you picked. On the ship you walk unarmed; in missions the gun is drawn over the hands.
+
+## Playing online (0.1 alpha)
+
+The host PC is the server. Nothing is stored online; each player's progress stays in their own browser.
+
+- **One file for Windows:** `SquadDefenseHost.exe` (see `tools/build-exe.mjs`, or the "Build Squad Defense host exe" GitHub Action). Double-click it. Windows may say "unknown publisher" because the file is not code-signed: More info, then Run anyway.
+- **From source:** `npm install`, then `npm run host` (or `npm run host:tunnel` for an internet link; needs `cloudflared`).
+- The host opens their own address in a browser, presses **Play online with friends**, **Host a game**, and sends friends the address plus the 4-letter room code. Same Wi-Fi: the `192.168...` address the window prints. Over the internet: the tunnel link.
+- Up to 4 people per room; bots fill the squad. If someone drops, a bot takes over their soldier.
+- Code: `src/net/` (rooms and snapshots, tested without sockets), `server/` (host, launcher, exe entry), `client/net.js` (lobby and connection).

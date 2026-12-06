@@ -57,6 +57,8 @@
   button { background: var(--accent); color: #1a1405; border: 0; border-radius: 3px; padding: 10px 20px; font: inherit; font-weight: 700; cursor: pointer; }
   button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
   .goreSeg button { padding: 3px 10px; margin-left: 4px; } .goreSeg button.on { background: var(--accent); color: #1a1405; border-color: var(--accent); }
+  .roomcode { color: var(--accent); letter-spacing: 8px; font-size: 40px; font-variant-numeric: tabular-nums; }
+  .lobbycard { max-width: 620px; } .lberr { color: #ff9a8a; min-height: 1.4em; margin: 8px 0 0; }
   table { border-collapse: collapse; width: 100%; font-size: 13px; }
   th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
   th { color: var(--dim); font-weight: 600; }
@@ -175,6 +177,7 @@
         <div class="mtitle" id="sumMission"></div>
         <div class="msub" id="sumMissionSub"></div>
         <button id="deploy" class="big" type="button">Deploy</button>
+        <button id="online" class="ghost wide" type="button">Play online with friends</button>
         <button class="ghost wide" data-go="mission" type="button">Change mission</button>
       </div>
       <div class="sumcard" data-go="loadout">
@@ -232,6 +235,8 @@
     </div>
   </div>
 </div>
+
+<div id="lobby" class="screen hidden" style="z-index:30"></div>
 
 <div id="pause" class="screen hidden">
   <div class="card" style="max-width:420px;text-align:center;margin-top:18vh">

@@ -21,6 +21,8 @@ import { createHub } from './hub.js';
 import { GAME_WEAPON_ART, drawSoldier } from '../art/soldier.js';
 import { drawGear } from './gearart.js';
 import { renderTreeMap } from './tree.js';
+import { applySnapshot } from '../src/net/shared.js';
+import { createLobby } from './net.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -248,8 +250,11 @@ let acc = 0, last = 0, paused = false, running = false;
 let banner = { text: '', sub: '', until: 0 };
 let lastSeed = '', lastSize = 4, lastMode = 'op';
 let breachShownUntil = 0;
+// online play: the host server runs the mission; this page sends inputs and draws snapshots
+let online = null; // { net, you, snapMs, snapAt, inputAcc }
 
 function deploy(seed, size, mode) {
+  lastOnline = false;
   const build = fitChoice();
   saveChoice(choice);
   lastSeed = seed; lastSize = size; lastMode = mode;
@@ -270,10 +275,64 @@ function deploy(seed, size, mode) {
 }
 
 $('deploy').onclick = () => deploy($('seed').value.trim() || randomSeed(), choice.size, choice.mode);
-$('again').onclick = () => deploy(lastSeed, lastSize, lastMode);
-$('newMission').onclick = () => { $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('seed').value = randomSeed(); renderMenu(); hub.start(); };
+$('again').onclick = () => { if (lastOnline) { $('over').classList.add('hidden'); lobby.showRoom(); } else deploy(lastSeed, lastSize, lastMode); };
+
+// ---- Online play -----------------------------------------------------------------
+let lastOnline = false;
+const lobby = createLobby($('lobby'), {
+  getBuild: () => fitChoice(),
+  onBack: () => { lobby.hide(); $('menu').classList.remove('hidden'); hub.start(); },
+  onStart: (m, net) => startOnline(m, net),
+  onSnap: (m) => onSnap(m),
+  onClose: () => { if (online) connectionLost(); },
+});
+$('online').onclick = () => { closePanel(); hub.stop(); $('menu').classList.add('hidden'); lobby.show(); };
+// a shared link ends in #join=CODE: open the lobby with the code filled in
+{ const m = /#join=([A-Za-z0-9]{4})/.exec(location.hash); if (m) { $('menu').classList.add('hidden'); hub.stop(); lobby.show({ code: m[1].toUpperCase() }); } }
+
+function startOnline(m, net) {
+  lastOnline = true;
+  saveChoice(choice);
+  state = createMission({ seed: m.seed, mode: m.mode, players: m.players });
+  renderer.reset(); hintsSeen.clear(); $('hint').classList.add('faded');
+  $('obj').classList.toggle('hidden', m.mode !== 'op');
+  $('mini').classList.toggle('hidden', m.mode !== 'op');
+  human = state.players.find((p) => p.id === m.you);
+  prev = new Map();
+  const snapMs = (1000 / m.tickRate) * m.snapEvery;
+  online = { net, you: m.you, snapMs, snapAt: performance.now(), inputAcc: 0 };
+  acc = 0; last = performance.now(); paused = false; running = true;
+  hub.stop(); closePanel(); lobby.hide();
+  $('menu').classList.add('hidden'); $('over').classList.add('hidden'); $('pause').classList.add('hidden');
+  $('hud').classList.remove('hidden');
+  showBanner('Boots on the ground', 'Finish every objective (under the map), then reach the landing zone. Your squad is in the same mission.', 7);
+  requestAnimationFrame(frame);
+}
+
+function onSnap(m) {
+  if (!online || !state) return;
+  snapshot();
+  applySnapshot(state, m);
+  human = state.players.find((p) => p.id === online.you) || human;
+  renderer.addEvents(state);
+  announce(state);
+  online.snapAt = performance.now();
+}
+
+function connectionLost() {
+  if (!running) { online = null; return; }
+  running = false; online = null;
+  $('overTitle').textContent = 'Connection lost';
+  $('overGain').innerHTML = 'The host closed the game or the network dropped. Nothing from this mission was saved.';
+  $('overSub').textContent = '';
+  $('overStats').innerHTML = '';
+  $('again').classList.add('hidden');
+  $('over').classList.remove('hidden'); $('hud').classList.add('hidden');
+}
+
+$('newMission').onclick = () => { if (lastOnline) { lobby.leave(); lastOnline = false; } $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('seed').value = randomSeed(); renderMenu(); hub.start(); };
 $('resume').onclick = () => setPaused(false);
-$('quit').onclick = () => { running = false; $('pause').classList.add('hidden'); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); hub.start(); };
+$('quit').onclick = () => { if (online) { lobby.leave(); online = null; } running = false; $('pause').classList.add('hidden'); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); hub.start(); };
 
 function setPaused(v) {
   paused = v;
@@ -384,7 +443,13 @@ function snapshot() {
 
 function frame(now) {
   if (!running) return;
-  if (!paused) {
+  if (online) {
+    // inputs go up at the tick rate; the world comes down in snapshots (onSnap), drawn interpolated
+    online.inputAcc += Math.min(250, now - last);
+    last = now;
+    while (online.inputAcc >= STEP_MS) { online.net?.send({ t: 'input', ...humanInput() }); online.inputAcc -= STEP_MS; }
+    acc = Math.min(online.snapMs, now - online.snapAt);
+  } else if (!paused) {
     acc += Math.min(250, now - last);
     last = now;
     while (acc >= STEP_MS && !state.result) {
@@ -404,7 +469,7 @@ function frame(now) {
     mouse: { x: mxw, y: myw },
     showExtract: state.op ? true : state.waveIndex >= state.waves.length,
   };
-  renderer.draw(state, prev, state.result ? 1 : Math.min(1, acc / STEP_MS), view);
+  renderer.draw(state, prev, state.result ? 1 : Math.min(1, online ? acc / online.snapMs : acc / STEP_MS), view);
   drawHud();
   contextHints();
   if (state.result) { gameOver(); return; }
@@ -507,6 +572,9 @@ function drawObjectives(s) {
 
 function gameOver() {
   running = false;
+  $('again').classList.remove('hidden');
+  $('again').textContent = lastOnline ? 'Back to the room' : 'Replay this seed';
+  online = null; // the room itself stays open for another mission
   const s = state;
   $('overTitle').textContent = s.result === 'win' ? 'Extracted' : 'Mission failed';
   const sum = missionSummary(s, human);
