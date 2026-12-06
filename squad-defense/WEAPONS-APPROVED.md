@@ -49,3 +49,6 @@ Power Hammer (primary melee, two-handed), Shock Trooper page 3. 40 swings per mi
 
 ## EX40 Thumper (approved 2026-12-06)
 Grenade launcher (secondary Explosive, one-handed), Explosives page 2. RPM 100, damage 60 splash, armor pen 3, mag 6, reserve 4 spare reloads (24), reload 3.0 s, arcing range 12, noise 20, bullet L, tags explosive.
+
+## EX110 Pike (approved 2026-12-06)
+Rocket Launcher (support weapon, two-handed), Explosives page 3, needs a data pack. RPM 40, damage 110 splash, armor pen 4, 1 loaded, 8 rockets in reserve (needs the Reload Rig backpack), reload 2.5 s, range 18, noise 24, bullet XL, tags explosive, plate-breaker.
