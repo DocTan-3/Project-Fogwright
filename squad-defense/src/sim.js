@@ -90,7 +90,7 @@ export function createMission(opts) {
   const seed = String(opts.seed ?? 1);
   const mode = opts.mode ?? 'defense';
   const op = mode === 'op';
-  const map = op ? generateOpMap(seed) : generateMap(seed);
+  const map = op ? generateOpMap(seed, { w: opts.mapW, h: opts.mapH }) : generateMap(seed);
   const n = opts.players.length;
   if (n < 1 || n > RULES.maxPlayerCap) throw new Error(`player count ${n} out of range`);
   const scale = headcountScale(n);

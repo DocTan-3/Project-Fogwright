@@ -58,3 +58,12 @@ test('no bug gets stuck in simulated missions', () => {
   }
   assert.deepEqual(stuck, []);
 });
+
+test('missions take a map size, and everything works on bigger maps', () => {
+  for (const [w, h] of [[96, 72], [192, 144]]) {
+    const s = createMission({ seed: 'size', mode: 'op', mapW: w, mapH: h, players: buildSquad('size', 4) });
+    assert.equal(s.map.w, w); assert.equal(s.map.h, h);
+    for (let t = 0; t < 200; t++) step(s, {});
+    assert.ok(s.players.every((p) => p.x > 0 && p.x < w && p.y > 0 && p.y < h));
+  }
+});
