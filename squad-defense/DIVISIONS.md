@@ -204,3 +204,5 @@ Choosable perks (decided 2026-12-06): one perk is picked before each mission fro
 Armor rule (decided 2026-12-06): armor sets have no named effects. Armor is a weight class (light, medium, heavy) that sets health, move speed and footstep noise, plus its look. Special effects come only from the choosable perks. Lighter armor is quieter; heavier armor is louder.
 
 A division does not need all three armor weight classes (decided 2026-12-06). Each division carries the classes that fit its theme; the rest can come from other divisions.
+
+Two kinds of choosable perks (decided 2026-12-06): a **personal** perk that helps only you, and a **team** perk that helps the whole squad. Steady Breath is a personal perk. Open: whether you pick one of each before a mission, and whether a squad can stack the same team perk.
