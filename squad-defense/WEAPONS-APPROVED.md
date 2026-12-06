@@ -82,3 +82,6 @@ Steady Breath (personal perk, page 3): hold still 1.5 s, next Marksman shot +25%
 
 ## Tool Rig (approved 2026-12-06)
 Backpack, Combat Engineers page 3. Support call cooldowns -15%, deployables last 10 s longer or have +10% health, move speed -3%. Takes the backpack slot.
+
+## Foam Charge (approved 2026-12-06)
+Throwable, Combat Engineers page 2. 2 charges per mission, throw range 10, fuse 1 s, blocks a 3 tile line for 8 s (health 150), no damage, noise 8.
