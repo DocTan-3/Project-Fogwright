@@ -390,7 +390,16 @@ function updatePlayer(state, p, inp) {
   // aim
   if (inp.ax !== undefined && inp.ay !== undefined) {
     const a = norm(inp.ax - p.x, inp.ay - p.y);
-    if (a.l > 0.05) { p.fx = a.x; p.fy = a.y; }
+    if (a.l > 0.05) {
+      if (!p.bot) { p.fx = a.x; p.fy = a.y; } else {
+        // bots swing their aim round at a limited speed instead of snapping to the target
+        const cur = Math.atan2(p.fy, p.fx);
+        let da = Math.atan2(a.y, a.x) - cur;
+        da = Math.atan2(Math.sin(da), Math.cos(da));
+        const step = Math.max(-RULES.botTurn, Math.min(RULES.botTurn, da));
+        p.fx = Math.cos(cur + step); p.fy = Math.sin(cur + step);
+      }
+    }
   }
   // weapons
   if (inp.swap) {

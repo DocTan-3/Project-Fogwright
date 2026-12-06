@@ -29,7 +29,6 @@ const COLORS = {
   skitter: '#d8b36a', warrior: '#e0524f', spitter: '#7bd64a', ravager: '#a8683a', broodmother: '#b04fd8', nest: '#8a3f6e',
   elite: '#ffd34d', base: '#2f6f8f', baseInner: '#8fd3ff', hive: '#6e2a2a',
 };
-const TERRAIN_PX = 16;
 
 export function createRenderer(canvas, mini) {
   const ctx = canvas.getContext('2d');
@@ -109,7 +108,7 @@ export function createRenderer(canvas, mini) {
 
   function draw(state, prev, alpha, view) {
     if (terrainFor !== state.map) {
-      terrain = buildTerrain(state.map, TERRAIN_PX);
+      terrain = buildTerrain(state.map);
       miniTerrain = buildMiniTerrain(state.map);
       terrainFor = state.map;
       gore.setMap(state.map);
@@ -127,7 +126,7 @@ export function createRenderer(canvas, mini) {
     ctx.fillStyle = '#0b0d0a';
     ctx.fillRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(terrain, ox, oy, state.map.w * scale, state.map.h * scale);
+    terrain.draw(ctx, ox, oy, scale, W, H, window.devicePixelRatio || 1);
     const tNow = performance.now();
     gore.update(view.paused ? 0 : Math.min(0.05, (tNow - lastDraw) / 1000));
     lastDraw = tNow;

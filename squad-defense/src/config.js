@@ -14,6 +14,7 @@ export const RULES = {
   prepTicks: sec(20),
   intermissionTicks: sec(10),
   playerHp: 100,
+  botTurn: 0.14, // radians per tick a bot can swing its aim (about 160 degrees a second)
   playerSpeed: 4.2, // tiles per second
   // stamina: hold run (Shift) to sprint; running and exertion drain it, resting refills it
   stamina: 100,
@@ -181,8 +182,8 @@ export const LOADOUT_SLOTS = { items: 2, stratagems: 4 };
 // armor: [front, side, rear]. turn: how fast a bug swings round to face where it is going or what
 // it attacks (share of the gap closed per tick); slow turners are the ones worth flanking.
 export const ENEMIES = {
-  skitter: { name: 'Skitterling', armor: [0, 0, 0], turn: 0.5, role: 'swarm', hp: 30, speed: 3.2, radius: 0.3, dmg: 6, rate: 10, cost: 1, firstWave: 1 },
-  warrior: { name: 'Warrior Bug', armor: [1, 0, 0], turn: 0.3, role: 'melee', hp: 80, speed: 1.8, radius: 0.42, dmg: 12, rate: 16, cost: 2, firstWave: 1 },
+  skitter: { name: 'Skitterling', armor: [0, 0, 0], turn: 0.3, role: 'swarm', hp: 30, speed: 3.2, radius: 0.3, dmg: 6, rate: 10, cost: 1, firstWave: 1 },
+  warrior: { name: 'Warrior Bug', armor: [1, 0, 0], turn: 0.2, role: 'melee', hp: 80, speed: 1.8, radius: 0.42, dmg: 12, rate: 16, cost: 2, firstWave: 1 },
   spitter: { name: 'Acid Spitter', armor: [0, 0, 0], turn: 0.25, role: 'ranged', hp: 60, speed: 1.6, radius: 0.4, dmg: 10, rate: 30, range: 6, shotSpeed: 10, cost: 3, firstWave: 3 },
   ravager: { name: 'Ravager', armor: [2, 1, 0], turn: 0.1, role: 'heavy', hp: 420, speed: 1.1, radius: 0.7, dmg: 40, rate: 30, cost: 8, firstWave: 4, deviceMult: 2 },
   // nests are structures: they never move and spawn bugs while the squad is near; explosives hurt double
