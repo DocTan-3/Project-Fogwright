@@ -53,6 +53,46 @@ Each completed objective gives +1 reinforcement and +40 scrap each, and raises t
 
 `visibleEnemyIds(state, squad)` in `src/vision.js` is a pure function of the state, so a server can send each squad only what it sees.
 
+### Armor and flanking
+
+Bugs carry armor on three plates (front, side, rear), and every weapon, device, grenade and stratagem has an armor-penetration (AP) value. This works the way Helldivers does it:
+
+- **AP above the plate:** full damage.
+- **AP equal to the plate:** 60% damage.
+- **AP below the plate:** the hit bounces off. You see a white spark, and the shot stops.
+- **Rear hits** are weak spots and do 25% extra damage.
+- **Blasts** (grenades, rockets, napalm, mines, fuel tanks) wrap around the bug, so they test the side plate.
+
+Bugs turn toward where they walk or what they attack, each at its own speed. Heavy bugs turn slowly. A bug chasing one squadmate shows its side and back to the others, which is where flanking pays off. Plates are drawn as grey arcs on the bug: thicker and brighter means heavier.
+
+| Bug | Front | Side | Rear | Turns |
+| --- | --- | --- | --- | --- |
+| Skitterling | 0 | 0 | 0 | fast |
+| Warrior Bug | 1 | 0 | 0 | quick |
+| Acid Spitter | 0 | 0 | 0 | quick |
+| Ravager | 2 | 1 | 0 | slow |
+| Broodmother | 3 | 2 | 1 | very slow |
+| Bug Nest | 2 | 2 | 2 | never moves |
+
+Elites get +1 front armor.
+
+| AP | Weapons and tools |
+| --- | --- |
+| 1 light | SMG, Combat Shotgun, Sidearm, Machine Pistol |
+| 2 medium | Assault Rifle, Battle Rifle, Service Carbine, LMG, Sentry Turret |
+| 3 heavy | Marksman Rifle, Magnum, Breaching Shotgun, Flamethrower, Grenade Launcher, Frag Grenade, Heavy Sentry |
+| 4 anti-tank | Rocket Launcher, Railgun, Mine, Napalm Strike, Supply Pod impact, fuel tanks |
+
+So a light weapon needs to flank Warriors, and needs to get behind Ravagers. Medium weapons need the flank on a Ravager's front or a Broodmother's side. Heavy and anti-tank weapons get through from almost anywhere.
+
+Bots understand armor:
+- they swap to the gun that gets through
+- they hold fire rather than waste shots that would bounce
+- they prefer targets they can hurt
+- when nothing they carry penetrates, they circle round toward the bug's softer side or back
+
+Armor values live in `ENEMIES[*].armor` and `ARMOR` (`src/config.js`); the rules are in `src/armor.js`.
+
 ### Bot personalities (for review)
 
 Each bot rolls one personality. They are data in `PERSONALITIES` (`src/config.js`): seven traits from 0 to 1, and the bot logic reads only the traits, so new personalities need no code.
@@ -102,6 +142,7 @@ Everything else is classless; each player picks 2 of each:
 | `src/opmap.js` | Operation map: heightmap, cliffs and ramps, ruins, fuel tanks, drop and landing zones, objective sites, connectivity checks. |
 | `src/ops.js` | Operation rules: objectives, extraction, and the threat/spawn director. |
 | `src/vision.js` | View cones and shared squad vision, as a pure function of the state. |
+| `src/armor.js` | Armor facing and penetration rules, shared by the simulation and the bots. |
 | `src/waves.js` | Wave plan from seed and headcount: themes, budgets, elites, bosses, spawn schedule. |
 | `src/pathing.js` | Dijkstra flow field toward the base (bugs) and toward any tile (bots). |
 | `src/sim.js` | The simulation: `createMission(opts)` and `step(state, inputs)`. |
@@ -120,23 +161,25 @@ Everything else is classless; each player picks 2 of each:
 - Every player carries a `squad` number and vision is per squad, so two squads on one map can come later without reshaping the state. Only one squad is built today.
 - Determinism holds within one JavaScript engine. Cross-engine lockstep would need fixed-point maths; an authoritative server avoids that need.
 
-## Balance runner, milestone 2 results
+## Balance runner, latest results
 
-The target is "impossible odds": bots should lose most missions, but not nearly all of them.
+The target is "impossible odds": bots should lose most missions, but not nearly all of them. Armor made both modes much harder at first (Operation fell to 7%, Hold the base to 3%), so spawn pressure was lowered to make room for it:
+- Operation: roaming and breach budgets cut by about 25%.
+- Hold the base: wave pressure went from 1.18 down to 0.9. The armor now supplies the difficulty.
+- The Service Carbine got +3 damage.
 
 **Operations** ([BALANCE-op.md](BALANCE-op.md)): 200 four-player missions, plus 30 each at 4, 8 and 12 players.
-- Bots win **25%** at 4 players. Headcount holds steady: 23% at 4, 30% at 8, 27% at 12.
-- Most losses come at the very end: squads finish their objectives (94 to 99% of each type get done) and then die holding the landing zone (127 of 200 missions end with "nobody made the dropship").
-- Missions are short, at about **4.7 minutes**. See open question 1.
-- Classes are even on win rate. Assault and Combat Medic deal about 30% of squad damage each, Engineer and Vanguard about 20%.
-- Combat Medic: Marksman Rifle squads win 31% against 18% for the Service Carbine.
-- Personalities land between 21% (Lone Wolf) and 28% (Hothead).
+- Bots win **27%**, and 40 / 30 / 37% at 4 / 8 / 12 players.
+- Squads finish their objectives (93 to 100% of each type get done). Most losses are at the landing zone: 115 of 200 end with "nobody made the dropship".
+- Missions are short, about **4.7 minutes**. See open question 1.
+- Combat Medic: Marksman Rifle squads win 33% against 21% for the Service Carbine.
 
 **Hold the base** ([BALANCE.md](BALANCE.md)): 200 four-player missions, plus 30 each at 4, 8 and 12 players.
-- Spawn pressure is up 18% over milestone 1. Bots win **26%** (down from 53%), and 13% / 33% / 20% at 4 / 8 / 12 players.
-- Battle Rifle beats Assault Rifle. Marksman Rifle squads win 38% against 12% for the Service Carbine. The Carbine looks weak in both modes.
+- Bots win **26%**, and 30 / 33 / 17% at 4 / 8 / 12 players.
+- Armor favors heavy AP. Marksman Rifle squads win 40% against 9% for the Service Carbine, the biggest gap in the game.
+- The Assault's Grenade Launcher causes the most friendly fire.
 
-**Friendly fire fix.** Bots used to hold fire on a schedule and still shot squadmates often: about 400 team damage per player per mission in operations. Now every bot checks its line of fire every shot, and discipline sets how much room it leaves. Team damage fell to about 40, with Hotheads still the worst at 72.
+**Friendly fire.** Bots now check their line of fire on every shot, and discipline sets how much room they leave. That cut team damage about tenfold compared with the first milestone 2 build.
 
 These are bot-played numbers, so they measure what bots do well.
 
@@ -151,15 +194,17 @@ Milestone 2:
 5. **Two squads on one map:** players and vision already carry a squad number. When this comes, co-op on separate objectives, or competitive?
 6. **High ground:** the height hook exists. Should high ground add range, accuracy or vision later?
 7. **Bot personalities:** the six above. Add, cut or rename any? Should the human pick the bots' personalities, or should they stay random?
-8. **Carbine and Marksman Rifle:** Marksman squads win much more in both modes. Buff the Carbine or trim the Marksman's piercing?
+8. **Carbine and Marksman Rifle:** Marksman squads win much more, and armor widened the gap (heavy AP gets through Ravager fronts). Make the Carbine medium-plus, give the Combat Medic a heavy secondary, or trim the Marksman?
+9. **Armor strictness:** hits below the armor do nothing, Helldivers style. Should they chip a little (say 10%) instead, so light weapons are never useless? Are the armor values per bug right?
+10. **Dedicated anti-armor support:** right now the Rocket Launcher is a Vanguard secondary. Should heavy weapons like a bazooka or recoilless rifle be classless stratagem drops (call one in, carry it), as in Helldivers?
 
 From milestone 1, still open:
 
-9. **Classes:** each class has a small perk. Keep them, grow them into class abilities, or remove them?
-10. **Reinforcements:** the pool is squad size + 2, +1 per cleared wave or objective. Should downed players also be revivable by squadmates?
-11. **Friendly fire strength:** full damage for bullets and explosions right now. Keep it full like Helldivers?
-12. **Scrap:** each player has their own. A shared team pool would make building more of a team decision.
-13. **Stratagem slots:** any 2 of 4. Make it 1 utility + 1 strong, or more slots unlocked through progression?
-14. **Elites and bosses:** one boss so far (the Broodmother). What else, and should bosses have weak points?
-15. **Headhunter:** the Railgun is in the data, ready for a fifth class.
-16. **Persistent loadouts and the personal ship hub** are later milestones. What unlocks between missions?
+11. **Classes:** each class has a small perk. Keep them, grow them into class abilities, or remove them?
+12. **Reinforcements:** the pool is squad size + 2, +1 per cleared wave or objective. Should downed players also be revivable by squadmates?
+13. **Friendly fire strength:** full damage for bullets and explosions right now. Keep it full like Helldivers?
+14. **Scrap:** each player has their own. A shared team pool would make building more of a team decision.
+15. **Stratagem slots:** any 2 of 4. Make it 1 utility + 1 strong, or more slots unlocked through progression?
+16. **Elites and bosses:** one boss so far (the Broodmother). What else, and should bosses have weak points?
+17. **Headhunter:** the Railgun is in the data, ready for a fifth class.
+18. **Persistent loadouts and the personal ship hub** are later milestones. What unlocks between missions?

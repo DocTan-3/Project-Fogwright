@@ -2,6 +2,7 @@
 // so bots can fill any empty slot, locally now and on a server later. Bot memory lives in
 // p.brain (plain data inside the state), so bot behaviour is part of the deterministic replay.
 
+import { hitMult } from './armor.js';
 import { rand, randInt } from './rng.js';
 import { ENEMIES, ITEMS, PERSONALITIES, RULES, WEAPONS } from './config.js';
 import { isRock } from './map.js';
@@ -32,6 +33,7 @@ export function botInput(state, p) {
     blockedShot = !clearShot(state, p, target, w, P.discipline);
     inp.fire = !blockedShot;
     if (chooseWeapon(state, p, target)) inp.swap = true;
+    if (gunMult(p, p.slot, target) === 0 && gunMult(p, 1 - p.slot, target) === 0) inp.fire = false; // it would only bounce
   } else if (g.mag < w.mag * 0.5 && g.reloadLeft === 0) {
     inp.reload = true;
   }
@@ -70,6 +72,15 @@ export function botInput(state, p) {
     // back off, toward the squad (operations) or the base (defense)
     const home = op ? squadAnchor(state, p) || p : state.base;
     inp.mx = p.x - target.x + (home.x - p.x) * 0.3; inp.my = p.y - target.y + (home.y - p.y) * 0.3;
+  } else if (target && !holdingZone && !hurt && Math.max(gunMult(p, 0, target), gunMult(p, 1, target)) === 0) {
+    // armor faces us and nothing we carry gets through: circle round toward its softer side or back,
+    // keeping some distance
+    const ox = p.x - target.x, oy = p.y - target.y;
+    const d = Math.hypot(ox, oy) || 1;
+    let tx = -oy, ty = ox;
+    if (tx * -target.fx + ty * -target.fy < 0) { tx = -tx; ty = -ty; }
+    const pull = d < 4 ? 0.6 : d > 7 ? -0.6 : 0;
+    inp.mx = tx / d + (ox / d) * pull; inp.my = ty / d + (oy / d) * pull;
   } else if (target && (close || P.aggression > 0.8) && dist(p, target) > w.range * (close ? 0.6 : 0.5) && !hurt && !holdingZone) {
     inp.mx = target.x - p.x; inp.my = target.y - p.y;
   } else if (blockedShot && !holdingZone) {
@@ -302,6 +313,14 @@ function los(state, a, b) {
 }
 
 // Bots only shoot what the squad can see (shared view cones), within range and line of fire.
+// damage multiplier of gun slot gi against bug e from where p stands (0 when out of ammo or it bounces)
+function gunMult(p, gi, e) {
+  const g = p.guns[gi];
+  const w = WEAPONS[g.id];
+  if (!w.infinite && !g.mag && !g.reserve) return 0;
+  return hitMult(e, w.ap, p.x, p.y, !!w.splash);
+}
+
 function pickTarget(state, p, w) {
   let best = null, bs = Infinity;
   const range = w.range + 0.5;
@@ -311,7 +330,8 @@ function pickTarget(state, p, w) {
     const d = dist(e, p);
     if (d > range) continue;
     const role = ENEMIES[e.type].role;
-    const score = d + (state.base ? baseDist(state, e.x, e.y) * 0.4 : 0) - (role === 'ranged' ? 1.5 : 0) + (role === 'structure' ? 8 : 0);
+    const pen = Math.max(gunMult(p, 0, e), gunMult(p, 1, e));
+    const score = d + (state.base ? baseDist(state, e.x, e.y) * 0.4 : 0) - (role === 'ranged' ? 1.5 : 0) + (role === 'structure' ? 8 : 0) + (pen === 0 ? 5 : pen < 1 ? 1.5 : 0);
     if (score < bs && los(state, p, e)) { bs = score; best = e; }
   }
   return best;
@@ -334,6 +354,15 @@ function clusterAt(state, x, y, r) {
 
 // Returns true when the bot should swap weapons this tick.
 function chooseWeapon(state, p, target) {
+  // armor first: never stay on a gun that bounces when the other one gets through, never swap to one that bounces
+  const here = gunMult(p, p.slot, target), other = gunMult(p, 1 - p.slot, target);
+  if (here === 0 && other > 0) return true;
+  if (other === 0 && here > 0) return false;
+  if (other > here * 1.5) return true;
+  return other * 1.5 >= here && roleSwap(state, p, target);
+}
+
+function roleSwap(state, p, target) {
   const sec = WEAPONS[p.guns[1].id];
   if (!sec.splash) {
     // close-range secondary (e.g. breaching shotgun): use it when something is in your face

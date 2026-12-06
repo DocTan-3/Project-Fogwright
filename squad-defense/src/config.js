@@ -58,26 +58,27 @@ export function headcountScale(players) {
 // ---- Weapons -------------------------------------------------------------
 // dmg per pellet, rate = ticks between shots, mag, reserve (infinite for sidearms),
 // reload ticks, range tiles, speed tiles/s, spread (sideways drift per tile), pellets,
-// pierce (extra enemies a shot passes through), splash radius.
+// pierce (extra enemies a shot passes through), splash radius. ap: armor penetration, 1 light,
+// 2 medium, 3 heavy, 4 anti-tank (see ARMOR below).
 // view: [range in tiles, cosine of the cone's half-angle]: the active weapon sets your view cone
 // (long and narrow for rifles, short and wide for close weapons). Cosines keep trig out of the sim.
 export const WEAPONS = {
-  assault_rifle: { name: 'Assault Rifle', view: [15, 0.866], dmg: 15, rate: 3, mag: 30, reserve: 210, reload: sec(1.8), range: 14, speed: 40, spread: 0.04, pellets: 1, pierce: 0, splash: 0 },
-  battle_rifle: { name: 'Battle Rifle', view: [18, 0.906], dmg: 32, rate: 6, mag: 20, reserve: 140, reload: sec(2), range: 16, speed: 44, spread: 0.02, pellets: 1, pierce: 1, splash: 0 },
-  carbine: { name: 'Service Carbine', view: [15, 0.866], dmg: 13, rate: 3, mag: 30, reserve: 180, reload: sec(1.6), range: 13, speed: 40, spread: 0.05, pellets: 1, pierce: 0, splash: 0 },
-  marksman_rifle: { name: 'Marksman Rifle', view: [22, 0.966], dmg: 48, rate: 8, mag: 15, reserve: 90, reload: sec(2), range: 20, speed: 55, spread: 0.01, pellets: 1, pierce: 2, splash: 0 },
-  smg: { name: 'SMG', view: [10, 0.707], dmg: 10, rate: 2, mag: 40, reserve: 240, reload: sec(1.6), range: 10, speed: 36, spread: 0.08, pellets: 1, pierce: 0, splash: 0 },
-  shotgun: { name: 'Combat Shotgun', view: [9, 0.643], dmg: 13, rate: 14, mag: 8, reserve: 64, reload: sec(2.5), range: 7, speed: 32, spread: 0.22, pellets: 8, pierce: 0, splash: 0 },
-  lmg: { name: 'LMG', view: [14, 0.866], dmg: 13, rate: 2, mag: 100, reserve: 300, reload: sec(4), range: 13, speed: 38, spread: 0.08, pellets: 1, pierce: 0, splash: 0 },
-  flamer: { name: 'Flamethrower', view: [8, 0.574], dmg: 5, rate: 1, mag: 120, reserve: 360, reload: sec(3), range: 4.5, speed: 12, spread: 0.2, pellets: 2, pierce: 3, splash: 0 },
-  breaching_shotgun: { name: 'Breaching Shotgun', view: [8, 0.643], dmg: 16, rate: 18, mag: 2, reserve: 30, reload: sec(1.5), range: 5, speed: 30, spread: 0.3, pellets: 9, pierce: 0, splash: 0 },
-  sidearm: { name: 'Sidearm', view: [12, 0.819], dmg: 18, rate: 5, mag: 12, reserve: 0, infinite: true, reload: sec(1.2), range: 12, speed: 38, spread: 0.03, pellets: 1, pierce: 0, splash: 0 },
-  magnum: { name: 'Magnum', view: [14, 0.906], dmg: 50, rate: 12, mag: 6, reserve: 0, infinite: true, reload: sec(2), range: 14, speed: 44, spread: 0.01, pellets: 1, pierce: 1, splash: 0 },
-  machine_pistol: { name: 'Machine Pistol', view: [10, 0.707], dmg: 9, rate: 2, mag: 25, reserve: 0, infinite: true, reload: sec(1.5), range: 10, speed: 36, spread: 0.1, pellets: 1, pierce: 0, splash: 0 },
-  rocket: { name: 'Rocket Launcher', view: [18, 0.906], dmg: 110, rate: 30, mag: 1, reserve: 8, reload: sec(2.5), range: 18, speed: 18, spread: 0, pellets: 1, pierce: 0, splash: 2.0 },
-  grenade_launcher: { name: 'Grenade Launcher', view: [13, 0.819], dmg: 60, rate: 12, mag: 6, reserve: 24, reload: sec(3), range: 12, speed: 14, spread: 0.03, pellets: 1, pierce: 0, splash: 1.6 },
+  assault_rifle: { name: 'Assault Rifle', ap: 2, view: [15, 0.866], dmg: 15, rate: 3, mag: 30, reserve: 210, reload: sec(1.8), range: 14, speed: 40, spread: 0.04, pellets: 1, pierce: 0, splash: 0 },
+  battle_rifle: { name: 'Battle Rifle', ap: 2, view: [18, 0.906], dmg: 32, rate: 6, mag: 20, reserve: 140, reload: sec(2), range: 16, speed: 44, spread: 0.02, pellets: 1, pierce: 1, splash: 0 },
+  carbine: { name: 'Service Carbine', ap: 2, view: [15, 0.866], dmg: 16, rate: 3, mag: 30, reserve: 180, reload: sec(1.6), range: 13, speed: 40, spread: 0.05, pellets: 1, pierce: 0, splash: 0 },
+  marksman_rifle: { name: 'Marksman Rifle', ap: 3, view: [22, 0.966], dmg: 48, rate: 8, mag: 15, reserve: 90, reload: sec(2), range: 20, speed: 55, spread: 0.01, pellets: 1, pierce: 2, splash: 0 },
+  smg: { name: 'SMG', ap: 1, view: [10, 0.707], dmg: 10, rate: 2, mag: 40, reserve: 240, reload: sec(1.6), range: 10, speed: 36, spread: 0.08, pellets: 1, pierce: 0, splash: 0 },
+  shotgun: { name: 'Combat Shotgun', ap: 1, view: [9, 0.643], dmg: 13, rate: 14, mag: 8, reserve: 64, reload: sec(2.5), range: 7, speed: 32, spread: 0.22, pellets: 8, pierce: 0, splash: 0 },
+  lmg: { name: 'LMG', ap: 2, view: [14, 0.866], dmg: 13, rate: 2, mag: 100, reserve: 300, reload: sec(4), range: 13, speed: 38, spread: 0.08, pellets: 1, pierce: 0, splash: 0 },
+  flamer: { name: 'Flamethrower', ap: 3, view: [8, 0.574], dmg: 5, rate: 1, mag: 120, reserve: 360, reload: sec(3), range: 4.5, speed: 12, spread: 0.2, pellets: 2, pierce: 3, splash: 0 },
+  breaching_shotgun: { name: 'Breaching Shotgun', ap: 3, view: [8, 0.643], dmg: 16, rate: 18, mag: 2, reserve: 30, reload: sec(1.5), range: 5, speed: 30, spread: 0.3, pellets: 9, pierce: 0, splash: 0 },
+  sidearm: { name: 'Sidearm', ap: 1, view: [12, 0.819], dmg: 18, rate: 5, mag: 12, reserve: 0, infinite: true, reload: sec(1.2), range: 12, speed: 38, spread: 0.03, pellets: 1, pierce: 0, splash: 0 },
+  magnum: { name: 'Magnum', ap: 3, view: [14, 0.906], dmg: 50, rate: 12, mag: 6, reserve: 0, infinite: true, reload: sec(2), range: 14, speed: 44, spread: 0.01, pellets: 1, pierce: 1, splash: 0 },
+  machine_pistol: { name: 'Machine Pistol', ap: 1, view: [10, 0.707], dmg: 9, rate: 2, mag: 25, reserve: 0, infinite: true, reload: sec(1.5), range: 10, speed: 36, spread: 0.1, pellets: 1, pierce: 0, splash: 0 },
+  rocket: { name: 'Rocket Launcher', ap: 4, view: [18, 0.906], dmg: 110, rate: 30, mag: 1, reserve: 8, reload: sec(2.5), range: 18, speed: 18, spread: 0, pellets: 1, pierce: 0, splash: 2.0 },
+  grenade_launcher: { name: 'Grenade Launcher', ap: 3, view: [13, 0.819], dmg: 60, rate: 12, mag: 6, reserve: 24, reload: sec(3), range: 12, speed: 14, spread: 0.03, pellets: 1, pierce: 0, splash: 1.6 },
   // reserved for a later fifth class (Headhunter)
-  railgun: { name: 'Railgun', view: [24, 0.974], dmg: 150, rate: 30, mag: 5, reserve: 35, reload: sec(2.5), range: 24, speed: 80, spread: 0, pellets: 1, pierce: 6, splash: 0 },
+  railgun: { name: 'Railgun', ap: 4, view: [24, 0.974], dmg: 150, rate: 30, mag: 5, reserve: 35, reload: sec(2.5), range: 24, speed: 80, spread: 0, pellets: 1, pierce: 6, splash: 0 },
 };
 
 // ---- Classes -------------------------------------------------------------
@@ -105,12 +106,12 @@ export const CLASS_IDS = Object.keys(CLASSES);
 
 // ---- Devices (classless, placed in the world, cost scrap) -----------------
 export const DEVICES = {
-  turret: { name: 'Sentry Turret', cost: 40, hp: 120, range: 7, dmg: 9, rate: 5, speed: 36, spread: 0.05, blocks: true },
-  mine: { name: 'Mine', cost: 15, hp: 30, trigger: 0.7, dmg: 90, splash: 2.0, blocks: false },
+  turret: { name: 'Sentry Turret', ap: 2, cost: 40, hp: 120, range: 7, dmg: 9, rate: 5, speed: 36, spread: 0.05, blocks: true },
+  mine: { name: 'Mine', ap: 4, cost: 15, hp: 30, trigger: 0.7, dmg: 90, splash: 2.0, blocks: false },
   barricade: { name: 'Barricade', cost: 10, hp: 260, blocks: true },
   tar: { name: 'Tar Pit', cost: 20, hp: 9999, radius: 1.3, slow: 0.45, blocks: false },
   // only created by the Heavy Sentry stratagem
-  heavy_sentry: { name: 'Heavy Sentry', cost: 0, hp: 400, range: 9, dmg: 20, rate: 2, speed: 40, spread: 0.06, blocks: true, callOnly: true },
+  heavy_sentry: { name: 'Heavy Sentry', ap: 3, cost: 0, hp: 400, range: 9, dmg: 20, rate: 2, speed: 40, spread: 0.06, blocks: true, callOnly: true },
   // objective structure in operations: upload terminal the squad must defend
   terminal: { name: 'Uplink Terminal', cost: 0, hp: 900, blocks: true, callOnly: true },
 };
@@ -118,7 +119,7 @@ export const DEVICE_IDS = Object.keys(DEVICES).filter((id) => !DEVICES[id].callO
 
 // ---- Backup items (classless, limited charges) ----------------------------
 export const ITEMS = {
-  frag: { name: 'Frag Grenade', charges: 3, range: 8, fuse: sec(1), dmg: 90, splash: 2.2 },
+  frag: { name: 'Frag Grenade', ap: 3, charges: 3, range: 8, fuse: sec(1), dmg: 90, splash: 2.2 },
   medkit: { name: 'Med Kit', charges: 2, heal: 60, radius: 2.5 },
   ammo: { name: 'Ammo Pack', charges: 2, radius: 2.5 },
 };
@@ -130,7 +131,7 @@ export const ITEM_IDS = Object.keys(ITEMS);
 export const STRATAGEMS = {
   resupply: { name: 'Supply Pod', kind: 'utility', cooldown: sec(45), delay: sec(2), range: 12, heal: 50, radius: 3 },
   repair: { name: 'Field Repair', kind: 'utility', cooldown: sec(60), delay: sec(1), range: 999, healPct: 0.12 },
-  napalm: { name: 'Napalm Strike', kind: 'charge', charges: 3, cooldown: sec(8), delay: sec(1.5), range: 22, dmg: 220, splash: 3.5 },
+  napalm: { name: 'Napalm Strike', ap: 4, kind: 'charge', charges: 3, cooldown: sec(8), delay: sec(1.5), range: 22, dmg: 220, splash: 3.5 },
   sentry_drop: { name: 'Heavy Sentry Drop', kind: 'charge', charges: 2, cooldown: sec(10), delay: sec(2), range: 16, life: sec(40) },
 };
 export const STRATAGEM_IDS = Object.keys(STRATAGEMS);
@@ -139,16 +140,24 @@ export const LOADOUT_SLOTS = { devices: 2, items: 2, stratagems: 2 };
 
 // ---- Enemies (sci-fi bug war) ------------------------------------------------
 // role: swarm (rushes), melee, ranged (stands and spits), heavy (hunts devices), boss
+// armor: [front, side, rear]. turn: how fast a bug swings round to face where it is going or what
+// it attacks (share of the gap closed per tick); slow turners are the ones worth flanking.
 export const ENEMIES = {
-  skitter: { name: 'Skitterling', role: 'swarm', hp: 30, speed: 3.2, radius: 0.3, dmg: 6, rate: 10, cost: 1, scrap: 1, firstWave: 1 },
-  warrior: { name: 'Warrior Bug', role: 'melee', hp: 80, speed: 1.8, radius: 0.42, dmg: 12, rate: 16, cost: 2, scrap: 2, firstWave: 1 },
-  spitter: { name: 'Acid Spitter', role: 'ranged', hp: 60, speed: 1.6, radius: 0.4, dmg: 10, rate: 30, range: 6, shotSpeed: 10, cost: 3, scrap: 3, firstWave: 3 },
-  ravager: { name: 'Ravager', role: 'heavy', hp: 420, speed: 1.1, radius: 0.7, dmg: 40, rate: 30, cost: 8, scrap: 8, firstWave: 4, deviceMult: 2 },
+  skitter: { name: 'Skitterling', armor: [0, 0, 0], turn: 0.5, role: 'swarm', hp: 30, speed: 3.2, radius: 0.3, dmg: 6, rate: 10, cost: 1, scrap: 1, firstWave: 1 },
+  warrior: { name: 'Warrior Bug', armor: [1, 0, 0], turn: 0.3, role: 'melee', hp: 80, speed: 1.8, radius: 0.42, dmg: 12, rate: 16, cost: 2, scrap: 2, firstWave: 1 },
+  spitter: { name: 'Acid Spitter', armor: [0, 0, 0], turn: 0.25, role: 'ranged', hp: 60, speed: 1.6, radius: 0.4, dmg: 10, rate: 30, range: 6, shotSpeed: 10, cost: 3, scrap: 3, firstWave: 3 },
+  ravager: { name: 'Ravager', armor: [2, 1, 0], turn: 0.1, role: 'heavy', hp: 420, speed: 1.1, radius: 0.7, dmg: 40, rate: 30, cost: 8, scrap: 8, firstWave: 4, deviceMult: 2 },
   // nests are structures: they never move and spawn bugs while the squad is near; explosives hurt double
-  nest: { name: 'Bug Nest', role: 'structure', hp: 700, speed: 0, radius: 0.9, dmg: 0, rate: 1, cost: 0, scrap: 15, firstWave: 99, explosiveMult: 2, brood: { types: ['skitter', 'warrior', 'warrior', 'spitter'], count: 2, every: sec(7), range: 22 } },
-  broodmother: { name: 'Broodmother', role: 'boss', hp: 1800, speed: 0.8, radius: 1.3, dmg: 60, rate: 30, cost: 0, scrap: 60, firstWave: 99, deviceMult: 2, brood: { type: 'skitter', count: 3, every: sec(6) } },
+  nest: { name: 'Bug Nest', armor: [2, 2, 2], turn: 0, role: 'structure', hp: 700, speed: 0, radius: 0.9, dmg: 0, rate: 1, cost: 0, scrap: 15, firstWave: 99, explosiveMult: 2, brood: { types: ['skitter', 'warrior', 'warrior', 'spitter'], count: 2, every: sec(7), range: 22 } },
+  broodmother: { name: 'Broodmother', armor: [3, 2, 1], turn: 0.06, role: 'boss', hp: 1800, speed: 0.8, radius: 1.3, dmg: 60, rate: 30, cost: 0, scrap: 60, firstWave: 99, deviceMult: 2, brood: { type: 'skitter', count: 3, every: sec(6) } },
 };
 export const ENEMY_IDS = Object.keys(ENEMIES).filter((id) => ENEMIES[id].role !== 'boss' && ENEMIES[id].role !== 'structure');
+
+// Armor, Helldivers style. A hit lands on the front, side or rear plate depending on where it comes
+// from relative to the way the bug faces. Penetration above the plate's armor does full damage,
+// equal does equalMult, below bounces off. Rear hits are weak spots and do rearBonus extra.
+// Blasts compare against the side plate (they wrap around). Elites get +1 front armor.
+export const ARMOR = { equalMult: 0.6, rearBonus: 1.25, frontCos: 0.5, rearCos: -0.5, eliteFront: 1 };
 
 // Elite variants: any non-swarm bug can roll elite; tougher, bigger, worth more.
 export const ELITE = { hp: 2.5, dmg: 1.5, radius: 1.2, scrap: 3, chancePerWave: 0.025 };
@@ -162,7 +171,7 @@ export const WAVE_THEMES = {
 
 // Impossible odds: the waves are meant to overwhelm a squad that only shoots. Winning takes
 // stratagems, building and teamwork. Bots win roughly a third of the time (tools/balance.mjs).
-export const WAVE_PRESSURE = 1.18;
+export const WAVE_PRESSURE = 0.9;
 
 export function waveBudget(wave) {
   // wave is 1-based
@@ -192,11 +201,11 @@ export const OPS = {
   heatEvery: sec(3 * 60),
   heatMax: 10,
   ambientEvery: sec(4),
-  ambientCap: (heat) => 10 + 4 * heat, // roaming bugs near the squad, per 4 players
+  ambientCap: (heat) => 8 + 3 * heat, // roaming bugs near the squad, per 4 players
   ambientGroup: (heat) => 3 + Math.floor(heat / 2),
   breachEvery: (heat) => Math.max(sec(15), sec(50) - sec(4) * heat),
   defendBreachEvery: sec(11), // while holding the uplink, defending the terminal or extracting
-  breachBudget: (heat) => 8 + 4 * heat, // in bug cost units, per 4 players
+  breachBudget: (heat) => 7 + 3 * heat, // in bug cost units, per 4 players
   breachWarn: sec(2),
   despawnDist: 52,
   reinforcePerObjective: 1,

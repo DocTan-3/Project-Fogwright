@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = process.argv[2] || join(root, 'dist', 'squad-defense.html');
 const ORDER = [
-  'src/rng.js', 'src/config.js', 'src/map.js', 'src/pathing.js', 'src/opmap.js', 'src/waves.js', 'src/vision.js',
+  'src/rng.js', 'src/config.js', 'src/armor.js', 'src/map.js', 'src/pathing.js', 'src/opmap.js', 'src/waves.js', 'src/vision.js',
   'src/sim.js', 'src/ops.js', 'src/bots.js', 'src/mission.js', 'client/terrain.js', 'client/render.js', 'client/main.js',
 ];
 

@@ -14,6 +14,7 @@
 //     device: { slot, x, y },  place a device from loadout slot at a world point
 //     strat:  { slot, x, y } } call a stratagem from loadout slot at a world point
 
+import { hitMult } from './armor.js';
 import { makeRng, rand, randInt, randPick } from './rng.js';
 import {
   CLASSES, DEVICES, DEVICE_IDS, ELITE, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, STRATAGEMS,
@@ -350,6 +351,7 @@ export function spawnEnemy(state, type, at, hpMult, elite = false) {
     scrap: def.scrap * (elite ? ELITE.scrap : 1),
     broodAt: def.brood ? state.tick + def.brood.every : 0,
     heading: 0, // bugs walking to the squad; set by the director for groups sent at an objective
+    fx: 0, fy: 1, // facing (unit vector); armor plates depend on it
     ox: (rand(r) - 0.5) * 0.5, oy: (rand(r) - 0.5) * 0.5,
     hp, maxHp: hp, cd: randInt(r, def.rate), dead: false,
   });
@@ -432,7 +434,7 @@ function reinforce(state, p) {
   }
   p.hp = p.maxHp; p.alive = true;
   for (const g of p.guns) { g.reloadLeft = 0; refillGun(g); }
-  explode(state, p.x, p.y, 1.2, 80, p.id, 'pod', false);
+  explode(state, p.x, p.y, 1.2, 80, p.id, 'pod', false, 4);
   state.events.push({ type: 'reinforce', id: p.id, x: p.x, y: p.y });
 }
 
@@ -480,7 +482,7 @@ function fireWeapon(state, p, g, w, inp) {
     state.shots.push({
       id: state.nextId++, team: 'p', owner: p.id, src: 'gun', kind: g.id,
       x: p.x + p.fx * 0.4, y: p.y + p.fy * 0.4, vx: d.x * v, vy: d.y * v,
-      life, dmg: w.dmg, pierce: w.pierce, splash: w.splash, hit: [], dead: false,
+      life, dmg: w.dmg, ap: w.ap, pierce: w.pierce, splash: w.splash, hit: [], dead: false,
     });
   }
   state.events.push({ type: 'shot', id: p.id, kind: g.id });
@@ -498,7 +500,7 @@ function useItem(state, p, slot, inp) {
     state.shots.push({
       id: state.nextId++, team: 'p', owner: p.id, src: 'item', kind: 'frag',
       x: p.x, y: p.y, vx: d.x * v, vy: d.y * v, life: Math.max(1, Math.ceil(dist / v)),
-      dmg: def.dmg, pierce: 0, splash: def.splash, hit: [], dead: false, noHit: true,
+      dmg: def.dmg, ap: def.ap, pierce: 0, splash: def.splash, hit: [], dead: false, noHit: true,
     });
     exert(state, p, RULES.exertion.throw);
   } else if (it.id === 'medkit') {
@@ -580,7 +582,7 @@ function updateCalls(state) {
     if (c.done || c.at > state.tick) continue;
     c.done = true;
     const def = STRATAGEMS[c.type];
-    if (c.type === 'napalm') explode(state, c.x, c.y, def.splash, def.dmg, c.owner, 'strat');
+    if (c.type === 'napalm') explode(state, c.x, c.y, def.splash, def.dmg, c.owner, 'strat', true, def.ap);
     else if (c.type === 'resupply') {
       for (const q of state.players) {
         if (!q.alive || dist2(q, c) > def.radius ** 2) continue;
@@ -640,13 +642,13 @@ function updateDevices(state) {
       state.shots.push({
         id: state.nextId++, team: 'p', owner: d.owner, src: 'device', kind: d.type,
         x: d.x + dir.x * 0.5, y: d.y + dir.y * 0.5, vx: dir.x * v, vy: dir.y * v,
-        life: Math.ceil((d.range + 1) / v), dmg: def.dmg, pierce: 0, splash: 0, hit: [], dead: false,
+        life: Math.ceil((d.range + 1) / v), dmg: def.dmg, ap: def.ap, pierce: 0, splash: 0, hit: [], dead: false,
       });
       d.cd = def.rate;
     } else if (d.type === 'mine') {
       const e = nearestEnemy(state, d.x, d.y, def.trigger + 0.7);
       if (e && Math.sqrt(dist2(e, d)) <= def.trigger + e.r) {
-        explode(state, d.x, d.y, def.splash, def.dmg, d.owner, 'device');
+        explode(state, d.x, d.y, def.splash, def.dmg, d.owner, 'device', true, def.ap);
         killDevice(state, d);
       }
     }
@@ -679,8 +681,26 @@ function damageDevice(state, d, dmg) {
 
 // ---- Enemies ---------------------------------------------------------------------------
 
+// Bugs turn toward where they walk, or toward what they attack, at their own turn rate.
+let faceHint = null;
 function updateEnemy(state, e) {
   if (e.dead) return;
+  const ox = e.x, oy = e.y;
+  faceHint = null;
+  actEnemy(state, e);
+  const turn = ENEMIES[e.type].turn;
+  if (!turn) return;
+  let wx = e.x - ox, wy = e.y - oy;
+  if (faceHint) { wx = faceHint.x - e.x; wy = faceHint.y - e.y; }
+  const wl = Math.sqrt(wx * wx + wy * wy);
+  if (wl < 1e-4) return;
+  const nx = e.fx + (wx / wl - e.fx) * turn, ny = e.fy + (wy / wl - e.fy) * turn;
+  const nl = Math.sqrt(nx * nx + ny * ny);
+  if (nl < 1e-4) { const t = e.fx; e.fx = -e.fy; e.fy = t; return; } // turning straight round: go via the side
+  e.fx = nx / nl; e.fy = ny / nl;
+}
+
+function actEnemy(state, e) {
   const def = ENEMIES[e.type];
   if (e.cd > 0) e.cd--;
   if (def.role === 'structure') { updateNest(state, e, def); return; }
@@ -703,6 +723,7 @@ function updateEnemy(state, e) {
   // 1. base in reach: attack it
   if (state.base && baseDist(state, e.x, e.y) <= reach) {
     e.lastHit = state.tick;
+    faceHint = state.base;
     if (e.cd === 0) { state.base.hp -= e.dmg; e.cd = def.rate; state.events.push({ type: 'base_hit', x: e.x, y: e.y }); }
     return;
   }
@@ -717,6 +738,7 @@ function updateEnemy(state, e) {
     const toBase = baseDist(state, e.x, e.y);
     if (toBase <= def.range - 1 && (!target || toBase ** 2 < bd) && lineOfSight(state, e, state.base)) target = { kind: 'base', ref: state.base };
     if (target) {
+      faceHint = target.ref;
       if (e.cd === 0) spit(state, e, def, target.ref);
       return; // stands and shoots
     }
@@ -807,6 +829,7 @@ function frustrate(state, e, amount) {
 
 function melee(state, e, def, target) {
   e.lastHit = state.tick;
+  faceHint = target.ref;
   if (e.cd > 0) return;
   e.cd = def.rate;
   if (target.kind === 'player') damagePlayer(state, target.ref, e.dmg);
@@ -832,7 +855,7 @@ function damageProp(state, t, dmg, ownerId) {
   if (t.hp > 0) return;
   t.dead = true;
   state.events.push({ type: 'tank_boom', x: t.x, y: t.y });
-  explode(state, t.x, t.y, OPS.tank.splash, OPS.tank.dmg, ownerId, 'prop');
+  explode(state, t.x, t.y, OPS.tank.splash, OPS.tank.dmg, ownerId, 'prop', true, 4);
 }
 
 function friendlyHit(state, p, dmg, ownerId) {
@@ -851,8 +874,18 @@ function damagePlayer(state, p, dmg) {
   }
 }
 
-function damageEnemy(state, e, dmg, ownerId, src, explosive = false) {
-  if (e.dead) return;
+// hit: { ap, x, y } says how hard the hit penetrates and where it comes from (armor facing);
+// returns false when the hit bounced off the armor
+function damageEnemy(state, e, dmg, ownerId, src, explosive = false, hit = null) {
+  if (e.dead) return true;
+  if (hit) {
+    const m = hitMult(e, hit.ap, hit.x, hit.y, explosive);
+    if (m === 0) {
+      if (!explosive) state.events.push({ type: 'deflect', x: e.x + (hit.x - e.x) * 0.15, y: e.y + (hit.y - e.y) * 0.15 });
+      return false;
+    }
+    dmg *= m;
+  }
   if (explosive && ENEMIES[e.type].explosiveMult) dmg *= ENEMIES[e.type].explosiveMult;
   const dealt = Math.min(e.hp, dmg);
   e.hp -= dmg;
@@ -866,14 +899,16 @@ function damageEnemy(state, e, dmg, ownerId, src, explosive = false) {
     state.events.push({ type: 'kill', enemy: e.type, x: e.x, y: e.y });
     if (state.mode === 'op') onEnemyKilled(state, e);
   }
+  return true;
 }
 
 // Explosions hurt every bug in range, and (friendly fire) every player in range too.
-export function explode(state, x, y, radius, dmg, ownerId, src, hurtsPlayers = true) {
+export function explode(state, x, y, radius, dmg, ownerId, src, hurtsPlayers = true, ap = 3) {
+  const hit = { ap, x, y };
   for (const e of state.enemies) {
     if (e.dead) continue;
     const rr = radius + e.r;
-    if ((e.x - x) ** 2 + (e.y - y) ** 2 <= rr * rr) damageEnemy(state, e, dmg, ownerId, src, true);
+    if ((e.x - x) ** 2 + (e.y - y) ** 2 <= rr * rr) damageEnemy(state, e, dmg, ownerId, src, true, hit);
   }
   // blasts break walls and set off fuel tanks
   if (state.mode === 'op') {
@@ -934,7 +969,7 @@ function updateShots(state) {
         hits.sort((a, b) => a[0] - b[0] || a[1].id - b[1].id || Number(a[2]) - Number(b[2]));
         for (const [t, e, isPlayer] of hits) {
           if (s.splash) {
-            explode(state, x0 + s.vx * t, y0 + s.vy * t, s.splash, s.dmg, s.owner, s.src);
+            explode(state, x0 + s.vx * t, y0 + s.vy * t, s.splash, s.dmg, s.owner, s.src, true, s.ap);
             s.dead = true;
             break;
           }
@@ -942,8 +977,10 @@ function updateShots(state) {
             friendlyHit(state, e, Math.round(s.dmg * RULES.friendlyFire.bullets), s.owner);
             (s.hitP || (s.hitP = [])).push(e.id);
           } else {
-            damageEnemy(state, e, s.dmg, s.owner, s.src);
+            // the hit comes from back along the shot's path: that decides which armor plate it meets
+            const from = { ap: s.ap ?? 1, x: x0 + s.vx * t - (s.vx / len) * 3, y: y0 + s.vy * t - (s.vy / len) * 3 };
             s.hit.push(e.id);
+            if (!damageEnemy(state, e, s.dmg, s.owner, s.src, false, from)) { s.dead = true; s.x = x0 + s.vx * t; s.y = y0 + s.vy * t; break; }
           }
           if (s.hit.length + (s.hitP ? s.hitP.length : 0) > s.pierce) { s.dead = true; s.x = x0 + s.vx * t; s.y = y0 + s.vy * t; break; }
         }
@@ -977,13 +1014,13 @@ function updateShots(state) {
         else if (wallK >= 0 && state.mode === 'op') damageWall(state, wallK, s.dmg);
       }
       if (s.team === 'e') { const shooter = state.enemies.find((x) => x.id === s.owner); if (shooter) frustrate(state, shooter, 14); }
-      if (s.splash) explode(state, x0 + s.vx * tWall, y0 + s.vy * tWall, s.splash, s.dmg, s.owner, s.src);
+      if (s.splash) explode(state, x0 + s.vx * tWall, y0 + s.vy * tWall, s.splash, s.dmg, s.owner, s.src, true, s.ap);
       continue;
     }
     s.x = x1; s.y = y1;
     if (--s.life <= 0) {
       s.dead = true;
-      if (s.splash) explode(state, s.x, s.y, s.splash, s.dmg, s.owner, s.src);
+      if (s.splash) explode(state, s.x, s.y, s.splash, s.dmg, s.owner, s.src, true, s.ap);
     }
   }
 }

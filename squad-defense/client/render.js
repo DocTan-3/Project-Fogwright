@@ -4,11 +4,13 @@
 // The darkness outside your squad's view cones is drawn here from the same rules as src/vision.js;
 // bugs outside the squad's sight are not drawn at all.
 
-import { CLASSES, DEVICES, OPS, RULES, VISION, WEAPONS } from '../src/config.js';
+import { CLASSES, DEVICES, ENEMIES, OPS, RULES, VISION, WEAPONS } from '../src/config.js';
+import { armorOf } from '../src/armor.js';
 import { isRock } from '../src/map.js';
 import { visibleEnemyIds } from '../src/vision.js';
 import { buildMiniTerrain, buildTerrain } from './terrain.js';
 
+const ARMOR_COLORS = [null, '#8a9399', '#b4bcc2', '#dfe5ea', '#ffffff'];
 const COLORS = {
   shot: '#ffe58a', spit: '#9cff57', extract: '#58f0a0',
   skitter: '#d8b36a', warrior: '#e0524f', spitter: '#7bd64a', ravager: '#a8683a', broodmother: '#b04fd8', nest: '#8a3f6e',
@@ -59,7 +61,8 @@ export function createRenderer(canvas, mini) {
 
   function addEvents(state) {
     for (const e of state.events) {
-      if (e.type === 'boom') fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#ff9a3c' });
+      if (e.type === 'deflect') fx.push({ kind: 'spark', x: e.x, y: e.y, t: 0, life: 6, color: '#e8eef5' });
+      else if (e.type === 'boom') fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#ff9a3c' });
       else if (e.type === 'tank_boom') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 3.2, t: 0, life: 20, color: '#ff5a2a' });
       else if (e.type === 'kill') fx.push({ kind: 'burst', x: e.x, y: e.y, t: 0, life: 10, color: COLORS[e.enemy] || '#fff' });
       else if (e.type === 'place') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.8, t: 0, life: 8, color: '#9fe' });
@@ -243,7 +246,23 @@ export function createRenderer(canvas, mini) {
       ctx.fill();
     }
     if (e.elite || e.type === 'broodmother') { ctx.strokeStyle = COLORS.elite; ctx.lineWidth = 2; ctx.stroke(); }
+    drawArmor(e, sx, sy, r);
     if (e.hp < e.maxHp) bar(sx - r, sy - r - 5, r * 2, 3, e.hp / e.maxHp, '#ff6b5a');
+  }
+
+  // armor plates: an arc per side, thicker for heavier armor; the bare rear shows as a gap
+  function drawArmor(e, sx, sy, r) {
+    const def = ENEMIES[e.type];
+    if (!def.armor || !def.turn) return;
+    const a = Math.atan2(e.fy, e.fx);
+    const plates = [[armorOf(e, 0), -1.05, 1.05], [armorOf(e, 1), 1.05, 2.1], [armorOf(e, 1), -2.1, -1.05], [armorOf(e, 2), 2.1, 4.18]];
+    ctx.lineCap = 'butt';
+    for (const [lv, a0, a1] of plates) {
+      if (!lv) continue;
+      ctx.strokeStyle = ARMOR_COLORS[Math.min(lv, 4)];
+      ctx.lineWidth = 1 + lv * 1.3;
+      ctx.beginPath(); ctx.arc(sx, sy, r + 1 + lv * 0.6, a + a0 + 0.08, a + a1 - 0.08); ctx.stroke();
+    }
   }
 
   function drawPlayer(p, [x, y], view) {
@@ -295,6 +314,9 @@ export function createRenderer(canvas, mini) {
       else if (f.kind === 'burst') {
         ctx.fillStyle = f.color;
         for (let j = 0; j < 6; j++) { const a = j * 1.047 + f.x; ctx.fillRect(sx + Math.cos(a) * k * scale * 0.8 - 1.5, sy + Math.sin(a) * k * scale * 0.8 - 1.5, 3, 3); }
+      } else if (f.kind === 'spark') {
+        ctx.strokeStyle = f.color; ctx.lineWidth = 1.5;
+        for (let j = 0; j < 4; j++) { const a = j * 1.571 + f.x * 3; const d0 = k * scale * 0.15, d1 = d0 + scale * 0.22; ctx.beginPath(); ctx.moveTo(sx + Math.cos(a) * d0, sy + Math.sin(a) * d0); ctx.lineTo(sx + Math.cos(a) * d1, sy + Math.sin(a) * d1); ctx.stroke(); }
       } else if (f.kind === 'beacon') {
         ctx.strokeStyle = f.color; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, sy - scale * 6 * (1 - k)); ctx.stroke();

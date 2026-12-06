@@ -26,10 +26,12 @@ function randomSeed() { return Math.random().toString(36).slice(2, 8); }
 $('seed').value = randomSeed();
 $('reroll').onclick = () => { $('seed').value = randomSeed(); };
 
+const AP_NAMES = ['no', 'light', 'medium', 'heavy', 'anti-tank'];
+
 function weaponText(id) {
   const w = WEAPONS[id];
   const ammo = w.infinite ? 'infinite ammo' : `${w.mag} mag`;
-  const bits = [`${w.dmg}${w.pellets > 1 ? `×${w.pellets}` : ''} dmg`, `${(TICK_RATE / w.rate).toFixed(1)}/s`, `range ${w.range}`, ammo];
+  const bits = [`${AP_NAMES[w.ap]} AP`, `${w.dmg}${w.pellets > 1 ? `×${w.pellets}` : ''} dmg`, `${(TICK_RATE / w.rate).toFixed(1)}/s`, `range ${w.range}`, ammo];
   if (w.splash) bits.push('explosive');
   if (w.pierce) bits.push(`pierces ${w.pierce}`);
   return bits.join(' · ');
@@ -248,7 +250,7 @@ function drawHud() {
   const w = WEAPONS[g.id];
   const reload = g.reloadLeft > 0 ? `<div class="meter"><div style="width:${100 - (100 * g.reloadLeft) / w.reload}%;background:#ffe58a"></div></div>` : '';
   const slots = [];
-  slots.push(`<div class="slot"><span class="k">Q</span>${w.name}<br><span class="n">${g.mag}/${w.mag} · ${w.infinite ? '∞' : g.reserve}</span>${reload}</div>`);
+  slots.push(`<div class="slot"><span class="k">Q</span>${w.name} <span class="n">AP ${w.ap}</span><br><span class="n">${g.mag}/${w.mag} · ${w.infinite ? '∞' : g.reserve}</span>${reload}</div>`);
   slots.push(`<div class="slot"><span class="k">⇧</span>Stamina<div class="meter"><div style="width:${human.stamina}%;background:${human.exhausted ? '#ff6b5a' : '#7fd0ff'}"></div></div></div>`);
   human.loadout.devices.forEach((id, i) => {
     const cost = deviceCost(human, id);
