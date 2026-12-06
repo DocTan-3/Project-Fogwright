@@ -733,11 +733,10 @@ function renderRndDetail() {
   if (profile.level < PAGE_LEVELS[f.page]) req.push(`reach level ${PAGE_LEVELS[f.page]}`);
   else if (!open) req.push(`own ${need} item${need === 1 ? '' : 's'} on page ${f.page}`);
   const status = have ? '<span class="ok">Owned</span>' : req.length ? `<span class="bad">Locked: ${req.join(', ')}</span>` : afford ? '<span class="ok">Ready to research</span>' : '<span class="bad">Not enough resources</span>';
-  const src = RESOURCES[f.div.res]?.name ?? 'Scrap';
   el.innerHTML = `<div class="dcard"><canvas width="224" height="150"></canvas><div class="dtxt"><div class="dt">${gearName(gid)}</div><div class="dtype">${info.type}</div><div class="dd">${info.text}</div></div></div>
     ${info.rows.length ? `<div class="drows">${info.rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>` : ''}
     ${info.tags.length ? `<div class="dtags">${info.tags.map((t) => `<i>${t}</i>`).join('')}</div>` : ''}
-    <div class="dmeta"><div><span>Division</span><b>${f.div.name}</b></div><div><span>Tier</span><b>${PAGE_TIER[f.page]} (opens at level ${PAGE_LEVELS[f.page]})</b></div><div><span>Cost</span><b>${have ? 'paid' : costStr}</b></div><div><span>Data packs</span><b>${src}: ${f.div.name} packs from missions</b></div><div><span>Status</span><b>${status}</b></div></div>`;
+    <div class="dmeta"><div><span>Division</span><b>${f.div.name}</b></div><div><span>Tier</span><b>${PAGE_TIER[f.page]} (opens at level ${PAGE_LEVELS[f.page]})</b></div><div><span>Cost</span><b>${have ? 'paid' : costStr}</b></div><div><span>Status</span><b>${status}</b></div></div>`;
   const cv = el.querySelector('canvas');
   if (info.art) drawGear(cv.getContext('2d'), info.art[0], info.art[1], 224, 150); else cv.style.display = 'none';
 }
