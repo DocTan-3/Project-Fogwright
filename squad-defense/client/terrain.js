@@ -201,7 +201,7 @@ export function buildTerrain(map) {
     }
 
     // ramps: a sloping path at any angle, narrow at the top and flaring where it meets the lower ground,
-    // feathered at the edges, with terrace lines across it and two soft uphill chevrons
+    // feathered at the edges, with terrace lines across it
     for (const q of map.ramps ?? []) {
       if (q.x < tx0 - 5 || q.x > tx0 + tw + 5 || q.y < ty0 - 5 || q.y > ty0 + th + 5) continue;
       const dx = q.down[0], dy = q.down[1], ux = -dy, uy = dx;
@@ -237,15 +237,6 @@ export function buildTerrain(map) {
         }
       }
       g.restore();
-      g.strokeStyle = 'rgba(40,22,10,0.42)'; g.lineWidth = 0.12; g.lineJoin = 'round'; g.lineCap = 'round';
-      for (const a of [-0.2, 0.8]) {
-        const [x0, y0] = P(a, 0), k = 0.5;
-        g.beginPath();
-        g.moveTo(x0 + dx * k * 0.35 - ux * k, y0 + dy * k * 0.35 - uy * k);
-        g.lineTo(x0 - dx * k * 0.5, y0 - dy * k * 0.5);
-        g.lineTo(x0 + dx * k * 0.35 + ux * k, y0 + dy * k * 0.35 + uy * k);
-        g.stroke();
-      }
     }
     return c;
   }
