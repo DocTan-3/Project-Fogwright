@@ -55,3 +55,6 @@ Rocket Launcher (support weapon, two-handed), Explosives page 3, needs a data pa
 
 ## RG150 Longbolt (approved 2026-12-06)
 Railgun (support weapon, two-handed), Marksman page 3, needs a data pack. Max 1 shot per 2 s (RPM 30), damage 250, armor pen 4, 5 loaded and 35 reserve (counted in rounds), round-by-round reload about 0.8 s each, range 24, noise 20, bullet L very fast, tags piercing, plate-breaker.
+
+## EX1 Stub (approved 2026-12-06)
+Disposable Rocket (support weapon, two-handed), from the Disposable Rockets call, Explosives page 1. 1 shot then discarded, damage 130 splash, armor pen 4, range 18, noise 24, bullet XL, tags explosive, plate-breaker. Goes in the support slot, so it no longer stows your secondary.
