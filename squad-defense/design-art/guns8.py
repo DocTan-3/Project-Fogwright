@@ -15,7 +15,7 @@ def marshal_side():
        rect(256,48,9,22,bk,2),poly('242,46 256,40 256,46',bk),                              # muzzle + front sight ramp
        path('M54 54 L70 34 L80 38 L72 58 Z',gm,2.4),circ(62,56,2.4,st,1),                    # hammer with spur
        rect(104,98,0,0,bk),path('M84 98 q0 22 22 22 q20 0 20 -22',sw=6),path('M84 98 q0 22 22 22 q20 0 20 -22',stroke='#8b959c',sw=3),
-       poly('101,98 106,98 103,111 98,109','#aab3b9'),                                       # trigger hangs inside the guard
+       path('M104 98 Q99.5 105 104 112',sw=6.4),path('M104 98 Q99.5 105 104 112',stroke='#cfd5d9',sw=3.2),                                       # trigger hangs inside the guard
        text(70,80,'RV50',AMB,7,'bold','start',True),rect(168,40,24,4,AMB,1.2,1.5),scratch((120,50,160,50),(70,60,110,60),(170,58,230,58))]
     return ''.join(o)
 def marshal_top():
@@ -38,7 +38,7 @@ def doorkicker_side():
        rect(330,52,12,38,bk,2.4),''.join(f'<polygon points="342,{54+i*8} 350,{58+i*8} 342,{62+i*8}" fill="#8a949c" stroke="{OL}" stroke-width="1.6"/>' for i in range(4)),   # serrated breaching crown
        rect(322,44,6,8,bk,1.2,1.4),                                                          # front bead
        path('M132 100 q0 24 24 24 q26 0 26 -24',sw=6),path('M132 100 q0 24 24 24 q26 0 26 -24',stroke='#8b959c',sw=3),
-       poly('146,100 151,100 149,113 144,111','#aab3b9'),poly('162,100 167,100 165,113 160,111','#aab3b9'),   # TWO triggers (coach gun, Doc confirmed)
+       path('M157 100 Q152.5 107 157 114',sw=6.4),path('M157 100 Q152.5 107 157 114',stroke='#cfd5d9',sw=3.2),   # ONE trigger (Doc: every gun has exactly one)
        text(134,90,'SG8',AMB,7,'bold','start',True),rect(176,98,12,4,AMB,1.2,1.5),scratch((130,62,180,62),(240,60,320,60))]
     return ''.join(o)
 def doorkicker_top():
