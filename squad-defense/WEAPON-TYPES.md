@@ -60,3 +60,20 @@ These are the type baselines. Each gun adjusts them. Shotgun 20, LMG 22, AR 14 a
 | Explosive | Secondary | 20 | high splash | 3 | mid arc | Emergency burst |
 
 Suppressed variants: -35% noise, -10% damage, -15% range (the cost decided for quiet guns). Heavy weapons (Explosive, Hammer) and Spray cannot be suppressed.
+
+## Weapon stat sheet by type (base values; decided 2026-12-06 that bullet size gives hit width and stagger)
+RPM comes from today's ticks between shots (20 ticks a second). Piercing is a special stat: blank means none, and only a few guns get it. Bullet size is S, M, L or XL: bigger is easier to land on small bugs and staggers a little more. All values are baselines; each gun adjusts them.
+
+| Type | RPM | Reload (s) | Damage | Armor pen | Noise (tiles) | Bullet size | Piercing |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AR | 400 | 1.8 | 15 | 2 | 14 | M | |
+| SMG | 600 | 1.6 | 10 | 1 | 10 | S | |
+| Shotgun | 85 | 2.5 | 13 x 8 pellets | 1 | 20 | S pellets | |
+| LMG | 600 | 4.0 | 13 | 2 | 22 | M | |
+| Marksman | 150 (snipers 60) | 2.0 | 48 (snipers 100+) | 3 | 18 (snipers 24) | L | sniper rounds: 1 |
+| Spray | continuous | 3.0 | 5 per tick | 3 | 12 | stream | |
+| Explosive (primary) | 40 | 2.5 | 110 splash | 4 | 24 | XL | |
+| Hammer | 40 swings | none | 90 | 4 | 16 | XL, stagger | |
+| Pistol | 240 (revolvers 100) | 1.2 | 18 (revolvers 50) | 1 (revolvers 3) | 12 (revolvers 16) | M (revolvers L) | |
+| Sword | 120 swings | none | 30 | 1 | 4 | wide arc | |
+| Explosive (secondary) | 40 | 2.0 | 60 splash | 3 | 20 | L | |
