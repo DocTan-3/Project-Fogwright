@@ -20,6 +20,7 @@ import { renderDecks, renderRnd, renderSkills } from './ship.js';
 import { createHub } from './hub.js';
 import { GAME_WEAPON_ART, drawSoldier } from '../art/soldier.js';
 import { drawGear } from './gearart.js';
+import { gunSpritesReady } from '../art/gun-sprites.js';
 import { renderTreeMap } from './tree.js';
 
 const $ = (id) => document.getElementById(id);
@@ -29,7 +30,7 @@ const renderer = createRenderer(canvas, $('mini'));
 // ---- Profile and loadout choices ---------------------------------------------------
 let profile = loadProfile();
 let status = shipStatus(profile);
-const choice = loadChoice({ primary: null, secondary: null, items: ['frag'], stratagems: [], mode: 'op', size: 4 });
+const choice = loadChoice({ primary: null, secondary: null, support: null, items: ['frag'], stratagems: [], mode: 'op', size: 4 });
 const skillUi = { branch: null, view: 'map' };
 const treeUi = {};
 
@@ -56,8 +57,10 @@ function weaponText(id) {
   const w = WEAPONS[id];
   const ammo = w.infinite ? 'infinite ammo' : `${w.mag} mag`;
   const bits = [`${AP_NAMES[w.ap]} AP`, `${w.dmg}${w.pellets > 1 ? `×${w.pellets}` : ''} dmg`, `${(TICK_RATE / w.rate).toFixed(1)}/s`, `range ${w.range}`, ammo];
-  if (w.splash) bits.push('explosive');
-  if (w.pierce) bits.push(`pierces ${w.pierce}`);
+  bits.push(`noise ${w.noise}`);
+  if (w.hands === 1) bits.push('one-handed');
+  for (const t of w.tags ?? []) bits.push(t);
+  if (w.splash && !(w.tags ?? []).includes('explosive')) bits.push('explosive');
   return bits.join(' · ');
 }
 
@@ -92,8 +95,8 @@ const STRAT_TEXT = {
   at_mines: 'Three anti-tank mines. Only big bugs set them off.',
   barricades: 'A row of three barricades across your throw. Bugs path around or smash through.',
   tar_pit: 'Tar that slows bugs for 45 s.',
-  rocket_drop: 'Drops two single-shot anti-tank rocket tubes. Anyone can grab one; you get your secondary back after firing.',
-  railgun_drop: 'Drops an anti-tank Railgun next to you; it replaces your secondary.',
+  rocket_drop: 'Drops two single-shot Stub rocket tubes. Anyone can grab one into the support slot; it is dropped once fired.',
+  railgun_drop: 'Drops an RG150 Longbolt railgun next to you; it goes in your support slot.',
   napalm: 'Big anti-tank blast after a short delay. Mind your squad.',
   sentry_drop: 'Drops a heavy sentry for 40 s.',
 };
@@ -129,6 +132,7 @@ function renderMenu() {
   renderHeader();
 
   optionGrid($('primary'), av.primary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.primary, (id) => { choice.primary = id; }, ['weapon', (id) => id]);
+  optionGrid($('support'), av.support, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.support, (id) => { choice.support = choice.support === id ? null : id; }, ['weapon', (id) => id]);
   optionGrid($('secondary'), av.secondary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.secondary, (id) => { choice.secondary = id; }, ['weapon', (id) => id]);
   optionGrid($('items'), av.items, (id) => ITEMS[id].name, (id) => `${ITEM_TEXT[id]} ${ITEMS[id].charges} uses.`, (id) => choice.items.includes(id), (id) => toggle(choice.items, id, mods.itemSlots), ['item', (id) => id]);
   $('itemsHint').textContent = `Pick up to ${mods.itemSlots}. Used with Z and X.`;
@@ -238,6 +242,7 @@ $('resetProfile').onclick = () => {
 $('shipNameInput').oninput = () => { profile.shipName = $('shipNameInput').value.slice(0, 24); saveProfile(profile); $('shipName').textContent = profile.shipName || 'SES Vanguard'; };
 for (const b of document.querySelectorAll('#skillView button')) b.onclick = () => { skillUi.view = b.dataset.view; renderMenu(); };
 renderMenu();
+gunSpritesReady.then(() => renderMenu());
 hub.start();
 
 // ---- Mission --------------------------------------------------------------------
@@ -323,10 +328,10 @@ addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (k === 'r') pending.reload = true;
   else if (k === 'm') renderer.toggleMap();
-  else if (k === '1') { if (human.slot !== 0) pending.swap = true; }
-  else if (k === '2') { if (human.slot !== 1 && !WEAPONS[human.guns[1].id].disposable) pending.swap = true; }
+  else if (k === '1') { if (human.slot !== 0) pending.slot = 0; }
+  else if (k === '2') { if (human.slot !== 1) pending.slot = 1; }
   else if (k === '3') {
-    if (WEAPONS[human.guns[1].id].disposable) { if (human.slot !== 1) pending.swap = true; } else showBanner('No support weapon', 'Call one in with Q', 1.5);
+    if (human.guns[2]) { if (human.slot !== 2) pending.slot = 2; } else showBanner('No support weapon', 'Call one in with Q', 1.5);
   } else if (k === '4') showBanner('No backpack equipped', 'Backpacks are not in this build yet', 1.5);
   else if (k === 'g') { const i = human.items.findIndex((it) => it.id === 'frag'); if (i >= 0) pending.item = i; }
   else if (k === 'x') { const i = human.items.findIndex((it) => it.id !== 'frag'); if (i >= 0) pending.item = i; }
@@ -426,7 +431,7 @@ function announce(s) {
     else if (e.type === 'sample_dropped') showBanner('Sample dropped', 'Pick it back up.', 3);
     else if (e.type === 'breach_warn') { if (!breachShownUntil || performance.now() > breachShownUntil) { breachShownUntil = performance.now() + 8000; showBanner('Bug breach!', 'The ground is opening near you.', 2); } }
     else if (e.type === 'heat' && e.heat >= 4 && e.heat % 2 === 0) showBanner(`Threat level ${e.heat}`, e.heat >= 6 ? 'Broodmothers are on the move.' : 'Breaches come faster now.', 3);
-    else if (e.type === 'pickup' && e.id === human.id) showBanner(`${WEAPONS[e.weapon].name} picked up`, 'It replaces your secondary (Q to swap).', 3);
+    else if (e.type === 'pickup' && e.id === human.id) showBanner(`${WEAPONS[e.weapon].name} picked up`, 'Support slot: press 3.', 3);
     else if (e.type === 'player_down' && e.id === human.id) showBanner('You are down', s.reinforcements > 0 ? 'Reinforcing in a few seconds...' : 'No reinforcements left.', 3);
   }
 }
@@ -457,13 +462,12 @@ function drawHud() {
   const slots = [];
   const gunSlot = (i, key) => {
     const g = human.guns[i], w = WEAPONS[g.id];
-    const reload = i === human.slot && g.reloadLeft > 0 ? `<div class="meter"><div style="width:${100 - (100 * g.reloadLeft) / w.reload}%;background:#ffe58a"></div></div>` : '';
+    const reload = i === human.slot && g.reloadLeft > 0 ? `<div class="meter"><div style="width:${100 - (100 * g.reloadLeft) / (w.roundReload ?? w.reload)}%;background:#ffe58a"></div></div>` : '';
     return `<div class="slot ${i === human.slot ? 'on' : ''}"><span class="k">${key}</span>${w.name} <span class="n">AP ${w.ap}</span><br><span class="n">${g.mag}/${w.mag} · ${w.infinite ? '∞' : g.reserve}</span>${reload}</div>`;
   };
   slots.push(gunSlot(0, '1'));
-  slots.push(gunSlot(1, WEAPONS[human.guns[1].id].disposable ? '3' : '2'));
-  const sup = WEAPONS[human.guns[1].id].disposable;
-  slots.push(`<div class="slot off"><span class="k">${sup ? '2' : '3'}</span>${sup ? WEAPONS[human.stowed?.id]?.name || 'Sidearm' : 'Support weapon'}<br><span class="n">${sup ? 'stowed' : 'none'}</span></div>`);
+  slots.push(gunSlot(1, '2'));
+  slots.push(human.guns[2] ? gunSlot(2, '3') : '<div class="slot off"><span class="k">3</span>Support weapon<br><span class="n">none</span></div>');
   slots.push('<div class="slot off"><span class="k">4</span>Backpack<br><span class="n">none</span></div>');
   slots.push(`<div class="slot"><span class="k">⇧</span>Stamina<div class="meter"><div style="width:${human.stamina}%;background:${human.exhausted ? '#ff6b5a' : '#7fd0ff'}"></div></div></div>`);
   human.items.forEach((it) => slots.push(`<div class="slot ${it.charges ? '' : 'off'}"><span class="k">${it.id === 'frag' ? 'G' : 'X'}</span>${ITEMS[it.id].name}<br><span class="n">${it.charges} left</span></div>`));

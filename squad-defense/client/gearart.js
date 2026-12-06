@@ -46,7 +46,7 @@ const CYBER = {
 export function drawGear(ctx, kind, id, w, h) {
   ctx.save(); ctx.clearRect(0, 0, w, h);
   ctx.translate(w / 2, h / 2);
-  if (kind === 'weapon') drawGunIcon(ctx, 0, 0, Math.min(w - 4, h * 3.2), GAME_WEAPON_ART[id] ?? 'rifle');
+  if (kind === 'weapon') drawGunIcon(ctx, 0, 0, Math.min(w - 4, h * 3.2), GAME_WEAPON_ART[id] ?? 'rifle', 'side', h - 6);
   else if (kind === 'armor' || kind === 'helmet') {
     const size = kind === 'armor' ? Math.min(w, h) * 1.25 : Math.min(w, h) * 2;
     drawSoldier(ctx, 0, kind === 'helmet' ? 2 : 0, size, { cls: 'cadet', [kind]: id, backpack: 'none', unarmed: true, pose: 'idle', facing: -Math.PI / 2, t: 0 });

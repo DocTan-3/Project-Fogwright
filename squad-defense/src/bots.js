@@ -32,8 +32,13 @@ export function botInput(state, p) {
     // every bot checks its line of fire; discipline sets how much room it leaves around squadmates
     blockedShot = !clearShot(state, p, target, w, P.discipline);
     inp.fire = !blockedShot;
-    if (chooseWeapon(state, p, target)) inp.swap = true;
-    if (gunMult(p, p.slot, target) === 0 && gunMult(p, 1 - p.slot, target) === 0) inp.fire = false; // it would only bounce
+    const sup = p.guns[2], supAmmo = sup && (sup.mag > 0 || sup.reserve > 0);
+    // a support weapon is for big, armored or clustered targets; otherwise back to the primary
+    const big = supAmmo && dist(p, target) > 3 && (ENEMIES[target.type].role === 'heavy' || ENEMIES[target.type].role === 'boss' || target.elite || clusterAt(state, target.x, target.y, 1.8) >= 4);
+    if (big) { if (p.slot !== 2) inp.slot = 2; }
+    else if (p.slot === 2) inp.slot = 0;
+    else if (chooseWeapon(state, p, target)) inp.swap = true;
+    if (gunMult(p, p.slot, target) === 0 && gunMult(p, p.slot === 0 ? 1 : 0, target) === 0) inp.fire = false; // it would only bounce
   } else if (g.mag < w.mag * 0.5 && g.reloadLeft === 0) {
     inp.reload = true;
   }
@@ -49,7 +54,7 @@ export function botInput(state, p) {
   if (!target && near > 8 && !hurt && !(op && state.phase === 'extract') && !p.carrying) {
     const loot = nearestPickup(state, p);
     if (loot) goal = { x: loot.x, y: loot.y };
-  } else if (!hurt && !p.carrying && !WEAPONS[p.guns[1].id].disposable) {
+  } else if (!hurt && !p.carrying && !p.guns[2]) {
     const tube = state.pickups.find((k) => k.kind === 'weapon' && WEAPONS[k.weapon].disposable && dist(k, p) < 5);
     if (tube) goal = { x: tube.x, y: tube.y };
   }
@@ -384,7 +389,7 @@ const lowAmmo = (q, f) => { const g = q.guns[0], w = WEAPONS[g.id]; return !w.in
 function nearestPickup(state, p) {
   let best = null, bd = 9;
   for (const k of state.pickups) {
-    if (k.kind === 'weapon' && ((k.owner && k.owner !== p.id) || p.guns[1].id === k.weapon)) continue;
+    if (k.kind === 'weapon' && ((k.owner && k.owner !== p.id) || p.guns[2]?.id === k.weapon)) continue;
     const d = dist(k, p);
     const reach = k.kind === 'weapon' ? 14 : bd;
     if (d < reach && (!best || d < dist(best, p))) best = k;
@@ -436,7 +441,7 @@ function useSupport(state, p, inp, target, P) {
       if (spot) inp.strat = { slot, x: spot.x, y: spot.y };
     } else if (STRATAGEMS[s.id].weapon) {
       const wid = STRATAGEMS[s.id].weapon;
-      if (p.guns[1].id === wid || p.carrying) return;
+      if (p.guns[2]?.id === wid || p.carrying) return;
       if (WEAPONS[wid].disposable) {
         // tubes are called when something big and armored is coming, dropped a little behind us
         const big = state.enemies.some((e) => dist(e, p) < 16 && (ENEMIES[e.type].armor || [0])[0] >= 2 && ENEMIES[e.type].role !== 'structure');

@@ -21,6 +21,7 @@
 // stays there as the soldier turns.
 
 import { installArmorSets } from './armor-sets.js';
+import { GUN_ART_SPECS, gunImage, gunSpriteBox } from './gun-sprites.js';
 
 const TAU = Math.PI * 2;
 const UNITS = 72;
@@ -161,10 +162,17 @@ export const POSES = ['idle', 'walk', 'run', 'fire', 'reload', 'build', 'downed'
 export const GAME_WEAPON_ART = {
   assault_rifle: 'rifle', battle_rifle: 'rifle', carbine: 'rifle',
   magnum: 'pistol', sidearm: 'pistol', machine_pistol: 'smg',
-  smg: 'smg', shotgun: 'shotgun', breaching_shotgun: 'shotgun',
+  smg: 'smg', shotgun: 'shotgun', breaching_shotgun: 'shotgun', kestrel: 'pistol', smg_quiet: 'smg', ar_compact: 'rifle', sniper: 'marksman', syringe: 'pistol',
   lmg: 'lmg', flamer: 'flamethrower', marksman_rifle: 'marksman',
   grenade_launcher: 'shotgun', rocket: 'rocket', eat: 'rocket', rocket_launcher: 'rocket', railgun: 'railgun', tool: 'tool',
 };
+// Approved gun drawings (art/gun-sprites.js): each game weapon with a drawing gets its own art entry,
+// held with the hand spots measured on the approved sheets and timed like the generic gun it replaces.
+for (const [gid, sp] of Object.entries(GUN_ART_SPECS)) {
+  WEAPONS['gun:' + gid] = { ...WEAPONS[sp.base], name: gid, hold: sp.hold, muzzle: sp.muzzle, grip: sp.grip, fore: sp.fore, mag: sp.mag, eject: sp.eject, pump: sp.pump, sprite: gid };
+  GAME_WEAPON_ART[gid] = 'gun:' + gid;
+}
+
 // Default pack per class, until loadouts pick one.
 export const CLASS_DEFAULT_BACKPACK = { cadet: 'none', assault: 'radio', vanguard: 'shield', engineer: 'tools', medic: 'medic' };
 export const GAME_CLASS_ART = { Assault: 'assault', Vanguard: 'vanguard', Engineer: 'engineer', 'Combat Medic': 'medic' };
@@ -376,7 +384,19 @@ export function drawSoldier(ctx, x, y, size, opts = {}) {
 }
 
 // A weapon drawn alone, side-on, for menus: `size` is the on-screen length in px, centered on x, y.
-export function drawGunIcon(ctx, x, y, size, weapon) {
+export function drawGunIcon(ctx, x, y, size, weapon, view = 'side', maxH = Infinity) {
+  const sp = GUN_ART_SPECS[weapon.startsWith('gun:') ? weapon.slice(4) : weapon];
+  if (sp) {
+    const img = gunImage(sp.sprite, view), b = gunSpriteBox(sp.sprite, view);
+    if (img && b) {
+      // fit the drawing's own box into `size` px of width
+      const k = Math.min(size / b.w, maxH / b.h);
+      ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, x - (b.w * k) / 2, y - (b.oy + b.h / 2) * k * 0 - (b.h * k) / 2, b.w * k, b.h * k);
+      ctx.restore();
+      return;
+    }
+  }
   const wName = WEAPONS[weapon] ? weapon : 'rifle';
   const W = WEAPONS[wName], K = { ...CLASSES.cadet }, AL = ARMOR_LOOKS.cadet;
   const pal = { ...AL.pal, trim: CLASSES.cadet.accent, helmet: HELMET_LOOKS.cadet.color, accent: CLASSES.cadet.accent };
@@ -830,6 +850,20 @@ function drawWeaponGeometry(S, name, o = {}) {
     c.fillStyle = 'rgba(255,255,255,0.8)'; ell(c, u0 + len - 0.6, -w * 0.15, 0.35, w * 0.12); c.fill();
   };
   const accentMark = (u, w = 1.2, h = 2) => { c.fillStyle = alpha(pal.accent, 0.9); c.fillRect(u, -h, w, h * 2); };
+
+  // an approved gun drawing: the top-down view, laid along gun space
+  const sp = GUN_ART_SPECS[S.W.sprite];
+  if (sp && name.startsWith('gun:')) {
+    const img = gunImage(sp.sprite, 'top');
+    if (img && img.complete && img.naturalWidth) {
+      const pump = o.pump && S.W.pump ? o.pump * 5 : 0;
+      c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      c.drawImage(img, sp.box.x, sp.box.y, sp.box.w, sp.box.h);
+      c.restore();
+      if (pump) { /* the forend slide is part of the drawing; the hand carries the motion */ }
+    }
+    return;
+  }
 
   switch (name) {
     case 'railgun': {

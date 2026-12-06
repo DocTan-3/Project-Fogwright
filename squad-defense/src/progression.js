@@ -5,7 +5,7 @@
 //
 // Decisions behind this file are in PROGRESSION.md (Doc, 2026-12-06).
 
-import { ITEMS, PRIMARIES, SECONDARIES, STRATAGEMS, TIERS, WEAPONS } from './config.js';
+import { ITEMS, PRIMARIES, SECONDARIES, STRATAGEMS, SUPPORT_WEAPONS, TIERS, WEAPONS } from './config.js';
 import { makeRng, randInt, randPick } from './rng.js';
 
 // ---- Levels and ranks -----------------------------------------------------------------
@@ -271,20 +271,20 @@ export const CYBER_PARTS = {
 // in order, like pages of an unlock book: a page opens once you own half of the page before it and reach its level.
 export const PAGE_LEVELS = [2, 8, 15];
 export const PAGE_COST = [{ scrap: 40, extra: 15 }, { scrap: 90, extra: 35 }, { scrap: 160, extra: 70 }];
-export const BASIC_ISSUE = ['w:assault_rifle', 'w:sidearm', 'i:frag', 'a:cadet', 'h:cadet'];
+export const BASIC_ISSUE = ['w:assault_rifle', 'w:carbine', 'w:sidearm', 'i:frag', 'a:cadet', 'h:cadet'];
 export const DIVISIONS = [
   { id: 'medical', name: 'Field Medical Corps', theme: 'Keeping the squad alive', res: 'bio',
-    pages: [['i:medkit', 's:resupply', 'w:carbine', 'i:ammo'], ['a:medicVest', 'h:triageCap', 's:repair'], ['c:nano_heart', 'h:pilot', 'a:surgeon', 'h:surgeonHelm']] },
+    pages: [['w:syringe', 'i:medkit', 's:resupply', 'i:ammo'], ['w:ar_compact', 'a:medicVest', 'h:triageCap', 's:repair'], ['c:nano_heart', 'h:pilot', 'a:surgeon', 'h:surgeonHelm']] },
   { id: 'engineers', name: 'Combat Engineers', theme: 'Holding ground', res: 'alloy',
-    pages: [['s:gun_sentry', 's:barricades', 'w:smg'], ['s:flame_sentry', 's:tar_pit', 'w:machine_pistol', 'a:fortifier', 'h:hardhatMk'], ['s:rocket_sentry', 's:sentry_drop', 'c:spine_brace', 'a:forge', 'h:forgeCowl']] },
+    pages: [['w:smg', 's:gun_sentry', 's:barricades'], ['w:machine_pistol', 's:flame_sentry', 's:tar_pit', 'a:fortifier', 'h:hardhatMk'], ['w:smg_quiet', 's:rocket_sentry', 's:sentry_drop', 'c:spine_brace', 'a:forge', 'h:forgeCowl']] },
   { id: 'shock', name: 'Shock Trooper Division', theme: 'Front-line assault', res: 'alloy',
-    pages: [['w:shotgun', 'w:lmg', 'w:magnum'], ['w:flamer', 'w:breaching_shotgun', 'a:breacherPlate', 'h:bulwarkHelm'], ['c:sprint_legs', 'a:juggernaut', 'h:juggernautVisor']] },
+    pages: [['w:shotgun'], ['w:magnum', 'w:lmg', 'a:breacherPlate', 'h:bulwarkHelm'], ['w:breaching_shotgun', 'w:flamer', 'c:sprint_legs', 'a:juggernaut', 'h:juggernautVisor']] },
   { id: 'marksman', name: 'Marksman Division', theme: 'Precision and vision', res: 'data',
-    pages: [['w:battle_rifle', 'w:marksman_rifle', 'a:ghillie'], ['c:hawk_eyes', 'h:spotterHood'], ['s:railgun_drop', 'c:stabilizer_arms']] },
+    pages: [['w:battle_rifle', 'a:ghillie'], ['w:marksman_rifle', 'c:hawk_eyes', 'h:spotterHood'], ['w:sniper', 's:railgun_drop', 'c:stabilizer_arms']] },
   { id: 'explosives', name: 'Explosives Division', theme: 'Blowing things up', res: 'bio',
-    pages: [['s:rocket_drop', 's:minefield'], ['w:grenade_launcher', 's:at_mines', 'a:blastPlate', 'h:blastCap'], ['w:rocket', 'a:ordnance', 'h:ordnanceHelm']] },
+    pages: [['w:grenade_launcher', 's:rocket_drop', 's:minefield'], ['s:at_mines', 'a:blastPlate', 'h:blastCap'], ['w:rocket', 'a:ordnance', 'h:ordnanceHelm']] },
   { id: 'air', name: 'Air Wing', theme: 'Calls from above', res: 'data',
-    pages: [['s:napalm', 'a:skyrunner'], ['h:skyrunnerVisor'], []] },
+    pages: [['w:kestrel', 's:napalm', 'a:skyrunner'], ['h:skyrunnerVisor'], []] },
   { id: 'armored', name: 'Armored Division', theme: 'Vehicles and mechs (after the ship hub milestone)', res: 'alloy', pages: [[], [], []], locked: true },
 ];
 const KIND = { w: 'weapon', s: 'support', i: 'item', a: 'armor', h: 'helmet', c: 'cyber' };
@@ -370,6 +370,7 @@ export function available(profile) {
   return {
     primary: PRIMARIES.filter((w) => has(`w:${w}`)),
     secondary: SECONDARIES.filter((w) => has(`w:${w}`)),
+    support: SUPPORT_WEAPONS.filter((w) => has(`w:${w}`)),
     items: Object.keys(ITEMS).filter((i) => has(`i:${i}`)),
     stratagems: Object.keys(STRATAGEMS).filter((s) => has(`s:${s}`)),
     armor: Object.keys(ARMORS).filter((a) => has(`a:${a}`)),
@@ -387,6 +388,7 @@ export function buildFor(profile, choice) {
   const loadout = {
     primary: pick(choice?.primary, av.primary),
     secondary: pick(choice?.secondary, av.secondary),
+    support: av.support.includes(choice?.support) ? choice.support : null,
     items: uniq(choice?.items, av.items, mods.itemSlots),
     stratagems: uniq(choice?.stratagems, av.stratagems, mods.supportSlots),
   };

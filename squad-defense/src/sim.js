@@ -17,7 +17,7 @@
 import { hitMult } from './armor.js';
 import { makeRng, rand, randInt, randPick } from './rng.js';
 import {
-  DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, TIERS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
+  DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TIERS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
   STRATAGEM_IDS, TICK_RATE, WEAPONS, headcountScale,
 } from './config.js';
 import { FLOOR, WALL, generateMap, isRock, heightAt, blocksShot, fireClear } from './map.js';
@@ -36,11 +36,13 @@ export function validateLoadout(lo, mods = DEFAULT_MODS) {
   const out = {
     primary: lo?.primary ?? 'assault_rifle',
     secondary: lo?.secondary ?? 'sidearm',
+    support: lo?.support ?? null, // third slot: rocket launcher, railgun or disposable tube (starts empty)
     items: (lo?.items ?? ITEM_IDS.slice(0, mods.itemSlots ?? 2)).slice(),
     stratagems: (lo?.stratagems ?? ['resupply', 'gun_sentry', 'minefield', 'napalm'].slice(0, mods.supportSlots ?? 4)).slice(),
   };
   if (!PRIMARIES.includes(out.primary)) throw new Error(`${out.primary} is not a main weapon`);
   if (!SECONDARIES.includes(out.secondary)) throw new Error(`${out.secondary} is not a secondary`);
+  if (out.support && !SUPPORT_WEAPONS.includes(out.support)) throw new Error(`${out.support} is not a support weapon`);
   const check = (list, ids, n, what) => {
     if (list.length > n || new Set(list).size !== list.length || !list.every((x) => ids.includes(x))) throw new Error(`bad ${what}: ${list}`);
   };
@@ -138,12 +140,11 @@ export function createMission(opts) {
       hp: maxHp, maxHp, alive: true, downAt: 0, extracted: false,
       stamina: maxStamina(mods), restAt: 0, exhausted: false, running: false,
       slot: 0,
-      guns: [lo.primary, lo.secondary].map((id) => ({ id, mag: WEAPONS[id].mag, reserve: WEAPONS[id].reserve, cd: 0, reloadLeft: 0 })),
+      guns: [lo.primary, lo.secondary, lo.support].map((id) => (id ? newGun(id) : null)), // [primary, secondary, support or null]
       items: lo.items.map((id) => ({ id, charges: itemMax(mods, id), max: itemMax(mods, id) })),
       strats: lo.stratagems.map((id) => ({ id, readyAt: 0, charges: STRATAGEMS[id].kind === 'charge' ? STRATAGEMS[id].charges + (mods.charges ?? 0) : null })),
       itemCd: 0,
       loot: { scrap: 0, bio: 0, alloy: 0, data: 0 }, // carried: dropped on death, banked on extraction
-      stowed: null, // secondary put away while carrying a disposable tube
       stats: { kills: 0, damage: 0, deviceDamage: 0, teamDamage: 0, deaths: 0, devicesPlaced: 0, itemsUsed: 0, stratsUsed: 0, shots: 0 },
     });
   });
@@ -402,17 +403,21 @@ function updatePlayer(state, p, inp) {
     }
   }
   // weapons
-  if (inp.swap) {
-    p.guns[p.slot].reloadLeft = 0;
-    p.slot = 1 - p.slot;
+  if (inp.swap || inp.slot !== undefined) {
+    // swap toggles primary and secondary (a support weapon goes back to the primary); slot picks one directly
+    const to = inp.slot !== undefined ? inp.slot : p.slot === 0 ? 1 : 0;
+    if (p.guns[to] && to !== p.slot) { p.guns[p.slot].reloadLeft = 0; p.slot = to; }
   }
   const g = p.guns[p.slot];
   const w = WEAPONS[g.id];
   if (g.cd > 0) g.cd--;
   if (inp.reload) startReload(p, g, w);
+  if (g.reloadLeft > 0 && w.roundReload && inp.fire && g.mag > 0 && g.cd === 0) g.reloadLeft = 0; // shell-by-shell reloads can be cut short by firing
   if (g.reloadLeft > 0) {
     g.reloadLeft--;
-    if (g.reloadLeft === 0) finishReload(g, w);
+    if (g.reloadLeft === 0) finishReload(g, w, p);
+  } else if (g.burstLeft > 0 && g.cd === 0 && g.mag > 0) {
+    fireWeapon(state, p, g, w, inp);
   } else if (inp.fire && g.cd === 0) {
     if (g.mag > 0) fireWeapon(state, p, g, w, inp);
     else startReload(p, g, w);
@@ -455,7 +460,7 @@ function reinforce(state, p) {
     p.x = c.x; p.y = c.y;
   }
   p.hp = p.maxHp; p.alive = true;
-  for (const g of p.guns) { g.reloadLeft = 0; refillGun(g); }
+  for (const g of p.guns) if (g) { g.reloadLeft = 0; refillGun(g); }
   explode(state, p.x, p.y, 1.2, 80, p.id, 'pod', false, 4);
   state.events.push({ type: 'reinforce', id: p.id, x: p.x, y: p.y });
 }
@@ -474,13 +479,37 @@ function exert(state, p, amount) {
 
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
+// Healing dart (PS18 Syringe): heals a squadmate, at most `perTarget` per `window` from one shooter.
+function healByDart(state, q, s) {
+  const def = WEAPONS.syringe.healDart;
+  const log = (q.healLog ||= {});
+  const rec = log[s.owner];
+  const fresh = !rec || state.tick - rec.at >= def.window;
+  const taken = fresh ? 0 : rec.sum;
+  const amount = Math.min(s.heal, def.perTarget - taken, q.maxHp - q.hp);
+  if (amount <= 0) return;
+  q.hp += amount;
+  log[s.owner] = { at: fresh ? state.tick : rec.at, sum: taken + amount };
+  const owner = state.players.find((x) => x.id === s.owner);
+  if (owner) owner.stats.healed = (owner.stats.healed ?? 0) + amount;
+  state.events.push({ type: 'heal', x: q.x, y: q.y, id: q.id });
+}
+
 function startReload(p, g, w) {
   if (g.reloadLeft > 0 || g.mag >= w.mag) return;
   if (!w.infinite && g.reserve <= 0) return;
-  g.reloadLeft = Math.max(1, Math.round(w.reload / (1 + mod(p, 'reload'))));
+  g.reloadLeft = Math.max(1, Math.round((w.roundReload ?? w.reload) / (1 + mod(p, 'reload'))));
 }
 
-function finishReload(g, w) {
+function newGun(id) { return { id, mag: WEAPONS[id].mag, reserve: WEAPONS[id].reserve, cd: 0, reloadLeft: 0, burstLeft: 0 }; }
+
+function finishReload(g, w, p) {
+  if (w.roundReload) {
+    // one round at a time; carries on until the magazine is full or the reserve is empty
+    if (w.infinite || g.reserve > 0) { g.mag++; if (!w.infinite) g.reserve--; }
+    if (g.mag < w.mag && (w.infinite || g.reserve > 0)) g.reloadLeft = Math.max(1, Math.round(w.roundReload / (1 + (p ? mod(p, 'reload') : 0))));
+    return;
+  }
   if (w.infinite) { g.mag = w.mag; return; }
   const need = w.mag - g.mag;
   const take = Math.min(need, g.reserve);
@@ -498,8 +527,12 @@ function shotLevel(state, x, y, tx, ty) {
 
 function fireWeapon(state, p, g, w, inp) {
   g.mag--;
-  if (w.disposable && g.mag <= 0) unstow(p);
-  g.cd = w.rate;
+  if (w.disposable && g.mag <= 0) { p.guns[2] = null; p.slot = 0; } // the spent tube is dropped
+  if (w.burst) {
+    // a burst fires its rounds a tick apart, then waits out the full cycle
+    g.burstLeft = g.burstLeft > 0 ? g.burstLeft - 1 : w.burst - 1;
+    g.cd = g.burstLeft > 0 ? (w.burstGap ?? 1) : w.rate;
+  } else g.cd = w.rate;
   p.stats.shots++;
   // launchers detonate at the aim point (or at max range)
   const aimX = inp.ax ?? p.x + p.fx * Math.min(w.range, 6), aimY = inp.ay ?? p.y + p.fy * Math.min(w.range, 6);
@@ -517,7 +550,7 @@ function fireWeapon(state, p, g, w, inp) {
     state.shots.push({
       id: state.nextId++, team: 'p', owner: p.id, src: 'gun', kind: g.id,
       x: p.x + p.fx * 0.4, y: p.y + p.fy * 0.4, vx: d.x * v, vy: d.y * v,
-      life, lvl, dmg: w.dmg, ap: w.ap, pierce: w.pierce, splash: w.splash, hit: [], dead: false,
+      life, lvl, dmg: w.dmg, ap: w.ap, pierce: w.pierce, splash: w.splash, hit: [], dead: false, heal: w.healDart ? w.healDart.heal : 0,
     });
   }
   state.events.push({ type: 'shot', id: p.id, kind: g.id });
@@ -552,14 +585,9 @@ function useItem(state, p, slot, inp) {
   p.stats.itemsUsed++;
 }
 
-function unstow(p) {
-  if (!p.stowed) return;
-  p.guns[1] = p.stowed;
-  p.stowed = null;
-}
-
 function refillAmmo(q) {
   for (const g of q.guns) {
+    if (!g) continue;
     const w = WEAPONS[g.id];
     if (!w.infinite) g.reserve = w.reserve;
   }
@@ -684,12 +712,9 @@ function updatePickups(state) {
         k.taken = true;
         state.events.push({ type: 'scrap', id: p.id, res: k.res, amount: k.amount, x: k.x, y: k.y });
       } else if (k.kind === 'weapon') {
-        if (p.guns[1].id === k.weapon || (k.owner && k.owner !== p.id && state.tick < k.ownerUntil)) continue;
-        const w = WEAPONS[k.weapon];
-        // a disposable tube is carried over your secondary and you get the secondary back once it is fired
-        if (w.disposable && !WEAPONS[p.guns[1].id].disposable) p.stowed = p.guns[1];
-        else if (!w.disposable) p.stowed = null;
-        p.guns[1] = { id: k.weapon, mag: w.mag, reserve: w.reserve, cd: 0, reloadLeft: 0 };
+        if (p.guns[2]?.id === k.weapon || (k.owner && k.owner !== p.id && state.tick < k.ownerUntil)) continue;
+        // support weapons go in the third slot (it replaces whatever was there)
+        p.guns[2] = newGun(k.weapon);
         k.taken = true;
         state.events.push({ type: 'pickup', id: p.id, weapon: k.weapon, x: k.x, y: k.y });
       }
@@ -967,7 +992,7 @@ function damagePlayer(state, p, dmg) {
     p.hp = 0; p.alive = false; p.downAt = state.tick;
     p.stats.deaths++;
     for (const res of LOOT_TYPES) dropLoot(state, p.x, p.y, res, p.loot[res]); // like samples: the squad has to go back for it
-    unstow(p); // an unfired tube is lost
+    if (p.guns[2]?.id && WEAPONS[p.guns[2].id].disposable) { p.guns[2] = null; if (p.slot === 2) p.slot = 0; } // an unfired tube is lost
     p.loot = { scrap: 0, bio: 0, alloy: 0, data: 0 };
     state.events.push({ type: 'player_down', id: p.id, x: p.x, y: p.y });
   }
@@ -1081,6 +1106,11 @@ function updateShots(state) {
             explode(state, x0 + s.vx * t, y0 + s.vy * t, s.splash, s.dmg, s.owner, s.src, true, s.ap);
             s.dead = true;
             break;
+          }
+          if (isPlayer && s.heal) {
+            healByDart(state, e, s);
+            (s.hitP || (s.hitP = [])).push(e.id);
+            s.dead = true; s.x = x0 + s.vx * t; s.y = y0 + s.vy * t; break;
           }
           if (isPlayer) {
             friendlyHit(state, e, Math.round(s.dmg * RULES.friendlyFire.bullets), s.owner);
