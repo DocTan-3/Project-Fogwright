@@ -239,3 +239,7 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 ### AR31 Sparrow (compact AR, primary, two-handed, Medical) - APPROVED as pitched
 - 450 RPM, damage 12, pen 1, mag 25 / reserve 150 (mags), reload 1.4 s, range 12, noise 9. No tags.
 - Look: slim off-white carbine, short barrel, red cross on stock, thin folding skeleton stock, side mag pouch.
+
+### Heron Pack (drone backpack, Medical) - APPROVED (Doc: backpack that spawns a drone, not a support call; drones are named after birds)
+- Press the pack key (not spacebar): launches 1 Heron in 1 s, follows within 6 tiles. Auto-revives nearest downed squadmate within 12 tiles at 60% health over 6 s (one at a time); otherwise heals nearby squadmates 4/s in 5 tile radius. 80 health, bugs target it; if destroyed the dock rebuilds it in 45 s. Recall with the pack key. Noise 8.
+- Look: slim white pack with round dock hatch on top and red cross; Heron is a small four-rotor white drone with a long sensor boom and green scan beam.
