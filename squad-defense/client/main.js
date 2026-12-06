@@ -2,9 +2,9 @@
 // The client only builds an input object for the human each tick; the simulation does the rest.
 // Menu state lives in the profile (progression.js); the sim only ever sees buildFor's output.
 
-import { CROWN_TITLES } from '../src/progression.js';
+import { CROWN_TITLES, testProfile } from '../src/progression.js';
 import {
-  difficultyLevel, ATTACHMENTS, PERKS, BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS,
+  difficultyLevel, ATTACHMENTS, PERKS, BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS, ENEMIES, ENEMY_IDS, weaponFor, PRIMARIES, SECONDARIES,
 } from '../src/config.js';
 import { addDevice, createMission, spawnEnemy, step } from '../src/sim.js';
 import { isRock } from '../src/map.js';
@@ -12,14 +12,14 @@ import { makeInputs } from '../src/bots.js';
 import { buildSquad, missionSummary } from '../src/mission.js';
 import {
   ARMORS, CYBER_PARTS, HELMETS, RESOURCES, RESOURCE_IDS, applyMission, available, buildFor, modText, newProfile, openCyberSlots,
-  pointsFor, rankFor, statsFor, xpToNext, CYBER_SLOTS, MAX_LEVEL,
+  pointsFor, rankFor, statsFor, findGear, gearName, owns, gearCost, pageOpen, PAGE_LEVELS, xpToNext, CYBER_SLOTS, MAX_LEVEL,
 } from '../src/progression.js';
 import { XP } from '../src/progression.js';
 import { shipStatus } from '../src/ship.js';
 import { createRenderer } from './render.js';
 import { createSfx } from './audio.js';
-import { loadChoice, loadProfile, saveChoice, saveProfile } from './profile.js';
-import { renderDecks, renderRnd, renderSkills } from './ship.js';
+import { loadChoice, loadProfile, saveChoice, saveProfile, testMode } from './profile.js';
+import { renderDecks, renderRnd, renderSkills, resIcon } from './ship.js';
 import { createHub } from './hub.js';
 import { GAME_WEAPON_ART, drawSoldier } from '../art/soldier.js';
 import { drawGear } from './gearart.js';
@@ -34,6 +34,8 @@ const renderer = createRenderer(canvas, $('mini'));
 
 // ---- Profile and loadout choices ---------------------------------------------------
 let profile = loadProfile();
+let rndSel = null; // R&D item shown in the detail panel
+let rndDiv = null; // R&D division being browsed (null = the division list)
 let status = shipStatus(profile);
 const sfx = createSfx();
 // helmet light ring for a list of call ids: one role colour each, dark segments for empty slots
@@ -104,14 +106,14 @@ const ITEM_TEXT = {
   haze: 'Thrown. A 5 tile cloud dazes bugs for 10 s (armor 3 and up resist).', decoy: 'Thrown. Makes noise that draws bugs for 8 s.',
 };
 const PACK_TEXT = {
-  lookout: 'Standing still 1 s: view cone +7 tiles, spread -20% (not built yet).', tool_rig: 'Support cooldowns -15%, deployables +10% health, move -3%.',
-  triage: 'Healing done +15% (extra charge and faster revives not built yet).', reload_rig: 'Gives a Pike its spare rockets.',
+  lookout: 'Standing still 1 s: view cone +7 tiles, spread -20%.', tool_rig: 'Support cooldowns -15%, deployables +10% health, move -3%.',
+  triage: 'Healing done +15%, one extra charge on med kits and Mend Canisters, revives 25% faster.', reload_rig: 'Gives a Pike its spare rockets.',
   wing: 'Space: boost 6 tiles in 0.6 s, 8 s recharge. Can fire, cannot reload.', heron: 'Key 4 launches or recalls a small drone that heals squadmates and revives a downed one it hovers by.',
 };
 const STRAT_TEXT = {
   resupply: 'Pod heals, refills ammo and one charge of each item.',
   repair: 'Patches the base (or devices near the beacon in operations).',
-  gun_sentry: 'Picket Gun: 600 RPM gun emplacement for 60 s (automatic for now; manning is not built). 3 uses.',
+  gun_sentry: 'Picket Gun: 600 RPM gun emplacement for 60 s. 3 uses.',
   rocket_sentry: 'Anvil Turret: a shell every 1.5 s, 80 damage, armor-piercing, for 60 s. 2 uses.',
   flame_sentry: 'Burner Turret: short-range flame cone for 50 s. 2 uses.',
   minefield: 'Mine Spread: 12 mines around the beacon for 60 s. Hurt squadmates too.',
@@ -120,13 +122,13 @@ const STRAT_TEXT = {
   tar_pit: 'Tar that slows bugs for 45 s.',
   rocket_drop: 'Drops two single-shot Stub rocket tubes. Anyone can grab one into the support slot; it is dropped once fired.',
   railgun_drop: 'Drops an RG150 Longbolt railgun next to you; it goes in your support slot.',
-  napalm: 'Burn Run: the ship\'s GS-1 jet strafes a 20 tile line (approximated as a line of blasts; no lingering fire yet). Hurts squadmates.',
+  napalm: 'Burn Run: the ship\'s GS-1 jet strafes a 20 tile line. Hurts squadmates.',
   ironfall: 'Ironfall: one heavy bomb, 400 damage at the centre falling to 120 at the edge. Very loud. Hurts squadmates.',
   hailfall: 'Hailfall: 24 bomblets over a 9 tile circle in 3 s. Good against light bugs.',
   guard_orbit: 'Guard Orbit (Gun Deck Mk I, everyone): the ship circles and fires its cannon for 15 s. No friendly fire.',
   rolling_salvo: 'Rolling Salvo (Gun Deck Mk II): 12 shells walked down a 24 tile line.',
   skybolt: 'Skybolt (Gun Deck Mk III): lightning that chains between up to 12 bugs and stuns them.',
-  sunsweep: 'Sunsweep (Gun Deck Mk IV): a beam sweeps a 20 tile line over 8 s (approximated as a line of blasts).',
+  sunsweep: 'Sunsweep (Gun Deck Mk IV): a beam sweeps a 20 tile line over 8 s.',
   sundering_volley: 'Sundering Volley (Gun Deck Mk V): five huge shells in a tight spread.',
   care_crate: 'Care Crate: stays 60 s; each player can take 3 times: +30 health and a med kit charge.',
   sentry_drop: 'Drops a heavy sentry for 40 s.',
@@ -136,7 +138,7 @@ const MODES = {
   defense: { name: 'Hold the base', desc: 'Survive the waves around your base, then extract.' },
 };
 const short = (ids, table) => (ids.length ? ids.map((id) => table[id]?.name ?? id).join(', ') : 'none');
-const fmtRes = (r) => RESOURCE_IDS.filter((k) => r[k]).map((k) => `${r[k]} ${RESOURCES[k].name.toLowerCase()}`).join(', ');
+const fmtRes = (r) => RESOURCE_IDS.filter((k) => r[k]).map((k) => `${r[k]}\u00a0${resIcon(k, 14)}${RESOURCES[k].name.toLowerCase()}`).join(', ');
 
 // Keep the saved choice inside what the profile owns and the slots allow.
 function fitChoice() {
@@ -153,7 +155,7 @@ function renderHeader() {
   const maxed = profile.level >= MAX_LEVEL;
   $('xpFill').style.width = `${maxed ? 100 : Math.round((100 * profile.xp) / need)}%`;
   $('xpText').textContent = maxed ? 'Max level' : `${profile.xp}/${need} XP`;
-  $('bank').innerHTML = RESOURCE_IDS.map((r) => `<span style="color:${RESOURCES[r].color}">${RESOURCES[r].name}<b>${profile.bank[r]}</b></span>`).join('');
+  $('bank').innerHTML = RESOURCE_IDS.map((r) => `<span style="color:${RESOURCES[r].color}" title="${RESOURCES[r].name}">${resIcon(r, 18)}${RESOURCES[r].name}<b>${profile.bank[r]}</b></span>`).join('');
 }
 
 function renderMenu() {
@@ -199,7 +201,8 @@ function renderMenu() {
   status = shipStatus(profile);
   const left = pointsFor(profile.level) - (profile.tree.length - 1);
   $('cntPoints').textContent = left > 0 ? `(${left})` : '';
-  renderRnd($('rndList'), profile, changed);
+  renderRnd($('rndList'), profile, changed, rndSel, pickRnd, rndDiv, openDiv);
+  renderRndDetail();
   if (skillUi.view === 'map') renderTreeMap($('skillList'), profile, treeUi, changed);
   else renderSkills($('skillList'), profile, skillUi, changed);
   for (const b of document.querySelectorAll('#skillView button')) b.classList.toggle('on', b.dataset.view === skillUi.view);
@@ -302,8 +305,8 @@ let breachShownUntil = 0;
 // online play: the host server runs the mission; this page sends inputs and draws snapshots
 let online = null; // { net, you, snapMs, snapAt, inputAcc }
 
-function deploy(seed, size, mode) {
-  lastOnline = false;
+function deploy(seed, size, mode, sb = false) {
+  lastOnline = false; sandbox = sb; $('sbx').classList.toggle('hidden', !sb);
   const build = fitChoice();
   saveChoice(choice);
   lastSeed = seed; lastSize = size; lastMode = mode;
@@ -388,6 +391,7 @@ $('quit').onclick = () => { if (online) { lobby.leave(); online = null; } runnin
 $('volMaster').value = Math.round(sfx.volume * 100); $('volGuns').value = Math.round(sfx.gunVolume * 100);
 $('volVoice').value = Math.round(sfx.voiceVolume * 100);
 $('volVoice').oninput = (e) => sfx.setVoiceVolume(e.target.value / 100);
+$('voiceFreq').value = sfx.voiceFreq; $('voiceFreq').onchange = (e) => sfx.setVoiceFreq(e.target.value);
 $('volAmb').value = Math.round(sfx.ambienceVolume * 100);
 $('volAmb').oninput = (e) => sfx.setAmbienceVolume(e.target.value / 100);
 $('volMaster').oninput = (e) => sfx.setVolume(e.target.value / 100);
@@ -454,6 +458,7 @@ addEventListener('keydown', (e) => {
     else if (human.strats.length) { ring.open = true; ring.sel = -1; [ring.ax, ring.ay] = renderer.toWorld(mouse.sx, mouse.sy); }
   } else if (k === 'enter') pending.ready = true;
   else if (lab) labKey(k);
+  else if (sandbox) sbKey(k);
   if (['Tab', 'Space'].includes(e.code)) e.preventDefault();
 });
 addEventListener('keyup', (e) => {
@@ -513,11 +518,13 @@ function frame(now) {
     last = now;
     while (acc >= STEP_MS && !state.result) {
       if (lab) labTick();
+      if (sandbox) sbTick();
       snapshot();
       const inputs = makeInputs(state, { [human.id]: humanInput() });
       step(state, inputs);
       renderer.addEvents(state);
       announce(state);
+      if (sandbox) sbClean();
       acc -= STEP_MS;
     }
   } else last = now;
@@ -723,6 +730,97 @@ function labKey(k) {
   else if (k === 'c') renderer.gore.clear();
   else if (k === 'f') globalThis.SD_NOFOG = !globalThis.SD_NOFOG;
 }
+
+// ---- R&D item detail: what you are getting, before you research it ----
+function pickRnd(gid) { rndSel = gid; renderRnd($('rndList'), profile, changed, rndSel, pickRnd, rndDiv, openDiv); renderRndDetail(); $('rndDetail').scrollIntoView?.({ block: 'start', behavior: 'smooth' }); }
+function openDiv(id) { rndDiv = id; rndSel = null; renderRnd($('rndList'), profile, changed, rndSel, pickRnd, rndDiv, openDiv); renderRndDetail(); $('rndDetail').parentElement.scrollIntoView?.({ block: 'start' }); }
+const PAGE_TIER = ['Page 1', 'Page 2', 'Page 3', 'Crowning unlock'];
+function gearInfo(gid) {
+  const [k, id] = gid.split(':');
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  if (k === 'w') {
+    const w = WEAPONS[id];
+    const rows = [['Damage', `${w.dmg}${w.pellets > 1 ? ` × ${w.pellets} pellets` : ''}`], ['Fire rate', w.type === 'shield' ? '—' : `${Math.round(60 * TICK_RATE / w.rate)} RPM`], ['Reload', w.infinite ? '—' : `${(w.reload / TICK_RATE).toFixed(1)} s`], ['Magazine', w.infinite ? 'infinite' : `${w.mag}`], ['Reserve ammo', w.infinite ? '—' : `${w.reserve}`], ['Armor pen', w.ap > 0 ? `Level ${['', 'I', 'II', 'III', 'IV'][w.ap]} - ${AP_NAMES[w.ap]}` : 'none'], ['Range', `${w.range} tiles`], ['Noise', `${w.noise} tiles`], ['Grip', w.hands === 1 ? 'one-handed' : 'two-handed']];
+    return { art: ['weapon', id], type: `${w.type} · ${PRIMARIES.includes(id) ? 'primary' : SECONDARIES.includes(id) ? 'secondary' : 'support weapon'}`, text: w.type === 'shield' ? 'Held in front: blocks bugs and fire from the front, 400 damage then a 10 s recharge. Slows you 10%.' : '', rows, tags: w.tags ?? [] };
+  }
+  if (k === 'i') { const it = ITEMS[id]; return { art: ['item', id], type: 'throwable / item', text: ITEM_TEXT[id] ?? '', rows: [['Uses per mission', `${it.charges}`]], tags: [] }; }
+  if (k === 'b') return { art: ['backpack', id], type: 'backpack', text: PACK_TEXT[id] ?? '', rows: [], tags: [] };
+  if (k === 's') { const st = STRATAGEMS[id]; return { art: ['strat', id], type: `support call · ${st.role ?? st.kind}`, text: STRAT_TEXT[id] ?? '', rows: [['Cooldown', `${Math.round(st.cooldown / TICK_RATE)} s`], ['Arrives after', `${(st.delay / TICK_RATE).toFixed(1)} s`], ['Uses', st.charges ? `${st.charges} per mission` : 'unlimited']], tags: [] }; }
+  if (k === 'a') { const a = ARMORS[id]; return { art: ['armor', id], type: `${a.weight ?? 'medium'} armor (look only)`, text: '', rows: [['Health', a.mods.hp ? `${a.mods.hp > 0 ? '+' : ''}${a.mods.hp}` : '±0'], ['Speed', a.mods.move ? `${a.mods.move > 0 ? '+' : ''}${pct(a.mods.move)}` : '±0'], ['Footsteps', `${a.steps ?? 8} tiles`]], tags: [] }; }
+  if (k === 'h') return { art: ['helmet', id], type: `${HELMETS[id].weight ?? 'medium'} helmet (look only)`, text: '', rows: [], tags: [] };
+  if (k === 'c') return { art: ['cyber', id], type: `cybernetic · ${CYBER_PARTS[id].slot} slot`, text: CYBER_PARTS[id].text ?? modText(CYBER_PARTS[id].mods), rows: [], tags: [] };
+  if (k === 'p') return { art: null, type: `${PERKS[id].kind} perk`, text: PERKS[id].text + (PERKS[id].kind === 'team' ? ' Does not stack: once per squad.' : ''), rows: [], tags: [] };
+  if (k === 'x') { const a = ATTACHMENTS[id]; return { art: null, type: `attachment · ${a.slot} · fits ${a.types.join(', ')}`, text: a.text, rows: [['Code', a.code]], tags: [] }; }
+  return { art: null, type: '', text: '', rows: [], tags: [] };
+}
+function renderRndDetail() {
+  const el = $('rndDetail');
+  el.classList.toggle('hidden', !rndDiv);
+  if (!rndSel) { el.innerHTML = '<p class="hint">Tap any item below to see exactly what you get.</p>'; return; }
+  const gid = rndSel, f = findGear(gid), info = gearInfo(gid), have = owns(profile, gid);
+  const cost = gearCost(f.div, f.page, profile);
+  const costStr = Object.entries(cost).map(([r, v]) => `${v}\u00a0${resIcon(r, 16)}${RESOURCES[r].name.toLowerCase()}`).join(' + ');
+  const afford = Object.entries(cost).every(([r, v]) => (profile.bank[r] ?? 0) >= v);
+  const open = pageOpen(profile, f.div, f.page);
+  const need = Math.ceil((f.div.pages[f.page - 1]?.length ?? 0) / 2);
+  const req = [];
+  if (profile.level < PAGE_LEVELS[f.page]) req.push(`reach level ${PAGE_LEVELS[f.page]}`);
+  else if (!open) req.push(`own ${need} item${need === 1 ? '' : 's'} on page ${f.page}`);
+  const status = have ? '<span class="ok">Owned</span>' : req.length ? `<span class="bad">Locked: ${req.join(', ')}</span>` : afford ? '<span class="ok">Ready to research</span>' : '<span class="bad">Not enough resources</span>';
+  el.innerHTML = `<div class="dcard"><canvas width="224" height="150"></canvas><div class="dtxt"><div class="dt">${gearName(gid)}</div><div class="dtype">${info.type}</div><div class="dd">${info.text}</div></div></div>
+    ${info.rows.length ? `<div class="drows">${info.rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>` : ''}
+    ${info.tags.length ? `<div class="dtags">${info.tags.map((t) => `<i>${t}</i>`).join('')}</div>` : ''}
+    <div class="dmeta"><div><span>Division</span><b>${f.div.name}</b></div><div><span>Tier</span><b>${PAGE_TIER[f.page]} (opens at level ${PAGE_LEVELS[f.page]})</b></div><div><span>Cost</span><b>${have ? 'paid' : costStr}</b></div><div><span>Status</span><b>${status}</b></div></div>`;
+  const cv = el.querySelector('canvas');
+  if (info.art) drawGear(cv.getContext('2d'), info.art[0], info.art[1], 224, 150); else cv.style.display = 'none';
+}
+
+// ---- Test mode: everything unlocked, nothing saved ----
+// Reach it from the Home tab ("Test mode") or by opening the page with #test. The real save is never read after this or written:
+// saveProfile / saveChoice do nothing while testMode.on. The Sandbox mission uses the loadout picked in the Loadout tab.
+let sandbox = false, godMode = false;
+function enterTestMode() {
+  if (testMode.on) return;
+  testMode.on = true;
+  profile = testProfile();
+  choice.primary = choice.secondary = null; choice.support = null; choice.backpack = 'none'; choice.items = ['frag']; choice.stratagems = []; choice.perk = ''; choice.teamPerk = '';
+  const b = document.createElement('div'); b.id = 'testBadge'; b.textContent = 'TEST MODE · nothing is saved · reload the page to leave';
+  b.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99;background:#e2a62b;color:#111;font:700 12px sans-serif;padding:3px 14px;border-radius:0 0 6px 6px;pointer-events:none';
+  document.body.appendChild(b);
+  $('testMode').classList.add('hidden'); $('sandbox').classList.remove('hidden');
+  renderMenu();
+}
+const sbx = $('sbx');
+for (const id of ENEMY_IDS) { const b = document.createElement('button'); b.type = 'button'; b.textContent = ENEMIES[id].name; b.onclick = () => sbSpawn([id]); sbx.appendChild(b); }
+for (const [label, fn] of [['Pack (B)', () => sbSpawn(['skitter', 'skitter', 'skitter', 'skitter', 'skitter', 'warrior', 'warrior', 'spitter'])], ['Boss (V)', () => sbSpawn(['broodmother'])], ['Refill (H)', () => sbRefill()], ['God mode (J)', () => { godMode = !godMode; showBanner('God mode', godMode ? 'On' : 'Off', 1.2); }], ['Clear bugs (K)', () => { for (const e of state.enemies) e.dead = true; }]]) {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; b.className = 'sbact'; sbx.appendChild(b);
+}
+$('testMode').onclick = enterTestMode;
+$('sandbox').onclick = () => deploy('sandbox', 1, 'op', true);
+function sbSpawn(types) {
+  const before = state.enemies.length;
+  labSpawn(types);
+  for (const e of state.enemies.slice(before)) e.sbx = true;
+}
+function sbRefill() {
+  human.alive = true; human.hp = human.maxHp; human.stamina = 1e9;
+  for (const g of human.guns) if (g) { const w = weaponFor(g.id, g.att); g.mag = w.mag; g.reserve = w.reserve; g.reloadLeft = 0; }
+  for (const it of human.items || []) it.charges = it.max;
+  for (const st of human.strats || []) { st.readyAt = 0; if (st.charges !== null) st.charges = Math.max(st.charges, 3); }
+  showBanner('Refilled', 'Health, ammo, items and calls', 1.2);
+}
+function sbKey(k) {
+  if (k === 'h') sbRefill();
+  else if (k === 'j') { godMode = !godMode; showBanner('God mode', godMode ? 'On' : 'Off', 1.2); }
+  else if (k === 'b') sbSpawn(['skitter', 'skitter', 'skitter', 'skitter', 'skitter', 'warrior', 'warrior', 'spitter']);
+  else if (k === 'v') sbSpawn(['broodmother']);
+  else if (k === 'k') for (const e of state.enemies) e.dead = true;
+  else if (k === 't') sbx.classList.toggle('hidden');
+}
+// the sandbox has no waves, patrols or objectives: only bugs from the menu exist, and the mission never ends
+function sbClean() { state.enemies = state.enemies.filter((e) => e.sbx); state.result = null; state.endReason = null; }
+function sbTick() { sbClean(); if (godMode) { human.alive = true; human.hp = human.maxHp; } }
+if (location.hash === '#test') enterTestMode();
 if (location.hash === '#lab' || globalThis.SD_LAB) {
   deploy('lab', 1, 'op');
   globalThis.SD_DEBUG = () => ({ state, human, spawnEnemy, labSpawn, sfx, addDevice });
