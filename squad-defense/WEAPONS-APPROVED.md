@@ -16,3 +16,6 @@ Shotgun, Shock Trooper page 1. RPM 85, damage 13 x 8 pellets, armor pen 1, mag 8
 
 ## LMG20 Warhorse (approved 2026-12-06)
 LMG, Shock Trooper page 1. RPM 600, damage 13, armor pen 2, mag 100, reserve 3 spare mags (300), reload 4.0 s, range 13, noise 22, bullet M, tags none.
+
+## RV50 Marshal (approved 2026-12-06)
+Revolver (secondary pistol), Shock Trooper page 2. RPM 100, damage 50, armor pen 3, mag 6, reserve unlimited, reload 2.0 s, range 14, noise 16, bullet L, tags none.
