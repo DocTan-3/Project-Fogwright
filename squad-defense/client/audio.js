@@ -1,7 +1,7 @@
 // Weapon sounds. Doc supplied eight recordings (audio/weapons/): fire sounds for AR, SMG, shotgun, pistol and
 // revolver, the pistol reload finish, and the shotgun per-shell reload and finish. Everything keys off sim events
 // ('shot' and 'reloaded'), so a guest hears exactly what the host's simulation says happened.
-// Types with no recording stay silent, except LMG and Marksman guns which reuse the AR sound (deeper, slower).
+// Types with no recording stay silent, except the Lancer battle rifle, which reuses the AR sound (deeper, slower).
 import { ENEMIES, WEAPONS } from '../src/config.js';
 import { SFX_DATA } from '../art/sfx-data.js';
 
@@ -11,8 +11,8 @@ function fireSound(kind) {
   if (!w) return null;
   switch (w.type) {
     case 'ar': return ['ar_fire', 0.8, 1];
-    case 'lmg': return ['ar_fire', 0.95, 0.82]; // no LMG recording: AR, lower
-    case 'marksman': return ['ar_fire', 0.9, kind === 'sniper' ? 0.7 : 0.88]; // no marksman recording: AR, lower
+    case 'lmg': return ['lmg_fire', 0.9, 1];
+    case 'marksman': return kind === 'battle_rifle' ? ['ar_fire', 0.9, 0.88] : ['sniper_fire', 0.9, kind === 'sniper' ? 1 : 1.1]; // the Lancer has no recording of its own: AR, lower
     case 'smg': return ['smg_fire', 0.8, 1];
     case 'shotgun': return ['shotgun_fire', 0.85, 1];
     case 'pistol':
