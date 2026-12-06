@@ -202,3 +202,5 @@ Ideas floated and not chosen: a mission-end drop of "a sure division plus a few 
 Choosable perks (decided 2026-12-06): one perk is picked before each mission from the unlocked ones, like a booster. Perks are unlocked in divisions. Open: how many perk slots, and whether perks stack with tree nodes.
 
 Armor rule (decided 2026-12-06): armor sets have no named effects. Armor is a weight class (light, medium, heavy) that sets health, move speed and footstep noise, plus its look. Special effects come only from the choosable perks. Lighter armor is quieter; heavier armor is louder.
+
+A division does not need all three armor weight classes (decided 2026-12-06). Each division carries the classes that fit its theme; the rest can come from other divisions.
