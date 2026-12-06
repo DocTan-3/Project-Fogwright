@@ -28,3 +28,6 @@ Open: which primary types fit each division; stat ranges per type; noise radius 
 | --- | --- | --- | --- | --- | --- | --- |
 | Power Hammer | Primary | 90 | slow | 4 | loud | Breaks armor, short stagger |
 | Arming Sword | Secondary | 30 | quick, wide arc | 1 | quiet | Clears swarms |
+
+## Armor breaking (decided 2026-12-06; not in code)
+A hit from the Power Hammer or a heavy weapon (rockets, Railgun, anti-tank mines) can strip a bug's armor plate, so weaker guns can then hurt it. Open: how long a broken plate stays broken, and how much armor it loses.
