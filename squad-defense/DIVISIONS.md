@@ -29,8 +29,8 @@ Gaps this exposes:
 3. **Page cost is the same for every division and every item.** A Flamethrower and a Carbine cost the same share of a page. Cost is per page, not per item. [Open: is that the intent?]
 4. **Resource pairing.** Alloy feeds Engineers and Shock, bio feeds Medical and Explosives, data feeds Marksman and Air Wing. Nothing drains scrap alone, and Armored will drain alloy and data on top. Mission loot is bio from nests, bosses and sample objectives; data from uplink and terminal objectives only; alloy from walls and tanks (2 to 3 each) and some caches. Data is the scarcest, and it gates two divisions and cybernetics, so Marksman and Air Wing will feel slowest. [Built loot values; pacing is my read.]
 5. **Armor and helmet sets are named for tree branches, not divisions.** Marksman hands out the "Logistics rig" and "Logistics cap", which reads wrong. The armor perks are also uneven: Strike Command armor has -10 health.
-6. **Items named in the design but missing from code:** revive drone, medic backpack, tool backpack, riot shield backpack, UAV vision drone, special ammo drops, strafing run, precision strike, orbital barrage, recon flyover, Heavy Sentry in the design table. Several need a **backpack slot** that does not exist yet. [Open]
-7. **No green (medical) support call exists.** Green is "Lifeline", but the only healing is the Med Kit item and the blue Supply Pod / Field Repair. The revive drone is the planned green call.
+6. **Items named in the design but missing from code:** revive drone, medic backpack, tool backpack, riot shield backpack, UAV vision drone, special ammo drops, strafing run, precision strike, orbital barrage, recon flyover, Anvil Turret in the design table. Several need a **backpack slot** that does not exist yet. [Open]
+7. **No green (medical) support call exists.** Green is "Lifeline", but the only healing is the Med Kit item and the blue Care Crate / Field Repair. The revive drone is the planned green call.
 
 ## 3. Division identities [Proposal]
 
@@ -53,28 +53,28 @@ Playstyle spread: Medical and Engineers are defensive; Shock is aggressive; Mark
 | Color | Role | Where its calls live |
 | --- | --- | --- |
 | Green (medical) | Medic | Medical (revive drone, planned) |
-| Red (anti-armor) | Anti-armor | Explosives (rockets, anti-tank mines), Marksman (Railgun), Engineers (Rocket Sentry) |
+| Red (anti-armor) | Anti-armor | Explosives (rockets, anti-tank mines), Marksman (Railgun), Engineers (Skewer Turret) |
 | Yellow (sentries, mines) | Holding ground | Engineers (most), Explosives (minefield) |
 | Purple (strikes) | Airstrikes | Air Wing only |
-| Blue (supply, recon) | Supply and recon | Medical (Supply Pod, Field Repair), Marksman (UAV, special ammo), Air Wing (recon flyover) |
+| Blue (supply, recon) | Supply and recon | Medical (Care Crate, Field Repair), Marksman (UAV, special ammo), Air Wing (recon flyover) |
 
-This is consistent with "divisions are not colors". Two worries: purple lives in only one division, so Strike players must invest in Air Wing; and Rocket Sentry (red) sits in Engineers, which is fine as a deliberate crossover.
+This is consistent with "divisions are not colors". Two worries: purple lives in only one division, so Strike players must invest in Air Wing; and Skewer Turret (red) sits in Engineers, which is fine as a deliberate crossover.
 
 ## 4. Per-division detail [Proposal]
 
 Items marked **(new)** are guesses beyond the current code. Page 4 and later are described in section 5.
 
 ### Field Medical Corps (bio)
-- Page 1: Med Kit, Supply Pod, Service Carbine, Ammo Pack [Built]
+- Page 1: Med Kit, Care Crate, Service Carbine, Ammo Pack [Built]
 - Page 2: Lifeline field armor, Lifeline helmet, Field Repair [Built]; add a **revive drone** (green) **(new)**
 - Page 3: Nano-heart, Full-visor helmet [Built]; add a **medic backpack** (more med kit charges) **(new)**
 - Pacing: the easiest division to get into, since bio comes from nests and sample runs. It makes new squads survive.
 
 ### Combat Engineers (alloy)
-- Page 1: Gun Sentry, Barricade Drop, SMG [Built]
-- Page 2: Flame Sentry, Tar Pit, Machine Pistol, Bulwark heavy plate [Built]
-- Page 3: Rocket Sentry, Heavy Sentry Drop, Spine brace, Bulwark helmet [Built]; add a **tool backpack** (faster call cooldown) **(new)**
-- Pacing: the biggest division (11 items) and an easy first pick. Gun Sentry is the first call a new player buys.
+- Page 1: Picket Gun, Barricade Drop, SMG [Built]
+- Page 2: Burner Turret, Tar Pit, Machine Pistol, Bulwark heavy plate [Built]
+- Page 3: Skewer Turret, Anvil Turret Drop, Spine brace, Bulwark helmet [Built]; add a **tool backpack** (faster call cooldown) **(new)**
+- Pacing: the biggest division (11 items) and an easy first pick. Picket Gun is the first call a new player buys.
 
 ### Shock Trooper (alloy)
 - Page 1: Combat Shotgun, LMG, Magnum [Built]
@@ -89,13 +89,13 @@ Items marked **(new)** are guesses beyond the current code. Page 4 and later are
 - Pacing: slow, since data only comes from terminal and uplink objectives. Consider letting it also pay out of scrap-heavy caches.
 
 ### Explosives (bio)
-- Page 1: Disposable Rockets, Minefield [Built]
-- Page 2: Grenade Launcher, Anti-tank Mines [Built]
+- Page 1: Disposable Rockets, Mine Spread [Built]
+- Page 2: Grenade Launcher, Armor-Scattergun Mines [Built]
 - Page 3: Rocket Launcher with backpack reload [Built, single item]; add a **backpack slot**, a **cluster grenade** and **demolition armor** **(new)**
 - Pacing: the thinnest division. It is the answer to armored bugs, so it matters at higher tiers.
 
 ### Air Wing (data)
-- Page 1: Napalm Strike, Strike Command light armor [Built]
+- Page 1: Burn Run, Strike Command light armor [Built]
 - Page 2: Strike Command helmet [Built]; add **strafing run** (purple) and **recon flyover** (blue) **(new)**
 - Page 3: **precision strike** and **orbital barrage** **(new)**; empty today
 - Pacing: slowest to fill. Its calls are charge-based, so cooldown and charge perks in the tree matter most here.

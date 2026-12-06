@@ -32,7 +32,7 @@ Armor tiers: every division has a light, a medium and a heavy set. Lighter is fa
 
 | Page | Level | Packs | Items |
 | --- | --- | --- | --- |
-| 1 | 2 | 0 | Med Kit (E), Ammo Pack (E), Supply Pod (E, blue), Field Medic Vest (N, light armor), Medic cap (N, helmet) |
+| 1 | 2 | 0 | Med Kit (E), Ammo Pack (E), Care Crate (E, blue), Field Medic Vest (N, light armor), Medic cap (N, helmet) |
 | 2 | 8 | 1 | Field Repair (E, blue), Whisper Pistol (N, quiet sidearm), Lifeline helmet (E), Stim Dart (N, item: short speed and healing boost) |
 | 3 | 15 | 2 | Combat Surgeon Plate (E, from Lifeline field armor, medium), Revive Drone (N, green call), Medic backpack (N, extra med kit charges), Nano-heart (E, cyber) |
 | 4 | 25 | 3 | Trauma Bastion (N, heavy armor), Triage Beacon (N, green: heals everyone in a zone over time, **P**), Full-visor helmet (E) |
@@ -43,11 +43,11 @@ Armor tiers: every division has a light, a medium and a heavy set. Lighter is fa
 
 | Page | Level | Packs | Items |
 | --- | --- | --- | --- |
-| 1 | 2 | 0 | Gun Sentry (E), Barricade Drop (E), SMG (E), Sapper Rig (N, light), Hard hat (N, helmet) |
-| 2 | 8 | 1 | Flame Sentry (E), Tar Pit (E), Machine Pistol (E), Fortifier Plate (N, medium; the old Bulwark plate moves here) |
-| 3 | 15 | 2 | Rocket Sentry (E), Heavy Sentry Drop (E), Silent SMG (N, quiet gun, **P**), Tool backpack (N, faster call cooldown), Spine brace (E, cyber) |
+| 1 | 2 | 0 | Picket Gun (E), Barricade Drop (E), SMG (E), Sapper Rig (N, light), Hard hat (N, helmet) |
+| 2 | 8 | 1 | Burner Turret (E), Tar Pit (E), Machine Pistol (E), Fortifier Plate (N, medium; the old Bulwark plate moves here) |
+| 3 | 15 | 2 | Skewer Turret (E), Anvil Turret Drop (E), Silent SMG (N, quiet gun, **P**), Tool backpack (N, faster call cooldown), Spine brace (E, cyber) |
 | 4 | 25 | 3 | Bulwark Frame (N, heavy armor), Shield Wall (N, a long barricade line), Bulwark helmet (E), Quiet Sentry mod (N, sentries make less noise) |
-| 5 | 35 | 4 | Autocannon Sentry (N, flagship, **P**), Repair Beacon (N, repairs sentries), Engineer drone (N, rebuilds barricades) |
+| 5 | 35 | 4 | Anvil Cannon (N, flagship, **P**), Repair Beacon (N, repairs sentries), Engineer drone (N, rebuilds barricades) |
 | 6 | 45 | 5 | Fortress Drop (N, a prefab defense, flagship, **P**), Engineer cosmetic set and title |
 
 ## Shock Trooper (alloy) — Push
@@ -56,7 +56,7 @@ Armor tiers: every division has a light, a medium and a heavy set. Lighter is fa
 | --- | --- | --- | --- |
 | 1 | 2 | 0 | Combat Shotgun (E), LMG (E), Magnum (E), Skirmisher Vest (N, light), Assault cap (N, helmet) |
 | 2 | 8 | 1 | Flamethrower (E), Breaching Shotgun (E), Breacher Plate (E, medium), Breacher helmet (E) |
-| 3 | 15 | 2 | Sprint legs (E, cyber), Riot Shield backpack (N), Auto-shotgun (N, rapid fire), Stim Pack (N, item: faster movement for a few seconds) |
+| 3 | 15 | 2 | Sprint legs (E, cyber), Barrier Rig (N), Auto-shotgun (N, rapid fire), Adrenal Shot (N, item: faster movement for a few seconds) |
 | 4 | 25 | 3 | Juggernaut Suit (N, heavy armor), Heavy LMG (N, **P**), Shock grenade (N, item: stuns bugs briefly) |
 | 5 | 35 | 4 | Flame Cannon (N, heavy flamethrower, **P**), Charge Plate (N, armor with a short ram dash), Frenzy Stim (N, item) |
 | 6 | 45 | 5 | Minigun (N, flagship, **P**), Shock cosmetic set and title |
@@ -70,17 +70,17 @@ Armor tiers: every division has a light, a medium and a heavy set. Lighter is fa
 | 3 | 15 | 2 | Railgun Drop (E, red, **P**), Stabilizer arms (E, cyber), UAV (N, blue: widens squad vision), Incendiary ammo drop (N, blue) |
 | 4 | 25 | 3 | Overwatch Plate (N, heavy), Whisper Rifle (N, quiet marksman gun, **P**), Anti-materiel rifle (N, **P**) |
 | 5 | 35 | 4 | Sound-dampening drop (N, blue call: quiets the squad for a time, **P**), Thermal visor (N, helmet), Recon drone (N) |
-| 6 | 45 | 5 | Orbital Rail (N, red flagship, **P**), Marksman cosmetic set and title |
+| 6 | 45 | 5 | Skybolt (N, red flagship, **P**), Marksman cosmetic set and title |
 
 ## Explosives (bio) — Burst
 
 | Page | Level | Packs | Items |
 | --- | --- | --- | --- |
-| 1 | 2 | 0 | Disposable Rockets (E, red), Minefield (E, yellow), Demo Smock (N, light), Blast cap (N, helmet) |
-| 2 | 8 | 1 | Grenade Launcher (E), Anti-tank Mines (E, red), Blast Plate (N, medium), Incendiary grenade (N, item) |
+| 1 | 2 | 0 | Disposable Rockets (E, red), Mine Spread (E, yellow), Demo Smock (N, light), Blast cap (N, helmet) |
+| 2 | 8 | 1 | Grenade Launcher (E), Armor-Scattergun Mines (E, red), Blast Plate (N, medium), Incendiary grenade (N, item) |
 | 3 | 15 | 2 | Rocket Launcher (E, reloadable, **P**), Reload backpack (N, required for reloads), Cluster grenade (N, item) |
 | 4 | 25 | 3 | Ordnance Hardsuit (N, heavy), Sticky bombs (N, item), Fire-and-forget launcher (N, **P**) |
-| 5 | 35 | 4 | Mine Dispenser (N, yellow, **P**), Thermite charge (N, item: melts armor), Shaped charge (N, burst vs armor) |
+| 5 | 35 | 4 | Mine Dispenser (N, yellow, **P**), Meltcharge (N, item: melts armor), Shaped charge (N, burst vs armor) |
 | 6 | 45 | 5 | Backpack Mortar (N, flagship, **P**), Explosives cosmetic set and title |
 
 ## Air Wing (data packs matter most here) — Call
@@ -89,12 +89,12 @@ All air calls are purple except the recon flyover. Several types, as Doc Tan sai
 
 | Page | Level | Packs | Items |
 | --- | --- | --- | --- |
-| 1 | 2 | 0 | Napalm Strike (E), Flight Deck Vest (E, from Strike Command light armor, light), Pilot cap (N, helmet) |
-| 2 | 8 | 1 | Strafing Run (N, a line of fire), Strike Command helmet (E), Recon Flyover (N, blue) |
-| 3 | 15 | 2 | Precision Strike (N, one big hit), Controller Harness (N, medium), Beacon backpack (N, faster beacon, shorter cooldown) |
-| 4 | 25 | 3 | Cluster Strike (N, scatters bomblets), Smoke Screen (N, hides the squad from sight), Strike Command Plate (N, heavy) |
-| 5 | 35 | 4 | Orbital Barrage (N, flagship, **P**), Gunship Pass (N, **P**), Napalm Barrage (N) |
-| 6 | 45 | 5 | Orbital Laser (N, flagship, **P**), Air Wing cosmetic set and title |
+| 1 | 2 | 0 | Burn Run (E), Flight Deck Vest (E, from Strike Command light armor, light), Pilot cap (N, helmet) |
+| 2 | 8 | 1 | Low Pass (N, a line of fire), Strike Command helmet (E), Recon Flyover (N, blue) |
+| 3 | 15 | 2 | Pinpoint Strike (N, one big hit), Controller Harness (N, medium), Beacon backpack (N, faster beacon, shorter cooldown) |
+| 4 | 25 | 3 | Scatter Bombs (N, scatters bomblets), Veil Drop (N, hides the squad from sight), Strike Command Plate (N, heavy) |
+| 5 | 35 | 4 | Sky Barrage (N, flagship, **P**), Gunship Pass (N, **P**), Firewall Barrage (N) |
+| 6 | 45 | 5 | Skyfire Beam (N, flagship, **P**), Air Wing cosmetic set and title |
 
 ## Armored Division (alloy and data) — Ride
 
