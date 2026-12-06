@@ -9,4 +9,16 @@ SQUAD DEFENSE - host a game (0.1 alpha)
 4. Send friends the address and the 4-letter room code. They press Join and type the code, then Ready.
 5. You press Start mission. Bots fill empty seats up to the squad size.
 Keep the window open while you play; close it to stop the game.
-Progress and loadouts stay in each player's own browser. Internet play: forward port 8080 on your router, or run the tunnel build.
+Progress and loadouts stay in each player's own browser.
+
+PLAYING OVER THE INTERNET (friend is not on your Wi-Fi)
+Option 1, the window's "Y" question: type Y and press Enter. It downloads a free Cloudflare tunnel tool once
+  and prints a link like https://something.trycloudflare.com . Send friends that link. If it fails, the
+  window now says why (blocked by antivirus, no internet, etc).
+Option 2, Tailscale (free, works when option 1 fails):
+  a) You and your friend both install Tailscale (tailscale.com) and sign in.
+  b) In the Tailscale app, share your PC with your friend (or put both on one tailnet).
+  c) Copy your Tailscale address (starts with 100.) and send your friend: http://100.x.x.x:8080
+Option 3, port forwarding: in your router settings forward TCP port 8080 to this PC. Friends open
+  http://<your public IP>:8080 (search "what is my IP"). Some internet providers do not allow this.
+
