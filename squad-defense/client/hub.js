@@ -19,8 +19,12 @@ const ROOMS = {
   quarters: { r: [2240, 850, 460, 380], name: 'Quarters', tint: '#232620', door: 'N' },
   bridge: { r: [2860, 560, 380, 400], name: 'Bridge', tint: '#142431', door: 'W' },
 };
-const HULL = [[150, 430], [300, 250], [700, 140], [2500, 100], [3000, 220], [3270, 500], [3320, 760], [3270, 1020], [3000, 1290], [2500, 1410], [700, 1370], [300, 1260], [150, 1090]];
-const WORLD = { w: 3400, h: 1500 };
+// Silhouette: a long armored hull with a distinct engine block aft, side pods, and a narrowing bow
+const HULL = [[430, 250], [440, 140], [2500, 112], [2800, 140], [3100, 310], [3350, 580], [3440, 760], [3350, 940], [3100, 1210], [2800, 1360], [2500, 1388], [440, 1360], [430, 1270]];
+const ENGINE = [[110, 300], [440, 250], [440, 1270], [110, 1220]];
+const SPONS = [[980, 52, 440, 96], [1840, 64, 400, 80], [1140, 1352, 500, 96], [1940, 1348, 420, 92]];
+const TURRETS = [[640, 138, -1], [1540, 118, -1], [2400, 112, -1], [640, 1362, 1], [1540, 1384, 1], [2400, 1390, 1]];
+const WORLD = { w: 3500, h: 1500 };
 
 // Doors: the gap in the wall between a room and the spine
 const DOORS = Object.values(ROOMS).map((o) => {
@@ -34,13 +38,13 @@ const DOORS = Object.values(ROOMS).map((o) => {
 export const STATIONS = [
   { id: 'neural', name: 'Neural Core', hint: 'Skill tree', x: 640, y: 560, go: 'ship:skills', deck: 'neural', hit: [590, 380, 100, 130] },
   { id: 'rnd', name: 'R&D Lab', hint: 'Research gear', x: 1220, y: 548, go: 'ship:rnd', deck: 'rnd', hit: [1090, 470, 260, 56] },
-  { id: 'drop', name: 'Drop Pods', hint: 'Deploy', x: 1910, y: 470, go: 'deploy', deck: 'drop', hit: [1820, 510, 180, 50] },
+  { id: 'drop', name: 'Hellpods', hint: 'Deploy', x: 1910, y: 470, go: 'deploy', deck: 'drop', hit: [1820, 510, 180, 50] },
   { id: 'comms', name: 'Info Terminal', hint: 'Controls', x: 2480, y: 462, go: 'help', hit: [2340, 396, 280, 36] },
-  { id: 'eng', name: 'Engineering', hint: 'Ship upgrades', x: 900, y: 1130, go: 'ship:decks', hit: [820, 1160, 160, 44] },
+  { id: 'eng', name: 'Ship Modules', hint: 'Upgrade the ship', x: 900, y: 1130, go: 'ship:decks', hit: [820, 1160, 160, 44] },
   { id: 'armory', name: 'Armory', hint: 'Weapons and items', x: 1350, y: 1110, go: 'loadout:weapons', deck: 'armory', hit: [1230, 1000, 240, 70] },
   { id: 'support', name: 'Support Console', hint: 'Support calls', x: 1930, y: 1138, go: 'loadout:support', deck: 'drop', hit: [1860, 990, 140, 100] },
   { id: 'quarters', name: 'Quarters', hint: 'Armor and implants', x: 2470, y: 1140, go: 'loadout:gear', hit: [2260, 1176, 420, 40] },
-  { id: 'bridge', name: 'Bridge', hint: 'Mission planning', x: 3050, y: 862, go: 'mission', deck: 'bridge', hit: [3000, 720, 120, 80] },
+  { id: 'bridge', name: 'War Table', hint: 'Choose a mission', x: 3050, y: 862, go: 'mission', deck: 'bridge', hit: [3000, 720, 120, 80] },
 ];
 // Furniture you cannot walk through (rects)
 const BLOCKS = [
@@ -236,7 +240,7 @@ const DRESS = {
     crate(c, 1790, 1160, 70, 44, '#3d4658'); crate(c, 2010, 1160, 70, 44, '#3d4658');
   },
   quarters(c, t) {
-    for (let i = 0; i < 4; i++) { const bx = 2260 + i * 105; rbox(c, bx, 866, 88, 130, '#2c322c', '#5d6a5d'); c.fillStyle = ['#3d5a47', '#4a5668', '#5a4a3d', '#4a4a52'][i]; c.beginPath(); c.roundRect(bx + 8, 904, 72, 84, 8); c.fill(); c.fillStyle = '#d8d6cc'; c.beginPath(); c.roundRect(bx + 10, 872, 36, 24, 8); c.fill(); c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(bx + 8, 950, 72, 3); }
+    for (let i = 0; i < 4; i++) { const bx = 2260 + i * 105; if (i >= 2) { rbox(c, bx, 866, 88, 130, '#25303a', '#6a8aa0', 10); const cg = c.createLinearGradient(0, 874, 0, 990); cg.addColorStop(0, '#9fd8f0'); cg.addColorStop(1, '#3a7fa0'); c.fillStyle = cg; c.beginPath(); c.roundRect(bx + 12, 876, 64, 112, 26); c.fill(); c.fillStyle = 'rgba(255,255,255,0.5)'; for (let f = 0; f < 6; f++) c.fillRect(bx + 18 + f * 9, 882 + (f % 3) * 6, 5, 2); c.fillStyle = '#1d2a33'; c.beginPath(); c.roundRect(bx + 32, 905, 24, 62, 10); c.fill(); led(c, bx + 44, 872, '#62d6ff', t, i); continue; } rbox(c, bx, 866, 88, 130, '#2c322c', '#5d6a5d'); c.fillStyle = ['#3d5a47', '#4a5668', '#5a4a3d', '#4a4a52'][i]; c.beginPath(); c.roundRect(bx + 8, 904, 72, 84, 8); c.fill(); c.fillStyle = '#d8d6cc'; c.beginPath(); c.roundRect(bx + 10, 872, 36, 24, 8); c.fill(); c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(bx + 8, 950, 72, 3); }
     rbox(c, 2260, 1176, 420, 40, '#2c3238'); for (let i = 0; i < 10; i++) { c.strokeStyle = '#13171a'; c.lineWidth = 2; c.strokeRect(2266 + i * 41, 1181, 36, 30); c.fillStyle = '#8a949c'; c.fillRect(2296 + i * 41, 1192, 3, 8); c.fillStyle = '#3a444c'; c.fillRect(2270 + i * 41, 1186, 28, 4); }
     rbox(c, 2400, 1040, 140, 70, '#4a3f33', '#7d6e5a'); for (const [cx, cy] of [[2420, 1026], [2520, 1026], [2420, 1124], [2520, 1124]]) { c.fillStyle = '#2a2f35'; c.beginPath(); c.arc(cx, cy, 14, 0, 7); c.fill(); }
     c.fillStyle = '#e6e2d6'; c.fillRect(2440, 1058, 22, 16); c.fillStyle = '#b84a3a'; c.beginPath(); c.arc(2500, 1070, 7, 0, 7); c.fill();
@@ -261,35 +265,65 @@ const DRESS = {
   },
 };
 
-function drawHullAndVoid(c, t, view) {
-  // hull plating, with a maintenance void between the rooms
-  c.beginPath(); HULL.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath();
-  const g = c.createLinearGradient(0, 100, 0, 1400); g.addColorStop(0, '#3b434c'); g.addColorStop(0.5, '#2a3138'); g.addColorStop(1, '#1d2328'); c.fillStyle = g; c.fill(); c.lineWidth = 14; c.strokeStyle = '#59636d'; c.stroke(); c.lineWidth = 3; c.strokeStyle = '#1a1f24'; c.stroke();
-  c.save(); c.beginPath(); HULL.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.clip();
-  c.fillStyle = '#181d22'; c.fillRect(150, 100, 3200, 1320);
-  c.strokeStyle = 'rgba(255,255,255,0.035)'; c.lineWidth = 1; for (let i = 150; i < 3350; i += 60) { c.beginPath(); c.moveTo(i, 100); c.lineTo(i, 1420); c.stroke(); } for (let j = 100; j < 1420; j += 60) { c.beginPath(); c.moveTo(150, j); c.lineTo(3350, j); c.stroke(); }
-  // pipes and cable runs through the void
-  pipe(c, [[400, 668], [1000, 668], [1540, 668], [2300, 668], [2700, 668]], 6, '#3a444d'); pipe(c, [[400, 842], [1050, 842], [2200, 842], [2750, 842]], 6, '#403a33');
-  pipe(c, [[300, 1250], [700, 1290], [2500, 1300], [3000, 1210]], 9, '#2f3841'); pipe(c, [[300, 260], [700, 220], [2500, 200], [3000, 270]], 9, '#2f3841');
-  // hull window slits along the outer edge
-  c.fillStyle = '#0a1620'; for (let i = 0; i < 18; i++) { c.fillRect(520 + i * 140, 168 + (i % 2) * 2, 70, 10); c.fillRect(520 + i * 140, 1318 - (i % 2) * 2, 70, 10); }
-  c.restore();
-  // engine nozzles and flames aft
+const poly = (c, pts) => { c.beginPath(); pts.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); };
+function drawHullAndVoid(c, t, name) {
+  // side pods
+  for (const [x, y, w, hh] of SPONS) { rbox(c, x, y, w, hh, '#2e353c', '#59636d', 8); c.fillStyle = '#12161a'; for (let i = 0; i < Math.floor(w / 40); i++) c.fillRect(x + 14 + i * 40, y + hh / 2 - 6, 24, 12); c.strokeStyle = 'rgba(224,169,58,0.6)'; c.lineWidth = 3; c.beginPath(); c.moveTo(x + 10, y + (y < 700 ? hh - 8 : 8)); c.lineTo(x + w - 10, y + (y < 700 ? hh - 8 : 8)); c.stroke(); }
+  // engine block with its own plating and three nozzles
+  poly(c, ENGINE); c.fillStyle = '#242b32'; c.fill(); c.lineWidth = 12; c.strokeStyle = '#59636d'; c.stroke();
+  c.save(); poly(c, ENGINE); c.clip(); c.strokeStyle = 'rgba(255,255,255,0.06)'; c.lineWidth = 2; for (let y = 280; y < 1240; y += 70) { c.beginPath(); c.moveTo(110, y); c.lineTo(440, y); c.stroke(); } c.restore();
   for (const y of [430, 760, 1090]) {
-    const fl = 70 + 14 * Math.sin(t * 20 + y);
-    const gr = c.createLinearGradient(190, 0, 190 - fl - 80, 0); gr.addColorStop(0, '#fff0c0'); gr.addColorStop(0.25, '#ffb347'); gr.addColorStop(1, 'rgba(255,80,20,0)');
-    c.fillStyle = gr; c.beginPath(); c.moveTo(190, y - 42); c.lineTo(190 - fl - 80, y); c.lineTo(190, y + 42); c.closePath(); c.fill();
-    rbox(c, 150, y - 56, 60, 112, '#3a434c', '#69737d', 6); c.fillStyle = '#12161a'; c.fillRect(158, y - 40, 20, 80);
+    const fl = 80 + 16 * Math.sin(t * 20 + y);
+    const gr = c.createLinearGradient(130, 0, 130 - fl - 90, 0); gr.addColorStop(0, '#fff0c0'); gr.addColorStop(0.25, '#ffb347'); gr.addColorStop(1, 'rgba(255,80,20,0)');
+    c.fillStyle = gr; c.beginPath(); c.moveTo(130, y - 46); c.lineTo(130 - fl - 90, y); c.lineTo(130, y + 46); c.closePath(); c.fill();
+    rbox(c, 96, y - 62, 74, 124, '#3a434c', '#69737d', 8); c.fillStyle = '#10141a'; c.fillRect(106, y - 44, 26, 88);
+    c.strokeStyle = '#69737d'; c.lineWidth = 3; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(180, y - 40 + k * 26); c.lineTo(430, y - 40 + k * 26); c.stroke(); }
   }
+  // main hull
+  poly(c, HULL);
+  const g = c.createLinearGradient(0, 100, 0, 1400); g.addColorStop(0, '#3b434c'); g.addColorStop(0.5, '#2a3138'); g.addColorStop(1, '#1d2328'); c.fillStyle = g; c.fill(); c.lineWidth = 14; c.strokeStyle = '#59636d'; c.stroke(); c.lineWidth = 3; c.strokeStyle = '#1a1f24'; c.stroke();
+  c.save(); poly(c, HULL); c.clip();
+  c.fillStyle = '#181d22'; c.fillRect(100, 100, 3400, 1320);
+  c.strokeStyle = 'rgba(255,255,255,0.035)'; c.lineWidth = 1; for (let i = 100; i < 3450; i += 60) { c.beginPath(); c.moveTo(i, 100); c.lineTo(i, 1420); c.stroke(); } for (let j = 100; j < 1420; j += 60) { c.beginPath(); c.moveTo(100, j); c.lineTo(3450, j); c.stroke(); }
+  pipe(c, [[440, 668], [1000, 668], [1540, 668], [2300, 668], [2800, 668]], 6, '#3a444d'); pipe(c, [[440, 842], [1050, 842], [2200, 842], [2800, 842]], 6, '#403a33');
+  pipe(c, [[440, 1290], [2500, 1310], [3000, 1210]], 9, '#2f3841'); pipe(c, [[440, 215], [2500, 190], [3000, 290]], 9, '#2f3841');
+  c.fillStyle = '#0a1620'; for (let i = 0; i < 18; i++) { c.fillRect(540 + i * 140, 170 + (i % 2) * 2, 70, 10); c.fillRect(540 + i * 140, 1316 - (i % 2) * 2, 70, 10); }
+  // hull plating panels and the ship's name painted on the lower armor
+  c.fillStyle = 'rgba(255,255,255,0.12)'; c.font = '800 54px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText((name || 'SES VANGUARD').toUpperCase(), 1780, 1318);
+  c.font = '800 30px system-ui, sans-serif'; c.fillText('SD-01', 3050, 1290); c.fillStyle = 'rgba(224,169,58,0.55)'; for (let i = 0; i < 6; i++) c.fillRect(3010 + i * 18, 1330, 10, 22);
+  c.restore();
+  // turrets, radar and antennas on the outside of the hull
+  for (const [x, y, d] of TURRETS) { c.fillStyle = '#12161a'; c.beginPath(); c.arc(x, y, 30, 0, 7); c.fill(); c.strokeStyle = '#59636d'; c.lineWidth = 4; c.stroke(); c.fillStyle = '#3a434c'; c.beginPath(); c.arc(x, y, 20, 0, 7); c.fill(); c.strokeStyle = '#161b20'; c.lineWidth = 8; c.beginPath(); c.moveTo(x - 6, y); c.lineTo(x + 40, y + d * 22); c.moveTo(x + 6, y); c.lineTo(x + 52, y + d * 26); c.stroke(); c.strokeStyle = '#7d8790'; c.lineWidth = 4; c.beginPath(); c.moveTo(x - 6, y); c.lineTo(x + 40, y + d * 22); c.moveTo(x + 6, y); c.lineTo(x + 52, y + d * 26); c.stroke(); }
+  c.fillStyle = '#2a3138'; c.beginPath(); c.arc(520, 118, 36, 0, 7); c.fill(); c.strokeStyle = '#59636d'; c.lineWidth = 4; c.stroke(); c.strokeStyle = '#9fb0a0'; c.lineWidth = 3; const ra = t * 1.2; c.beginPath(); c.moveTo(520 - Math.cos(ra) * 30, 118 - Math.sin(ra) * 30); c.lineTo(520 + Math.cos(ra) * 30, 118 + Math.sin(ra) * 30); c.stroke();
+  for (const [x, y] of [[3300, 520], [3300, 1000]]) { c.strokeStyle = '#8a949c'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 90, y + (y < 760 ? -50 : 50)); c.stroke(); }
+  // navigation lights: red port, green starboard, white strobe aft
+  const blink = Math.sin(t * 4) > 0;
+  for (const [x, y, col] of [[3270, 440, '#ff4a3a'], [3270, 1080, '#4fe07a'], [118, 300, '#ffffff'], [118, 1220, '#ffffff']]) { c.fillStyle = col; c.globalAlpha = col === '#ffffff' ? (blink ? 1 : 0.15) : 0.9; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.globalAlpha = 0.2; c.beginPath(); c.arc(x, y, 22, 0, 7); c.fill(); c.globalAlpha = 1; }
 }
 
-const NPC_LOOKS = [{ armor: 'lifeline', helmet: 'lifeline', weapon: 'tool' }, { armor: 'bulwark', helmet: 'bulwark', weapon: 'tool' }, { armor: 'logistics', helmet: 'logistics', weapon: 'rifle' }, { armor: 'strike', helmet: 'strike', weapon: 'rifle' }, { armor: 'breacher', helmet: 'breacher', weapon: 'rifle' }, { armor: 'cadet', helmet: 'pilot', weapon: 'tool' }];
+// Crew: a few armed marines and plenty of civilians (technicians, scientists, officers, stewards).
+// Civilians wear plain clothes (palette recolors the soldier art) and have a name tag when you walk up.
+const SOLDIER_LOOKS = [{ armor: 'bulwark', helmet: 'bulwark' }, { armor: 'strike', helmet: 'strike' }, { armor: 'breacher', helmet: 'breacher' }];
+const CIV = {
+  technician: { name: 'Deck technician', helmet: 'engineer', pal: { fabric: '#c9742a', fabricDark: '#a35c20', armor: '#c9742a', helmet: '#e6e0c8', strap: '#7a4a1c' } },
+  engineer: { name: 'Engineer', helmet: 'engineer', pal: { fabric: '#b8892a', fabricDark: '#8f6a20', armor: '#b8892a', helmet: '#e8c64a', strap: '#6a5018' } },
+  scientist: { name: 'Researcher', helmet: 'boonie', pal: { fabric: '#d9dede', fabricDark: '#b4babe', armor: '#d9dede', helmet: '#3a2f28', strap: '#9aa4aa' } },
+  officer: { name: 'Fleet officer', helmet: 'boonie', pal: { fabric: '#26405f', fabricDark: '#1b2f48', armor: '#26405f', helmet: '#1a2a40', strap: '#d8b34a' } },
+  steward: { name: 'Steward', helmet: 'boonie', pal: { fabric: '#e4e0d4', fabricDark: '#bdb9ab', armor: '#e4e0d4', helmet: '#4a3a2c', strap: '#8a8576' } },
+  cleaner: { name: 'Maintenance', helmet: 'engineer', pal: { fabric: '#5a6b78', fabricDark: '#47545f', armor: '#5a6b78', helmet: '#d8c44a', strap: '#323b43' } },
+  medic: { name: 'Ship medic', helmet: 'boonie', pal: { fabric: '#2f8f8a', fabricDark: '#236f6b', armor: '#2f8f8a', helmet: '#e8f0ee', strap: '#1c4a47' } },
+};
 function makeCrew() {
+  const civ = (type, x, y, face, extra = {}) => ({ x, y, face, type, civ: true, pose: 'idle', ...extra });
+  const walker = (type, path, speed) => civ(type, path[0][0], path[0][1], 0, { pose: 'walk', path, at: 1, speed });
   return [
-    { x: 1000, y: 430, face: 1.2, look: 0, pose: 'idle' }, { x: 1240, y: 1180, face: -1.6, look: 1, pose: 'idle' }, { x: 2420, y: 1015, face: 0.4, look: 2, pose: 'idle' },
-    { x: 2950, y: 860, face: -1.2, look: 5, pose: 'idle' }, { x: 520, y: 1000, face: 0, look: 1, pose: 'idle' }, { x: 1800, y: 430, face: 0, look: 4, pose: 'idle' },
-    { x: 620, y: 755, face: 0, look: 3, pose: 'walk', path: [[620, 755], [1700, 755]], at: 1, speed: 55 },
-    { x: 2500, y: 745, face: Math.PI, look: 2, pose: 'walk', path: [[2700, 745], [1800, 745]], at: 1, speed: 45 },
+    civ('scientist', 770, 520, Math.PI), civ('scientist', 1000, 440, 1.3), civ('scientist', 1410, 470, 2.6), civ('medic', 1280, 600, -1.2),
+    civ('technician', 1750, 610, -1.5), civ('technician', 2150, 440, 2.8), civ('officer', 2560, 540, Math.PI), civ('officer', 3060, 690, 1.57), civ('technician', 3100, 870, -1.6),
+    civ('engineer', 560, 1000, 0), civ('engineer', 940, 1080, 3.1), civ('steward', 1400, 1185, -1.57), civ('technician', 1860, 1195, -0.6),
+    civ('steward', 2560, 1010, 1.9), civ('cleaner', 2340, 1120, 0.2), civ('scientist', 880, 395, -1.2),
+    walker('scientist', [[700, 750], [1500, 750]], 52), walker('steward', [[2700, 765], [2000, 765]], 44), walker('cleaner', [[900, 775], [2400, 775]], 34), walker('officer', [[1300, 735], [2100, 735]], 46),
+    { x: 2740, y: 750, face: Math.PI, soldier: 0, pose: 'idle' }, { x: 3140, y: 640, face: Math.PI * 0.6, soldier: 1, pose: 'idle' },
+    { x: 650, y: 760, face: 0, soldier: 2, pose: 'walk', path: [[560, 760], [1000, 760]], at: 1, speed: 60 },
   ];
 }
 
@@ -367,7 +401,7 @@ export function createHub(canvas, opts) {
     c.setTransform(dpr * cam.z, 0, 0, dpr * cam.z, dpr * (W / 2 - cam.x * cam.z), dpr * (H / 2 - cam.y * cam.z));
     const vx0 = cam.x - W / 2 / cam.z - 40, vx1 = cam.x + W / 2 / cam.z + 40, vy0 = cam.y - H / 2 / cam.z - 40, vy1 = cam.y + H / 2 / cam.z + 40;
     const seen = (r) => r[0] < vx1 && r[0] + r[2] > vx0 && r[1] < vy1 && r[1] + r[3] > vy0;
-    drawHullAndVoid(c, t);
+    drawHullAndVoid(c, t, opts.getStatus().name);
     // spine
     c.fillStyle = '#20262c'; c.fillRect(...SPINE);
     c.save(); c.beginPath(); c.rect(...SPINE); c.clip();
@@ -397,7 +431,10 @@ export function createHub(canvas, opts) {
     }
     // crew then the player, sorted by y
     const look = opts.getLook();
-    const actors = [...crew.map((n) => ({ y: n.y, draw: () => { const l = NPC_LOOKS[n.look]; drawSoldier(c, n.x, n.y, 54, { cls: 'cadet', helmet: l.helmet, armor: l.armor, backpack: 'none', weapon: l.weapon, unarmed: true, pose: n.pose, facing: n.face, t: t + n.x * 0.01 }); } })),
+    const actors = [...crew.map((n) => ({ y: n.y, draw: () => {
+      if (n.civ) { const k = CIV[n.type]; drawSoldier(c, n.x, n.y, 52, { cls: 'cadet', helmet: k.helmet, armor: 'cadet', backpack: 'none', palette: k.pal, civilian: true, unarmed: true, pose: n.pose, facing: n.face, t: t + n.x * 0.01 }); }
+      else { const l = SOLDIER_LOOKS[n.soldier]; drawSoldier(c, n.x, n.y, 54, { cls: 'cadet', helmet: l.helmet, armor: l.armor, backpack: 'none', unarmed: true, pose: n.pose, facing: n.face, t: t + n.x * 0.01 }); }
+    } })),
       { y: me.y, draw: () => drawSoldier(c, me.x, me.y, 54, { cls: 'cadet', helmet: look.helmet, armor: look.armor, backpack: 'none', unarmed: true, weapon: look.weapon, pose: me.walk ? 'walk' : 'idle', facing: me.face, t, loadout: look.loadout }) }];
     actors.sort((a, b) => a.y - b.y).forEach((a) => a.draw());
     if (path && path.length) { c.strokeStyle = 'rgba(242,184,75,0.55)'; c.lineWidth = 2; c.setLineDash([6, 6]); c.beginPath(); c.moveTo(me.x, me.y); path.forEach(([x, y]) => c.lineTo(x, y)); c.stroke(); c.setLineDash([]); }
@@ -417,15 +454,27 @@ export function createHub(canvas, opts) {
       c.fillStyle = hot ? '#fff' : ti === 0 ? '#8b959d' : '#dfe4e8'; c.fillText(s.name.toUpperCase(), X, ly + 2);
       if (ti !== null) for (let i = 0; i < 5; i++) { c.fillStyle = i < ti ? AMBER : '#2c343b'; c.fillRect(X - 17 + i * 7, ly + 9, 5, 3); }
     }
-    // minimap
-    const mw = 250, mh = Math.round(mw * (WORLD.h / WORLD.w)), mx = W - mw - 14, my = H - mh - 14, k = mw / WORLD.w;
-    c.fillStyle = 'rgba(6,8,10,0.85)'; c.fillRect(mx - 6, my - 6, mw + 12, mh + 12); c.strokeStyle = '#39424b'; c.strokeRect(mx - 5.5, my - 5.5, mw + 11, mh + 11);
-    c.beginPath(); HULL.forEach(([x, y], i) => (i ? c.lineTo(mx + x * k, my + y * k) : c.moveTo(mx + x * k, my + y * k))); c.closePath(); c.fillStyle = '#1e252b'; c.fill(); c.strokeStyle = '#59636d'; c.stroke();
-    c.fillStyle = '#2f3942'; c.fillRect(mx + SPINE[0] * k, my + SPINE[1] * k, SPINE[2] * k, SPINE[3] * k);
-    for (const o of Object.values(ROOMS)) { c.fillStyle = '#3a4752'; c.fillRect(mx + o.r[0] * k, my + o.r[1] * k, o.r[2] * k, o.r[3] * k); }
+    // name tags for crew you walk up to
+    for (const n of crew) {
+      if (Math.hypot(n.x - me.x, n.y - me.y) > 120) continue;
+      const tag = n.civ ? CIV[n.type].name : 'Marine guard', X = sx(n.x), Y = sy(n.y) - 40 * cam.z;
+      c.font = '600 11px system-ui, sans-serif'; const w = c.measureText(tag).width + 12;
+      c.fillStyle = 'rgba(8,10,12,0.8)'; c.fillRect(X - w / 2, Y - 11, w, 16); c.fillStyle = n.civ ? '#9fd0e8' : '#e0b070'; c.fillText(tag, X, Y + 1);
+    }
+    // minimap, top right
+    const mw = 290, mh = Math.round(mw * (WORLD.h / WORLD.w)), mx = W - mw - 18, my = 16, k = mw / WORLD.w;
+    c.fillStyle = 'rgba(6,8,10,0.88)'; c.fillRect(mx - 8, my - 8, mw + 16, mh + 16); c.strokeStyle = '#39424b'; c.strokeRect(mx - 7.5, my - 7.5, mw + 15, mh + 15);
+    c.save(); c.translate(mx, my); c.scale(k, k);
+    for (const [x, y, w, hh] of SPONS) { c.fillStyle = '#26303a'; c.fillRect(x, y, w, hh); }
+    poly(c, ENGINE); c.fillStyle = '#26303a'; c.fill(); poly(c, HULL); c.fillStyle = '#1e252b'; c.fill(); c.lineWidth = 10; c.strokeStyle = '#6b7783'; c.stroke();
+    for (const y of [430, 760, 1090]) { c.fillStyle = '#ffb347'; c.fillRect(40, y - 28, 70, 56); }
+    for (const [x, y] of TURRETS) { c.fillStyle = '#9aa5ae'; c.beginPath(); c.arc(x, y, 26, 0, 7); c.fill(); }
+    c.fillStyle = '#34414c'; c.fillRect(...SPINE);
+    for (const o of Object.values(ROOMS)) { c.fillStyle = '#44525f'; c.fillRect(...o.r); }
+    c.restore();
     for (const s of STATIONS) { c.fillStyle = near === s ? '#fff' : AMBER; c.fillRect(mx + s.x * k - 1.5, my + s.y * k - 1.5, 3, 3); }
-    c.fillStyle = '#4fe07a'; c.beginPath(); c.arc(mx + me.x * k, my + me.y * k, 3.2, 0, 7); c.fill();
-    c.strokeStyle = 'rgba(255,255,255,0.5)'; c.strokeRect(mx + (cam.x - W / 2 / cam.z) * k, my + (cam.y - H / 2 / cam.z) * k, (W / cam.z) * k, (H / cam.z) * k);
+    c.fillStyle = '#4fe07a'; c.beginPath(); c.arc(mx + me.x * k, my + me.y * k, 3.4, 0, 7); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 1; c.strokeRect(mx + (cam.x - W / 2 / cam.z) * k, my + (cam.y - H / 2 / cam.z) * k, (W / cam.z) * k, (H / cam.z) * k);
   }
 
   const onKey = (e) => {

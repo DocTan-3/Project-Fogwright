@@ -359,7 +359,7 @@ export function drawSoldier(ctx, x, y, size, opts = {}) {
   drawTorso(S);
   c.save(); c.rotate(-R.twist); c.translate(-R.lean, 0); drawLegs(S, 'front'); c.restore();
   drawArmsAndWeapon(S);
-  drawPauldrons(S);
+  if (!opts.civilian) drawPauldrons(S); // civilians wear plain clothes
   drawSetExtras(S);
   drawHelmet(S);
   drawEffects(S);
@@ -707,8 +707,10 @@ function drawArmsAndWeapon(S) {
 
   // unarmed (opts.unarmed): no weapon, arms hang and swing with the stride, used on the ship
   if (S.opts.unarmed) {
-    const sw = R.pose === 'walk' || R.pose === 'run' ? Math.sin(S.t * TAU * 1.2) * 8 : 0;
-    const hR = [3 + sw, 26 * b], hL = [3 - sw, -(24 * b)];
+    const sw = R.pose === 'walk' || R.pose === 'run' ? Math.sin(S.t * TAU * 1.2) * 8 : 0; // stride swing
+    // hands hang nearly straight so the elbows hug the body instead of flaring out
+    const aR = 0.07 + sw * 0.022, aL = -0.07 + sw * 0.022; // arms swing from the shoulder, nearly straight
+    const hR = [shR[0] + 33.5 * Math.cos(aR), shR[1] + 33.5 * Math.sin(aR)], hL = [shL[0] + 33.5 * Math.cos(-aL), shL[1] + 33.5 * Math.sin(-aL)];
     arm(S, shR, hR, 1); arm(S, shL, hL, -1);
     gloveAt(S, hR, 0.2); gloveAt(S, hL, -0.2);
     S.muzzle = [0, 0]; S.eject = [0, 0]; S.gunAng = 0;

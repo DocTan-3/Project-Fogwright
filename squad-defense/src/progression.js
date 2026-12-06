@@ -150,20 +150,21 @@ function buildTree() {
   const add = (n) => { n.links = []; nodes.push(n); return n; };
   const link = (a, b) => { a.links.push(b.id); b.links.push(a.id); };
   const at = (r, a) => [Math.round(r * Math.cos(a) * 100) / 100, Math.round(r * Math.sin(a) * 100) / 100];
+  const lane_at = (r, a, lat) => [Math.round((r * Math.cos(a) - lat * Math.sin(a)) * 100) / 100, Math.round((r * Math.sin(a) + lat * Math.cos(a)) * 100) / 100];
   const start = add({ id: 'start', kind: 'start', name: 'Cadet', mods: {}, x: 0, y: 0 });
-  const LANES = [-0.3, 0, 0.3], LEN = 12;
+  const LANES = [-1.4, 0, 1.4], LEN = 12; // lanes sit side by side in map units, so nodes never crowd
   const lanes = [];
   BRANCHES.forEach((b, bi) => {
     const ang = -Math.PI / 2 + bi * (Math.PI * 2 / BRANCHES.length);
-    const [gx, gy] = at(1.6, ang);
+    const [gx, gy] = at(1.9, ang);
     const gate = add({ id: `${b.id}_gate`, kind: 'small', branch: b.id, name: `${b.name} path`, mods: b.small[0], x: gx, y: gy });
     link(start, gate);
     let notable = 0;
     lanes[bi] = LANES.map((off, li) => {
       const lane = [];
       for (let k = 0; k < LEN; k++) {
-        const r = 2.8 + k * 1.0;
-        const [x, y] = at(r, ang + off * Math.min(1, (k + 1) / 3));
+        const r = 3.2 + k * 1.15;
+        const [x, y] = lane_at(r, ang, off * Math.min(1, (k + 1.5) / 2.5));
         const isNotable = k % 4 === 3;
         const mods = isNotable ? b.notables[notable % b.notables.length][1] : b.small[(k + li * 2) % b.small.length];
         const name = isNotable ? b.notables[notable++ % b.notables.length][0] : `${b.name} training`;
@@ -175,14 +176,14 @@ function buildTree() {
     });
     for (const k of [2, 5, 8, 11]) { link(lanes[bi][0][k], lanes[bi][1][k]); link(lanes[bi][1][k], lanes[bi][2][k]); }
     const slot = Object.keys(CYBER_SLOTS).find((s) => CYBER_SLOTS[s].branch === b.id);
-    const [cx, cy] = at(2.8 + LEN * 1.0 + 0.8, ang);
+    const [cx, cy] = at(3.2 + LEN * 1.15 + 1.2, ang);
     const cyber = add({ id: `cyber_${slot}`, kind: 'keystone', branch: b.id, name: CYBER_SLOTS[slot].name, mods: {}, cyberSlot: slot, text: `Opens the ${slot} slot for a cybernetic part from R&D.`, x: cx, y: cy });
     link(lanes[bi][1][LEN - 1], cyber);
   });
   BRANCHES.forEach((b, bi) => {
     const nb = (bi + 1) % BRANCHES.length;
     const ang = -Math.PI / 2 + (bi + 0.5) * (Math.PI * 2 / BRANCHES.length);
-    const [x, y] = at(2.8 + (LEN - 1) * 1.0 + 0.6, ang);
+    const [x, y] = at(3.2 + (LEN - 1) * 1.15 + 1.4, ang);
     const [name, mods, text] = MEET_KEYSTONES[bi];
     const ks = add({ id: `keystone_${bi}`, kind: 'keystone', branch: null, name, mods, text, x, y });
     link(lanes[bi][2][LEN - 1], ks); link(lanes[nb][0][LEN - 1], ks);
