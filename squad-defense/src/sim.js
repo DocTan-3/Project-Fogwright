@@ -739,6 +739,7 @@ function useItem(state, p, slot, inp) {
   it.charges--;
   p.itemCd = TICK_RATE;
   p.stats.itemsUsed++;
+  if (it.id === 'frag' || def.throw) state.events.push({ type: 'item_used', id: p.id, item: it.id }); // a grenade is out (voice callout)
 }
 
 function refillAmmo(q) {

@@ -617,6 +617,7 @@ export function createHub(canvas, opts) {
     }
     const len = Math.hypot(vx, vy);
     me.walk = len > 0 ? 1 : 0;
+    opts.onWalk?.(me.walk === 1, keys.has('shift'));
     if (len > 0) {
       vx /= len; vy /= len;
       const sp = (keys.has('shift') ? 260 : 180) * dt;

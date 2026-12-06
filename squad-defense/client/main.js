@@ -262,6 +262,7 @@ $('panel').addEventListener('click', (e) => { const t = e.target.closest('[data-
 
 // ---- The walkable ship ---------------------------------------------------------------
 const hub = createHub($('hub'), {
+  onWalk: (walking, running) => sfx.hubSteps(walking, running),
   getStatus: () => status,
   getLook: () => ({
     helmet: profile.gear.look.helmet, armor: profile.gear.look.armor, weapon: GAME_WEAPON_ART[choice.primary] ?? 'rifle',

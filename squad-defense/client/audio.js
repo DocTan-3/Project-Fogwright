@@ -56,16 +56,16 @@ function reloadStart(kind) {
 // Mixer: every sound belongs to a category with its own gain (the knobs for tuning the balance), all feeding one master
 // through a limiter, so many fast guns at once cannot clip. Gunfire is the quietest of the main groups (Doc: too loud).
 // Explosions have no recordings yet; the category is here so they land at a sensible level when they do.
-export const CATEGORY_GAIN = { guns: 0.3, reloads: 0.6, bugs: 0.8, explosions: 0.8, steps: 0.16 };
-const MAX_VOICES = { guns: 8, reloads: 6, bugs: 8, explosions: 4, steps: 4 };
-const categoryOf = (name) => (name.startsWith('step_') ? 'steps' : name.startsWith('bug_') ? 'bugs' : name.includes('reload') ? 'reloads' : name.includes('boom') ? 'explosions' : 'guns');
+export const CATEGORY_GAIN = { guns: 0.3, reloads: 0.6, bugs: 0.8, explosions: 0.8, steps: 0.16, voice: 0.2 };
+const MAX_VOICES = { guns: 8, reloads: 6, bugs: 8, explosions: 4, steps: 4, voice: 2 };
+const categoryOf = (name) => (name.startsWith('say_') ? 'voice' : name.startsWith('step_') ? 'steps' : name.startsWith('bug_') ? 'bugs' : name.includes('reload') ? 'reloads' : name.includes('boom') ? 'explosions' : 'guns');
 const VOLUME_KEY = 'squad-defense-volume';
 
 export function createSfx() {
   let ctx = null, master = null, loading = null, active = 0;
   const buffers = {};
   let volume = 0.6;
-  const cats = {}; const live = { guns: 0, reloads: 0, bugs: 0, explosions: 0, steps: 0 };
+  const cats = {}; const live = { guns: 0, reloads: 0, bugs: 0, explosions: 0, steps: 0, voice: 0 };
   const userGuns = { v: 1 }; // the pause menu's Gunfire slider scales the guns category
   try { const s = JSON.parse(globalThis.localStorage?.getItem(VOLUME_KEY) || 'null'); if (s) { volume = s.master ?? volume; userGuns.v = s.guns ?? 1; } } catch { /* no storage */ }
   const dataToBuffer = async (uri) => {
@@ -165,6 +165,83 @@ export function createSfx() {
       setLoop(v, m ? 0.22 * Math.max(0.1, 1 - m[0] / 18) ** 1.5 : 0, m ? bugRate(m[1].type) * (0.95 + 0.05 * i) : null);
     }
   }
+  // the ship deck is metal: its own walking loop (Doc's "walking on metal"), run a little faster
+  function hubSteps(walking, running) {
+    if (!ctx || ctx.state !== 'running') return;
+    lastAmbient = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    setLoop(loopVoice('hub', 'step_metal_walk', 'steps'), walking ? 0.8 : 0, running ? 1.25 : 1);
+  }
+  // ---- Teammate voice callouts ----
+  // Two voices (female / male), one per teammate by slot: odd ids speak with the female voice, even ids the male one.
+  // ONE shared queue for everybody so nobody talks over anybody: at most 2 lines waiting, urgent lines (medic,
+  // extraction) jump ahead, and a line that is no longer true by the time it would play (a reload that is over) is dropped.
+  const LINES = {
+    reloading: { gap: 10, ttl: 4, prio: 0 }, grenade_out: { gap: 6, ttl: 3, prio: 0 }, medic: { gap: 15, ttl: 8, prio: 1 },
+    bugs_incoming: { gap: 30, ttl: 6, prio: 0 }, contact_left: { gap: 10, ttl: 3, prio: 0 }, contact_right: { gap: 10, ttl: 3, prio: 0 },
+    extraction_ready: { gap: 60, ttl: 10, prio: 1 }, need_ammo: { gap: 45, ttl: 8, prio: 0 },
+  };
+  const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const said = new Map(); // `${player}:${line}` -> time
+  const lastByPlayer = new Map();
+  const queue = [], voiceLog = [];
+  let speaking = false, cur = { state: null, me: null }, bigNow = false, extractSaid = false, lastTick = 0;
+  function say(line, p, valid = null) {
+    if (!ctx || ctx.state !== 'running' || !p || !cur.me || p === cur.me) return; // your own character stays quiet; teammates call things out
+    const def = LINES[line], t = nowMs();
+    if (t - (said.get(p.id + ':' + line) ?? -1e9) < def.gap * 1000) return;
+    if (t - (lastByPlayer.get(p.id) ?? -1e9) < 3000 && def.prio === 0) return; // each teammate pauses between lines
+    if (loudness(cur.me, p, 32) < 0.04 && line !== 'extraction_ready') return; // too far to be heard
+    said.set(p.id + ':' + line, t); lastByPlayer.set(p.id, t);
+    const entry = { name: `say_${p.id % 2 ? 'f' : 'm'}_${line}`, p, prio: def.prio, until: t + def.ttl * 1000, valid };
+    if (def.prio > 0) { // urgent: ahead of every waiting normal line; a full queue drops its last
+      const at = queue.findIndex((q) => q.prio < def.prio);
+      queue.splice(at < 0 ? queue.length : at, 0, entry);
+    } else queue.push(entry);
+    while (queue.length > 2) queue.pop();
+    pump();
+  }
+  function pump() {
+    if (speaking) return;
+    while (queue.length) {
+      const q = queue.shift();
+      if (nowMs() > q.until || (q.valid && !q.valid(cur.state))) continue; // stale
+      const buf = buffers[q.name]; if (!buf) continue;
+      const loud = loudness(cur.me, q.p, 32);
+      speaking = true; voiceLog.push(q.name); if (voiceLog.length > 20) voiceLog.shift();
+      play(['say_radio_beep_1', 0.35, 1], 1); // radio click as the line opens
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const g = ctx.createGain(); g.gain.value = 0.75 * Math.max(0.35, loud);
+      src.connect(g); g.connect(cats.voice);
+      src.onended = () => { speaking = false; play(['say_radio_beep_2', 0.25, 1], 1); pump(); };
+      src.start();
+      return;
+    }
+  }
+  const rightOf = (p) => ({ x: -p.fy, y: p.fx });
+  function voiceScan(state, me) {
+    if (state.tick < lastTick) { extractSaid = false; said.clear(); queue.length = 0; } // a new mission
+    lastTick = state.tick;
+    cur = { state, me };
+    if (!ok('voicescan', 500)) return;
+    const mates = state.players.filter((p) => p !== me && p.alive);
+    const downedFirst = state.players.filter((p) => p !== me);
+    for (const p of mates) {
+      if (p.hp < p.maxHp * 0.35) say('medic', p);
+      const g = p.guns?.[0], w = g && WEAPONS[g.id];
+      if (w && !w.infinite && g.mag + g.reserve < (w.mag + w.reserve) * 0.25) say('need_ammo', p);
+      let best = null, bd = 14 * 14;
+      for (const e of state.enemies) { if (e.dead) continue; const d = (e.x - p.x) ** 2 + (e.y - p.y) ** 2; if (d < bd) { bd = d; best = e; } }
+      if (best) { const r = rightOf(p); say((best.x - p.x) * r.x + (best.y - p.y) * r.y >= 0 ? 'contact_right' : 'contact_left', p); }
+    }
+    // a big group coming: eight or more bugs within 25 tiles of anyone on the squad
+    const near = state.enemies.filter((e) => !e.dead && state.players.some((p) => p.alive && (p.x - e.x) ** 2 + (p.y - e.y) ** 2 < 625)).length;
+    if (near >= 8 && !bigNow && mates.length) say('bugs_incoming', mates[Math.floor(Math.random() * mates.length)]);
+    bigNow = near >= 8;
+    // the way out is open: the build phase ended with the landing zone live, or every objective is done
+    const ready = state.phase === 'extract' || (state.op && state.op.objectives.length && state.op.objectives.every((o) => o.done));
+    if (ready && !extractSaid && mates.length) { extractSaid = true; say('extraction_ready', mates[0]); }
+    void downedFirst;
+  }
   // if the game stops calling (paused, over, left), every loop fades out
   if (typeof setInterval !== 'undefined') setInterval(() => {
     if (!ctx || !loops.size) return;
@@ -176,11 +253,14 @@ export function createSfx() {
   const ok = (kind, ms) => { const t = typeof performance !== 'undefined' ? performance.now() : Date.now(); if (gate[kind] && t - gate[kind] < ms) return false; gate[kind] = t; return true; };
   const bugLoud = (me, e) => (me ? (Math.hypot(e.x - me.x, e.y - me.y) >= 32 ? 0 : Math.max(0.1, 1 - Math.hypot(e.x - me.x, e.y - me.y) / 32) ** 1.4) : 0.5);
   return {
+    hubSteps,
     // call now and then with the live state: nearby bugs chatter a little even when nothing is happening
     ambient(state, me) {
       if (!ctx || !me || ctx.state !== 'running') return;
+      cur = { state, me };
       lastAmbient = typeof performance !== 'undefined' ? performance.now() : Date.now();
       movement(state, me);
+      voiceScan(state, me);
       if (!ok('idle', 2600)) return;
       const near = state.enemies.filter((e) => !e.dead && Math.hypot(e.x - me.x, e.y - me.y) < 22);
       if (!near.length) return;
@@ -191,6 +271,9 @@ export function createSfx() {
     // call once per sim event; `players` is state.players, `me` the local player
     onEvent(e, players, me) {
       if (!ctx) return;
+      cur.me = me;
+      if (e.type === 'item_used') { say('grenade_out', players.find((p) => p.id === e.id)); return; }
+      if (e.type === 'player_down') { say('medic', players.find((p) => p.id === e.id), (st) => !st.players.find((p) => p.id === e.id)?.alive); return; } // dropped if they were revived already
       if (e.type === 'bug_attack') { if (ok('atk', 90)) { const big = ['heavy', 'boss'].includes(ENEMIES[e.bug]?.role); play(big ? ['bug_low', 0.6, 1] : [Math.random() < 0.4 ? 'bug_alien1' : 'bug_attack', 0.55, bugRate(e.bug)], bugLoud(me, e)); } return; }
       if (e.type === 'hit') { if (ok('hurt', 110)) play([Math.random() < 0.5 ? 'bug_hurt1' : 'bug_hurt2', 0.4, bugRate(e.bug)], bugLoud(me, e)); return; }
       if (e.type === 'kill') { if (ok('death', 70)) play(['bug_death', 0.65, bugRate(e.bug)], bugLoud(me, e)); return; }
@@ -199,6 +282,7 @@ export function createSfx() {
         play(fireSound(e.kind), loudness(me, who, 45));
       } else if (e.type === 'reload_start') {
         const who = players.find((p) => p.id === e.id);
+        say('reloading', who, (st) => st.players.find((p) => p.id === e.id)?.guns?.some((g) => g && g.reloadLeft > 0)); // dropped if the reload is already over
         play(reloadStart(e.kind), loudness(me, who, 14));
       } else if (e.type === 'reloaded') {
         const who = players.find((p) => p.id === e.id);
@@ -212,5 +296,7 @@ export function createSfx() {
     ready: () => loading,
     get loaded() { return Object.keys(buffers).length; },
     get playing() { return active; },
+    get voiceLog() { return voiceLog.slice(); },
+    get voiceQueue() { return queue.length; },
   };
 }
