@@ -34,3 +34,10 @@ status: RULES AND SLOTS APPROVED by Doc 09:41Z. Individual attachments pitched o
 - Bipod: spread -30% when still, -10% move speed with it deployed.
 - Slug rounds (shotgun ammo): one slug of 90 damage instead of 8 pellets.
 - Wide Nozzle (spray): wider cone, shorter range.
+
+## Approved attachments
+
+### LR4 Eagle Scope (optic; Marksman and AR types; Marksman page 3, rare) - APPROVED as pitched
+- View +4 tiles in the aim direction, range +10%. Aim-down time +20%, -5% move speed while aiming. No tags, no noise change.
+- Look: long dark tube scope, green-tinted front lens, brass adjuster ring, mounted on the rail.
+- (Snare Line throwable was rejected and removed.)
