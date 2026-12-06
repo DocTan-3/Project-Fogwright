@@ -42,6 +42,8 @@ def doorkicker_top():
     return ''.join(o)
 def hand(x,y,l):
     return f'<circle cx="{x}" cy="{y}" r="8" fill="#0e1215" stroke="#ffffff" stroke-width="2"/>'+text(x,y+3.6,l,'#ffffff',10,'bold','middle')
+import guns8
+doorkicker_side,doorkicker_top=guns8.doorkicker_side,guns8.doorkicker_top
 out=[]
 H=300;W=1180
 def row(i,n,sub,sd,tp,hs,ht,ts=1.0,tx=520,ty=110):
@@ -50,7 +52,7 @@ def row(i,n,sub,sd,tp,hs,ht,ts=1.0,tx=520,ty=110):
     c+=lab(960,24,'IN-GAME SIZE')+f'<g transform="translate(960,{ty}) scale({0.3*ts})">{tp}</g>'
     return card(10,10+i*(H+10),W-20,H,n,sub,c)
 out.append(row(0,'SG8 Doorkicker','Break-action double barrel: hinge knuckle, barrel clamp, serrated crown. No pump. White rings = hand positions (1 = trigger hand, 2 = support hand).',
-  doorkicker_side(),doorkicker_top(),[(136,114,'1'),(249,70,'2')],[(136,0,'1'),(249,0,'2')]))
+  doorkicker_side(),doorkicker_top(),[(112,114,'1'),(256,92,'2')],[(112,0,'1'),(256,0,'2')]))
 out.append(row(1,'SW30 Saber','Energy-edged arming sword: emitter-slotted spine, glowing cutting edge, swept guard, power-cell grip. One-handed (white ring = hand).',
   saber_side(),saber_top(),[(94,68,'1')],[(94,0,'1')],1.0,520,120))
 HH=10+2*(H+10)

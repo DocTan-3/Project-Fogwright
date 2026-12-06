@@ -143,9 +143,11 @@ def lab(x,y,s): return text(x,y,s,'#8e99a1',12,'bold')
 # mount points (side),(top)
 guns3.MOUNTS.update({
  'warhorse':{'M':((408,74),(408,0)),'O':((166,40),(166,0)),'G':((282,110),(282,0)),'B':((182,136),(182,0))},
- 'marshal':{'M':((258,58),(258,0)),'O':((136,34),(136,0)),'B':((137,66),(137,0))},
+ 'marshal':{'M':((266,58),(266,0)),'O':((104,26),(104,0)),'B':((68,152),(68,0))},
  'cinder':{'M':((394,70),(394,0)),'G':((130,138),(130,0)),'B':((220,116),(220,0))},
- 'doorkicker':{'M':((330,74),(330,0)),'G':((132,134),(132,0)),'B':((170,76),(170,0))}})
+ 'doorkicker':{'M':((350,72),(350,0)),'G':((260,108),(260,0))}})
+import guns8
+marshal_side,marshal_top,doorkicker_side,doorkicker_top=guns8.marshal_side,guns8.marshal_top,guns8.doorkicker_side,guns8.doorkicker_top
 ROWS=[('LMG20 Warhorse','Light machine gun · Shock Trooper · belt-fed, ammo box, perforated shroud, folding bipod','warhorse',warhorse_side(),warhorse_top(),1.0,1.0),
       ('RV50 Marshal','Revolver · Shock Trooper · six-shot cylinder, ejector rod, hammer','marshal',marshal_side(),marshal_top(),1.0,1.0),
       ('SP5 Cinder','Spray (flamethrower) · Shock Trooper · pressure tank, gauge, pilot flame','cinder',cinder_side(),cinder_top(),1.0,1.0),
