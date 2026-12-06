@@ -61,6 +61,7 @@ export function startHost({ port = 8080, getHtml, log = () => {}, snapEvery = 2,
       try { m = JSON.parse(raw.toString()); } catch { return; }
       if (!m || typeof m.t !== 'string') return;
       if (m.t === 'input') { c.room?.input(id, m); return; }
+      if (m.t === 'dev' && process.env.SD_DEV === '1' && c.room?.state) { devFinish(c.room.state); return; } // test builds only
       if (m.t === 'create' || m.t === 'join') {
         if (c.room) return;
         let room;
@@ -113,4 +114,10 @@ export function startHost({ port = 8080, getHtml, log = () => {}, snapEvery = 2,
       close: () => { clearInterval(timer); for (const c of conns.values()) c.ws.terminate(); wss.close(); server.close(); },
     }));
   });
+}
+
+// SD_DEV=1 only (smoke tests): mark every objective done and move everyone to the landing zone.
+function devFinish(state) {
+  for (const o of state.op?.objectives || []) { o.done = true; o.progress = o.need; o.active = false; }
+  for (const p of state.players) { p.x = state.extract.x; p.y = state.extract.y; }
 }

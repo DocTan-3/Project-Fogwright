@@ -1,4 +1,4 @@
-SQUAD DEFENSE - host a game (0.1 alpha, merged build)
+SQUAD DEFENSE - host a game (0.1 alpha)
 
 1. Unzip, double-click SquadDefenseHost.exe. Windows may say "unknown publisher": More info, then Run anyway.
    Allow it through the firewall when asked (private networks).
