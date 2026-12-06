@@ -9,3 +9,4 @@
 8. Say honestly what is still weak when presenting.
 
 - Mags must continue the grip/well rake (no crooked mags); pouches/accessories mount on sensible parts (not on the barrel/handguard heat zone); grip texture dots must stay inside the grip outline (use stipple_poly).
+- Check trigger guard + trigger clear the magazine/ammo box (zoom on mid-grey bg, 4x); guards end ~14px ahead of grip, mags sit forward of that.
