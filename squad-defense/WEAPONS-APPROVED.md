@@ -118,3 +118,6 @@ Support weapons that need a rig (the Pike) drop with their own rig as a separate
 
 ## Explosives armor (approved 2026-12-06)
 Blast Plate (medium, Explosives page 2) and Ordnance Suit (heavy, Explosives page 4). No light armor in Explosives. Weight class stats only.
+
+## Safe Fuse (approved with tweak 2026-12-06)
+Personal perk, Explosives page 3. Explosions you cause hurt you 50% less (was 70%), and your explosive splash radius is 20% bigger (was 15%). Your own explosives only.
