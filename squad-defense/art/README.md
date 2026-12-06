@@ -53,8 +53,14 @@ armor, backpack, helmet, and a reserved `cyber` layer for cybernetics later.
 drawSoldier(ctx, x, y, size, { cls: 'medic', helmet: 'vanguard', armor: 'engineer', backpack: 'radio', ... });
 ```
 
-`HELMET_LOOKS` and `ARMOR_LOOKS` list the looks (today the four original class
-looks). The class sets only the accent color (stripes, tags, medic armband),
+`HELMET_LOOKS` and `ARMOR_LOOKS` list the looks: the cadet issue kit (default),
+the old class looks, pilot and boonie helmets, and five themed sets with bold
+silhouettes (no capes), one per tree branch: Lifeline (green, round cross
+shoulders, vial rig), Breacher (red, wedge breastplate, armored collar, slit
+visor), Bulwark (yellow, huge slab shoulders with hazard edges, brow guard),
+Strike Command (purple, swept shoulder fins, whip antenna, monocle) and
+Logistics (blue, bulging cargo pouches, cap with headset). `opts.loadout`
+draws the helmet light ring. The class sets only the accent color (stripes, tags, medic armband),
 so the class stays readable whatever the look. New look sets are being decided.
 
 ## Backpacks (loadout layer)
