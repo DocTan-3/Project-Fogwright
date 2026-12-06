@@ -31,3 +31,12 @@ Open: which primary types fit each division; stat ranges per type; noise radius 
 
 ## Armor breaking (decided 2026-12-06; not in code)
 A hit from the Power Hammer or a heavy weapon (rockets, Railgun, anti-tank mines) can strip a bug's armor plate, so weaker guns can then hurt it. Open: how long a broken plate stays broken, and how much armor it loses.
+
+## Noise radius so far (tiles; decided 2026-12-06)
+| Weapon | Noise |
+| --- | --- |
+| Assault Rifle | 14 (baseline) |
+| SMG | 10 |
+| Combat Shotgun | 20 |
+| Arming Sword | quiet |
+| Power Hammer | loud |
