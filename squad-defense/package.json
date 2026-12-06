@@ -1,0 +1,13 @@
+{
+  "name": "squad-defense",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Working-title top-down co-op horde base defense prototype (shapes only)",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "balance": "node tools/balance.mjs",
+    "serve": "python3 -m http.server 8000",
+    "build": "node tools/build-single.mjs"
+  }
+}

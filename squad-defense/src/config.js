@@ -1,0 +1,271 @@
+// All tunable game data in one place. Distances are in tiles, times in ticks (TICK_RATE per second).
+// Placeholder names only: no setting or lore yet.
+
+export const TICK_RATE = 20;
+export const sec = (s) => Math.round(s * TICK_RATE);
+
+export const RULES = {
+  mapW: 48,
+  mapH: 36,
+  defaultPlayerCap: 12, // long-term target; 20 is the stretch goal
+  maxPlayerCap: 20,
+  squadSize: 4, // milestone 1: one human + three bots
+  waves: 8,
+  prepTicks: sec(20),
+  intermissionTicks: sec(10),
+  playerHp: 100,
+  playerSpeed: 4.2, // tiles per second
+  // stamina: hold run (Shift) to sprint; running and exertion drain it, resting refills it
+  stamina: 100,
+  runSpeedMult: 1.6,
+  runDrain: 22, // per second while running
+  staminaRegen: 25, // per second
+  staminaRegenDelay: sec(0.8), // rest this long after exertion before it refills
+  exhaustedUntil: 30, // after hitting 0, cannot run again until back to this
+  exertion: { throw: 15, place: 10 },
+  playerRadius: 0.35,
+  auraRadius: 3.5, // healing aura reach (Lifeline notables, nano-heart)
+  // death: a downed player waits, then drops back in by spending one squad reinforcement
+  reinforceDelay: sec(5),
+  reinforcements: (players) => players + 2,
+  reinforceWaveBonus: 1, // reinforcements regained per wave cleared
+  // extraction: after the last wave, hold the landing zone until the dropship arrives
+  extractTicks: sec(40),
+  extractRadius: 2.5,
+  extractTrickle: sec(1.6), // one bug per this many ticks per 4 players during extraction
+  // friendly fire multipliers (1 = full damage); sentries never hit players
+  friendlyFire: { bullets: 1, explosions: 1 },
+  baseHp: 1200,
+  baseHalf: 1.5, // base is a 3x3 block
+};
+
+// ---- Scrap: mission loot, like Helldivers samples ---------------------------------
+// Scrap is not spent in the field. Players pick it up from caches on the map and from elites,
+// bosses and nests; a player who goes down drops what they carry; only scrap carried onto the
+// dropship is banked. Banked scrap is spent between missions (leveling and the ship hub, later).
+// Mission loot: scrap plus the R&D resources. Picked up, dropped when you go down, banked on extraction.
+export const LOOT_TYPES = ['scrap', 'bio', 'alloy', 'data'];
+export const LOOT = {
+  alloyCacheShare: 0.25, // share of map caches that hold alloy instead of scrap (half the amount)
+  nest: { bio: 8 }, boss: { bio: 20 }, // on top of SCRAP.dropOnKill
+  objective: { sample: { bio: 20 }, nests: { bio: 10 }, uplink: { data: 12 }, terminal: { data: 12 } },
+  wall: { alloy: 2 }, tank: { alloy: 3 },
+};
+export const SCRAP = {
+  pickupRadius: 1.0,
+  opCaches: 12, opCacheAmount: [8, 20], // operations: caches scattered over the map
+  defenseCaches: 5, defenseCacheAmount: [5, 12],
+  objectiveBonus: 25, // a cache left at each completed objective
+  dropOnKill: { elite: 4, boss: 25, structure: 10 },
+};
+
+// Difficulty scales with headcount (bots count, since they fill every empty slot).
+export function headcountScale(players) {
+  const n = Math.max(1, players);
+  return {
+    // bug count grows a bit faster than squad size: since bots got careful about friendly fire,
+    // big squads focus fire well and need more pressure. Tuned with tools/balance.mjs
+    // up to 8 a bit faster than headcount; past 8 slower again, since bosses also multiply
+    budget: n <= 4 ? n / 4 : n <= 8 ? (n / 4) * (1 + 0.05 * (n - 4)) : 2.4 * (n / 8) ** 0.7,
+    enemyHp: 1 + 0.02 * Math.max(0, n - 4), // a little tougher in big lobbies
+    baseHp: (n / 4) ** 0.75, // more defenders, but not proportionally more base
+  };
+}
+
+// ---- Weapons -------------------------------------------------------------
+// dmg per pellet, rate = ticks between shots, mag, reserve (infinite for sidearms),
+// reload ticks, range tiles, speed tiles/s, spread (sideways drift per tile), pellets,
+// pierce (extra enemies a shot passes through), splash radius. ap: armor penetration, 1 light,
+// 2 medium, 3 heavy, 4 anti-tank (see ARMOR below).
+// view: [range in tiles, cosine of the cone's half-angle]: the active weapon sets your view cone
+// (long and narrow for rifles, short and wide for close weapons). Cosines keep trig out of the sim.
+export const WEAPONS = {
+  assault_rifle: { name: 'Assault Rifle', ap: 2, view: [15, 0.866], dmg: 15, rate: 3, mag: 30, reserve: 210, reload: sec(1.8), range: 14, speed: 40, spread: 0.04, pellets: 1, pierce: 0, splash: 0 },
+  battle_rifle: { name: 'Battle Rifle', ap: 2, view: [18, 0.906], dmg: 32, rate: 6, mag: 20, reserve: 140, reload: sec(2), range: 16, speed: 44, spread: 0.02, pellets: 1, pierce: 1, splash: 0 },
+  carbine: { name: 'Service Carbine', ap: 2, view: [15, 0.866], dmg: 16, rate: 3, mag: 30, reserve: 180, reload: sec(1.6), range: 13, speed: 40, spread: 0.05, pellets: 1, pierce: 0, splash: 0 },
+  marksman_rifle: { name: 'Marksman Rifle', ap: 3, view: [22, 0.966], dmg: 48, rate: 8, mag: 15, reserve: 90, reload: sec(2), range: 20, speed: 55, spread: 0.01, pellets: 1, pierce: 2, splash: 0 },
+  smg: { name: 'SMG', ap: 1, view: [10, 0.707], dmg: 10, rate: 2, mag: 40, reserve: 240, reload: sec(1.6), range: 10, speed: 36, spread: 0.08, pellets: 1, pierce: 0, splash: 0 },
+  shotgun: { name: 'Combat Shotgun', ap: 1, view: [9, 0.643], dmg: 13, rate: 14, mag: 8, reserve: 64, reload: sec(2.5), range: 7, speed: 32, spread: 0.22, pellets: 8, pierce: 0, splash: 0 },
+  lmg: { name: 'LMG', ap: 2, view: [14, 0.866], dmg: 13, rate: 2, mag: 100, reserve: 300, reload: sec(4), range: 13, speed: 38, spread: 0.08, pellets: 1, pierce: 0, splash: 0 },
+  flamer: { name: 'Flamethrower', ap: 3, view: [8, 0.574], dmg: 5, rate: 1, mag: 120, reserve: 360, reload: sec(3), range: 4.5, speed: 12, spread: 0.2, pellets: 2, pierce: 3, splash: 0 },
+  breaching_shotgun: { name: 'Breaching Shotgun', ap: 3, view: [8, 0.643], dmg: 16, rate: 18, mag: 2, reserve: 30, reload: sec(1.5), range: 5, speed: 30, spread: 0.3, pellets: 9, pierce: 0, splash: 0 },
+  sidearm: { name: 'Sidearm', ap: 1, view: [12, 0.819], dmg: 18, rate: 5, mag: 12, reserve: 0, infinite: true, reload: sec(1.2), range: 12, speed: 38, spread: 0.03, pellets: 1, pierce: 0, splash: 0 },
+  magnum: { name: 'Magnum', ap: 3, view: [14, 0.906], dmg: 50, rate: 12, mag: 6, reserve: 0, infinite: true, reload: sec(2), range: 14, speed: 44, spread: 0.01, pellets: 1, pierce: 1, splash: 0 },
+  machine_pistol: { name: 'Machine Pistol', ap: 1, view: [10, 0.707], dmg: 9, rate: 2, mag: 25, reserve: 0, infinite: true, reload: sec(1.5), range: 10, speed: 36, spread: 0.1, pellets: 1, pierce: 0, splash: 0 },
+  rocket: { name: 'Rocket Launcher', ap: 4, view: [18, 0.906], dmg: 110, rate: 30, mag: 1, reserve: 8, reload: sec(2.5), range: 18, speed: 18, spread: 0, pellets: 1, pierce: 0, splash: 2.0 },
+  grenade_launcher: { name: 'Grenade Launcher', ap: 3, view: [13, 0.819], dmg: 60, rate: 12, mag: 6, reserve: 24, reload: sec(3), range: 12, speed: 14, spread: 0.03, pellets: 1, pierce: 0, splash: 1.6 },
+  // reserved for a later fifth class (Headhunter)
+  // disposable one-shot tube from the Rocket Launcher Drop (like a Helldivers EAT); reloadable
+  // launchers come later from an explosives R&D division
+  eat: { name: 'Disposable Rocket', ap: 4, view: [18, 0.906], dmg: 130, rate: 30, mag: 1, reserve: 0, reload: sec(1), range: 18, speed: 20, spread: 0, pellets: 1, pierce: 0, splash: 2.0, disposable: true },
+  railgun: { name: 'Railgun', ap: 4, view: [24, 0.974], dmg: 150, rate: 30, mag: 5, reserve: 35, reload: sec(2.5), range: 24, speed: 80, spread: 0, pellets: 1, pierce: 6, splash: 0 },
+};
+
+// ---- Weapon slots ----------------------------------------------------------------
+// No classes: every soldier is a cadet. Which weapons you may bring comes from R&D (src/progression.js).
+export const PRIMARIES = ['assault_rifle', 'battle_rifle', 'carbine', 'marksman_rifle', 'smg', 'shotgun', 'lmg', 'flamer'];
+export const SECONDARIES = ['sidearm', 'magnum', 'machine_pistol', 'breaching_shotgun', 'grenade_launcher', 'rocket'];
+
+// ---- Player modifiers ------------------------------------------------------------
+// The passive tree, armor, helmet and cybernetics boil down to these plain numbers (see
+// src/progression.js statsFor). Multipliers are fractions (+0.04 = 4%), flat values add.
+// Players created without mods get DEFAULT_MODS: the 4 support slots of the old prototype.
+export const DEFAULT_MODS = { supportSlots: 4, itemSlots: 2 };
+export const MOD_CAPS = { armor: 0.5, cd: 0.6, spread: 0.8 };
+
+// ---- Difficulty tiers -------------------------------------------------------------
+// Real power growth needs the bugs to grow too. A tier scales the swarm's spawn budgets and
+// health, how often bugs come as elites, whether a boss shows up and (Hold the base) how many
+// waves there are; each recommends a level.
+// budget scales Hold the base waves, opBudget the operation director. Missions without a tier
+// play like Hard (the tuned baseline).
+export const TIERS = [
+  { name: 'Trivial', level: 1, budget: 0.3, opBudget: 0.52, hp: 0.7, elite: 0, boss: false, waves: 4, baseHp: 2.5 },
+  { name: 'Easy', level: 3, budget: 0.5, opBudget: 0.8, hp: 0.8, elite: 0.5, boss: false, waves: 5, baseHp: 1.4 },
+  { name: 'Medium', level: 6, budget: 0.95, opBudget: 0.75, hp: 1, elite: 0.75, boss: true, waves: 6, baseHp: 1 },
+  { name: 'Challenging', level: 10, budget: 0.7, opBudget: 0.85, hp: 0.92, elite: 1, boss: true },
+  { name: 'Hard', level: 15, budget: 1, opBudget: 1, hp: 1, elite: 1, boss: true },
+  { name: 'Extreme', level: 20, budget: 1.2, opBudget: 1.2, hp: 1.1, elite: 1.1, boss: true },
+  { name: 'Suicide Mission', level: 28, budget: 1.3, opBudget: 1.15, hp: 1.25, elite: 1.2, boss: true },
+  { name: 'Impossible', level: 36, budget: 1.4, opBudget: 1.4, hp: 1.3, elite: 1.3, boss: true },
+  { name: 'Helldive', level: 45, budget: 1.35, opBudget: 1.35, hp: 1.3, elite: 1.5, boss: true },
+  { name: 'Annihilation', level: 55, budget: 1.3, opBudget: 1.3, hp: 1.3, elite: 1.7, boss: true },
+];
+
+// ---- Deployables (dropped in by support calls, never built) -----------------
+// triggerRole: an anti-tank mine ignores the swarm and only goes off under bigger bugs.
+export const DEVICES = {
+  turret: { name: 'Gun Sentry', ap: 2, hp: 120, range: 7, dmg: 9, rate: 5, speed: 36, spread: 0.05, blocks: true },
+  rocket_sentry: { name: 'Rocket Sentry', role: 'antiarmor', ap: 4, hp: 140, range: 10, dmg: 60, rate: sec(1.6), speed: 26, spread: 0.02, splash: 1.0, prefersArmor: true, blocks: true },
+  flame_sentry: { name: 'Flame Sentry', role: 'defense', ap: 3, hp: 160, range: 4, dmg: 5, rate: 1, speed: 14, spread: 0.25, blocks: true },
+  heavy_sentry: { name: 'Heavy Sentry', ap: 3, hp: 400, range: 9, dmg: 20, rate: 2, speed: 40, spread: 0.06, blocks: true },
+  mine: { name: 'Mine', ap: 4, hp: 30, trigger: 0.7, dmg: 90, splash: 2.0, blocks: false },
+  at_mine: { name: 'Anti-tank Mine', ap: 4, hp: 60, trigger: 0.9, dmg: 260, splash: 1.4, blocks: false, ignoreSwarm: true },
+  barricade: { name: 'Barricade', hp: 260, blocks: true },
+  tar: { name: 'Tar Pit', hp: 9999, radius: 1.3, slow: 0.45, blocks: false },
+  // objective structure in operations: upload terminal the squad must defend
+  terminal: { name: 'Uplink Terminal', hp: 900, blocks: true, objective: true },
+};
+
+// ---- Backup items (classless, limited charges) ----------------------------
+export const ITEMS = {
+  frag: { name: 'Frag Grenade', ap: 3, charges: 3, range: 8, fuse: sec(1), dmg: 90, splash: 2.2 },
+  medkit: { name: 'Med Kit', charges: 2, heal: 60, radius: 2.5 },
+  ammo: { name: 'Ammo Pack', charges: 2, radius: 2.5 },
+};
+export const ITEM_IDS = Object.keys(ITEMS);
+
+// ---- Support calls (classless "stratagems") ----------------------------------
+// Everything that helps the squad is called in: nothing is built with scrap. Two kinds: utility
+// calls on a cooldown, and strong calls with limited charges per mission (plus a short cooldown).
+// deploy: drops that many devices of that type in a pattern (life = how long they last, 0 = until
+// destroyed). weapon: drops a support weapon; picking it up replaces your secondary.
+export const STRATAGEMS = {
+  resupply: { name: 'Supply Pod', role: 'supply', kind: 'utility', cooldown: sec(45), delay: sec(2), range: 12, heal: 50, radius: 3 },
+  repair: { name: 'Field Repair', role: 'supply', kind: 'utility', cooldown: sec(60), delay: sec(1), range: 999, healPct: 0.12 },
+  gun_sentry: { name: 'Gun Sentry', role: 'defense', kind: 'utility', cooldown: sec(90), delay: sec(2), range: 12, deploy: { type: 'turret', count: 1, life: sec(60) } },
+  rocket_sentry: { name: 'Rocket Sentry', kind: 'utility', cooldown: sec(110), delay: sec(2), range: 12, deploy: { type: 'rocket_sentry', count: 1, life: sec(60) } },
+  flame_sentry: { name: 'Flame Sentry', kind: 'utility', cooldown: sec(90), delay: sec(2), range: 12, deploy: { type: 'flame_sentry', count: 1, life: sec(45) } },
+  minefield: { name: 'Minefield', role: 'defense', kind: 'utility', cooldown: sec(70), delay: sec(1.5), range: 14, deploy: { type: 'mine', count: 5, life: 0, pattern: 'field' } },
+  at_mines: { name: 'Anti-tank Mines', role: 'antiarmor', kind: 'utility', cooldown: sec(90), delay: sec(1.5), range: 14, deploy: { type: 'at_mine', count: 3, life: 0, pattern: 'field' } },
+  barricades: { name: 'Barricade Drop', role: 'defense', kind: 'utility', cooldown: sec(45), delay: sec(1.5), range: 10, deploy: { type: 'barricade', count: 3, life: 0, pattern: 'line' } },
+  tar_pit: { name: 'Tar Pit', role: 'defense', kind: 'utility', cooldown: sec(50), delay: sec(1.5), range: 14, deploy: { type: 'tar', count: 1, life: sec(45) } },
+  rocket_drop: { name: 'Disposable Rockets', role: 'antiarmor', kind: 'utility', cooldown: sec(70), delay: sec(2), range: 6, weapon: 'eat', count: 2 },
+  railgun_drop: { name: 'Railgun Drop', role: 'antiarmor', kind: 'utility', cooldown: sec(180), delay: sec(2), range: 6, weapon: 'railgun' },
+  napalm: { name: 'Napalm Strike', role: 'strike', ap: 4, kind: 'charge', charges: 3, cooldown: sec(8), delay: sec(1.5), range: 22, dmg: 220, splash: 3.5 },
+  sentry_drop: { name: 'Heavy Sentry Drop', role: 'defense', kind: 'charge', charges: 2, cooldown: sec(10), delay: sec(2), range: 16, deploy: { type: 'heavy_sentry', count: 1, life: sec(40) } },
+};
+export const STRATAGEM_IDS = Object.keys(STRATAGEMS);
+
+export const LOADOUT_SLOTS = { items: 2, stratagems: 4 };
+
+// ---- Enemies (sci-fi bug war) ------------------------------------------------
+// role: swarm (rushes), melee, ranged (stands and spits), heavy (hunts devices), boss
+// armor: [front, side, rear]. turn: how fast a bug swings round to face where it is going or what
+// it attacks (share of the gap closed per tick); slow turners are the ones worth flanking.
+export const ENEMIES = {
+  skitter: { name: 'Skitterling', armor: [0, 0, 0], turn: 0.5, role: 'swarm', hp: 30, speed: 3.2, radius: 0.3, dmg: 6, rate: 10, cost: 1, firstWave: 1 },
+  warrior: { name: 'Warrior Bug', armor: [1, 0, 0], turn: 0.3, role: 'melee', hp: 80, speed: 1.8, radius: 0.42, dmg: 12, rate: 16, cost: 2, firstWave: 1 },
+  spitter: { name: 'Acid Spitter', armor: [0, 0, 0], turn: 0.25, role: 'ranged', hp: 60, speed: 1.6, radius: 0.4, dmg: 10, rate: 30, range: 6, shotSpeed: 10, cost: 3, firstWave: 3 },
+  ravager: { name: 'Ravager', armor: [2, 1, 0], turn: 0.1, role: 'heavy', hp: 420, speed: 1.1, radius: 0.7, dmg: 40, rate: 30, cost: 8, firstWave: 4, deviceMult: 2 },
+  // nests are structures: they never move and spawn bugs while the squad is near; explosives hurt double
+  nest: { name: 'Bug Nest', armor: [2, 2, 2], turn: 0, role: 'structure', hp: 700, speed: 0, radius: 0.9, dmg: 0, rate: 1, cost: 0, firstWave: 99, explosiveMult: 2, brood: { types: ['skitter', 'warrior', 'warrior', 'spitter'], count: 2, every: sec(7), range: 22 } },
+  broodmother: { name: 'Broodmother', armor: [3, 2, 1], turn: 0.06, role: 'boss', hp: 1800, speed: 0.8, radius: 1.3, dmg: 60, rate: 30, cost: 0, firstWave: 99, deviceMult: 2, brood: { type: 'skitter', count: 3, every: sec(6) } },
+};
+export const ENEMY_IDS = Object.keys(ENEMIES).filter((id) => ENEMIES[id].role !== 'boss' && ENEMIES[id].role !== 'structure');
+
+// Armor, Helldivers style. A hit lands on the front, side or rear plate depending on where it comes
+// from relative to the way the bug faces. Penetration above the plate's armor does full damage,
+// equal does equalMult, below bounces off. Rear hits are weak spots and do rearBonus extra.
+// Blasts compare against the side plate (they wrap around). Elites get +1 front armor.
+export const ARMOR = { equalMult: 0.6, rearBonus: 1.25, frontCos: 0.5, rearCos: -0.5, eliteFront: 1 };
+
+// Elite variants: any non-swarm bug can roll elite; tougher, bigger, worth more.
+export const ELITE = { hp: 2.5, dmg: 1.5, radius: 1.2, chancePerWave: 0.025 };
+
+export const WAVE_THEMES = {
+  mixed: { skitter: 3, warrior: 4, spitter: 2, ravager: 1 },
+  swarm: { skitter: 8, warrior: 2, spitter: 1, ravager: 0.3 },
+  siege: { skitter: 1, warrior: 3, spitter: 2, ravager: 3 },
+  artillery: { skitter: 2, warrior: 2, spitter: 5, ravager: 1 },
+};
+
+// Impossible odds: the waves are meant to overwhelm a squad that only shoots. Winning takes
+// stratagems, building and teamwork. Bots win roughly a third of the time (tools/balance.mjs).
+export const WAVE_PRESSURE = 0.8;
+
+export function waveBudget(wave) {
+  // wave is 1-based
+  return (20 + 12 * wave + 2 * wave * wave) * WAVE_PRESSURE;
+}
+
+// ---- Vision ------------------------------------------------------------------------
+// Every player sees a small circle all around plus the cone of their active weapon (view above).
+// Squad vision is shared: anything one squadmate sees, the squad sees. Rock, cliffs and walls block
+// sight. Sentries see their own range. Bugs use their own simple senses, not cones.
+export const VISION = { around: 3.5, shared: true };
+
+// ---- Operations (big-map missions) -----------------------------------------------------
+export const OPS = {
+  mapW: 144,
+  mapH: 108,
+  timeLimit: sec(25 * 60),
+  objectives: 3, // picked from OBJECTIVE_TYPES by seed
+  nests: 3,
+  uplink: { radius: 3, need: sec(90) },
+  terminal: { radius: 2.2, need: sec(90), resetHpPct: 0.4 },
+  extract: { radius: 3, ticks: sec(45) },
+  sample: { speedMult: 0.85 },
+  tank: { hp: 50, radius: 0.45, dmg: 140, splash: 2.8, count: 26 },
+  wallHp: 160,
+  // spawn director: "heat" rises with time and with every objective the squad touches
+  heatEvery: sec(3 * 60),
+  heatMax: 10,
+  ambientEvery: sec(4),
+  ambientCap: (heat) => 10 + 4 * heat, // roaming bugs near the squad, per 4 players
+  ambientGroup: (heat) => 3 + Math.floor(heat / 2),
+  breachEvery: (heat) => Math.max(sec(15), sec(50) - sec(4) * heat),
+  defendBreachEvery: sec(11), // while holding the uplink, defending the terminal or extracting
+  breachBudget: (heat) => 8 + 4 * heat, // in bug cost units, per 4 players
+  breachWarn: sec(2),
+  despawnDist: 52,
+  reinforcePerObjective: 1,
+};
+export const OBJECTIVE_TYPES = ['nests', 'uplink', 'terminal', 'sample'];
+export const OBJECTIVE_NAMES = { nests: 'Destroy the bug nests', uplink: 'Hold the uplink', terminal: 'Upload from the terminal', sample: 'Retrieve the sample', extract: 'Extract' };
+
+// ---- Bot personalities ------------------------------------------------------------------
+// Each trait is 0..1. aggression: pushes toward bugs instead of kiting. cohesion: how close it
+// sticks to the squad. caution: how early it backs off and heals when hurt. builder: how eagerly it
+// calls in sentries, mines and barricades. support: how readily it heals and resupplies others. calls: how
+// trigger-happy it is with stratagems. discipline: how careful it is about friendly fire.
+export const PERSONALITIES = {
+  steady: { name: 'Steady', aggression: 0.5, cohesion: 0.7, caution: 0.5, builder: 0.5, support: 0.5, calls: 0.5, discipline: 0.9 },
+  hothead: { name: 'Hothead', aggression: 0.95, cohesion: 0.3, caution: 0.1, builder: 0.2, support: 0.2, calls: 0.9, discipline: 0.4 },
+  careful: { name: 'Careful', aggression: 0.2, cohesion: 0.9, caution: 0.9, builder: 0.6, support: 0.6, calls: 0.3, discipline: 1 },
+  tinkerer: { name: 'Tinkerer', aggression: 0.35, cohesion: 0.6, caution: 0.6, builder: 1, support: 0.4, calls: 0.5, discipline: 0.85 },
+  guardian: { name: 'Guardian', aggression: 0.45, cohesion: 1, caution: 0.5, builder: 0.4, support: 1, calls: 0.5, discipline: 0.95 },
+  lone_wolf: { name: 'Lone Wolf', aggression: 0.75, cohesion: 0.1, caution: 0.35, builder: 0.3, support: 0.15, calls: 0.7, discipline: 0.7 },
+};
+export const PERSONALITY_IDS = Object.keys(PERSONALITIES);
+export const BOT_NAMES = ['Hawk', 'Moss', 'Rook', 'Juno', 'Vega', 'Pike', 'Cass', 'Bram', 'Nyx', 'Tarn', 'Iris', 'Odin', 'Wren', 'Kade', 'Lux', 'Sable', 'Flint', 'Echo', 'Rhea'];

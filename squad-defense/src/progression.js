@@ -1,0 +1,402 @@
+// Progression: XP and levels, ranks, support slots, the passive tree, R&D divisions and gear.
+// Pure data and functions over a plain-JSON profile. The simulation never reads the profile:
+// at mission start the client (later the server) turns it into a validated loadout plus plain
+// modifiers with `buildFor(profile, choice)`, and passes those to createMission.
+//
+// Decisions behind this file are in PROGRESSION.md (Doc, 2026-12-06).
+
+import { ITEMS, PRIMARIES as PRIMARY_IDS, SECONDARIES as SECONDARY_IDS, STRATAGEMS, TIERS as TIER_LIST, WEAPONS } from './config.js';
+// re-exported for the client and tools
+export const PRIMARIES = PRIMARY_IDS;
+export const SECONDARIES = SECONDARY_IDS;
+export const TIERS = TIER_LIST;
+import { makeRng, randInt, randPick } from './rng.js';
+
+// ---- Levels and ranks -----------------------------------------------------------------
+export const MAX_LEVEL = 60;
+export const SUPPORT_SLOT_LEVELS = [2, 5, 10, 15, 20]; // one support call slot opens at each
+export const XP = { mission: 50, objective: 100, extracted: 150, perThreat: 10, perWave: 30 };
+// XP needed to go from `level` to level + 1. Level 20 takes about 60 missions, level 60 about 250.
+export function xpToNext(level) { return Math.min(2000, 250 + 80 * level); }
+export const RANKS = [
+  'Cadet', 'Private', 'Private First Class', 'Lance Corporal', 'Corporal', 'Sergeant', 'Staff Sergeant',
+  'Sergeant First Class', 'Master Sergeant', 'First Sergeant', 'Warrant Officer', 'Lieutenant', 'Captain', 'Major', 'Colonel',
+];
+export function rankFor(level) { return RANKS[Math.min(RANKS.length - 1, Math.floor((level - 1) / 4))]; }
+export function supportSlotsFor(level) { return SUPPORT_SLOT_LEVELS.filter((l) => level >= l).length; }
+export function pointsFor(level) { return level - 1; }
+
+// ---- Resources --------------------------------------------------------------------------
+export const RESOURCES = {
+  scrap: { name: 'Scrap', color: '#e8c86a' },
+  bio: { name: 'Bio-samples', color: '#9cff57' },
+  alloy: { name: 'Alloy', color: '#b4c4d4' },
+  data: { name: 'Data cores', color: '#62d6ff' },
+};
+export const RESOURCE_IDS = Object.keys(RESOURCES);
+export const RESPEC_COST = 15; // scrap per refunded tree node (Doc's pick)
+
+// ---- Modifiers ------------------------------------------------------------------------
+// Every tree node, armor, helmet and cybernetic part is a bag of these. Multipliers add up as
+// percentages (two +4% nodes give 1.08), flat values add.
+export const MOD_TEXT = {
+  move: (v) => `${pct(v)} move speed`, run: (v) => `${pct(v)} sprint speed`, stamina: (v) => `${pct(v)} stamina`,
+  regen: (v) => `${pct(v)} stamina regen`, reload: (v) => `${pct(v)} reload speed`, spread: (v) => `${pct(-v)} weapon spread`,
+  hp: (v) => `+${v} max health`, armor: (v) => `${pct(v)} damage resistance`, healRecv: (v) => `${pct(v)} healing received`,
+  healDone: (v) => `${pct(v)} healing done`, deviceLife: (v) => `${pct(v)} sentry and tar duration`,
+  deviceHp: (v) => `${pct(v)} deployable health`, blast: (v) => `${pct(v)} strike blast radius`, rear: (v) => `${pct(v)} weak-spot damage`,
+  view: (v) => `${pct(v)} view range`, carry: (v) => `${pct(v)} speed while carrying the sample`, aura: (v) => `squadmates near you regain ${v} health/s`,
+  cd_medical: (v) => `${pct(-v)} medical call cooldown`, cd_antiarmor: (v) => `${pct(-v)} anti-armor call cooldown`,
+  cd_defense: (v) => `${pct(-v)} sentry and mine call cooldown`, cd_strike: (v) => `${pct(-v)} airstrike cooldown`, cd_supply: (v) => `${pct(-v)} supply call cooldown`,
+  charges: (v) => `+${v} charge on charge-based calls`, mines: (v) => `+${v} mines per minefield`, frag: (v) => `+${v} frag grenades`,
+  itemCharges: (v) => `+${v} use on every backup item`, itemSlots: (v) => `+${v} backup item slot`, berserk: () => 'up to +40% damage as your health falls, healing received halved',
+};
+function pct(v) { return `${v >= 0 ? '+' : ''}${Math.round(v * 100)}%`; }
+export function modText(mods) { return Object.entries(mods).map(([k, v]) => (MOD_TEXT[k] ? MOD_TEXT[k](v) : `${k} ${v}`)).join(', '); }
+function addMods(into, mods) { for (const [k, v] of Object.entries(mods)) into[k] = (into[k] ?? 0) + v; return into; }
+
+// ---- The passive tree -----------------------------------------------------------------
+// One tree for everyone: a free start node in the center, a short exit into each of the five
+// branches, three lanes of 12 nodes per branch (cross-linked every third node), notables every
+// fourth node, trade-off keystones where two neighbouring branches meet, and a cybernetic slot
+// keystone at the end of each branch's middle lane. 196 nodes; level 60 gives 59 points.
+export const BRANCHES = [
+  { id: 'lifeline', name: 'Lifeline', role: 'medical', color: '#4fe07a',
+    small: [{ healDone: 0.04 }, { hp: 3 }, { healRecv: 0.05 }, { cd_medical: 0.04 }, { regen: 0.05 }],
+    notables: [
+      ['Field Dressing', { healDone: 0.15, healRecv: 0.1 }], ['Thick Skin', { hp: 12, armor: 0.04 }], ['Second Wind', { regen: 0.25, stamina: 0.1 }],
+      ['Triage', { healDone: 0.2, itemCharges: 1 }], ['Combat Lifesaver', { aura: 2 }], ['Hardened', { hp: 15, healRecv: 0.1 }],
+      ['Medevac Drills', { cd_medical: 0.15, cd_supply: 0.1 }], ['Iron Constitution', { hp: 20, armor: 0.05 }], ['Guardian Angel', { aura: 2, healDone: 0.1 }],
+    ] },
+  { id: 'breacher', name: 'Breacher', role: 'antiarmor', color: '#ff4a3a',
+    small: [{ cd_antiarmor: 0.04 }, { rear: 0.03 }, { reload: 0.03 }, { armor: 0.02 }, { spread: 0.03 }],
+    notables: [
+      ['Flanker', { rear: 0.12, move: 0.03 }], ['Tube Drills', { cd_antiarmor: 0.12, reload: 0.06 }], ['Plate Breaker', { rear: 0.15 }],
+      ['Steady Hands', { spread: 0.15 }], ['Heavy Ordnance', { cd_antiarmor: 0.15 }], ['Close Quarters', { armor: 0.06, reload: 0.06 }],
+      ['Weak Spot', { rear: 0.2 }], ['Rapid Reload', { reload: 0.15 }], ['Tank Hunter', { cd_antiarmor: 0.15, rear: 0.1 }],
+    ] },
+  { id: 'bulwark', name: 'Bulwark', role: 'defense', color: '#ffd23a',
+    small: [{ deviceLife: 0.05 }, { deviceHp: 0.05 }, { cd_defense: 0.04 }, { hp: 3 }, { armor: 0.02 }],
+    notables: [
+      ['Dug In', { deviceHp: 0.2, armor: 0.03 }], ['Overwatch', { deviceLife: 0.2 }], ['Deep Field', { mines: 2 }],
+      ['Quick Deploy', { cd_defense: 0.15 }], ['Reinforced Plating', { deviceHp: 0.25 }], ['Hold the Line', { hp: 15, armor: 0.04 }],
+      ['Long Watch', { deviceLife: 0.25 }], ['Minelayer', { mines: 2, cd_defense: 0.05 }], ['Fortress', { deviceHp: 0.2, deviceLife: 0.15 }],
+    ] },
+  { id: 'strike', name: 'Strike Command', role: 'strike', color: '#b46cff',
+    small: [{ cd_strike: 0.04 }, { blast: 0.04 }, { spread: 0.03 }, { view: 0.03 }, { reload: 0.03 }],
+    notables: [
+      ['Danger Close', { blast: 0.12, armor: 0.03 }], ['Fire Mission', { cd_strike: 0.15 }], ['Spotter', { view: 0.12 }],
+      ['Wide Bracket', { blast: 0.15 }], ['Extra Payload', { charges: 1 }], ['Forward Observer', { view: 0.12, cd_strike: 0.05 }],
+      ['Saturation', { blast: 0.2 }], ['Priority Target', { cd_strike: 0.15 }], ['Carpet', { blast: 0.15, charges: 1 }],
+    ] },
+  { id: 'logistics', name: 'Logistics', role: 'supply', color: '#4fb2ff',
+    small: [{ move: 0.02 }, { stamina: 0.05 }, { reload: 0.03 }, { cd_supply: 0.04 }, { run: 0.03 }],
+    notables: [
+      ['Pack Mule', { carry: 0.15, stamina: 0.1 }], ['Quartermaster', { itemCharges: 1 }], ['Fleet Foot', { move: 0.06, run: 0.06 }],
+      ['Supply Chain', { cd_supply: 0.15 }], ['Marathon', { stamina: 0.2, regen: 0.15 }], ['Recon Uplink', { view: 0.1 }],
+      ['Bandolier', { frag: 2 }], ['Runner', { move: 0.06, run: 0.08 }], ['Logistics Officer', { cd_supply: 0.15, itemCharges: 1 }],
+    ] },
+];
+// Trade-off keystones where neighbouring branches meet (branch i and i + 1)
+const MEET_KEYSTONES = [
+  ['Berserker', { berserk: 1 }, 'Damage rises as your health falls; healing received is halved.'],
+  ['Extra Backup Slot', { itemSlots: 1 }, 'Carry one more backup item.'],
+  ['Payload Specialist', { charges: 1, cd_defense: 0.05 }, 'More charges and faster deploys.'],
+  ['Grenadier', { frag: 3 }, 'Carry three more frag grenades.'],
+  ['Medic Runner', { move: 0.05, healDone: 0.15 }, 'Faster, and heals harder.'],
+];
+// Cybernetic slot keystones at the end of each branch's middle lane: the part goes in from R&D
+export const CYBER_SLOTS = {
+  heart: { name: 'Heart implant slot', branch: 'lifeline' },
+  arms: { name: 'Arm implant slot', branch: 'breacher' },
+  spine: { name: 'Spine implant slot', branch: 'bulwark' },
+  eyes: { name: 'Eye implant slot', branch: 'strike' },
+  legs: { name: 'Leg implant slot', branch: 'logistics' },
+};
+
+function buildTree() {
+  const nodes = [];
+  const add = (n) => { n.links = []; nodes.push(n); return n; };
+  const link = (a, b) => { a.links.push(b.id); b.links.push(a.id); };
+  const at = (r, a) => [Math.round(r * Math.cos(a) * 100) / 100, Math.round(r * Math.sin(a) * 100) / 100];
+  const start = add({ id: 'start', kind: 'start', name: 'Cadet', mods: {}, x: 0, y: 0 });
+  const LANES = [-0.3, 0, 0.3], LEN = 12;
+  const lanes = [];
+  BRANCHES.forEach((b, bi) => {
+    const ang = -Math.PI / 2 + bi * (Math.PI * 2 / BRANCHES.length);
+    const [gx, gy] = at(1.6, ang);
+    const gate = add({ id: `${b.id}_gate`, kind: 'small', branch: b.id, name: `${b.name} path`, mods: b.small[0], x: gx, y: gy });
+    link(start, gate);
+    let notable = 0;
+    lanes[bi] = LANES.map((off, li) => {
+      const lane = [];
+      for (let k = 0; k < LEN; k++) {
+        const r = 2.8 + k * 1.0;
+        const [x, y] = at(r, ang + off * Math.min(1, (k + 1) / 3));
+        const isNotable = k % 4 === 3;
+        const mods = isNotable ? b.notables[notable % b.notables.length][1] : b.small[(k + li * 2) % b.small.length];
+        const name = isNotable ? b.notables[notable++ % b.notables.length][0] : `${b.name} training`;
+        const n = add({ id: `${b.id}_${li}_${k}`, kind: isNotable ? 'notable' : 'small', branch: b.id, name, mods, x, y });
+        link(k === 0 ? gate : lane[k - 1], n);
+        lane.push(n);
+      }
+      return lane;
+    });
+    for (const k of [2, 5, 8, 11]) { link(lanes[bi][0][k], lanes[bi][1][k]); link(lanes[bi][1][k], lanes[bi][2][k]); }
+    const slot = Object.keys(CYBER_SLOTS).find((s) => CYBER_SLOTS[s].branch === b.id);
+    const [cx, cy] = at(2.8 + LEN * 1.0 + 0.8, ang);
+    const cyber = add({ id: `cyber_${slot}`, kind: 'keystone', branch: b.id, name: CYBER_SLOTS[slot].name, mods: {}, cyberSlot: slot, text: `Opens the ${slot} slot for a cybernetic part from R&D.`, x: cx, y: cy });
+    link(lanes[bi][1][LEN - 1], cyber);
+  });
+  BRANCHES.forEach((b, bi) => {
+    const nb = (bi + 1) % BRANCHES.length;
+    const ang = -Math.PI / 2 + (bi + 0.5) * (Math.PI * 2 / BRANCHES.length);
+    const [x, y] = at(2.8 + (LEN - 1) * 1.0 + 0.6, ang);
+    const [name, mods, text] = MEET_KEYSTONES[bi];
+    const ks = add({ id: `keystone_${bi}`, kind: 'keystone', branch: null, name, mods, text, x, y });
+    link(lanes[bi][2][LEN - 1], ks); link(lanes[nb][0][LEN - 1], ks);
+  });
+  return nodes;
+}
+export const TREE = buildTree();
+export const TREE_BY_ID = Object.fromEntries(TREE.map((n) => [n.id, n]));
+
+export function nodeText(n) { return n.text ?? modText(n.mods); }
+
+// Can `id` be taken given the taken set? (next to a taken node, points left)
+export function canAllocate(profile, id) {
+  const n = TREE_BY_ID[id];
+  if (!n || profile.tree.includes(id)) return false;
+  if (profile.tree.length - 1 >= pointsFor(profile.level)) return false;
+  return n.links.some((l) => profile.tree.includes(l));
+}
+// Refunding keeps every other taken node connected to the start
+export function canRefund(profile, id) {
+  if (id === 'start' || !profile.tree.includes(id)) return false;
+  if ((profile.bank.scrap ?? 0) < RESPEC_COST) return false;
+  const left = new Set(profile.tree.filter((x) => x !== id));
+  const seen = new Set(['start']); const todo = ['start'];
+  while (todo.length) for (const l of TREE_BY_ID[todo.pop()].links) if (left.has(l) && !seen.has(l)) { seen.add(l); todo.push(l); }
+  return seen.size === left.size;
+}
+export function allocate(profile, id) { if (!canAllocate(profile, id)) return false; profile.tree.push(id); return true; }
+export function refund(profile, id) {
+  if (!canRefund(profile, id)) return false;
+  profile.tree = profile.tree.filter((x) => x !== id);
+  profile.bank.scrap -= RESPEC_COST;
+  return true;
+}
+
+// ---- Gear: armor, helmets, cybernetic parts ---------------------------------------------
+// Looks are separate from stats (transmog): `look` is the art id drawn, `mods` the perk.
+export const ARMORS = {
+  cadet: { name: 'Cadet plate carrier', look: 'cadet', mods: {} },
+  lifeline: { name: 'Lifeline field armor', look: 'lifeline', mods: { healRecv: 0.15, move: 0.02 } },
+  breacher: { name: 'Breacher assault plate', look: 'breacher', mods: { armor: 0.08, move: -0.03 } },
+  bulwark: { name: 'Bulwark heavy plate', look: 'bulwark', mods: { hp: 25, move: -0.05 } },
+  strike: { name: 'Strike Command light armor', look: 'strike', mods: { move: 0.05, hp: -10 } },
+  logistics: { name: 'Logistics load-bearing rig', look: 'logistics', mods: { itemCharges: 1 } },
+};
+export const HELMETS = {
+  cadet: { name: 'Cadet issue helmet', look: 'cadet', mods: {} },
+  pilot: { name: 'Full-visor helmet', look: 'pilot', mods: { view: 0.05 } },
+  lifeline: { name: 'Lifeline helmet', look: 'lifeline', mods: { healDone: 0.08 } },
+  breacher: { name: 'Breacher helmet', look: 'breacher', mods: { armor: 0.03 } },
+  bulwark: { name: 'Bulwark helmet', look: 'bulwark', mods: { hp: 8 } },
+  strike: { name: 'Strike Command helmet', look: 'strike', mods: { cd_strike: 0.06 } },
+  logistics: { name: 'Logistics cap', look: 'logistics', mods: { stamina: 0.08 } },
+};
+export const CYBER_PARTS = {
+  nano_heart: { name: 'Nano-heart', slot: 'heart', mods: { aura: 1, healRecv: 0.15 }, text: 'Slow health regen for you and squadmates close by; more healing received.' },
+  stabilizer_arms: { name: 'Stabilizer arms', slot: 'arms', mods: { spread: 0.25, reload: 0.15 } },
+  spine_brace: { name: 'Spine brace', slot: 'spine', mods: { stamina: 0.3, carry: 0.15, hp: 10 } },
+  hawk_eyes: { name: 'Hawk eyes', slot: 'eyes', mods: { view: 0.2, rear: 0.1 } },
+  sprint_legs: { name: 'Sprint legs', slot: 'legs', mods: { move: 0.1, run: 0.15 } },
+};
+
+// ---- R&D divisions ------------------------------------------------------------------------
+// Themed gear collections, earned with mission resources (never bought with money). Pages open
+// in order like warbonds: a page opens once you own half of the page before it and reach its level.
+export const PAGE_LEVELS = [2, 8, 15];
+export const PAGE_COST = [{ scrap: 40, extra: 15 }, { scrap: 90, extra: 35 }, { scrap: 160, extra: 70 }];
+export const BASIC_ISSUE = ['w:assault_rifle', 'w:sidearm', 'i:frag', 'a:cadet', 'h:cadet'];
+export const DIVISIONS = [
+  { id: 'medical', name: 'Field Medical Corps', theme: 'Keeping the squad alive', res: 'bio',
+    pages: [['i:medkit', 's:resupply', 'w:carbine', 'i:ammo'], ['a:lifeline', 'h:lifeline', 's:repair'], ['c:nano_heart', 'h:pilot']] },
+  { id: 'engineers', name: 'Combat Engineers', theme: 'Holding ground', res: 'alloy',
+    pages: [['s:gun_sentry', 's:barricades', 'w:smg'], ['s:flame_sentry', 's:tar_pit', 'w:machine_pistol', 'a:bulwark'], ['s:rocket_sentry', 's:sentry_drop', 'c:spine_brace', 'h:bulwark']] },
+  { id: 'shock', name: 'Shock Trooper Division', theme: 'Front-line assault', res: 'alloy',
+    pages: [['w:shotgun', 'w:lmg', 'w:magnum'], ['w:flamer', 'w:breaching_shotgun', 'a:breacher', 'h:breacher'], ['c:sprint_legs']] },
+  { id: 'marksman', name: 'Marksman Division', theme: 'Precision and vision', res: 'data',
+    pages: [['w:battle_rifle', 'w:marksman_rifle', 'a:logistics'], ['c:hawk_eyes', 'h:logistics'], ['s:railgun_drop', 'c:stabilizer_arms']] },
+  { id: 'explosives', name: 'Explosives Division', theme: 'Blowing things up', res: 'bio',
+    pages: [['s:rocket_drop', 's:minefield'], ['w:grenade_launcher', 's:at_mines'], ['w:rocket']] },
+  { id: 'air', name: 'Air Wing', theme: 'Calls from above', res: 'data',
+    pages: [['s:napalm', 'a:strike'], ['h:strike'], []] },
+  { id: 'armored', name: 'Armored Division', theme: 'Vehicles and mechs (after the ship hub milestone)', res: 'alloy', pages: [[], [], []], locked: true },
+];
+const KIND = { w: 'weapon', s: 'support', i: 'item', a: 'armor', h: 'helmet', c: 'cyber' };
+export function gearName(gid) {
+  const [k, id] = gid.split(':');
+  return k === 'w' ? WEAPONS[id].name : k === 's' ? STRATAGEMS[id].name : k === 'i' ? ITEMS[id].name : k === 'a' ? ARMORS[id].name : k === 'h' ? HELMETS[id].name : CYBER_PARTS[id].name;
+}
+export function gearKind(gid) { return KIND[gid.split(':')[0]]; }
+export function gearCost(div, page) {
+  const c = PAGE_COST[page];
+  return div.res === 'scrap' ? { scrap: c.scrap + c.extra } : { scrap: c.scrap, [div.res]: c.extra };
+}
+export function pageOpen(profile, div, page) {
+  if (div.locked) return false;
+  if (profile.level < PAGE_LEVELS[page]) return false;
+  if (page === 0) return true;
+  const prev = div.pages[page - 1];
+  return prev.filter((g) => profile.owned.includes(g)).length >= Math.ceil(prev.length / 2);
+}
+export function findGear(gid) {
+  for (const div of DIVISIONS) for (let p = 0; p < div.pages.length; p++) if (div.pages[p].includes(gid)) return { div, page: p };
+  return null;
+}
+export function canResearch(profile, gid) {
+  if (profile.owned.includes(gid)) return false;
+  const f = findGear(gid);
+  if (!f || !pageOpen(profile, f.div, f.page)) return false;
+  const cost = gearCost(f.div, f.page);
+  return Object.entries(cost).every(([r, v]) => (profile.bank[r] ?? 0) >= v);
+}
+export function research(profile, gid) {
+  if (!canResearch(profile, gid)) return false;
+  const f = findGear(gid);
+  for (const [r, v] of Object.entries(gearCost(f.div, f.page))) profile.bank[r] -= v;
+  profile.owned.push(gid);
+  return true;
+}
+export function owns(profile, gid) { return BASIC_ISSUE.includes(gid) || profile.owned.includes(gid); }
+
+// ---- Profile -----------------------------------------------------------------------------
+export function newProfile() {
+  return {
+    v: 1, level: 1, xp: 0, tree: ['start'], bank: { scrap: 0, bio: 0, alloy: 0, data: 0 }, owned: [],
+    gear: { armor: 'cadet', helmet: 'cadet', look: { armor: 'cadet', helmet: 'cadet' }, cyber: {} },
+    missions: 0, wins: 0,
+  };
+}
+export function fixProfile(p) {
+  const base = newProfile();
+  const out = { ...base, ...(p || {}) };
+  out.bank = { ...base.bank, ...(out.bank || {}) };
+  out.gear = { ...base.gear, ...(out.gear || {}), look: { ...base.gear.look, ...(out.gear?.look || {}) }, cyber: { ...(out.gear?.cyber || {}) } };
+  out.level = Math.max(1, Math.min(MAX_LEVEL, out.level | 0 || 1));
+  out.tree = (out.tree || ['start']).filter((id) => TREE_BY_ID[id]);
+  if (!out.tree.includes('start')) out.tree.unshift('start');
+  out.owned = (out.owned || []).filter((g) => findGear(g));
+  return out;
+}
+export function openCyberSlots(profile) { return profile.tree.filter((id) => TREE_BY_ID[id].cyberSlot).map((id) => TREE_BY_ID[id].cyberSlot); }
+
+// Turn the profile (tree, gear) into the plain modifiers the simulation reads.
+export function statsFor(profile) {
+  const mods = {};
+  for (const id of profile.tree) addMods(mods, TREE_BY_ID[id].mods);
+  if (ARMORS[profile.gear.armor]) addMods(mods, ARMORS[profile.gear.armor].mods);
+  if (HELMETS[profile.gear.helmet]) addMods(mods, HELMETS[profile.gear.helmet].mods);
+  const slots = openCyberSlots(profile);
+  for (const [slot, part] of Object.entries(profile.gear.cyber || {})) if (slots.includes(slot) && CYBER_PARTS[part]?.slot === slot) addMods(mods, CYBER_PARTS[part].mods);
+  mods.supportSlots = supportSlotsFor(profile.level);
+  mods.itemSlots = 2 + (mods.itemSlots ?? 0);
+  return mods;
+}
+
+// What the player can pick in the loadout screen right now.
+export function available(profile) {
+  const has = (g) => owns(profile, g);
+  return {
+    primary: PRIMARIES.filter((w) => has(`w:${w}`)),
+    secondary: SECONDARIES.filter((w) => has(`w:${w}`)),
+    items: Object.keys(ITEMS).filter((i) => has(`i:${i}`)),
+    stratagems: Object.keys(STRATAGEMS).filter((s) => has(`s:${s}`)),
+    armor: Object.keys(ARMORS).filter((a) => has(`a:${a}`)),
+    helmet: Object.keys(HELMETS).filter((h) => has(`h:${h}`)),
+    cyber: Object.keys(CYBER_PARTS).filter((c) => has(`c:${c}`)),
+  };
+}
+
+// The mission build: loadout (clamped to what is owned and to the slots), modifiers, looks.
+export function buildFor(profile, choice) {
+  const av = available(profile);
+  const mods = statsFor(profile);
+  const pick = (v, list) => (list.includes(v) ? v : list[0]);
+  const uniq = (list, allowed, n) => [...new Set((list || []).filter((x) => allowed.includes(x)))].slice(0, n);
+  const loadout = {
+    primary: pick(choice?.primary, av.primary),
+    secondary: pick(choice?.secondary, av.secondary),
+    items: uniq(choice?.items, av.items, mods.itemSlots),
+    stratagems: uniq(choice?.stratagems, av.stratagems, mods.supportSlots),
+  };
+  if (!loadout.items.length) loadout.items = av.items.slice(0, mods.itemSlots);
+  const look = { helmet: profile.gear.look.helmet, armor: profile.gear.look.armor, backpack: 'none' };
+  return { loadout, mods, look, level: profile.level };
+}
+
+// ---- After a mission ------------------------------------------------------------------------
+// summary: { result, extracted (this player), objectivesDone, threat, waves, loot: {scrap, bio...} }
+// A loss keeps its XP; loot only counts when this player extracted.
+export function missionXp(summary) {
+  let xp = XP.mission + XP.objective * (summary.objectivesDone ?? 0) + XP.perThreat * (summary.threat ?? 0) + XP.perWave * (summary.waves ?? 0);
+  if (summary.extracted) xp += XP.extracted;
+  return xp;
+}
+export function applyMission(profile, summary) {
+  const xp = missionXp(summary);
+  const before = profile.level;
+  profile.xp += xp;
+  while (profile.level < MAX_LEVEL && profile.xp >= xpToNext(profile.level)) { profile.xp -= xpToNext(profile.level); profile.level++; }
+  if (profile.level >= MAX_LEVEL) profile.xp = 0;
+  const banked = {};
+  if (summary.extracted) for (const r of RESOURCE_IDS) { const v = summary.loot?.[r] ?? 0; if (v) { profile.bank[r] += v; banked[r] = v; } }
+  profile.missions++;
+  if (summary.result === 'win') profile.wins++;
+  return { xp, levelsGained: profile.level - before, banked, newSlots: supportSlotsFor(profile.level) - supportSlotsFor(before) };
+}
+
+// ---- Bots ---------------------------------------------------------------------------------
+// Bots join at a level with a preset build: the gear of every division page open at that level,
+// and tree points walked along one or two branches they favour.
+export function botProfile(seed, level) {
+  const r = makeRng(`bot:${seed}`);
+  const p = newProfile();
+  p.level = level;
+  for (const div of DIVISIONS) div.pages.forEach((page, i) => { if (!div.locked && level >= PAGE_LEVELS[i]) p.owned.push(...page); });
+  const fav = [randPick(r, BRANCHES).id];
+  if (rand01(r) < 0.5) fav.push(randPick(r, BRANCHES).id);
+  let guard = 0;
+  while (p.tree.length - 1 < pointsFor(level) && guard++ < 500) {
+    const options = TREE.filter((n) => canAllocate(p, n.id));
+    if (!options.length) break;
+    const liked = options.filter((n) => fav.includes(n.branch) || n.kind === 'keystone');
+    const pool = liked.length ? liked : options;
+    pool.sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y));
+    allocate(p, pool[randInt(r, Math.min(3, pool.length))].id);
+  }
+  const av = available(p);
+  p.gear.armor = randPick(r, av.armor); p.gear.helmet = randPick(r, av.helmet);
+  p.gear.look = { armor: p.gear.armor, helmet: p.gear.helmet };
+  for (const slot of openCyberSlots(p)) { const part = av.cyber.find((c) => CYBER_PARTS[c].slot === slot); if (part) p.gear.cyber[slot] = part; }
+  return p;
+}
+function rand01(r) { return randInt(r, 1000) / 1000; }
+export function botBuild(seed, level) {
+  const r = makeRng(`botgear:${seed}`);
+  const p = botProfile(seed, level);
+  const av = available(p);
+  const mods = statsFor(p);
+  const shuffled = (list) => { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = randInt(r, i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  return buildFor(p, {
+    primary: randPick(r, av.primary), secondary: randPick(r, av.secondary),
+    items: shuffled(av.items).slice(0, mods.itemSlots), stratagems: shuffled(av.stratagems).slice(0, mods.supportSlots),
+  });
+}
+
+// ---- Difficulty tiers ------------------------------------------------------------------------
+// Real power growth needs the bugs to grow too. Each tier recommends a level; higher tiers scale
+// the swarm's budgets and health. Tuned so a squad at the recommended level wins about a quarter.
+export function recommendedTier(level) { let t = 0; TIERS.forEach((x, i) => { if (level >= x.level) t = i; }); return t; }
