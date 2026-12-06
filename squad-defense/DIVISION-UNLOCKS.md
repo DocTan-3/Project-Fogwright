@@ -115,3 +115,24 @@ Locked until after the ship hub milestone. Keep page layout reserved so the hub 
 2. Is page 1 free of packs, as I assumed (you said every page needs packs, but page 1 opens at level 2 as a taste)?
 3. Is the **P** marking (flagship and quiet guns need packs) the right set of items?
 4. Do you want a bigger target of items per page, or is 4 to 5 early and 3 to 5 later fine?
+
+---
+
+# Weapon placement by type (proposal, 2026-12-06)
+
+Replaces the weapon rows in the lists above. Types: AR, SMG, Shotgun, LMG, Marksman, Spray, Explosive, Melee (primaries); Pistol, Melee, Explosive (secondaries). Each division leans on certain types. Stats come from the type baselines in WEAPON-TYPES.md.
+
+| Division | Primary types | Secondary types | Guns by page (E = exists today, N = new) |
+| --- | --- | --- | --- |
+| Basic Issue (free) | AR | Pistol, (Melee?) | Assault Rifle (E), Service Carbine (E), Sidearm (E) |
+| Field Medical | AR variants, quiet | Quiet pistol | P2 Whisper Pistol (N); P3 Triage Rifle (N, compact AR); P5 Dart Rifle (N, quiet) |
+| Combat Engineers | SMG | Pistol | P1 SMG (E); P2 Machine Pistol (E); P3 Silent SMG (N, **P**); P4 Heavy SMG (N) |
+| Shock Trooper | Shotgun, LMG, Spray, Melee | Revolver, Melee | P1 Combat Shotgun (E), LMG (E), Arming Sword (N, secondary melee); P2 Breaching Shotgun (E), Flamethrower (E, Spray), Magnum (E, revolver); P3 Power Hammer (N, melee); P4 Auto-shotgun (N), Heavy LMG (N, **P**); P5 Flame Cannon (N, **P**) |
+| Marksman | Marksman, quiet ARs | Revolver | P1 Marksman Rifle (E), Battle Rifle (E); P3 Hunting Rifle (N); P4 Whisper Rifle (N, **P**), Sniper Rifle (N, **P**, piercing 1); P6 Anti-materiel Rifle (N, **P**) |
+| Explosives | Explosive | Explosive | P1 Disposable Rockets (E, call); P2 Grenade Launcher (E, now a secondary Explosive); P3 Rocket Launcher (E, primary Explosive, **P**); P4 Fire-and-forget Launcher (N, **P**); P6 Backpack Mortar (N, **P**) |
+| Air Wing | none | Flare Pistol (N, pistol that marks targets for strikes) | P2 Flare Pistol |
+| Armored | n/a | n/a | locked |
+
+Changes from the earlier lists: Service Carbine goes to Basic Issue; Battle Rifle joins Marksman; Flamethrower is Spray; the two melee guns are Power Hammer (Shock page 3) and Arming Sword (Shock page 1); the Grenade Launcher is a secondary Explosive.
+
+Open: should the Arming Sword be free in Basic Issue, so every cadet has a quiet backup?
