@@ -89,7 +89,7 @@ export function buildTerrain(map, px = 16) {
     const topC = hex(TOP[lvl]), footC = hex(FACE_BOT), midC = hex('#5a4535'), litC = hex(FACE_TOP[Math.min(3, lvl)]), glow = hex('#ffe9c4');
     for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
       const k = y * FW + x, n = noise[(((y + lvl * 37) % FH) * FW + ((x + lvl * 53) % FW))];
-      const T0 = 0.5 + (n - 0.5) * 0.5, T1 = T0 + 0.3;
+      const T0 = 0.5 + (n - 0.5) * 0.32, T1 = T0 + 0.3;
       const val = v[k];
       let r = 0, gg = 0, b = 0, a = 0;
       if (val >= T1) {
@@ -142,34 +142,64 @@ export function buildTerrain(map, px = 16) {
   }
   const jit = (a, x, y) => hashCell(a, x, y);
 
-  // 4. ramps: a soft slope of blended ground, lighter in the middle, with uphill chevrons drawn freehand
+  // 4. ramps: one smooth sloping path cut through the cliff, narrow at the top and flaring where it meets
+  //    the lower ground, softly feathered at its edges, with terrace lines across it and uphill chevrons
   for (const q of map.ramps ?? []) {
     const d = q.down, sx = d[1] !== 0 ? 1 : 0, sy = d[0] !== 0 ? 1 : 0;
     const open = [-1, 0, 1].filter((o) => inMap(q.x + sx * o, q.y + sy * o) && map.tiles[(q.y + sy * o) * map.w + q.x + sx * o] === 0);
     if (!open.length) continue;
-    for (const o of open) for (let t = -1; t <= 1; t++) {
-      const x = q.x + sx * o + d[0] * t, y = q.y + sy * o + d[1] * t;
-      if (!inMap(x, y) || rock(x, y)) continue;
-      const k = (t + 1) / 2; // 0 uphill .. 1 downhill
-      const hi = [0xb7, 0x9a, 0x78], lo = [0x84, 0x6b, 0x56];
-      const col = `rgb(${Math.round(hi[0] + (lo[0] - hi[0]) * k)},${Math.round(hi[1] + (lo[1] - hi[1]) * k)},${Math.round(hi[2] + (lo[2] - hi[2]) * k)})`;
-      blob(x, y, 0.7 + 0.1 * jit(111, x, y), col, (jit(112, x, y) - 0.5) * 0.15, (jit(113, x, y) - 0.5) * 0.15);
-    }
-    // worn edges: pale pebbles along both sides
-    g.fillStyle = 'rgba(255,238,200,0.5)';
-    for (const o of [open[0] - 0.55, open[open.length - 1] + 0.55]) for (let t = -1; t <= 1; t += 0.5) {
-      const cx = (q.x + 0.5 + sx * o + d[0] * t) * px, cy = (q.y + 0.5 + sy * o + d[1] * t) * px;
-      g.beginPath(); g.arc(cx + (jit(114, q.x, q.y + t) - 0.5) * 3, cy + (jit(115, q.x, q.y + t) - 0.5) * 3, 1.6 + 1.2 * jit(116, q.x + t, q.y), 0, 6.3); g.fill();
-    }
-    // chevrons pointing uphill
-    g.strokeStyle = 'rgba(40,22,10,0.55)'; g.lineWidth = 2.2; g.lineJoin = 'round'; g.lineCap = 'round';
-    const mid = (open[0] + open[open.length - 1]) / 2;
-    const cx = (q.x + 0.5 + sx * mid) * px, cy = (q.y + 0.5 + sy * mid) * px;
-    for (let n = -1; n <= 1; n++) {
-      const x0 = cx + d[0] * n * px * 0.62, y0 = cy + d[1] * n * px * 0.62, k = px * 0.4;
+    const mid = (open[0] + open[open.length - 1]) / 2, half = (open[open.length - 1] - open[0] + 1) / 2;
+    const cx = q.x + 0.5 + sx * mid, cy = q.y + 0.5 + sy * mid; // centre of the opened strip, in tiles
+    const ux = sx, uy = sy; // lateral axis
+    const P = (a, b) => [(cx + d[0] * a + ux * b) * px, (cy + d[1] * a + uy * b) * px];
+    const J = (n) => (jit(120 + n, q.x, q.y) - 0.5) * 0.28;
+    // outline: top-left, along the left edge, flare, bottom, back up the right edge
+    const left = [[-1.5, -(half - 0.25) + J(1)], [-0.2, -(half + 0.1) + J(2)], [1.2, -(half + 0.45) + J(3)], [2.5, -(half + 1.0) + J(4)]];
+    const right = [[2.5, half + 1.0 + J(5)], [1.2, half + 0.45 + J(6)], [-0.2, half + 0.1 + J(7)], [-1.5, half - 0.25 + J(8)]];
+    const pts = [...left, ...right].map(([a, b]) => P(a, b));
+    const smooth = () => {
       g.beginPath();
-      if (d[1] !== 0) { g.moveTo(x0 - k, y0 + d[1] * k * 0.55); g.quadraticCurveTo(x0 - k * 0.3, y0 - d[1] * k * 0.2, x0, y0 - d[1] * k * 0.35); g.quadraticCurveTo(x0 + k * 0.3, y0 - d[1] * k * 0.2, x0 + k, y0 + d[1] * k * 0.55); }
-      else { g.moveTo(x0 + d[0] * k * 0.55, y0 - k); g.quadraticCurveTo(x0 - d[0] * k * 0.2, y0 - k * 0.3, x0 - d[0] * k * 0.35, y0); g.quadraticCurveTo(x0 - d[0] * k * 0.2, y0 + k * 0.3, x0 + d[0] * k * 0.55, y0 + k); }
+      const n = pts.length;
+      const m0 = [(pts[n - 1][0] + pts[0][0]) / 2, (pts[n - 1][1] + pts[0][1]) / 2];
+      g.moveTo(m0[0], m0[1]);
+      for (let k = 0; k < n; k++) {
+        const a = pts[k], b = pts[(k + 1) % n];
+        g.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      }
+      g.closePath();
+    };
+    const top = P(-1.5, 0), bot = P(2.5, 0);
+    const grad = g.createLinearGradient(top[0], top[1], bot[0], bot[1]);
+    const lo = TOP[Math.max(0, Math.min(3, q.lvl - 1))];
+    grad.addColorStop(0, TOP[Math.min(3, q.lvl)]); grad.addColorStop(0.35, '#a68a69'); grad.addColorStop(1, lo);
+    g.save();
+    g.shadowColor = 'rgba(166,138,105,0.9)'; g.shadowBlur = 7;
+    g.fillStyle = grad; smooth(); g.fill();
+    g.restore();
+    g.save(); smooth(); g.clip();
+    // terrace lines: shallow curves across the slope, closer together toward the bottom
+    g.strokeStyle = 'rgba(40,22,10,0.22)'; g.lineWidth = 1.5; g.lineCap = 'round';
+    for (let k = 0; k < 4; k++) {
+      const a = -0.8 + k * 0.85 + (k * k) * 0.05;
+      const l = P(a, -half - 1.2), r = P(a, half + 1.2), m = P(a + 0.28, 0);
+      g.beginPath(); g.moveTo(l[0], l[1]); g.quadraticCurveTo(m[0], m[1], r[0], r[1]); g.stroke();
+    }
+    g.strokeStyle = 'rgba(255,238,200,0.18)';
+    for (let k = 0; k < 4; k++) {
+      const a = -0.8 + k * 0.85 + (k * k) * 0.05 - 0.08;
+      const l = P(a, -half - 1.2), r = P(a, half + 1.2), m = P(a + 0.28, 0);
+      g.beginPath(); g.moveTo(l[0], l[1]); g.quadraticCurveTo(m[0], m[1], r[0], r[1]); g.stroke();
+    }
+    g.restore();
+    // two uphill chevrons, soft and small
+    g.strokeStyle = 'rgba(40,22,10,0.4)'; g.lineWidth = 2; g.lineJoin = 'round'; g.lineCap = 'round';
+    for (const a of [0.1, 0.9]) {
+      const [x0, y0] = P(a, 0), k = px * 0.34;
+      const tip = [x0 - d[0] * k * 0.5, y0 - d[1] * k * 0.5];
+      g.beginPath();
+      g.moveTo(x0 + d[0] * k * 0.35 - ux * k, y0 + d[1] * k * 0.35 - uy * k);
+      g.lineTo(tip[0], tip[1]);
+      g.lineTo(x0 + d[0] * k * 0.35 + ux * k, y0 + d[1] * k * 0.35 + uy * k);
       g.stroke();
     }
   }

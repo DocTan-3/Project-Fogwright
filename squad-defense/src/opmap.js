@@ -115,24 +115,79 @@ export function generateOpMap(seed, opts = {}) {
     if (x > 0 && y > 0 && x < w - 1 && y < h - 1 && (x - p.x) ** 2 + (y - p.y) ** 2 <= 26) tiles[y * w + x] = FLOOR;
   }
 
-  const map = { w, h, tiles, height, cliff, ramps, seed: String(seed), op: true };
 
-  // 9. connectivity: every place reachable from the drop zone without breaking walls
-  for (const p of places.slice(1)) if (!walkable(map, drop, p)) carve(map, r, p.x, p.y, drop.x, drop.y);
-  // every other open pocket either joins the main area (if big) or is filled in
+  // 9. connectivity. Cliffs may only be crossed on designed ramps, never by an accidental gap, so first
+  //    seal every open tile that touches lower open ground except the ramps, then join anything left cut
+  //    off by cutting one more proper ramp (and only if no cliff borders it, by tunnelling).
+  const rampTiles = new Set();
+  for (const q of ramps) {
+    const sx = q.down[1] !== 0 ? 1 : 0, sy = q.down[0] !== 0 ? 1 : 0;
+    for (let o = -1; o <= 1; o++) rampTiles.add((q.y + sy * o) * w + q.x + sx * o);
+  }
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const k = y * w + x;
+    if (tiles[k] !== FLOOR || rampTiles.has(k)) continue;
+    if (DIRS.some(([dx, dy]) => height[(y + dy) * w + x + dx] < height[k] && tiles[(y + dy) * w + x + dx] === FLOOR)) {
+      tiles[k] = ROCK; cliff[k] = 1;
+    }
+  }
+  const map = { w, h, tiles, height, cliff, ramps, seed: String(seed), op: true };
+  const join = (k0) => {
+    // cut a ramp from the area holding tile k0 to the ground the drop zone can reach
+    const area = floodFrom(map, k0);
+    const reachNow = flood(map, drop);
+    for (const t of area) {
+      const x = t % w, y = (t - x) / w;
+      for (const [dx, dy] of DIRS) {
+        const c = (y + dy) * w + x + dx, bb = (y + 2 * dy) * w + x + 2 * dx;
+        if (x + 2 * dx < 1 || y + 2 * dy < 1 || x + 2 * dx >= w - 1 || y + 2 * dy >= h - 1) continue;
+        if (!cliff[c] || tiles[c] !== ROCK || tiles[bb] !== FLOOR || !reachNow[bb] || height[bb] === height[t]) continue;
+        const hi = Math.max(height[t], height[bb]);
+        if (height[c] !== hi) continue;
+        const down = height[bb] < height[t] ? [dx, dy] : [-dx, -dy];
+        const lx = dy !== 0 ? 1 : 0, ly = dx !== 0 ? 1 : 0;
+        for (let o = -1; o <= 1; o++) {
+          const ck = c + ly * o * w + lx * o, tk = t + ly * o * w + lx * o, bk = bb + ly * o * w + lx * o;
+          if (!cliff[ck] || tiles[ck] !== ROCK || height[ck] !== hi || tiles[tk] !== FLOOR || tiles[bk] !== FLOOR) continue;
+          tiles[ck] = FLOOR; cliff[ck] = 0;
+        }
+        ramps.push({ x: x + dx, y: y + dy, lvl: hi, down });
+        return true;
+      }
+    }
+    return false;
+  };
+  for (const p of places.slice(1)) {
+    if (!walkable(map, drop, p)) { if (!join(p.y * w + p.x) && !walkable(map, drop, p)) carve(map, r, p.x, p.y, drop.x, drop.y); }
+  }
   let reach = flood(map, drop);
   for (let k = 0; k < N; k++) {
     if (tiles[k] !== FLOOR || reach[k]) continue;
     const region = floodFrom(map, k);
     if (region.length >= 40) {
-      const x = k % w, y = (k - x) / w;
-      carve(map, r, x, y, drop.x, drop.y);
+      if (!join(k)) {
+        const x = k % w, y = (k - x) / w;
+        carve(map, r, x, y, drop.x, drop.y);
+      }
       reach = flood(map, drop);
     } else for (const q of region) tiles[q] = ROCK;
+    reach = flood(map, drop);
   }
 
   // a cliff tile that was carved or built over is no longer a cliff
   for (let k = 0; k < N; k++) if (tiles[k] !== ROCK) cliff[k] = 0;
+  // any crossing left by a last-resort tunnel through a cliff counts as a ramp too (so what the player sees
+  // as a slope is exactly where bugs and squads can change level)
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const k = y * w + x;
+    if (tiles[k] !== FLOOR) continue;
+    const dir = DIRS.find(([dx, dy]) => height[(y + dy) * w + x + dx] < height[k] && tiles[(y + dy) * w + x + dx] === FLOOR);
+    if (!dir) continue;
+    if (ramps.some((q) => Math.abs(q.x - x) <= 1 && Math.abs(q.y - y) <= 1 && q.down[0] === dir[0] && q.down[1] === dir[1])) continue;
+    const sx = dir[1] !== 0 ? 1 : 0, sy = dir[0] !== 0 ? 1 : 0;
+    if (ramps.some((q) => q.down[0] === dir[0] && q.down[1] === dir[1] && ((sx && q.y === y && Math.abs(q.x - x) <= 2) || (sy && q.x === x && Math.abs(q.y - y) <= 2)))) continue;
+    ramps.push({ x, y, lvl: height[k], down: dir });
+  }
 
   // 10. fuel tanks on open ground
   const tanks = [];

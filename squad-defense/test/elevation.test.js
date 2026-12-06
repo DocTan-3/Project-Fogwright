@@ -52,3 +52,19 @@ test('every plateau of any size has a ramp, and ramps are open ground', () => {
     for (const q of m.ramps) assert.ok(heightAt(m, q.x + q.down[0], q.y + q.down[1]) < q.lvl);
   }
 });
+
+test('level changes only happen on ramps: every open step down is within reach of a ramp record', () => {
+  for (const seed of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']) {
+    const m = generateOpMap(seed);
+    for (let y = 1; y < m.h - 1; y++) for (let x = 1; x < m.w - 1; x++) {
+      const k = y * m.w + x;
+      if (m.tiles[k] !== FLOOR) continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nk = (y + dy) * m.w + x + dx;
+        if (m.tiles[nk] === FLOOR && m.height[nk] < m.height[k]) {
+          assert.ok(m.ramps.some((q) => Math.abs(q.x - x) <= 2 && Math.abs(q.y - y) <= 2), `seed ${seed}: open step down at ${x},${y} is not a ramp`);
+        }
+      }
+    }
+  }
+});
