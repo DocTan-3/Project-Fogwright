@@ -111,6 +111,13 @@ export const BACKPACKS = {
   shield: { name: 'Shield Plate', pal: { armor: '#3e4346', pack: '#3b4144' } },
   tools: { name: 'Tool Pack', pal: { pack: '#57603f' } },
   medic: { name: 'Med Pack', pal: { pack: '#4f5c4b' } },
+  // approved division packs (colors only; the drawn pack models are still to do)
+  lookout: { name: 'Lookout Pack', pal: { pack: '#6b6f48' } },
+  tool_rig: { name: 'Tool Rig', pal: { pack: '#d6a62a' } },
+  triage: { name: 'Triage Pack', pal: { pack: '#e4e8e4' } },
+  reload_rig: { name: 'Reload Rig', pal: { pack: '#c9742a' } },
+  wing: { name: 'Wing Pack', pal: { pack: '#a9c7e8' } },
+  heron: { name: 'Heron Pack', pal: { pack: '#eef0ee' } },
 };
 
 // Look layers (transmog). Each look is cosmetic only; perks live on the gear's

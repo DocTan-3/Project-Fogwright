@@ -5,7 +5,7 @@
 //
 // Decisions behind this file are in PROGRESSION.md (Doc, 2026-12-06).
 
-import { ITEMS, PRIMARIES, SECONDARIES, STRATAGEMS, SUPPORT_WEAPONS, TIERS, WEAPONS } from './config.js';
+import { BACKPACKS, ITEMS, PRIMARIES, SECONDARIES, STRATAGEMS, SUPPORT_WEAPONS, TIERS, WEAPONS } from './config.js';
 import { makeRng, randInt, randPick } from './rng.js';
 
 // ---- Levels and ranks -----------------------------------------------------------------
@@ -84,7 +84,7 @@ export const MOD_TEXT = {
   view: (v) => `${pct(v)} view range`, carry: (v) => `${pct(v)} speed while carrying the sample`, aura: (v) => `squadmates near you regain ${v} health/s`,
   cd_medical: (v) => `${pct(-v)} medical call cooldown`, cd_antiarmor: (v) => `${pct(-v)} anti-armor call cooldown`,
   cd_defense: (v) => `${pct(-v)} sentry and mine call cooldown`, cd_strike: (v) => `${pct(-v)} airstrike cooldown`, cd_supply: (v) => `${pct(-v)} supply call cooldown`,
-  charges: (v) => `+${v} charge on charge-based calls`, mines: (v) => `+${v} mines per minefield`, frag: (v) => `+${v} frag grenades`,
+  cd_all: (v) => `${pct(-v)} support call cooldowns`, charges: (v) => `+${v} charge on charge-based calls`, mines: (v) => `+${v} mines per minefield`, frag: (v) => `+${v} frag grenades`,
   itemCharges: (v) => `+${v} use on every backup item`, itemSlots: (v) => `+${v} backup item slot`, berserk: () => 'up to +40% damage as your health falls, healing received halved',
 };
 function pct(v) { return `${v >= 0 ? '+' : ''}${Math.round(v * 100)}%`; }
@@ -274,23 +274,23 @@ export const PAGE_COST = [{ scrap: 40, extra: 15 }, { scrap: 90, extra: 35 }, { 
 export const BASIC_ISSUE = ['w:assault_rifle', 'w:carbine', 'w:sidearm', 'i:frag', 'a:cadet', 'h:cadet'];
 export const DIVISIONS = [
   { id: 'medical', name: 'Field Medical Corps', theme: 'Keeping the squad alive', res: 'bio',
-    pages: [['w:syringe', 'i:medkit', 's:resupply', 'i:ammo'], ['w:ar_compact', 'a:medicVest', 'h:triageCap', 's:repair'], ['c:nano_heart', 'h:pilot', 'a:surgeon', 'h:surgeonHelm']] },
+    pages: [['w:syringe', 'i:medkit', 's:resupply', 'i:ammo', 'b:triage'], ['w:ar_compact', 'i:mend', 'a:medicVest', 'h:triageCap', 's:repair'], ['c:nano_heart', 'h:pilot', 'a:surgeon', 'h:surgeonHelm']] },
   { id: 'engineers', name: 'Combat Engineers', theme: 'Holding ground', res: 'alloy',
-    pages: [['w:smg', 's:gun_sentry', 's:barricades'], ['w:machine_pistol', 's:flame_sentry', 's:tar_pit', 'a:fortifier', 'h:hardhatMk'], ['w:smg_quiet', 's:rocket_sentry', 's:sentry_drop', 'c:spine_brace', 'a:forge', 'h:forgeCowl']] },
+    pages: [['w:smg', 's:gun_sentry', 's:barricades'], ['w:machine_pistol', 'i:foam', 's:flame_sentry', 's:tar_pit', 'a:fortifier', 'h:hardhatMk'], ['w:smg_quiet', 'b:tool_rig', 's:rocket_sentry', 's:sentry_drop', 'c:spine_brace', 'a:forge', 'h:forgeCowl']] },
   { id: 'shock', name: 'Shock Trooper Division', theme: 'Front-line assault', res: 'alloy',
-    pages: [['w:shotgun'], ['w:magnum', 'w:lmg', 'a:breacherPlate', 'h:bulwarkHelm'], ['w:breaching_shotgun', 'w:flamer', 'c:sprint_legs', 'a:juggernaut', 'h:juggernautVisor']] },
+    pages: [['w:shotgun', 'i:stun'], ['w:magnum', 'w:lmg', 'a:breacherPlate', 'h:bulwarkHelm'], ['w:breaching_shotgun', 'w:flamer', 'c:sprint_legs', 'a:juggernaut', 'h:juggernautVisor']] },
   { id: 'marksman', name: 'Marksman Division', theme: 'Precision and vision', res: 'data',
-    pages: [['w:battle_rifle', 'a:ghillie'], ['w:marksman_rifle', 'c:hawk_eyes', 'h:spotterHood'], ['w:sniper', 's:railgun_drop', 'c:stabilizer_arms']] },
+    pages: [['w:battle_rifle', 'a:ghillie', 'b:lookout'], ['w:marksman_rifle', 'i:decoy', 'c:hawk_eyes', 'h:spotterHood'], ['w:sniper', 's:railgun_drop', 'c:stabilizer_arms']] },
   { id: 'explosives', name: 'Explosives Division', theme: 'Blowing things up', res: 'bio',
-    pages: [['w:grenade_launcher', 's:rocket_drop', 's:minefield'], ['s:at_mines', 'a:blastPlate', 'h:blastCap'], ['w:rocket', 'a:ordnance', 'h:ordnanceHelm']] },
+    pages: [['w:grenade_launcher', 'b:reload_rig', 's:rocket_drop', 's:minefield'], ['i:cluster', 's:at_mines', 'a:blastPlate', 'h:blastCap'], ['w:rocket', 'a:ordnance', 'h:ordnanceHelm']] },
   { id: 'air', name: 'Air Wing', theme: 'Calls from above', res: 'data',
-    pages: [['w:kestrel', 's:napalm', 'a:skyrunner'], ['h:skyrunnerVisor'], []] },
+    pages: [['w:kestrel', 's:napalm', 'a:skyrunner', 'h:skyrunnerVisor'], ['i:haze', 'b:wing'], []] },
   { id: 'armored', name: 'Armored Division', theme: 'Vehicles and mechs (after the ship hub milestone)', res: 'alloy', pages: [[], [], []], locked: true },
 ];
-const KIND = { w: 'weapon', s: 'support', i: 'item', a: 'armor', h: 'helmet', c: 'cyber' };
+const KIND = { w: 'weapon', s: 'support', i: 'item', a: 'armor', h: 'helmet', c: 'cyber', b: 'backpack' };
 export function gearName(gid) {
   const [k, id] = gid.split(':');
-  return k === 'w' ? WEAPONS[id].name : k === 's' ? STRATAGEMS[id].name : k === 'i' ? ITEMS[id].name : k === 'a' ? ARMORS[id].name : k === 'h' ? HELMETS[id].name : CYBER_PARTS[id].name;
+  return k === 'b' ? BACKPACKS[id].name : k === 'w' ? WEAPONS[id].name : k === 's' ? STRATAGEMS[id].name : k === 'i' ? ITEMS[id].name : k === 'a' ? ARMORS[id].name : k === 'h' ? HELMETS[id].name : CYBER_PARTS[id].name;
 }
 export function gearKind(gid) { return KIND[gid.split(':')[0]]; }
 export function gearCost(div, page, profile = null) {
@@ -372,6 +372,7 @@ export function available(profile) {
     secondary: SECONDARIES.filter((w) => has(`w:${w}`)),
     support: SUPPORT_WEAPONS.filter((w) => has(`w:${w}`)),
     items: Object.keys(ITEMS).filter((i) => has(`i:${i}`)),
+    backpack: Object.keys(BACKPACKS).filter((b) => b !== 'none' && has(`b:${b}`)),
     stratagems: Object.keys(STRATAGEMS).filter((s) => has(`s:${s}`)),
     armor: Object.keys(ARMORS).filter((a) => has(`a:${a}`)),
     helmet: Object.keys(HELMETS).filter((h) => has(`h:${h}`)),
@@ -389,11 +390,13 @@ export function buildFor(profile, choice) {
     primary: pick(choice?.primary, av.primary),
     secondary: pick(choice?.secondary, av.secondary),
     support: av.support.includes(choice?.support) ? choice.support : null,
+    backpack: av.backpack.includes(choice?.backpack) ? choice.backpack : 'none',
     items: uniq(choice?.items, av.items, mods.itemSlots),
     stratagems: uniq(choice?.stratagems, av.stratagems, mods.supportSlots),
   };
   if (!loadout.items.length) loadout.items = av.items.slice(0, mods.itemSlots);
-  const look = { helmet: profile.gear.look.helmet, armor: profile.gear.look.armor, backpack: 'none' };
+  addMods(mods, BACKPACKS[loadout.backpack].mods);
+  const look = { helmet: profile.gear.look.helmet, armor: profile.gear.look.armor, backpack: loadout.backpack };
   return { loadout, mods, look, level: profile.level };
 }
 

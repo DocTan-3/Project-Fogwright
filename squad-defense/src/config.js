@@ -165,7 +165,27 @@ export const ITEMS = {
   frag: { name: 'Frag Grenade', ap: 3, charges: 3, range: 8, fuse: sec(1), dmg: 90, splash: 2.2 },
   medkit: { name: 'Med Kit', charges: 2, heal: 60, radius: 2.5 },
   ammo: { name: 'Ammo Pack', charges: 2, radius: 2.5 },
+  // Throwables (approved 2026-12-06). throw: what happens where it lands, after `fuse` ticks.
+  stun: { name: 'Stun Grenade', throw: 'stun', charges: 3, range: 8, fuse: sec(0.8), radius: 6, stun: sec(3), noise: 20 }, // not armor 3+
+  foam: { name: 'Foam Charge', throw: 'foam', charges: 2, range: 10, fuse: sec(1), hp: 150, life: sec(8), noise: 8 }, // blocks a 3 tile line
+  mend: { name: 'Mend Canister', throw: 'mend', charges: 2, range: 10, fuse: sec(1), radius: 1.5, heal: 8, life: sec(6), noise: 6 }, // 8 health a second
+  cluster: { name: 'Cluster Pod', throw: 'cluster', charges: 2, range: 9, fuse: sec(1.2), bomblets: 5, spread: 2, dmg: 35, splash: 1.0, ap: 2, noise: 18 },
+  haze: { name: 'Haze Canister', throw: 'haze', charges: 2, range: 9, fuse: sec(1), radius: 5, life: sec(10), noise: 6 }, // hallucinogen; see sim zones
+  decoy: { name: 'Echo Decoy', throw: 'decoy', charges: 2, range: 14, fuse: 0, radius: 30, life: sec(8), noise: 30 }, // draws bugs; see sim zones
 };
+
+// ---- Backpacks (one slot; approved 2026-12-06) ------------------------------------------------------
+// mods feed the same modifier bag as armor and perks. Effects that need the sim are marked in `effect`.
+export const BACKPACKS = {
+  none: { name: 'No backpack', mods: {} },
+  lookout: { name: 'Lookout Pack', division: 'marksman', mods: {}, effect: 'lookout' }, // standing still 1 s: view cone +7 tiles, spread -20%
+  tool_rig: { name: 'Tool Rig', division: 'engineers', mods: { cd_all: 0.15, deviceHp: 0.1, move: -0.03 }, effect: 'tool_rig' },
+  triage: { name: 'Triage Pack', division: 'medical', mods: { healDone: 0.15 }, effect: 'triage' },
+  reload_rig: { name: 'Reload Rig', division: 'explosives', mods: {}, effect: 'reload_rig' }, // a Pike only has spare rockets with this worn
+  wing: { name: 'Wing Pack', division: 'air', mods: {}, effect: 'boost' }, // space: boost 6 tiles in 0.6 s, 8 s recharge
+  heron: { name: 'Heron Pack', division: 'medical', mods: {}, effect: 'drone' }, // drone: not built yet
+};
+export const BACKPACK_IDS = Object.keys(BACKPACKS);
 export const ITEM_IDS = Object.keys(ITEMS);
 
 // ---- Support calls (classless "stratagems") ----------------------------------

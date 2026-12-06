@@ -78,6 +78,8 @@ test('R&D: pages open in order by level and purchases; research spends resources
   p.level = 8;
   assert.equal(pageOpen(p, med, 1), false, 'needs half of page 1 owned');
   assert.ok(research(p, 's:resupply'));
+  assert.equal(pageOpen(p, med, 1), false, 'two of five is not half');
+  assert.ok(research(p, 'w:syringe'));
   assert.ok(pageOpen(p, med, 1));
   assert.ok(available(p).stratagems.includes('resupply'));
   assert.ok(p.bank.scrap < 1000 && p.bank.bio < 1000);
