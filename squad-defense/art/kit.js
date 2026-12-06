@@ -143,7 +143,7 @@ export function painter(c, L, scale, outline = 'rgba(10,6,4,0.85)') {
   }
   // diagonal hazard stripes clipped to a path
   function hazard(build, x, y, w, h, k = 4, cols = ['#e0b234', '#1d1d1b']) {
-    c.save(); build(); c.clip();
+    c.save(); build(); c.clip('evenodd');
     c.fillStyle = cols[1]; c.fillRect(x, y, w, h);
     c.fillStyle = cols[0];
     for (let s = -h; s < w + h; s += k * 2) { c.beginPath(); c.moveTo(x + s, y); c.lineTo(x + s + k, y); c.lineTo(x + s + k - h, y + h); c.lineTo(x + s - h, y + h); c.closePath(); c.fill(); }

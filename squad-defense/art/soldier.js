@@ -103,6 +103,23 @@ export const BACKPACKS = {
   medic: { name: 'Med Pack', pal: { pack: '#4f5c4b' } },
 };
 
+// Look layers (transmog). Each look is cosmetic only; perks live on the gear's
+// stats in the game, not here. Today's looks are the four original class looks.
+// cyber: reserved layer for cybernetics (not drawn yet).
+export const HELMET_LOOKS = {
+  assault: { name: 'Combat helmet with cam', color: CLASSES.assault.pal.helmet },
+  vanguard: { name: 'Crested heavy helmet', color: CLASSES.vanguard.pal.helmet },
+  engineer: { name: 'Hard hat with headlamp', color: CLASSES.engineer.pal.helmet },
+  medic: { name: 'White medic helmet', color: CLASSES.medic.pal.helmet },
+};
+export const ARMOR_LOOKS = {
+  assault: { name: 'Plate carrier, mag pouches', pal: CLASSES.assault.pal },
+  vanguard: { name: 'Heavy stacked plates', pal: CLASSES.vanguard.pal },
+  engineer: { name: 'Hazard work armor', pal: CLASSES.engineer.pal },
+  medic: { name: 'Medic carrier', pal: CLASSES.medic.pal },
+};
+export const LAYERS = ['body', 'armor', 'backpack', 'helmet', 'cyber'];
+
 export const POSES = ['idle', 'walk', 'run', 'fire', 'reload', 'build', 'downed', 'revive'];
 
 // The game's weapon ids mapped to the art weapon to draw.
@@ -278,7 +295,12 @@ function rig(o, W, K) {
 
 // ================================================================= draw ===
 export function drawSoldier(ctx, x, y, size, opts = {}) {
-  const K = CLASSES[opts.cls] || CLASSES.assault;
+  const clsId = CLASSES[opts.cls] ? opts.cls : 'assault';
+  // Layers (transmog): the class sets only the accent color; helmet and armor
+  // looks are chosen separately and can go over any class. Defaults match the class.
+  const helmetLook = HELMET_LOOKS[opts.helmet] ? opts.helmet : clsId;
+  const armorLook = ARMOR_LOOKS[opts.armor] ? opts.armor : clsId;
+  const K = CLASSES[armorLook]; // body bulk and pauldron size come from the armor look
   const wName = WEAPONS[opts.weapon] ? opts.weapon : 'rifle';
   const W = WEAPONS[wName];
   const scale = size / UNITS;
@@ -291,9 +313,9 @@ export function drawSoldier(ctx, x, y, size, opts = {}) {
   const c = ctx;
   c.save();
   c.translate(x, y); c.scale(scale, scale);
-  const pal = { ...K.pal, accent: K.accent, ...(opts.palette || {}) };
+  const pal = { ...ARMOR_LOOKS[armorLook].pal, helmet: HELMET_LOOKS[helmetLook].color, accent: CLASSES[clsId].accent, ...(opts.palette || {}) };
   const P = painter(c, L, scale, pal.outline);
-  const S = { c, P, K, W, wName, pal, R, L, scale, facing, t: opts.t || 0, opts };
+  const S = { c, P, K, W, wName, pal, R, L, scale, facing, t: opts.t || 0, opts, helmetLook, armorLook, clsId };
 
   if (R.lying) { drawDowned(S); c.restore(); return; }
 
@@ -536,9 +558,9 @@ function drawTorso(S) {
     c.beginPath(); c.moveTo(-6, -18 * b); c.quadraticCurveTo(10, -17 * b, 11.5, 0);
     c.quadraticCurveTo(10, 17 * b, -6, 18 * b); c.quadraticCurveTo(-1, 0, -6, -18 * b); c.closePath();
   };
-  P.part(plate, pal.armor, 3, 0, 18, { gloss: opts.cls === 'vanguard' });
+  P.part(plate, pal.armor, 3, 0, 18, { gloss: S.armorLook === 'vanguard' });
   P.stitch(() => { c.beginPath(); c.moveTo(-4.5, -16.5 * b); c.quadraticCurveTo(9, -15.5 * b, 10.2, 0); c.quadraticCurveTo(9, 15.5 * b, -4.5, 16.5 * b); });
-  const cls = opts.cls in CLASSES ? opts.cls : 'assault';
+  const cls = S.armorLook;
   if (cls === 'assault') {
     // triple mag pouches each side
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
@@ -608,7 +630,7 @@ function arm(S, sh, hand, side) {
   // elbow pad
   P.part(() => ell(c, el[0], el[1], 3.4, 3), dark(pal.armor, 0.05), el[0], el[1], 3.5, { rim: false, ow: 0.6 });
   // vanguard forearm shield bracer on the left arm
-  if (opts.cls === 'vanguard' && side < 0) {
+  if (S.armorLook === 'vanguard' && side < 0) {
     const ang = Math.atan2(hand[1] - el[1], hand[0] - el[0]);
     c.save(); c.translate(lerp(el[0], hand[0], 0.45), lerp(el[1], hand[1], 0.45)); c.rotate(ang);
     const br = () => { c.beginPath(); c.moveTo(-6, -5.5); c.lineTo(5, -6.5); c.lineTo(6.5, 0); c.lineTo(5, 6.5); c.lineTo(-6, 5.5); c.closePath(); };
@@ -866,7 +888,7 @@ function drawWeaponGeometry(S, name, o = {}) {
 // -------------------------------------------------------- helmet / head ---
 function drawHelmet(S) {
   const { c, P, pal, K, R, L, opts } = S;
-  const cls = opts.cls in CLASSES ? opts.cls : 'assault';
+  const cls = S.helmetLook;
   const hx = 2 + R.breathe * 0.2 + R.headFwd, hr = 13.2 * (cls === 'vanguard' ? 1.05 : 1);
   // ambient occlusion on the shoulders around the head
   const ao = c.createRadialGradient(hx, 0, hr * 0.8, hx, 0, hr * 1.6);
@@ -956,7 +978,7 @@ function drawHelmet(S) {
 // ----------------------------------------------------------- pauldrons ---
 function drawPauldrons(S) {
   const { c, P, pal, K, R, opts } = S;
-  const cls = opts.cls in CLASSES ? opts.cls : 'assault';
+  const cls = S.armorLook;
   const b = K.body, br = R.breathe * 0.45;
   for (const s of [-1, 1]) {
     const px = -4, py = s * (19.5 * b + br);

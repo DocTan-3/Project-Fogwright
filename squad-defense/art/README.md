@@ -43,6 +43,20 @@ always falls down-right, whatever way the soldier faces.
 | Engineer | green `#5ee08a` | hard hat with headlamp, hazard-striped pauldrons, tool loops, hazard tape |
 | Combat Medic | pink `#ff6b8a` | cross on helmet and armbands, chest pouches, glowing stim injectors |
 
+## Look layers (transmog)
+
+Gear stats and looks are separate: helmets and armor carry perks in the game,
+but any look can go over any gear. The soldier is drawn in layers: body,
+armor, backpack, helmet, and a reserved `cyber` layer for cybernetics later.
+
+```js
+drawSoldier(ctx, x, y, size, { cls: 'medic', helmet: 'vanguard', armor: 'engineer', backpack: 'radio', ... });
+```
+
+`HELMET_LOOKS` and `ARMOR_LOOKS` list the looks (today the four original class
+looks). The class sets only the accent color (stripes, tags, medic armband),
+so the class stays readable whatever the look. New look sets are being decided.
+
 ## Backpacks (loadout layer)
 
 Backpacks are separate from the body so they can be part of the loadout: any

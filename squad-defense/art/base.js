@@ -30,7 +30,7 @@ export const MIL = {
 };
 
 export const STRUCTURES = {
-  sentry: { name: 'Sentry Turret', group: 'Defenses', game: 'turret', blurb: 'Twin-barrel auto-turret on an outrigger pad. Head tracks its target.' },
+  sentry: { name: 'Sentry Turret', group: 'Defenses', game: 'turret', blurb: 'One shared turret body on an outrigger pad; opts.weapon picks gun (twin barrels, swarms), rocket (4-tube pod, armor) or flame (nozzle and fuel bottles, close lanes).' },
   heavy_sentry: { name: 'Heavy Sentry', group: 'Defenses', game: 'heavy_sentry', blurb: 'Stratagem drop: autocannon behind a shield plate, ammo belt.' },
   barricade: { name: 'Barricade', group: 'Defenses', game: 'barricade', blurb: 'Concrete barrier faced with steel plate and hazard paint.' },
   mine: { name: 'Mine', group: 'Defenses', game: 'mine', blurb: 'Pressure mine with prongs and a blinking arm light.' },
@@ -43,6 +43,8 @@ export const STRUCTURES = {
   tank: { name: 'Fuel Tank', group: 'Map', game: 'tank', blurb: 'Explosive fuel drum cluster. Shoot it near bugs.' },
   wall: { name: 'Colony Wall', group: 'Map', game: 'wall', blurb: 'Concrete wall block from the colony ruins; breakable.' },
   crate: { name: 'Supply Crate', group: 'Map', game: null, blurb: 'Scrap and ammo pickup crate.' },
+  beacon: { name: 'Call-in Beacon', group: 'Call-ins', game: null, blurb: 'Thrown beacon: blinking light and a red beam marking where the pod lands.' },
+  droppod: { name: 'Drop Pod', group: 'Call-ins', game: null, blurb: 'Armored capsule. stage: falling, landed, open (petals fold out). Crushes what is under it.' },
 };
 
 export function drawStructure(ctx, x, y, size, opts = {}) {
@@ -137,17 +139,61 @@ DRAW.sentry = (S) => {
   // head
   turned(S, S.facing, (T) => {
     const { P: Q } = T;
-    const kick = S.firing ? Math.max(0, Math.sin(t * 60)) : 0;
-    const alt = Math.sin(t * 30) > 0 ? 1 : -1;
-    for (const side of [1, -1]) {
-      const back = S.firing && alt === side ? kick * 2.5 : 0;
-      Q.part(() => rr(c, 4 - back, side * 4.2 - 1.6, 26, 3.2, 1.2), MIL.gun, 16, side * 4.2, 10, { ow: 0.8, gloss: 0.6 });
-      Q.part(() => rr(c, 26 - back, side * 4.2 - 2.2, 5, 4.4, 1), dark(MIL.gun, 0.2), 28, side * 4.2, 3, { ow: 0.7, rim: false });
-      if (S.firing && alt === side) muzzle(T, 32 - back, side * 4.2, 1);
+    const weapon = S.opts.weapon || 'gun';
+    if (weapon === 'gun') {
+      const kick = S.firing ? Math.max(0, Math.sin(t * 60)) : 0;
+      const alt = Math.sin(t * 30) > 0 ? 1 : -1;
+      for (const side of [1, -1]) {
+        const back = S.firing && alt === side ? kick * 2.5 : 0;
+        Q.part(() => rr(c, 4 - back, side * 4.2 - 1.6, 26, 3.2, 1.2), MIL.gun, 16, side * 4.2, 10, { ow: 0.8, gloss: 0.6 });
+        Q.part(() => rr(c, 26 - back, side * 4.2 - 2.2, 5, 4.4, 1), dark(MIL.gun, 0.2), 28, side * 4.2, 3, { ow: 0.7, rim: false });
+        if (S.firing && alt === side) muzzle(T, 32 - back, side * 4.2, 1);
+      }
+    } else if (weapon === 'rocket') {
+      // four-tube rocket pod; one tube fires in turn, backblast behind
+      const cyc = 1.2, q = (t % cyc) / cyc, shot = Math.floor(t / cyc) % 4;
+      const kick = S.firing ? Math.pow(1 - q, 3) * 2 : 0;
+      Q.part(() => rr(c, 8 - kick, -9.5, 24, 19, 2.5), MIL.steelDark, 20, 0, 12, { gloss: 0.6 });
+      for (let i = 0; i < 4; i++) {
+        const ty = -6.4 + i * 4.3;
+        Q.part(() => ell(c, 30 - kick, ty, 1.6, 1.9), '#121416', 30, ty, 2, { ow: 0.6, rim: false });
+        const loaded = !(S.firing && i === shot && q < 0.7);
+        if (loaded) { c.fillStyle = MIL.lamp; ell(c, 30.3 - kick, ty, 0.9, 1.1); c.fill(); }
+      }
+      Q.hazard(() => rr(c, 13 - kick, -9.5, 4, 19, 1), 13 - kick, -9.5, 4, 19, 2);
+      if (S.firing && q < 0.18) {
+        const ty = -6.4 + shot * 4.3, k = 1 - q / 0.18;
+        muzzle(T, 32, ty, 0.9 * k);
+        c.fillStyle = `rgba(200,190,170,${0.5 * k})`; c.beginPath(); c.arc(-14, ty, 6 + (1 - k) * 8, 0, TAU); c.fill();
+      }
+      if (S.firing && q >= 0.05 && q < 0.6) { // rocket in flight with smoke trail
+        const d = 34 + (q - 0.05) * 160, ty = -6.4 + shot * 4.3;
+        for (let k = 0; k < 6; k++) { c.fillStyle = `rgba(190,180,165,${0.35 - k * 0.05})`; c.beginPath(); c.arc(d - k * 6, ty, 2 + k * 0.8, 0, TAU); c.fill(); }
+        Q.part(() => capsule(c, d - 4, ty, d + 3, ty, 1.4, 1.2), '#c9cdd1', d, ty, 3, { ow: 0.5, rim: false });
+        P.glow(d - 5, ty, 4, '#ffb34a', 0.8);
+      }
+    } else {
+      // flame sentry: stubby nozzle with a pilot light, twin fuel bottles on top
+      const nozzle = () => { c.beginPath(); c.moveTo(6, -3.2); c.lineTo(22, -2.2); c.lineTo(24, -3.4); c.lineTo(24, 3.4); c.lineTo(22, 2.2); c.lineTo(6, 3.2); c.closePath(); };
+      Q.part(nozzle, MIL.gun, 15, 0, 9, { gloss: 0.6 });
+      if (Q.hi) for (let i = 0; i < 4; i++) Q.line([[9 + i * 3, -2.9], [9 + i * 3, 2.9]], 'rgba(0,0,0,0.45)', 0.7);
+      lamp(T, 24.5, 0, '#5ab0ff', true, 0.9);
+      if (S.firing) { // flame jet
+        for (let i = 0; i < 10; i++) {
+          const q = ((t * 3 + i / 10) % 1), d = 26 + q * 36, w = 2.5 + q * 8;
+          const g = c.createRadialGradient(d, 0, 0, d, 0, w);
+          g.addColorStop(0, `rgba(255,240,180,${0.9 * (1 - q)})`); g.addColorStop(0.5, `rgba(255,140,40,${0.7 * (1 - q)})`); g.addColorStop(1, 'rgba(200,60,20,0)');
+          c.fillStyle = g; c.beginPath(); c.arc(d, Math.sin(t * 20 + i) * q * 3, w, 0, TAU); c.fill();
+        }
+      }
     }
     // ammo box on the side
-    Q.part(() => rr(c, -8, 9, 13, 8, 1.5), MIL.olive, -2, 13, 7, { ow: 0.9 });
-    if (Q.hi) { Q.line([[-6, 13], [3, 13]], 'rgba(255,255,255,0.25)', 0.8); }
+    if (weapon === 'flame') {
+      for (const y of [11, 16.5]) { Q.part(() => capsule(c, -10, y, 4, y, 2.8, 2.8), '#b8402e', -3, y, 6, { ow: 0.8, gloss: 1 }); }
+    } else {
+      Q.part(() => rr(c, -8, 9, 13, 8, 1.5), MIL.olive, -2, 13, 7, { ow: 0.9 });
+      if (Q.hi) { Q.line([[-6, 13], [3, 13]], 'rgba(255,255,255,0.25)', 0.8); }
+    }
     // housing
     Q.part(() => { c.beginPath(); c.moveTo(12, -9); c.lineTo(12, 9); c.quadraticCurveTo(4, 13, -9, 10); c.quadraticCurveTo(-14, 0, -9, -10); c.quadraticCurveTo(4, -13, 12, -9); c.closePath(); }, MIL.olive, 0, 0, 13, { gloss: 0.6, rimW: 1.2 });
     Q.part(() => rr(c, -6, -5, 12, 10, 2.5), MIL.oliveDark, 0, 0, 7, { ow: 0.7, rim: false });
@@ -205,6 +251,96 @@ DRAW.heavy_sentry = (S) => {
     Q.rivet(-8, 7); Q.rivet(8, -7); Q.rivet(8, 7);
   });
 };
+
+// ---------------------------------------------------------------- beacon ---
+DRAW.beacon = (S) => {
+  const { c, P, t } = S;
+  const k = S.progress ?? ((t * 0.3) % 1);
+  // red target circle that tightens as the pod nears
+  c.save();
+  const r = lerp(30, 12, k);
+  c.setLineDash([4, 4]); c.lineDashOffset = -t * 10;
+  c.strokeStyle = alpha(MIL.lamp, 0.7); c.lineWidth = 1.4; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke();
+  c.restore();
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + t; P.line([[Math.cos(a) * (r + 3), Math.sin(a) * (r + 3)], [Math.cos(a) * (r + 8), Math.sin(a) * (r + 8)]], alpha(MIL.lamp, 0.8), 1.4); }
+  // beam: seen from above as a bright core with a soft halo
+  P.glow(0, 0, 22, MIL.lamp, 0.35 + 0.15 * Math.sin(t * 8));
+  blob(c, 2, 3, 6, 5, 0.5);
+  P.part(() => capsule(c, -4, 0, 4, 0, 2.6, 2.6), MIL.gun, 0, 0, 5, { ow: 0.8, gloss: 0.8 });
+  for (const s of [1, -1]) P.line([[s * 3, 2], [s * 6, 6]], MIL.steel, 1);
+  lamp(S, 0, 0, MIL.lamp, (t % 0.5) < 0.3, 1.8);
+};
+
+// --------------------------------------------------------------- drop pod ---
+// opts.stage: 'falling' (progress 0..1 to impact), 'landed', 'open' (progress 0..1 petals)
+DRAW.droppod = (S) => {
+  const { c, P, t } = S;
+  const stage = S.opts.stage || 'open';
+  const k = clamp(S.progress ?? (stage === 'open' ? ((t * 0.4) % 1.4) : 0), 0, 1);
+  if (stage === 'falling') {
+    // shadow shrinks and darkens; pod streaks in from the top-left with a fire trail
+    blob(c, 0, 0, lerp(40, 16, k), lerp(36, 14, k), lerp(0.15, 0.6, k));
+    c.save(); c.strokeStyle = alpha(MIL.lamp, 0.6); c.lineWidth = 1; c.beginPath(); c.arc(0, 0, 14, 0, TAU); c.stroke(); c.restore();
+    const off = (1 - k) * 90;
+    c.save(); c.translate(-off * 0.6, -off);
+    for (let i = 0; i < 6; i++) { const q = i / 6; c.fillStyle = `rgba(255,${160 - i * 20},60,${0.5 * (1 - q)})`; c.beginPath(); c.arc(-q * 18 * 0.6, -q * 18, 7 * (1 - q * 0.5), 0, TAU); c.fill(); }
+    const s = lerp(1.5, 1, k); c.scale(s, s);
+    podBody(S, 0);
+    c.restore();
+    return;
+  }
+  // crater ring and scorch from the impact
+  const sc = c.createRadialGradient(0, 0, 8, 0, 0, 34); sc.addColorStop(0, 'rgba(10,8,6,0.55)'); sc.addColorStop(1, 'rgba(10,8,6,0)');
+  c.fillStyle = sc; c.beginPath(); c.arc(0, 0, 34, 0, TAU); c.fill();
+  c.strokeStyle = 'rgba(0,0,0,0.3)'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 24, 0, TAU); c.stroke();
+  c.strokeStyle = 'rgba(255,230,200,0.12)'; c.lineWidth = 1; c.beginPath(); c.arc(-0.8, -0.8, 25, Math.PI, Math.PI * 1.6); c.stroke();
+  podBody(S, stage === 'open' ? ease(k) : 0);
+  // settling smoke
+  const fade = stage === 'landed' ? 1 : 1 - k;
+  for (let i = 0; i < 7; i++) {
+    const q = (t * 0.35 + i / 7) % 1, a = i * 0.9;
+    c.fillStyle = `rgba(70,64,58,${0.28 * (1 - q) * fade})`;
+    c.beginPath(); c.arc(Math.cos(a) * (18 + q * 16) + q * 8, Math.sin(a) * (18 + q * 16) - q * 6, 5 + q * 9, 0, TAU); c.fill();
+  }
+};
+function podBody(S, open) {
+  const { c, P, t } = S;
+  blob(c, SH[0], SH[1], 22, 20, 0.5);
+  // four petals: closed they form the nose cone; open they fold out flat
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + Math.PI / 4;
+    c.save(); c.rotate(a);
+    const Q = painter(c, lightFor(a), S.scale, MIL.outline);
+    const reach = lerp(17, 34, open), w = lerp(12, 15, open), base = lerp(0, 12, open);
+    const petal = () => { c.beginPath(); c.moveTo(base, -w * 0.62); c.lineTo(reach - 3, -w * 0.4); c.quadraticCurveTo(reach + 2, 0, reach - 3, w * 0.4); c.lineTo(base, w * 0.62); c.closePath(); };
+    if (open > 0.05) {
+      Q.part(petal, lerp(0.5, 1, open) > 0.7 ? '#4a5058' : MIL.steelDark, (base + reach) / 2, 0, 12, { gloss: 0.5, rimW: 1.1 });
+      if (Q.hi) { Q.line([[base + 3, 0], [reach - 5, 0]], 'rgba(0,0,0,0.35)', 0.8); }
+      Q.hazard(() => { c.beginPath(); c.moveTo(reach - 6, -w * 0.45); c.quadraticCurveTo(reach + 2, 0, reach - 6, w * 0.45); c.closePath(); }, reach - 8, -w, 12, w * 2, 2);
+      Q.rivet(base + 3, -w * 0.4); Q.rivet(base + 3, w * 0.4);
+    }
+    c.restore();
+  }
+  if (open <= 0.05) {
+    // closed capsule: scorched cone with fins, seen from above
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2;
+      P.part(() => poly(c, [[Math.cos(a - 0.2) * 14, Math.sin(a - 0.2) * 14], [Math.cos(a) * 24, Math.sin(a) * 24], [Math.cos(a + 0.2) * 14, Math.sin(a + 0.2) * 14]]), MIL.steelDark, Math.cos(a) * 18, Math.sin(a) * 18, 6, { ow: 0.8 });
+    }
+    P.part(() => ell(c, 0, 0, 16, 16), '#5a5f66', 0, 0, 16, { gloss: 0.7, rimW: 1.3 });
+    const sg = c.createRadialGradient(4, 5, 2, 0, 0, 16); sg.addColorStop(0, 'rgba(20,14,10,0.55)'); sg.addColorStop(1, 'rgba(20,14,10,0)');
+    c.fillStyle = sg; ell(c, 0, 0, 16, 16); c.fill();
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; P.line([[0, 0], [Math.cos(a) * 15.5, Math.sin(a) * 15.5]], 'rgba(0,0,0,0.6)', 1); }
+    P.hazard(() => { c.beginPath(); c.arc(0, 0, 16, 0, TAU); c.moveTo(12.5, 0); c.arc(0, 0, 12.5, 0, TAU); }, -16, -16, 32, 32, 2.6);
+    P.part(() => ell(c, 0, 0, 4, 4), MIL.gun, 0, 0, 4, { ow: 0.7, gloss: 1, rim: false });
+    lamp(S, 0, 0, MIL.lamp, (t % 0.6) < 0.3, 1.5);
+  } else {
+    // open floor: the gear sits here (caller draws it on top)
+    P.part(() => ell(c, 0, 0, lerp(14, 13, open), lerp(14, 13, open)), MIL.steelDark, 0, 0, 14, { ow: 0.9, gloss: 0.3 });
+    if (P.hi) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; P.rivet(Math.cos(a) * 11, Math.sin(a) * 11, 0.7); }
+    lamp(S, 0, 0, MIL.ok, true, 1.2);
+  }
+}
 
 // -------------------------------------------------------------- barricade ---
 // Long axis along `facing`. Footprint: about 72 x 24 units.
