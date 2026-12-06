@@ -5,7 +5,7 @@
 import {
   ATTACHMENTS, PERKS, BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS,
 } from '../src/config.js';
-import { createMission, spawnEnemy, step } from '../src/sim.js';
+import { addDevice, createMission, spawnEnemy, step } from '../src/sim.js';
 import { isRock } from '../src/map.js';
 import { makeInputs } from '../src/bots.js';
 import { buildSquad, missionSummary } from '../src/mission.js';
@@ -307,6 +307,7 @@ function deploy(seed, size, mode) {
   $('obj').classList.toggle('hidden', mode !== 'op');
   $('mini').classList.toggle('hidden', mode !== 'op');
   human = state.players[0];
+  globalThis.SD_GAME = () => ({ state, human, sfx }); // read-only peek for browser tests
   prev = new Map();
   acc = 0; last = performance.now(); paused = false; running = true;
   hub.stop(); closePanel();
@@ -686,7 +687,7 @@ function labKey(k) {
 }
 if (location.hash === '#lab' || globalThis.SD_LAB) {
   deploy('lab', 1, 'op');
-  globalThis.SD_DEBUG = () => ({ state, human, spawnEnemy, labSpawn, sfx });
+  globalThis.SD_DEBUG = () => ({ state, human, spawnEnemy, labSpawn, sfx, addDevice });
   lab = true; labWeapon = 0; labGive();
   $('obj').classList.add('hidden');
 }
