@@ -260,3 +260,9 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 ### Medic Cap (Medical, with Medic Vest, light) - white soft cap with a small red cross on the front and a clear visor clip. Top-down: white cap with a red cross.
 ### Surgeon's Helm (Medical, with Surgeon's Coat, medium) - white shell helmet with a green-tinted half visor and red cross, thin neck guard. Top-down: white cap with a green rim and a red cross.
 ### Skyrunner Visor (Air Wing, with Skyrunner Flight Suit, light) - round pale-blue flight helmet with a tinted visor and a small wing mark, white padded rim. Top-down: pale-blue cap with a white rim.
+
+## Explosives calls
+
+### Mine Spread (deployable call, Explosives) - APPROVED as pitched
+- Call delay 2 s after beacon; 12 mines in a 7 tile radius, arm after 2 s, last 60 s. Triggers when a bug comes within 1 tile: 120 damage, 3 tile blast, pen 3, explosive. Squadmates don't trigger but blasts hurt them. Cooldown 110 s, 3 uses per mission. Noise 24 per blast.
+- Look: squat canister pops open, small round gray mines with a blinking orange light, faint ring on the ground.
