@@ -170,3 +170,7 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 ### Burn Run (Air Wing strike call, purple) - APPROVED (Doc tweak: jet = the ship's ground support jet)
 - Throw a beacon; call delay 3 s; a fighter makes a low strafing pass and drops a line of fire 4 tiles wide x 20 long burning 10 s. Burn 8/s, incendiary, pen 3, bugs panic and path around it. Cooldown 100 s, 3 uses per mission. Hurts squadmates. Noise 18 at the pass.
 - Look: the jet is the ship's GS-1 ground support jet (canopy, twin engines, wing missiles, tail fins, afterburner flames; art/props.js on branch claude/project-thread-qxxefr; craft sheet /mnt/project-files/ship-hub/v2/craft-sheet-jet-and-troop-carrier.png). GS-1 performs every Air Wing strafing run. Orange ribbon of flame fading to red embers.
+
+### Ironfall (Air Wing strike call, purple) - APPROVED (Doc tweak: noise 60)
+- One heavy bomb. Call delay 5 s after the beacon, blast radius 6 tiles, damage 400 at center falling to 120 at edge, pen 4, plate-breaker, explosive. Cooldown 140 s, 2 uses per mission. Hurts squadmates. Noise 60 at impact (very loud, draws bugs from far away).
+- Look: the GS-1 flies a high pass; a long dark finned bomb falls with a thin white contrail, ending in a tall orange and black blast column.
