@@ -25,3 +25,6 @@ Spray, Shock Trooper page 2. Continuous stream, damage 5 per tick plus burn, arm
 
 ## SG8 Doorkicker (approved 2026-12-06)
 Shotgun, Shock Trooper page 2. RPM about 67, damage 16 x 9 pellets, armor pen 3, mag 2, reserve 30, shell-by-shell reload about 0.75 s each, range 5, noise 20, bullet S pellets, tags none.
+
+## MR44 Longview (approved 2026-12-06)
+Marksman rifle, semi-auto, Marksman page 1. RPM 150, damage 48, armor pen 3, mag 15, reserve 6 spare mags (90), reload 2.0 s, range 20, noise 18, bullet L, tags none.
