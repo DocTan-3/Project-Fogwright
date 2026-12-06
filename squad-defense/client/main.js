@@ -5,7 +5,8 @@
 import {
   ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS,
 } from '../src/config.js';
-import { createMission, step } from '../src/sim.js';
+import { createMission, spawnEnemy, step } from '../src/sim.js';
+import { isRock } from '../src/map.js';
 import { makeInputs } from '../src/bots.js';
 import { buildSquad, missionSummary } from '../src/mission.js';
 import {
@@ -35,6 +36,19 @@ const treeUi = {};
 function randomSeed() { return Math.random().toString(36).slice(2, 8); }
 $('seed').value = randomSeed();
 $('reroll').onclick = () => { $('seed').value = randomSeed(); };
+
+// ---- Gore setting (off / low / high), kept in the browser ------------------------------
+const GORE_KEY = 'squaddefense.gore';
+function setGore(level) {
+  renderer.gore.setLevel(level);
+  try { localStorage.setItem(GORE_KEY, level); } catch { /* private mode */ }
+  document.querySelectorAll('.goreSeg button').forEach((b) => b.classList.toggle('on', b.dataset.level === level));
+}
+document.querySelectorAll('.goreSeg').forEach((el) => {
+  el.innerHTML = ['off', 'low', 'high'].map((l) => `<button type="button" class="ghost" data-level="${l}">${l[0].toUpperCase()}${l.slice(1)}</button>`).join(' ');
+  el.querySelectorAll('button').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); setGore(b.dataset.level); }; });
+});
+{ let saved = null; try { saved = localStorage.getItem(GORE_KEY); } catch { /* ignore */ } setGore(['off', 'low', 'high'].includes(saved) ? saved : 'high'); }
 
 const AP_NAMES = ['no', 'light', 'medium', 'heavy', 'anti-tank'];
 
@@ -286,6 +300,7 @@ addEventListener('keydown', (e) => {
   else if (k === 'enter') pending.ready = true;
   else if (k >= '1' && k <= '5') pending.strat = { slot: Number(k) - 1, x: wx, y: wy };
   else if (k === 'z' || k === 'x') pending.item = k === 'z' ? 0 : 1;
+  else if (lab) labKey(k);
   if (['Tab', 'Space'].includes(e.code)) e.preventDefault();
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
@@ -324,6 +339,7 @@ function frame(now) {
     acc += Math.min(250, now - last);
     last = now;
     while (acc >= STEP_MS && !state.result) {
+      if (lab) labTick();
       snapshot();
       const inputs = makeInputs(state, { [human.id]: humanInput() });
       step(state, inputs);
@@ -335,6 +351,7 @@ function frame(now) {
   const [mxw, myw] = renderer.toWorld(mouse.sx, mouse.sy);
   const view = {
     humanId: human.id,
+    paused,
     mouse: { x: mxw, y: myw },
     showExtract: state.op ? true : state.waveIndex >= state.waves.length,
   };
@@ -443,4 +460,44 @@ function gameOver() {
   $('overStats').innerHTML = `<tr><th>Player</th><th>Main weapon</th><th>Kills</th><th>Damage</th><th>Team damage</th><th>Deaths</th><th>Extracted</th></tr>${rows.join('')}`;
   $('over').classList.remove('hidden');
   $('hud').classList.add('hidden');
+}
+
+// ---- Gore lab (open the page with #lab): a sandbox for looking at splatter, corpses and gibs ----
+// One immortal soldier with every weapon: N next weapon, B spawn a pack of bugs ahead, V a big bug,
+// G cycle gore level, C clear the ground. Not part of the normal game.
+let lab = false;
+let labWeapon = 0;
+const LAB_WEAPONS = Object.keys(WEAPONS).filter((id) => !WEAPONS[id].disposable);
+function labGive() {
+  const id = LAB_WEAPONS[labWeapon];
+  human.guns[0] = { id, mag: WEAPONS[id].mag, reserve: 9999, cd: 0, reloadLeft: 0 };
+  human.slot = 0;
+  showBanner(WEAPONS[id].name, 'N next weapon · B bug pack · V big bug · Z grenade · G gore level · C clear ground', 3);
+}
+function labTick() {
+  human.hp = human.maxHp;
+  const g = human.guns[0]; if (g.mag < 2) g.mag = WEAPONS[g.id].mag;
+  for (const it of human.items || []) if (it.charges !== undefined && it.charges < 2) it.charges = 3;
+}
+function labSpawn(types) {
+  const a = Math.atan2(human.fy, human.fx);
+  for (const t of types) {
+    for (let tries = 0; tries < 12; tries++) {
+      const ang = a + (Math.random() - 0.5) * 0.9, d = 6 + Math.random() * 3;
+      const x = human.x + Math.cos(ang) * d, y = human.y + Math.sin(ang) * d;
+      if (!isRock(state.map, Math.floor(x), Math.floor(y))) { spawnEnemy(state, t, { x, y }, 1); break; }
+    }
+  }
+}
+function labKey(k) {
+  if (k === 'n') { labWeapon = (labWeapon + 1) % LAB_WEAPONS.length; labGive(); }
+  else if (k === 'b') labSpawn(['skitter', 'skitter', 'skitter', 'skitter', 'skitter', 'warrior', 'warrior', 'spitter']);
+  else if (k === 'v') labSpawn(['ravager']);
+  else if (k === 'g') { const order = ['off', 'low', 'high']; setGore(order[(order.indexOf(renderer.gore.getLevel()) + 1) % 3]); showBanner(`Gore: ${renderer.gore.getLevel()}`, '', 1.5); }
+  else if (k === 'c') renderer.gore.clear();
+}
+if (location.hash === '#lab' || globalThis.SD_LAB) {
+  deploy('lab', 1, 'op');
+  lab = true; labWeapon = 0; labGive();
+  $('obj').classList.add('hidden');
 }
