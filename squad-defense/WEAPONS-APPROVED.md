@@ -31,3 +31,6 @@ Marksman rifle, semi-auto, Marksman page 1. RPM 150, damage 48, armor pen 3, mag
 
 ## MR31 Lancer (approved 2026-12-06)
 Battle rifle, semi-auto, Marksman page 1. RPM 200, damage 32, armor pen 2, mag 20, reserve 7 spare mags (140), reload 2.0 s, range 16, noise 16, bullet M, tags none.
+
+## AR54 Garrison (approved 2026-12-06)
+Assault Rifle (carbine), Basic Issue. RPM 400, damage 16, armor pen 2, mag 30, reserve 6 spare mags (180), reload 1.6 s, range 13, noise 13, bullet M, tags none.
