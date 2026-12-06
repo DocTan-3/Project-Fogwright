@@ -175,3 +175,13 @@ test('the Wing Pack boosts forward on space and then recharges; the Reload Rig g
   assert.equal(bare.reserve, 0, 'no rig, no spare rockets');
   assert.equal(rigged.reserve, 8);
 });
+
+test('guests can send the boost and slot keys, and builds keep backpack and support weapon', async () => {
+  const { cleanInput } = await import('../src/net/shared.js');
+  const { cleanBuild } = await import('../src/net/room.js');
+  assert.equal(cleanInput({ boost: true }).edges.boost, true);
+  assert.equal(cleanInput({ slot: 2 }).edges.slot, 2);
+  const b = cleanBuild({ loadout: { primary: 'assault_rifle', secondary: 'sidearm', support: 'rocket', backpack: 'reload_rig' } });
+  assert.equal(b.loadout.support, 'rocket');
+  assert.equal(b.loadout.backpack, 'reload_rig');
+});
