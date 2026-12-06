@@ -33,7 +33,7 @@ function costText(cost) {
   return Object.entries(cost).map(([r, v]) => `${v} ${RESOURCES[r].name.toLowerCase()}`).join(' + ');
 }
 
-export function renderRnd(el, profile, onChange) {
+export function renderRnd(el, profile, onChange, sel = null, onPick = null) {
   el.innerHTML = '';
   for (const div of DIVISIONS) {
     const card = document.createElement('div');
@@ -50,7 +50,8 @@ export function renderRnd(el, profile, onChange) {
       page.innerHTML = `<div class="ph">${pg === 3 ? 'Crowning unlock' : `Page ${pg + 1}`} <span class="dim">${open ? costText(gearCost(div, pg, profile)) + ' each' : `locked: ${why}`}</span></div>`;
       for (const gid of items) {
         const row = document.createElement('div');
-        row.className = 'gear';
+        row.className = 'gear' + (gid === sel ? ' sel' : '');
+        row.onclick = (e) => { if (onPick && !e.target.closest('button')) onPick(gid); };
         const have = owns(profile, gid);
         const ok = canResearch(profile, gid);
         row.innerHTML = `<span>${esc(gearName(gid))} <small class="dim">${esc(gearKind(gid))}</small></span>`;
@@ -59,7 +60,7 @@ export function renderRnd(el, profile, onChange) {
         b.textContent = have ? 'Owned' : 'Research';
         b.className = 'ghost small';
         b.disabled = have || !ok;
-        b.onclick = () => { if (research(profile, gid)) onChange(); };
+        b.onclick = () => { if (onPick) onPick(gid); if (research(profile, gid)) onChange(); };
         row.appendChild(b);
         page.appendChild(row);
       }

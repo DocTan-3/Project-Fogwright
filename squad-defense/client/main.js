@@ -4,7 +4,7 @@
 
 import { CROWN_TITLES, testProfile } from '../src/progression.js';
 import {
-  ATTACHMENTS, PERKS, BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS, ENEMIES, ENEMY_IDS, weaponFor,
+  ATTACHMENTS, PERKS, BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS, ENEMIES, ENEMY_IDS, weaponFor, PRIMARIES, SECONDARIES,
 } from '../src/config.js';
 import { addDevice, createMission, spawnEnemy, step } from '../src/sim.js';
 import { isRock } from '../src/map.js';
@@ -12,7 +12,7 @@ import { makeInputs } from '../src/bots.js';
 import { buildSquad, missionSummary } from '../src/mission.js';
 import {
   ARMORS, CYBER_PARTS, HELMETS, RESOURCES, RESOURCE_IDS, applyMission, available, buildFor, modText, newProfile, openCyberSlots,
-  pointsFor, rankFor, statsFor, xpToNext, CYBER_SLOTS, MAX_LEVEL,
+  pointsFor, rankFor, statsFor, findGear, gearName, owns, gearCost, pageOpen, PAGE_LEVELS, xpToNext, CYBER_SLOTS, MAX_LEVEL,
 } from '../src/progression.js';
 import { shipStatus } from '../src/ship.js';
 import { createRenderer } from './render.js';
@@ -33,6 +33,7 @@ const renderer = createRenderer(canvas, $('mini'));
 
 // ---- Profile and loadout choices ---------------------------------------------------
 let profile = loadProfile();
+let rndSel = null; // R&D item shown in the detail panel
 let status = shipStatus(profile);
 const sfx = createSfx();
 // helmet light ring for a list of call ids: one role colour each, dark segments for empty slots
@@ -103,14 +104,14 @@ const ITEM_TEXT = {
   haze: 'Thrown. A 5 tile cloud dazes bugs for 10 s (armor 3 and up resist).', decoy: 'Thrown. Makes noise that draws bugs for 8 s.',
 };
 const PACK_TEXT = {
-  lookout: 'Standing still 1 s: view cone +7 tiles, spread -20% (not built yet).', tool_rig: 'Support cooldowns -15%, deployables +10% health, move -3%.',
-  triage: 'Healing done +15% (extra charge and faster revives not built yet).', reload_rig: 'Gives a Pike its spare rockets.',
+  lookout: 'Standing still 1 s: view cone +7 tiles, spread -20%.', tool_rig: 'Support cooldowns -15%, deployables +10% health, move -3%.',
+  triage: 'Healing done +15%, one extra charge on med kits and Mend Canisters, revives 25% faster.', reload_rig: 'Gives a Pike its spare rockets.',
   wing: 'Space: boost 6 tiles in 0.6 s, 8 s recharge. Can fire, cannot reload.', heron: 'Key 4 launches or recalls a small drone that heals squadmates and revives a downed one it hovers by.',
 };
 const STRAT_TEXT = {
   resupply: 'Pod heals, refills ammo and one charge of each item.',
   repair: 'Patches the base (or devices near the beacon in operations).',
-  gun_sentry: 'Picket Gun: 600 RPM gun emplacement for 60 s (automatic for now; manning is not built). 3 uses.',
+  gun_sentry: 'Picket Gun: 600 RPM gun emplacement for 60 s. 3 uses.',
   rocket_sentry: 'Anvil Turret: a shell every 1.5 s, 80 damage, armor-piercing, for 60 s. 2 uses.',
   flame_sentry: 'Burner Turret: short-range flame cone for 50 s. 2 uses.',
   minefield: 'Mine Spread: 12 mines around the beacon for 60 s. Hurt squadmates too.',
@@ -119,13 +120,13 @@ const STRAT_TEXT = {
   tar_pit: 'Tar that slows bugs for 45 s.',
   rocket_drop: 'Drops two single-shot Stub rocket tubes. Anyone can grab one into the support slot; it is dropped once fired.',
   railgun_drop: 'Drops an RG150 Longbolt railgun next to you; it goes in your support slot.',
-  napalm: 'Burn Run: the ship\'s GS-1 jet strafes a 20 tile line (approximated as a line of blasts; no lingering fire yet). Hurts squadmates.',
+  napalm: 'Burn Run: the ship\'s GS-1 jet strafes a 20 tile line. Hurts squadmates.',
   ironfall: 'Ironfall: one heavy bomb, 400 damage at the centre falling to 120 at the edge. Very loud. Hurts squadmates.',
   hailfall: 'Hailfall: 24 bomblets over a 9 tile circle in 3 s. Good against light bugs.',
   guard_orbit: 'Guard Orbit (Gun Deck Mk I, everyone): the ship circles and fires its cannon for 15 s. No friendly fire.',
   rolling_salvo: 'Rolling Salvo (Gun Deck Mk II): 12 shells walked down a 24 tile line.',
   skybolt: 'Skybolt (Gun Deck Mk III): lightning that chains between up to 12 bugs and stuns them.',
-  sunsweep: 'Sunsweep (Gun Deck Mk IV): a beam sweeps a 20 tile line over 8 s (approximated as a line of blasts).',
+  sunsweep: 'Sunsweep (Gun Deck Mk IV): a beam sweeps a 20 tile line over 8 s.',
   sundering_volley: 'Sundering Volley (Gun Deck Mk V): five huge shells in a tight spread.',
   care_crate: 'Care Crate: stays 60 s; each player can take 3 times: +30 health and a med kit charge.',
   sentry_drop: 'Drops a heavy sentry for 40 s.',
@@ -198,7 +199,8 @@ function renderMenu() {
   status = shipStatus(profile);
   const left = pointsFor(profile.level) - (profile.tree.length - 1);
   $('cntPoints').textContent = left > 0 ? `(${left})` : '';
-  renderRnd($('rndList'), profile, changed);
+  renderRnd($('rndList'), profile, changed, rndSel, pickRnd);
+  renderRndDetail();
   if (skillUi.view === 'map') renderTreeMap($('skillList'), profile, treeUi, changed);
   else renderSkills($('skillList'), profile, skillUi, changed);
   for (const b of document.querySelectorAll('#skillView button')) b.classList.toggle('on', b.dataset.view === skillUi.view);
@@ -695,6 +697,49 @@ function labKey(k) {
   else if (k === 'g') { const order = ['off', 'low', 'high']; setGore(order[(order.indexOf(renderer.gore.getLevel()) + 1) % 3]); showBanner(`Gore: ${renderer.gore.getLevel()}`, '', 1.5); }
   else if (k === 'c') renderer.gore.clear();
   else if (k === 'f') globalThis.SD_NOFOG = !globalThis.SD_NOFOG;
+}
+
+// ---- R&D item detail: what you are getting, before you research it ----
+function pickRnd(gid) { rndSel = gid; renderRnd($('rndList'), profile, changed, rndSel, pickRnd); renderRndDetail(); }
+const PAGE_TIER = ['Page 1', 'Page 2', 'Page 3', 'Crowning unlock'];
+function gearInfo(gid) {
+  const [k, id] = gid.split(':');
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  if (k === 'w') {
+    const w = WEAPONS[id];
+    const rows = [['Damage', `${w.dmg}${w.pellets > 1 ? ` × ${w.pellets} pellets` : ''}`], ['Fire rate', w.type === 'shield' ? '—' : `${Math.round(60 * TICK_RATE / w.rate)} RPM`], ['Reload', w.infinite ? '—' : `${(w.reload / TICK_RATE).toFixed(1)} s`], ['Magazine', w.infinite ? 'infinite' : `${w.mag}`], ['Reserve', w.infinite ? '—' : `${w.reserve}`], ['Armor pen', AP_NAMES[w.ap]], ['Range', `${w.range} tiles`], ['Noise', `${w.noise} tiles`], ['Hands', w.hands === 1 ? 'one-handed' : 'two-handed']];
+    return { art: ['weapon', id], type: `${w.type} · ${PRIMARIES.includes(id) ? 'primary' : SECONDARIES.includes(id) ? 'secondary' : 'support weapon'}`, text: w.type === 'shield' ? 'Held in front: blocks bugs and fire from the front, 400 damage then a 10 s recharge. Slows you 10%.' : '', rows, tags: w.tags ?? [] };
+  }
+  if (k === 'i') { const it = ITEMS[id]; return { art: ['item', id], type: 'throwable / item', text: ITEM_TEXT[id] ?? '', rows: [['Uses per mission', `${it.charges}`]], tags: [] }; }
+  if (k === 'b') return { art: ['backpack', id], type: 'backpack', text: PACK_TEXT[id] ?? '', rows: [], tags: [] };
+  if (k === 's') { const st = STRATAGEMS[id]; return { art: ['strat', id], type: `support call · ${st.role ?? st.kind}`, text: STRAT_TEXT[id] ?? '', rows: [['Cooldown', `${Math.round(st.cooldown / TICK_RATE)} s`], ['Arrives after', `${(st.delay / TICK_RATE).toFixed(1)} s`], ['Uses', st.charges ? `${st.charges} per mission` : 'unlimited']], tags: [] }; }
+  if (k === 'a') { const a = ARMORS[id]; return { art: ['armor', id], type: `${a.weight ?? 'medium'} armor (look only)`, text: 'No armor effects of its own; the weight class sets health, speed and how far your footsteps carry.', rows: [['Health', a.mods.hp ? `${a.mods.hp > 0 ? '+' : ''}${a.mods.hp}` : '±0'], ['Speed', a.mods.move ? `${a.mods.move > 0 ? '+' : ''}${pct(a.mods.move)}` : '±0'], ['Footsteps', `${a.steps ?? 8} tiles`]], tags: [] }; }
+  if (k === 'h') return { art: ['helmet', id], type: `${HELMETS[id].weight ?? 'medium'} helmet (look only)`, text: 'Matches its armor set. No stats.', rows: [], tags: [] };
+  if (k === 'c') return { art: ['cyber', id], type: `cybernetic · ${CYBER_PARTS[id].slot} slot`, text: CYBER_PARTS[id].text ?? modText(CYBER_PARTS[id].mods), rows: [], tags: [] };
+  if (k === 'p') return { art: null, type: `${PERKS[id].kind} perk`, text: PERKS[id].text + (PERKS[id].kind === 'team' ? ' Does not stack: once per squad.' : ''), rows: [], tags: [] };
+  if (k === 'x') { const a = ATTACHMENTS[id]; return { art: null, type: `attachment · ${a.slot} · fits ${a.types.join(', ')}`, text: a.text, rows: [['Code', a.code]], tags: [] }; }
+  return { art: null, type: '', text: '', rows: [], tags: [] };
+}
+function renderRndDetail() {
+  const el = $('rndDetail');
+  if (!rndSel) { el.innerHTML = '<p class="hint">Tap any item below to see exactly what you get.</p>'; return; }
+  const gid = rndSel, f = findGear(gid), info = gearInfo(gid), have = owns(profile, gid);
+  const cost = gearCost(f.div, f.page, profile);
+  const costStr = Object.entries(cost).map(([r, v]) => `${v} ${RESOURCES[r].name.toLowerCase()}`).join(' + ');
+  const afford = Object.entries(cost).every(([r, v]) => (profile.bank[r] ?? 0) >= v);
+  const open = pageOpen(profile, f.div, f.page);
+  const need = Math.ceil((f.div.pages[f.page - 1]?.length ?? 0) / 2);
+  const req = [];
+  if (profile.level < PAGE_LEVELS[f.page]) req.push(`reach level ${PAGE_LEVELS[f.page]}`);
+  else if (!open) req.push(`own ${need} item${need === 1 ? '' : 's'} on page ${f.page}`);
+  const status = have ? '<span class="ok">Owned</span>' : req.length ? `<span class="bad">Locked: ${req.join(', ')}</span>` : afford ? '<span class="ok">Ready to research</span>' : '<span class="bad">Not enough resources</span>';
+  const src = RESOURCES[f.div.res]?.name ?? 'Scrap';
+  el.innerHTML = `<div class="dcard"><canvas width="224" height="150"></canvas><div class="dtxt"><div class="dt">${gearName(gid)}</div><div class="dtype">${info.type}</div><div class="dd">${info.text}</div></div></div>
+    ${info.rows.length ? `<div class="drows">${info.rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>` : ''}
+    ${info.tags.length ? `<div class="dtags">${info.tags.map((t) => `<i>${t}</i>`).join('')}</div>` : ''}
+    <div class="dmeta"><div><span>Division</span><b>${f.div.name}</b></div><div><span>Tier</span><b>${PAGE_TIER[f.page]} (opens at level ${PAGE_LEVELS[f.page]})</b></div><div><span>Cost</span><b>${have ? 'paid' : costStr}</b></div><div><span>Data packs</span><b>${src}: ${f.div.name} packs from missions</b></div><div><span>Status</span><b>${status}</b></div></div>`;
+  const cv = el.querySelector('canvas');
+  if (info.art) drawGear(cv.getContext('2d'), info.art[0], info.art[1], 224, 150); else cv.style.display = 'none';
 }
 
 // ---- Test mode: everything unlocked, nothing saved ----
