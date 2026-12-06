@@ -174,3 +174,7 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 ### Ironfall (Air Wing strike call, purple) - APPROVED (Doc tweak: noise 60)
 - One heavy bomb. Call delay 5 s after the beacon, blast radius 6 tiles, damage 400 at center falling to 120 at edge, pen 4, plate-breaker, explosive. Cooldown 140 s, 2 uses per mission. Hurts squadmates. Noise 60 at impact (very loud, draws bugs from far away).
 - Look: the GS-1 flies a high pass; a long dark finned bomb falls with a thin white contrail, ending in a tall orange and black blast column.
+
+### Hailfall (Air Wing strike call, purple) - APPROVED as pitched
+- Call delay 4 s after beacon; circle radius 9 tiles takes 24 bomblets over 3 s. Each 45 damage in a 2 tile blast, pen 2, explosive. Cooldown 120 s, 3 uses per mission. Hurts squadmates. Noise 40 over the strike. Good vs light bugs, weak vs armor.
+- Look: the GS-1 passes low; dozens of small round bombs rain out in a spread, each a small orange flash and dust puff.
