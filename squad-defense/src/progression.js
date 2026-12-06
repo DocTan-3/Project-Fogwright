@@ -67,6 +67,8 @@ function shipMods(profile) {
   const m = {};
   const cd = 0.03 * shipTier(profile, 'drop');
   if (cd) for (const k of ['cd_medical', 'cd_antiarmor', 'cd_defense', 'cd_strike', 'cd_supply']) m[k] = cd;
+  const am = armamentMult(profile) - 1;
+  if (am) m.armament = am;
   const ic = Math.floor(shipTier(profile, 'armory') / 2);
   if (ic) m.itemCharges = ic;
   return m;
@@ -269,23 +271,24 @@ export const CYBER_PARTS = {
 // ---- R&D divisions ------------------------------------------------------------------------
 // Themed gear collections, earned with mission resources (never bought with money). Pages open
 // in order, like pages of an unlock book: a page opens once you own half of the page before it and reach its level.
-export const PAGE_LEVELS = [2, 8, 15];
-export const PAGE_COST = [{ scrap: 40, extra: 15 }, { scrap: 90, extra: 35 }, { scrap: 160, extra: 70 }];
+// Three pages (levels 2 / 8 / 15) plus one crowning unlock (level 25) per division (Doc, 2026-12-06).
+export const PAGE_LEVELS = [2, 8, 15, 25];
+export const PAGE_COST = [{ scrap: 40, extra: 15 }, { scrap: 90, extra: 35 }, { scrap: 160, extra: 70 }, { scrap: 400, extra: 200 }];
 export const BASIC_ISSUE = ['w:assault_rifle', 'w:carbine', 'w:sidearm', 'i:frag', 'a:cadet', 'h:cadet'];
 export const DIVISIONS = [
   { id: 'medical', name: 'Field Medical Corps', theme: 'Keeping the squad alive', res: 'bio',
-    pages: [['w:syringe', 'i:medkit', 's:resupply', 'i:ammo', 'b:triage'], ['w:ar_compact', 'i:mend', 'a:medicVest', 'h:triageCap', 's:repair'], ['c:nano_heart', 'h:pilot', 'a:surgeon', 'h:surgeonHelm']] },
+    pages: [['w:syringe', 'a:medicVest', 'h:triageCap', 'b:triage', 'i:medkit', 's:resupply', 'i:ammo'], ['w:ar_compact', 'i:mend', 's:care_crate', 's:repair'], ['a:surgeon', 'h:surgeonHelm', 'c:nano_heart', 'h:pilot'], ['b:heron']] },
   { id: 'engineers', name: 'Combat Engineers', theme: 'Holding ground', res: 'alloy',
-    pages: [['w:smg', 's:gun_sentry', 's:barricades'], ['w:machine_pistol', 'i:foam', 's:flame_sentry', 's:tar_pit', 'a:fortifier', 'h:hardhatMk'], ['w:smg_quiet', 'b:tool_rig', 's:rocket_sentry', 's:sentry_drop', 'c:spine_brace', 'a:forge', 'h:forgeCowl']] },
+    pages: [['w:smg', 'a:fortifier', 'h:hardhatMk'], ['w:machine_pistol', 'i:foam', 's:gun_sentry', 's:flame_sentry'], ['w:smg_quiet', 'b:tool_rig', 'a:forge', 'h:forgeCowl', 'c:spine_brace', 's:barricades', 's:tar_pit', 's:sentry_drop'], ['s:rocket_sentry']] },
   { id: 'shock', name: 'Shock Trooper Division', theme: 'Front-line assault', res: 'alloy',
-    pages: [['w:shotgun', 'i:stun'], ['w:magnum', 'w:lmg', 'a:breacherPlate', 'h:bulwarkHelm'], ['w:breaching_shotgun', 'w:flamer', 'c:sprint_legs', 'a:juggernaut', 'h:juggernautVisor']] },
+    pages: [['w:saber', 'w:shotgun', 'i:stun', 'h:bulwarkHelm'], ['a:breacherPlate', 'w:magnum', 'w:lmg'], ['w:breaching_shotgun', 'w:flamer', 'a:juggernaut', 'h:juggernautVisor', 'c:sprint_legs'], ['w:hammer']] },
   { id: 'marksman', name: 'Marksman Division', theme: 'Precision and vision', res: 'data',
-    pages: [['w:battle_rifle', 'a:ghillie', 'b:lookout'], ['w:marksman_rifle', 'i:decoy', 'c:hawk_eyes', 'h:spotterHood'], ['w:sniper', 's:railgun_drop', 'c:stabilizer_arms']] },
+    pages: [['w:battle_rifle', 'a:ghillie', 'b:lookout', 'h:spotterHood'], ['w:marksman_rifle', 'i:decoy', 'c:hawk_eyes'], ['w:sniper', 's:railgun_drop', 'c:stabilizer_arms'], ['w:railgun']] },
   { id: 'explosives', name: 'Explosives Division', theme: 'Blowing things up', res: 'bio',
-    pages: [['w:grenade_launcher', 'b:reload_rig', 's:rocket_drop', 's:minefield'], ['i:cluster', 's:at_mines', 'a:blastPlate', 'h:blastCap'], ['w:rocket', 'a:ordnance', 'h:ordnanceHelm']] },
+    pages: [['w:grenade_launcher', 'b:reload_rig', 'h:blastCap', 's:rocket_drop'], ['a:blastPlate', 'i:cluster', 's:minefield'], ['w:eat', 's:at_mines', 'a:ordnance', 'h:ordnanceHelm'], ['w:rocket']] },
   { id: 'air', name: 'Air Wing', theme: 'Calls from above', res: 'data',
-    pages: [['w:kestrel', 's:napalm', 'a:skyrunner', 'h:skyrunnerVisor'], ['i:haze', 'b:wing'], []] },
-  { id: 'armored', name: 'Armored Division', theme: 'Vehicles and mechs (after the ship hub milestone)', res: 'alloy', pages: [[], [], []], locked: true },
+    pages: [['w:kestrel', 'a:skyrunner', 'h:skyrunnerVisor'], ['i:haze', 'b:wing', 's:napalm'], ['s:hailfall'], ['s:ironfall']] },
+  { id: 'armored', name: 'Armored Division', theme: 'Vehicles and mechs (after the ship hub milestone)', res: 'alloy', pages: [[], [], [], []], locked: true },
 ];
 const KIND = { w: 'weapon', s: 'support', i: 'item', a: 'armor', h: 'helmet', c: 'cyber', b: 'backpack' };
 export function gearName(gid) {
@@ -324,7 +327,12 @@ export function research(profile, gid) {
   profile.owned.push(gid);
   return true;
 }
-export function owns(profile, gid) { return BASIC_ISSUE.includes(gid) || profile.owned.includes(gid); }
+// Gun Deck calls unlock with the deck's Mk (Doc, 2026-12-06): Guard Orbit at Mk I (a default for every player), then Rolling Salvo, Skybolt, Sunsweep, Sundering Volley.
+export const DECK_CALLS = Object.keys(STRATAGEMS).filter((s) => STRATAGEMS[s].deck);
+export function owns(profile, gid) {
+  if (gid.startsWith('s:') && STRATAGEMS[gid.slice(2)]?.deck) { const d = STRATAGEMS[gid.slice(2)].deck; return d === 1 || shipTier(profile, 'armament') >= d; }
+  return BASIC_ISSUE.includes(gid) || profile.owned.includes(gid);
+}
 
 // ---- Profile -----------------------------------------------------------------------------
 export function newProfile() {

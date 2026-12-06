@@ -272,13 +272,13 @@ export function createRenderer(canvas, mini) {
       const def = STRATAGEMS[c.type];
       const left = c.at - state.tick;
       const fall = 10;
-      if (c.type !== 'napalm' && left <= fall) drawStructure(ctx, sx, sy, art(70), { kind: 'droppod', stage: 'falling', progress: 1 - left / fall, t });
+      if (def.role !== 'strike' && left <= fall) drawStructure(ctx, sx, sy, art(70), { kind: 'droppod', stage: 'falling', progress: 1 - left / fall, t });
       else drawStructure(ctx, sx, sy, art(52), { kind: 'beacon', t, progress: 1 - left / def.delay });
     }
     for (const [id, c] of pendingCalls) {
       if (live.has(id)) continue;
       pendingCalls.delete(id);
-      if (c.type !== 'napalm') fx.push({ kind: 'pod', x: c.x, y: c.y, t: 0, life: 50 });
+      if (STRATAGEMS[c.type]?.role !== 'strike') fx.push({ kind: 'pod', x: c.x, y: c.y, t: 0, life: 50 });
     }
   }
 

@@ -22,6 +22,8 @@ const S = {
   sniper: { hold: 'shoulder', gripU: 21, muzzleU: 82, gripX: 118, foreX: 222, magX: 176, base: 'marksman' },
   railgun: { hold: 'shoulder', gripU: 21, muzzleU: 80, gripX: 140, foreX: 262, magX: 200, base: 'railgun' },
   sidearm: { hold: 'pistol', gripU: 3, muzzleU: 18, gripX: 100, foreX: 100, magX: 100, base: 'pistol' },
+  saber: { hold: 'pistol', gripU: 3, muzzleU: 26, gripX: 94, foreX: 94, magX: 94, base: 'pistol' },
+  hammer: { hold: 'shoulder', gripU: 20, muzzleU: 62, gripX: 90, foreX: 200, magX: 90, base: 'rifle' },
   magnum: { hold: 'pistol', gripU: 3, muzzleU: 20, gripX: 70, foreX: 70, magX: 70, base: 'pistol' },
   machine_pistol: { hold: 'pistol', gripU: 3, muzzleU: 20, gripX: 66, foreX: 66, magX: 56, base: 'pistol' },
   syringe: { hold: 'pistol', gripU: 3, muzzleU: 18, gripX: 66, foreX: 66, magX: 66, base: 'pistol' },

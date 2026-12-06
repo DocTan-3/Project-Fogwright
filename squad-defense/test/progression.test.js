@@ -15,7 +15,7 @@ test('a level 1 cadet has basic issue only and no support slots', () => {
   assert.deepEqual(av.primary, ['assault_rifle', 'carbine']);
   assert.deepEqual(av.secondary, ['sidearm']);
   assert.deepEqual(av.items, ['frag']);
-  assert.deepEqual(av.stratagems, []);
+  assert.deepEqual(av.stratagems, ['guard_orbit'], 'Guard Orbit is a default call for everyone');
   const b = buildFor(p, { stratagems: ['napalm'] });
   assert.equal(b.mods.supportSlots, 0);
   assert.deepEqual(b.loadout.stratagems, []);
@@ -78,9 +78,10 @@ test('R&D: pages open in order by level and purchases; research spends resources
   p.level = 8;
   assert.equal(pageOpen(p, med, 1), false, 'needs half of page 1 owned');
   assert.ok(research(p, 's:resupply'));
-  assert.equal(pageOpen(p, med, 1), false, 'two of five is not half');
+  assert.equal(pageOpen(p, med, 1), false, 'two of seven is not half');
   assert.ok(research(p, 'w:syringe'));
-  assert.ok(pageOpen(p, med, 1));
+  assert.ok(research(p, 'a:medicVest'));
+  assert.ok(pageOpen(p, med, 1), 'four of seven is half');
   assert.ok(available(p).stratagems.includes('resupply'));
   assert.ok(p.bank.scrap < 1000 && p.bank.bio < 1000);
 });
@@ -88,7 +89,7 @@ test('R&D: pages open in order by level and purchases; research spends resources
 test('every weapon, support call, item, armor and cybernetic part can be unlocked somewhere', () => {
   const all = new Set([...BASIC_ISSUE, ...DIVISIONS.flatMap((d) => d.pages.flat())]);
   for (const w of Object.keys(WEAPONS)) if (!['eat', 'railgun'].includes(w)) assert.ok(all.has(`w:${w}`), w);
-  for (const s of Object.keys(STRATAGEMS)) assert.ok(all.has(`s:${s}`), s);
+  for (const s of Object.keys(STRATAGEMS)) if (!STRATAGEMS[s].deck) assert.ok(all.has(`s:${s}`), s); // Gun Deck calls unlock with the deck
   for (const i of Object.keys(ITEMS)) assert.ok(all.has(`i:${i}`), i);
   for (const c of Object.keys(CYBER_PARTS)) assert.ok(all.has(`c:${c}`), c);
   for (const g of all) assert.ok(gearName(g));

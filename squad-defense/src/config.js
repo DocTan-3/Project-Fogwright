@@ -94,6 +94,8 @@ export const WEAPONS = {
   battle_rifle: { code: 'MR31', nick: 'Lancer', name: 'MR31 Lancer', type: 'marksman', noise: 16, bullet: 'M', tags: [], ap: 2, view: [18, 0.906], dmg: 32, rate: 6, mag: 20, reserve: 140, reload: sec(2), range: 16, speed: 44, spread: 0.02, pellets: 1, pierce: 0, splash: 0 },
   marksman_rifle: { code: 'MR44', nick: 'Longview', name: 'MR44 Longview', type: 'marksman', noise: 18, bullet: 'L', tags: [], ap: 3, view: [22, 0.966], dmg: 48, rate: 8, mag: 15, reserve: 90, reload: sec(2), range: 20, speed: 55, spread: 0.01, pellets: 1, pierce: 0, splash: 0 },
   sniper: { code: 'MR90', nick: 'Farsight', name: 'MR90 Farsight', type: 'marksman', noise: 24, bullet: 'L', tags: ['piercing'], bolt: true, ap: 3, view: [28, 0.985], dmg: 100, rate: 30, mag: 5, reserve: 30, reload: sec(2.6), range: 30, speed: 70, spread: 0.005, pellets: 1, pierce: 1, splash: 0 },
+  // Melee (no ammo): a swing hits every bug in the arc in front of you. Type `melee` takes its slot from the weapon.
+  hammer: { code: 'HM90', nick: 'Pounder', name: 'HM90 Pounder', type: 'melee', slot: 'primary', hands: 2, noise: 16, bullet: '', tags: ['plate-breaker'], melee: { range: 2, cos: 0.5, stagger: sec(0.5) }, ap: 4, view: [8, 0.574], dmg: 90, rate: 30, mag: 1, reserve: 0, infinite: true, reload: 1, range: 2, speed: 1, spread: 0, pellets: 1, pierce: 0, splash: 0 },
   // Secondaries -------------------------------------------------------------------------------
   sidearm: { code: 'PS12', nick: 'Plainsman', name: 'PS12 Plainsman', type: 'pistol', hands: 1, noise: 12, bullet: 'M', tags: [], ap: 1, view: [12, 0.819], dmg: 18, rate: 5, mag: 12, reserve: 0, infinite: true, reload: sec(1.2), range: 12, speed: 38, spread: 0.03, pellets: 1, pierce: 0, splash: 0 },
   magnum: { code: 'RV50', nick: 'Marshal', name: 'RV50 Marshal', type: 'pistol', hands: 1, noise: 16, bullet: 'L', tags: [], ap: 3, view: [14, 0.906], dmg: 50, rate: 12, mag: 6, reserve: 0, infinite: true, reload: sec(2), range: 14, speed: 44, spread: 0.01, pellets: 1, pierce: 0, splash: 0 },
@@ -101,6 +103,7 @@ export const WEAPONS = {
   syringe: { code: 'PS18', nick: 'Syringe', name: 'PS18 Syringe', type: 'pistol', hands: 1, noise: 3, bullet: 'S', tags: ['heals'], healDart: { heal: 20, perTarget: 100, window: sec(10) }, ap: 1, view: [11, 0.819], dmg: 14, rate: 7, mag: 15, reserve: 60, reload: sec(1.2), range: 11, speed: 36, spread: 0.03, pellets: 1, pierce: 0, splash: 0 }, // heals teammates 20/dart: see sim healDart
   kestrel: { code: 'PS30', nick: 'Kestrel', name: 'PS30 Kestrel', type: 'pistol', hands: 1, noise: 11, bullet: 'S', tags: [], burst: 3, ap: 2, view: [13, 0.819], dmg: 12, rate: 13, burstGap: 1, mag: 18, reserve: 72, reload: sec(1.4), range: 13, speed: 38, spread: 0.03, pellets: 1, pierce: 0, splash: 0 },
   grenade_launcher: { code: 'EX40', nick: 'Thumper', name: 'EX40 Thumper', type: 'explosive', hands: 1, noise: 20, bullet: 'L', tags: ['explosive'], ap: 3, view: [13, 0.819], dmg: 60, rate: 12, mag: 6, reserve: 24, reload: sec(3), range: 12, speed: 14, spread: 0.03, pellets: 1, pierce: 0, splash: 1.6 },
+  saber: { code: 'SW30', nick: 'Saber', name: 'SW30 Saber', type: 'melee', slot: 'secondary', hands: 1, noise: 4, bullet: '', tags: [], melee: { range: 1.5, cos: 0.26 }, ap: 1, view: [8, 0.574], dmg: 30, rate: 10, mag: 1, reserve: 0, infinite: true, reload: 1, range: 1.5, speed: 1, spread: 0, pellets: 1, pierce: 0, splash: 0 },
   // Support weapons (third slot; for now they replace the secondary until the slot is built) --------
   rocket: { code: 'EX110', nick: 'Pike', name: 'EX110 Pike', type: 'support', noise: 24, bullet: 'XL', tags: ['explosive', 'plate-breaker'], ap: 4, view: [18, 0.906], dmg: 110, rate: 30, mag: 1, reserve: 8, reload: sec(2.5), range: 18, speed: 18, spread: 0, pellets: 1, pierce: 0, splash: 2.0 },
   eat: { code: 'EX1', nick: 'Stub', name: 'EX1 Stub', type: 'support', noise: 24, bullet: 'XL', tags: ['explosive', 'plate-breaker'], ap: 4, view: [18, 0.906], dmg: 130, rate: 30, mag: 1, reserve: 0, reload: sec(1), range: 18, speed: 20, spread: 0, pellets: 1, pierce: 0, splash: 2.0, disposable: true },
@@ -114,9 +117,9 @@ export const WEAPONS = {
 export const WEAPON_TYPES = {
   ar: { name: 'Assault Rifle', slot: 'primary' }, smg: { name: 'SMG', slot: 'primary' }, shotgun: { name: 'Shotgun', slot: 'primary' },
   lmg: { name: 'LMG', slot: 'primary' }, marksman: { name: 'Marksman', slot: 'primary' }, spray: { name: 'Spray', slot: 'primary' },
-  pistol: { name: 'Pistol', slot: 'secondary' }, explosive: { name: 'Explosive', slot: 'secondary' }, support: { name: 'Support weapon', slot: 'support' },
+  pistol: { name: 'Pistol', slot: 'secondary' }, melee: { name: 'Melee', slot: 'primary' }, explosive: { name: 'Explosive', slot: 'secondary' }, support: { name: 'Support weapon', slot: 'support' },
 };
-const slotIds = (slot) => Object.keys(WEAPONS).filter((id) => WEAPON_TYPES[WEAPONS[id].type].slot === slot);
+const slotIds = (slot) => Object.keys(WEAPONS).filter((id) => (WEAPONS[id].slot ?? WEAPON_TYPES[WEAPONS[id].type].slot) === slot);
 export const PRIMARIES = slotIds('primary');
 export const SECONDARIES = slotIds('secondary');
 export const SUPPORT_WEAPONS = slotIds('support');
@@ -148,12 +151,12 @@ export const TIERS = [
 // ---- Deployables (dropped in by support calls, never built) -----------------
 // triggerRole: an anti-tank mine ignores the swarm and only goes off under bigger bugs.
 export const DEVICES = {
-  turret: { name: 'Gun Sentry', ap: 2, hp: 120, range: 7, dmg: 9, rate: 5, speed: 36, spread: 0.05, blocks: true },
-  rocket_sentry: { name: 'Rocket Sentry', role: 'antiarmor', ap: 4, hp: 140, range: 10, dmg: 60, rate: sec(1.6), speed: 26, spread: 0.02, splash: 1.0, prefersArmor: true, blocks: true },
-  flame_sentry: { name: 'Flame Sentry', role: 'defense', ap: 3, hp: 160, range: 4, dmg: 5, rate: 1, speed: 14, spread: 0.25, blocks: true },
+  turret: { name: 'Picket Gun', ap: 3, hp: 250, range: 16, dmg: 16, rate: 2, speed: 40, spread: 0.05, blocks: true }, // approved as a manned gun; automatic until manning is built
+  rocket_sentry: { name: 'Anvil Turret', role: 'antiarmor', ap: 4, hp: 300, range: 18, dmg: 80, rate: sec(1.5), speed: 40, spread: 0.02, splash: 0, prefersArmor: true, blocks: true },
+  flame_sentry: { name: 'Burner Turret', role: 'defense', ap: 2, hp: 200, range: 6, dmg: 10, rate: 4, speed: 14, spread: 0.25, blocks: true },
   heavy_sentry: { name: 'Heavy Sentry', ap: 3, hp: 400, range: 9, dmg: 20, rate: 2, speed: 40, spread: 0.06, blocks: true },
-  mine: { name: 'Mine', ap: 4, hp: 30, trigger: 0.7, dmg: 90, splash: 2.0, blocks: false },
-  at_mine: { name: 'Anti-tank Mine', ap: 4, hp: 60, trigger: 0.9, dmg: 260, splash: 1.4, blocks: false, ignoreSwarm: true },
+  mine: { name: 'Mine', ap: 3, hp: 30, trigger: 1.0, dmg: 120, splash: 2.0, blocks: false },
+  at_mine: { name: 'Plate-Cracker Mine', ap: 4, hp: 60, trigger: 1.0, dmg: 260, splash: 1.0, blocks: false, ignoreSwarm: true },
   barricade: { name: 'Barricade', hp: 260, blocks: true },
   tar: { name: 'Tar Pit', hp: 9999, radius: 1.3, slow: 0.45, blocks: false },
   // objective structure in operations: upload terminal the squad must defend
@@ -196,16 +199,26 @@ export const ITEM_IDS = Object.keys(ITEMS);
 export const STRATAGEMS = {
   resupply: { name: 'Supply Pod', role: 'supply', kind: 'utility', cooldown: sec(45), delay: sec(2), range: 12, heal: 50, radius: 3 },
   repair: { name: 'Field Repair', role: 'supply', kind: 'utility', cooldown: sec(60), delay: sec(1), range: 999, healPct: 0.12 },
-  gun_sentry: { name: 'Gun Sentry', role: 'defense', kind: 'utility', cooldown: sec(90), delay: sec(2), range: 12, deploy: { type: 'turret', count: 1, life: sec(60) } },
-  rocket_sentry: { name: 'Rocket Sentry', kind: 'utility', cooldown: sec(110), delay: sec(2), range: 12, deploy: { type: 'rocket_sentry', count: 1, life: sec(60) } },
-  flame_sentry: { name: 'Flame Sentry', kind: 'utility', cooldown: sec(90), delay: sec(2), range: 12, deploy: { type: 'flame_sentry', count: 1, life: sec(45) } },
-  minefield: { name: 'Minefield', role: 'defense', kind: 'utility', cooldown: sec(70), delay: sec(1.5), range: 14, deploy: { type: 'mine', count: 5, life: 0, pattern: 'field' } },
-  at_mines: { name: 'Anti-tank Mines', role: 'antiarmor', kind: 'utility', cooldown: sec(90), delay: sec(1.5), range: 14, deploy: { type: 'at_mine', count: 3, life: 0, pattern: 'field' } },
+  gun_sentry: { name: 'Picket Gun', role: 'defense', kind: 'charge', charges: 3, cooldown: sec(90), delay: sec(3), range: 12, deploy: { type: 'turret', count: 1, life: sec(60) } },
+  rocket_sentry: { name: 'Anvil Turret', kind: 'charge', charges: 2, cooldown: sec(120), delay: sec(4), range: 12, deploy: { type: 'rocket_sentry', count: 1, life: sec(60) } },
+  flame_sentry: { name: 'Burner Turret', kind: 'charge', charges: 2, cooldown: sec(100), delay: sec(3), range: 12, deploy: { type: 'flame_sentry', count: 1, life: sec(50) } },
+  minefield: { name: 'Mine Spread', role: 'defense', kind: 'charge', charges: 3, cooldown: sec(110), delay: sec(2), range: 14, deploy: { type: 'mine', count: 12, life: sec(60), pattern: 'field' } },
+  at_mines: { name: 'Plate-Cracker Mines', role: 'antiarmor', kind: 'charge', charges: 2, cooldown: sec(120), delay: sec(2), range: 14, deploy: { type: 'at_mine', count: 6, life: sec(60), pattern: 'field' } },
   barricades: { name: 'Barricade Drop', role: 'defense', kind: 'utility', cooldown: sec(45), delay: sec(1.5), range: 10, deploy: { type: 'barricade', count: 3, life: 0, pattern: 'line' } },
   tar_pit: { name: 'Tar Pit', role: 'defense', kind: 'utility', cooldown: sec(50), delay: sec(1.5), range: 14, deploy: { type: 'tar', count: 1, life: sec(45) } },
   rocket_drop: { name: 'Disposable Rockets', role: 'antiarmor', kind: 'utility', cooldown: sec(70), delay: sec(2), range: 6, weapon: 'eat', count: 2 },
-  railgun_drop: { name: 'Railgun Drop', role: 'antiarmor', kind: 'utility', cooldown: sec(180), delay: sec(2), range: 6, weapon: 'railgun' },
-  napalm: { name: 'Napalm Strike', role: 'strike', ap: 4, kind: 'charge', charges: 3, cooldown: sec(8), delay: sec(1.5), range: 22, dmg: 220, splash: 3.5 },
+  railgun_drop: { name: 'Longbolt Drop', role: 'antiarmor', kind: 'utility', cooldown: sec(180), delay: sec(2), range: 6, weapon: 'railgun' },
+  // Air Wing jet strikes (the ship's GS-1) and Gun Deck calls are `strike` calls: the sim reads `strike` (see runStrike).
+  // Burn Run keeps the id 'napalm'. All hurt squadmates except Guard Orbit. Scaled by the Gun Deck (armament) mod.
+  napalm: { name: 'Burn Run', role: 'strike', ap: 3, kind: 'charge', charges: 3, cooldown: sec(100), delay: sec(3), range: 22, noise: 18, strike: { kind: 'barrage', shape: 'line', length: 20, shells: 10, over: sec(2), splash: 2.0, dmg: 50, ap: 3 } },
+  ironfall: { name: 'Ironfall', role: 'strike', ap: 4, kind: 'charge', charges: 2, cooldown: sec(140), delay: sec(5), range: 22, noise: 60, strike: { kind: 'blasts', blasts: [{ r: 6, dmg: 120 }, { r: 2.5, dmg: 280 }], ap: 4 } }, // 400 at the centre falling to 120 at the edge
+  hailfall: { name: 'Hailfall', role: 'strike', ap: 2, kind: 'charge', charges: 3, cooldown: sec(120), delay: sec(4), range: 22, noise: 40, strike: { kind: 'barrage', shape: 'circle', radius: 9, shells: 24, over: sec(3), splash: 2, dmg: 45, ap: 2 } },
+  guard_orbit: { name: 'Guard Orbit', role: 'strike', ap: 1, kind: 'charge', charges: 3, cooldown: sec(130), delay: sec(4), range: 22, noise: 22, deck: 1, strike: { kind: 'barrage', shape: 'circle', radius: 12, shells: 45, over: sec(15), splash: 0.9, dmg: 12, ap: 1, safe: true } }, // cannon orbit; no friendly fire
+  rolling_salvo: { name: 'Rolling Salvo', role: 'strike', ap: 3, kind: 'charge', charges: 2, cooldown: sec(150), delay: sec(6), range: 22, noise: 50, deck: 2, strike: { kind: 'barrage', shape: 'line', length: 24, shells: 12, over: sec(10), splash: 3, dmg: 90, ap: 3 } },
+  skybolt: { name: 'Skybolt', role: 'strike', ap: 2, kind: 'charge', charges: 3, cooldown: sec(110), delay: sec(4), range: 22, noise: 40, deck: 3, strike: { kind: 'bolt', dmg: 150, chain: 12, reach: 4, falloff: 0.1, stun: sec(2), ap: 2 } },
+  sunsweep: { name: 'Sunsweep', role: 'strike', ap: 4, kind: 'charge', charges: 2, cooldown: sec(150), delay: sec(6), range: 22, noise: 45, deck: 4, strike: { kind: 'barrage', shape: 'line', length: 20, shells: 16, over: sec(8), splash: 1.5, dmg: 35, ap: 4 } }, // 3 tile beam: 70 a second
+  sundering_volley: { name: 'Sundering Volley', role: 'strike', ap: 4, kind: 'charge', charges: 1, cooldown: sec(240), delay: sec(8), range: 22, noise: 80, deck: 5, strike: { kind: 'barrage', shape: 'circle', radius: 5, shells: 5, over: sec(3), splash: 5, dmg: 300, ap: 4 } },
+  care_crate: { name: 'Care Crate', role: 'medical', kind: 'charge', charges: 2, cooldown: sec(130), delay: sec(4), range: 12, noise: 10, crate: { life: sec(60), takes: 3, heal: 30, hp: 200 } },
   sentry_drop: { name: 'Heavy Sentry Drop', role: 'defense', kind: 'charge', charges: 2, cooldown: sec(10), delay: sec(2), range: 16, deploy: { type: 'heavy_sentry', count: 1, life: sec(40) } },
 };
 export const STRATAGEM_IDS = Object.keys(STRATAGEMS);

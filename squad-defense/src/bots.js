@@ -419,12 +419,12 @@ function useSupport(state, p, inp, target, P) {
   // stratagems
   p.strats.forEach((s, slot) => {
     if (inp.strat || s.readyAt > state.tick || s.charges === 0) return;
-    if (s.id === 'napalm') {
+    if (STRATAGEMS[s.id].strike) {
       // limited charges: save them for big groups, bosses and late waves
       const c = bestCluster(state, p, 20, 3);
       const late = state.waveIndex >= 5 || state.phase === 'extract' || (state.op && state.op.heat >= 4);
       const need = Math.round((late ? 7 : 10) * (1.4 - 0.8 * P.calls));
-      const safe = c && (P.discipline < 0.5 || state.players.every((q) => !q.alive || dist(q, c) > 4));
+      const safe = c && (STRATAGEMS[s.id].strike.safe || P.discipline < 0.5 || state.players.every((q) => !q.alive || dist(q, c) > 6));
       if (c && c.n >= need && safe && baseDist(state, c.x, c.y) > 2) inp.strat = { slot, x: c.x, y: c.y };
     } else if (s.id === 'resupply') {
       const lowItems = p.items.every((it) => it.charges === 0);

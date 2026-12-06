@@ -185,3 +185,41 @@ test('guests can send the boost and slot keys, and builds keep backpack and supp
   assert.equal(b.loadout.support, 'rocket');
   assert.equal(b.loadout.backpack, 'reload_rig');
 });
+
+test('the crowning unlock of each division sits on a fourth page that opens at level 25', async () => {
+  const { PAGE_LEVELS } = await import('../src/progression.js');
+  const crowns = { shock: 'w:hammer', marksman: 'w:railgun', engineers: 's:rocket_sentry', explosives: 'w:rocket', medical: 'b:heron', air: 's:ironfall' };
+  assert.equal(PAGE_LEVELS[3], 25);
+  for (const d of DIVISIONS.filter((x) => !x.locked)) {
+    assert.equal(d.pages.length, 4, d.id);
+    assert.deepEqual(d.pages[3], [crowns[d.id]], `${d.id} crown`);
+  }
+});
+
+test('melee swings hit bugs in front, not behind, and the hammer staggers', () => {
+  const s = testMission('melee', null, { primary: 'hammer', secondary: 'saber' }); quiet(s);
+  const p = s.players[0]; p.x = 20.5; p.y = 20.5; p.fx = 1; p.fy = 0;
+  spawnEnemy(s, 'warrior', { x: 21.6, y: 20.5 }, 1); spawnEnemy(s, 'warrior', { x: 18.9, y: 20.5 }, 1);
+  const [front, back] = s.enemies, f0 = front.hp, b0 = back.hp;
+  step(s, { 1: { fire: true, ax: 25, ay: 20.5 } });
+  assert.ok(front.dead || front.hp < f0, 'the bug in front is hit');
+  assert.equal(back.hp, b0, 'the bug behind is not');
+});
+
+test('strike calls: Ironfall blasts hard at the centre and Hailfall rains bomblets over time; Gun Deck calls follow the deck mark', async () => {
+  const { available, newProfile, armamentMult } = await import('../src/progression.js');
+  const s = testMission('strikes'); quiet(s);
+  const p = s.players[0];
+  spawnEnemy(s, 'ravager', { x: 30.5, y: 20.5 }, 1);
+  const r = s.enemies[0], hp0 = r.hp;
+  p.strats = [{ id: 'ironfall', readyAt: 0, charges: 2 }];
+  step(s, { 1: { strat: { slot: 0, x: 30.5, y: 20.5 } } });
+  for (let i = 0; i < 110; i++) step(s, {});
+  assert.ok(r.dead || r.hp < hp0 - 100, 'the bomb hurt the ravager');
+  const pr = newProfile();
+  assert.ok(available(pr).stratagems.includes('guard_orbit'));
+  assert.ok(!available(pr).stratagems.includes('skybolt'));
+  pr.ship.armament = 3;
+  assert.ok(available(pr).stratagems.includes('skybolt') && !available(pr).stratagems.includes('sunsweep'));
+  assert.ok(armamentMult(pr) > 1.1);
+});

@@ -47,7 +47,7 @@ export function renderRnd(el, profile, onChange) {
       const why = profile.level < PAGE_LEVELS[pg] ? `reach level ${PAGE_LEVELS[pg]}` : `own ${need} item${need === 1 ? '' : 's'} on page ${pg}`;
       const page = document.createElement('div');
       page.className = 'page' + (open ? '' : ' shut');
-      page.innerHTML = `<div class="ph">Page ${pg + 1} <span class="dim">${open ? costText(gearCost(div, pg, profile)) + ' each' : `locked: ${why}`}</span></div>`;
+      page.innerHTML = `<div class="ph">${pg === 3 ? 'Crowning unlock' : `Page ${pg + 1}`} <span class="dim">${open ? costText(gearCost(div, pg, profile)) + ' each' : `locked: ${why}`}</span></div>`;
       for (const gid of items) {
         const row = document.createElement('div');
         row.className = 'gear';

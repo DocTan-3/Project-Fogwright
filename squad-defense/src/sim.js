@@ -541,7 +541,23 @@ function shotLevel(state, x, y, tx, ty) {
   return { lvl: h0, up: false };
 }
 
+function meleeSwing(state, p, g, w) {
+  g.cd = w.rate;
+  p.stats.shots++;
+  const m = w.melee;
+  for (const e of state.enemies) {
+    if (e.dead) continue;
+    const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
+    if (d > m.range + e.r) continue;
+    if (d > 0.01 && (dx * p.fx + dy * p.fy) / d < m.cos) continue;
+    damageEnemy(state, e, w.dmg, p.id, 'gun', false, { ap: w.ap, x: p.x, y: p.y, kind: 'melee' });
+    if (m.stagger && armorFront(e) < 4) e.stunUntil = Math.max(e.stunUntil ?? 0, state.tick + m.stagger);
+  }
+  state.events.push({ type: 'shot', id: p.id, kind: g.id });
+}
+
 function fireWeapon(state, p, g, w, inp) {
+  if (w.melee) { meleeSwing(state, p, g, w); return; }
   g.mag--;
   if (w.disposable && g.mag <= 0) { p.guns[2] = null; p.slot = 0; } // the spent tube is dropped
   if (w.burst) {
@@ -652,8 +668,11 @@ function updateCalls(state) {
     c.done = true;
     const def = STRATAGEMS[c.type];
     const caller = state.players[c.owner - 1];
-    if (c.type === 'napalm') explode(state, c.x, c.y, def.splash * (1 + (caller ? mod(caller, 'blast') : 0)), def.dmg, c.owner, 'strat', true, def.ap);
-    else if (c.type === 'resupply') {
+    if (def.strike) runStrike(state, c, def, caller);
+    else if (def.crate) {
+      state.zones.push({ id: state.nextId++, kind: 'crate', x: c.x, y: c.y, until: state.tick + def.crate.life, takes: {}, def: def.crate });
+      state.events.push({ type: 'drop', x: c.x, y: c.y });
+    } else if (c.type === 'resupply') {
       for (const q of state.players) {
         if (!q.alive || dist2(q, c) > def.radius ** 2) continue;
         q.hp = Math.min(q.maxHp, q.hp + healAmount(state.players[c.owner - 1], q, def.heal));
@@ -1195,6 +1214,43 @@ function updateShots(state) {
   }
 }
 
+// ---- Strike calls: jet runs and Gun Deck fire --------------------------------------------------------
+// Scaled by the caller's Gun Deck (armament) mod: +10% damage and area per Mk above I.
+function runStrike(state, c, def, caller) {
+  const st = def.strike, k = 1 + (caller ? mod(caller, 'armament') : 0);
+  const area = 1 + (caller ? mod(caller, 'blast') : 0);
+  const hurts = !st.safe;
+  state.events.push({ type: 'strike', strat: c.type, x: c.x, y: c.y, noise: def.noise });
+  if (st.kind === 'blasts') {
+    for (const b of st.blasts) explode(state, c.x, c.y, b.r * k * area, b.dmg * k, c.owner, 'strat', hurts, st.ap);
+  } else if (st.kind === 'barrage') {
+    const f = norm(c.fx, c.fy), shells = [];
+    for (let i = 0; i < st.shells; i++) {
+      let x, y;
+      if (st.shape === 'line') { const d = (st.length * (i + 0.5)) / st.shells - st.length / 2; x = c.x + f.x * d; y = c.y + f.y * d; } else {
+        const a = rand(state.rng) * Math.PI * 2, r = Math.sqrt(rand(state.rng)) * st.radius;
+        x = c.x + Math.cos(a) * r; y = c.y + Math.sin(a) * r;
+      }
+      shells.push({ at: state.tick + Math.round((st.over * i) / Math.max(1, st.shells - 1)), x, y });
+    }
+    state.zones.push({ id: state.nextId++, kind: 'barrage', owner: c.owner, shells, splash: st.splash * k * area, dmg: st.dmg * k, ap: st.ap, hurts, until: state.tick + st.over + 1 });
+  } else if (st.kind === 'bolt') {
+    // lightning: hits the nearest bug to the beacon, then chains to the nearest unhit bug within reach
+    let at = { x: c.x, y: c.y }, dmg = st.dmg * k;
+    const hit = new Set();
+    for (let i = 0; i <= st.chain; i++) {
+      let best = null, bd = (i === 0 ? 6 : st.reach) ** 2;
+      for (const e of state.enemies) { if (e.dead || hit.has(e.id)) continue; const d = dist2(e, at); if (d < bd) { bd = d; best = e; } }
+      if (!best) break;
+      hit.add(best.id);
+      if (armorFront(best) < 3) best.stunUntil = state.tick + st.stun;
+      damageEnemy(state, best, dmg, c.owner, 'strat', true, { ap: st.ap, x: best.x, y: best.y, kind: 'blast' });
+      state.events.push({ type: 'bolt', x: at.x, y: at.y, x2: best.x, y2: best.y });
+      at = best; dmg *= 1 - st.falloff;
+    }
+  }
+}
+
 // ---- Thrown items on the ground (stun, foam, mend, cluster, haze, decoy) -----------------------------
 function land(state, s, x, y) {
   const def = ITEMS[s.land];
@@ -1205,6 +1261,20 @@ const armorFront = (e) => (ENEMIES[e.type].armor || [0])[0] + (e.elite ? ELITE.e
 function updateZones(state) {
   const t = state.tick;
   for (const z of state.zones) {
+    if (z.kind === 'barrage') {
+      for (const sh of z.shells) if (!sh.done && sh.at <= t) { sh.done = true; explode(state, sh.x, sh.y, z.splash, z.dmg, z.owner, 'strat', z.hurts, z.ap); }
+      continue;
+    }
+    if (z.kind === 'crate') {
+      for (const q of state.players) {
+        if (!q.alive || dist2(q, z) > 1.5 ** 2 || (z.takes[q.id] ?? 0) >= z.def.takes || (q.crateAt ?? 0) > t) continue;
+        z.takes[q.id] = (z.takes[q.id] ?? 0) + 1; q.crateAt = t + TICK_RATE;
+        q.hp = Math.min(q.maxHp, q.hp + z.def.heal);
+        const kit = q.items.find((it) => it.id === 'medkit'); if (kit) kit.charges = Math.min(kit.max, kit.charges + 1);
+        state.events.push({ type: 'heal', x: q.x, y: q.y, id: q.id });
+      }
+      continue;
+    }
     const def = ITEMS[z.item];
     if (!z.armed) {
       if (t < z.at) continue;
@@ -1236,7 +1306,7 @@ function updateZones(state) {
       } else if (z.item === 'decoy') z.noiseOn = true;
     }
   }
-  state.zones = state.zones.filter((z) => !(z.armed && t >= z.until));
+  state.zones = state.zones.filter((z) => (z.kind === 'barrage' || z.kind === 'crate' ? t < z.until : !(z.armed && t >= z.until)));
 }
 const sec6 = 6 * TICK_RATE;
 
