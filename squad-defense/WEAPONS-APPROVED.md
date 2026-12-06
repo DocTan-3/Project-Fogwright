@@ -127,3 +127,6 @@ Team perk, Explosives page 5. Friendly explosion damage to squadmates -25% (was 
 
 ## SH100 Rampart (approved 2026-12-06)
 Shield (primary slot, one-handed), Shock Trooper page 3. Blocks a 120 degree front arc, durability 400, recharges 10 s after breaking, move speed -10% while raised, noise 10 when hit. Pairs with one-handed guns only; no protection from the sides or rear.
+
+## Stun Grenade (set by Doc Tan 2026-12-06)
+Throwable, Shock Trooper page 2. A standard stun grenade: 6 tile radius, 3 s stun, does not affect bugs with armor 3 or above. Other numbers (charges, throw range, fuse, noise) are my defaults: 3 charges, range 8, fuse 0.8 s, noise 20, no damage.
