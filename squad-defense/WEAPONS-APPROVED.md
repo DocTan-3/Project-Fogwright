@@ -154,3 +154,8 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 ### Wing Pack (backpack, mobility, spacebar) - APPROVED as pitched
 - Air Wing. Boost 6 tiles forward in 0.6 s, 8 s recharge, noise 10 on lift-off. Can fire while boosting, cannot reload. Cannot cross cliff edges, only ramps and flat ground (no flying, no drops).
 - Look: tall narrow pack, two short fins, one nozzle underneath, pale blue shell scuffed with orange.
+
+### Skyrunner Flight Suit (light armor) - APPROVED (Doc: Air Wing is LIGHT ONLY, no medium or heavy)
+- Air Wing. Health -10, move +5%, footstep noise 4 tiles. Weight class + look only, no effects.
+- Look: pale blue and white padded suit, orange shoulder panels, round visor helmet, wing patch on chest.
+- (Gantry Flight Rig medium set dropped.)
