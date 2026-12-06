@@ -266,3 +266,7 @@ Team perk, Shock Trooper page 5. +10% damage with every weapon while within 6 ti
 ### Mine Spread (deployable call, Explosives) - APPROVED as pitched
 - Call delay 2 s after beacon; 12 mines in a 7 tile radius, arm after 2 s, last 60 s. Triggers when a bug comes within 1 tile: 120 damage, 3 tile blast, pen 3, explosive. Squadmates don't trigger but blasts hurt them. Cooldown 110 s, 3 uses per mission. Noise 24 per blast.
 - Look: squat canister pops open, small round gray mines with a blinking orange light, faint ring on the ground.
+
+### Plate-Cracker Mines (deployable call, Explosives) - APPROVED as pitched
+- Call delay 2 s after beacon; 6 mines in a 5 tile radius, arm after 2 s, last 60 s. Triggers within 1 tile: 260 damage to that target, 1 tile blast, pen 4, plate-breaker, explosive. Squadmates don't trigger. Cooldown 120 s, 2 uses per mission. Noise 26.
+- Look: flat dark mines with a red center disc and a short cone nose, faint red ring.
