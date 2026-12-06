@@ -115,3 +115,6 @@ Throwable, Explosives page 2. 2 charges per mission, throw range 9, fuse 1.2 s, 
 
 ## Rig rule
 Support weapons that need a rig (the Pike) drop with their own rig as a separate pickup. Reloading needs the rig worn by you or a teammate.
+
+## Explosives armor (approved 2026-12-06)
+Blast Plate (medium, Explosives page 2) and Ordnance Suit (heavy, Explosives page 4). No light armor in Explosives. Weight class stats only.
