@@ -61,7 +61,7 @@ const divStats = (profile, div) => {
 };
 
 // openDiv = null shows the division list (one big card each); a division id shows that division's pages.
-export function renderRnd(el, profile, onChange, sel = null, onPick = null, openDiv = null, onOpen = null) {
+export function renderRnd(el, profile, onChange, sel = null, onPick = null, openDiv = null, onOpen = null, drawTile = null) {
   el.innerHTML = '';
   if (!openDiv) {
     const grid = document.createElement('div'); grid.className = 'divgrid';
@@ -92,22 +92,17 @@ export function renderRnd(el, profile, onChange, sel = null, onPick = null, open
       const page = document.createElement('div');
       page.className = 'page' + (open ? '' : ' shut');
       page.innerHTML = `<div class="ph">${pg === 3 ? 'Crowning unlock' : `Page ${pg + 1}`} <span class="dim">${open ? costText(gearCost(div, pg, profile)) + ' each' : `locked: ${why}`}</span></div>`;
+      const tiles = document.createElement('div'); tiles.className = 'tiles';
       for (const gid of items) {
-        const row = document.createElement('div');
-        row.className = 'gear' + (gid === sel ? ' sel' : '');
-        row.onclick = (e) => { if (onPick && !e.target.closest('button')) onPick(gid); };
         const have = owns(profile, gid);
-        const ok = canResearch(profile, gid);
-        row.innerHTML = `<span>${esc(gearName(gid))} <small class="dim">${esc(gearKind(gid))}</small></span>`;
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = have ? 'Owned' : 'Research';
-        b.className = 'ghost small';
-        b.disabled = have || !ok;
-        b.onclick = () => { if (onPick) onPick(gid); if (research(profile, gid)) onChange(); };
-        row.appendChild(b);
-        page.appendChild(row);
+        const t = document.createElement('button'); t.type = 'button';
+        t.className = 'tile' + (gid === sel ? ' sel' : '') + (have ? ' own' : !open ? ' shut' : '');
+        t.innerHTML = `<canvas width="168" height="112"></canvas><div class="tn">${esc(gearName(gid))}</div><div class="tk">${esc(gearKind(gid))}</div><div class="tb">${have ? 'Owned' : open ? (canResearch(profile, gid) ? 'Available' : 'Need resources') : 'Locked'}</div>`;
+        if (drawTile) drawTile(t.querySelector('canvas').getContext('2d'), gid, 168, 112);
+        t.onclick = () => onPick?.(gid);
+        tiles.appendChild(t);
       }
+      page.appendChild(tiles);
       card.appendChild(page);
     });
     el.appendChild(card);

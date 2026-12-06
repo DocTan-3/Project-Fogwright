@@ -115,6 +115,11 @@
   #rndDetail .drows span, #rndDetail .dmeta span { color: #8a929a; display: block; font-size: 11px; } #rndDetail .dtags i { display: inline-block; border: 1px solid var(--accent); color: var(--accent); font-style: normal; font-size: 11px; padding: 1px 7px; margin: 6px 5px 0 0; }
   #rndDetail .dmeta { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 12px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 13px; }
   #rndDetail .dmeta b span.ok { color: #8fd18f; display: inline; font-size: 13px; } #rndDetail .dmeta b span.bad { color: #e07a5f; display: inline; font-size: 13px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 8px; margin-top: 6px; }
+  .tile { display: flex; flex-direction: column; align-items: stretch; text-align: left; background: #14181c; color: #e8e6df; border: 1px solid var(--line); padding: 6px; cursor: pointer; font: inherit; position: relative; }
+  .tile canvas { width: 100%; height: auto; aspect-ratio: 3/2; background: #1b2127; display: block; }
+  .tile .tn { font-weight: 700; font-size: 13px; margin-top: 6px; } .tile .tk { color: #8a929a; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; } .tile .tb { font-size: 11px; margin-top: 3px; color: #e8a92b; }
+  .tile.own { border-color: #5c8a5c; } .tile.own .tb { color: #8fd18f; } .tile.shut { opacity: .45; } .tile.sel { outline: 2px solid var(--accent); background: #262d34; }
   .gear { cursor: pointer; } .gear.sel { background: #262d34; outline: 1px solid var(--accent); }
   .divgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
   .divcard { display: flex; gap: 14px; align-items: center; text-align: left; background: #1b2127; color: #e8e6df; border: 1px solid var(--line); border-left: 4px solid var(--accent); padding: 16px 14px; min-height: 104px; cursor: pointer; font: inherit; }

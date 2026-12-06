@@ -12,7 +12,7 @@ import { makeInputs } from '../src/bots.js';
 import { buildSquad, missionSummary } from '../src/mission.js';
 import {
   ARMORS, CYBER_PARTS, HELMETS, RESOURCES, RESOURCE_IDS, applyMission, available, buildFor, modText, newProfile, openCyberSlots,
-  pointsFor, rankFor, statsFor, findGear, gearName, owns, gearCost, pageOpen, PAGE_LEVELS, xpToNext, CYBER_SLOTS, MAX_LEVEL,
+  pointsFor, rankFor, statsFor, canResearch, research, findGear, gearName, owns, gearCost, pageOpen, PAGE_LEVELS, xpToNext, CYBER_SLOTS, MAX_LEVEL,
 } from '../src/progression.js';
 import { shipStatus } from '../src/ship.js';
 import { createRenderer } from './render.js';
@@ -200,7 +200,7 @@ function renderMenu() {
   status = shipStatus(profile);
   const left = pointsFor(profile.level) - (profile.tree.length - 1);
   $('cntPoints').textContent = left > 0 ? `(${left})` : '';
-  renderRnd($('rndList'), profile, changed, rndSel, pickRnd, rndDiv, openDiv);
+  renderRnd($('rndList'), profile, changed, rndSel, pickRnd, rndDiv, openDiv, drawTile);
   renderRndDetail();
   if (skillUi.view === 'map') renderTreeMap($('skillList'), profile, treeUi, changed);
   else renderSkills($('skillList'), profile, skillUi, changed);
@@ -701,8 +701,8 @@ function labKey(k) {
 }
 
 // ---- R&D item detail: what you are getting, before you research it ----
-function pickRnd(gid) { rndSel = gid; renderRnd($('rndList'), profile, changed, rndSel, pickRnd, rndDiv, openDiv); renderRndDetail(); $('rndDetail').scrollIntoView?.({ block: 'start', behavior: 'smooth' }); }
-function openDiv(id) { rndDiv = id; rndSel = null; renderRnd($('rndList'), profile, changed, rndSel, pickRnd, rndDiv, openDiv); renderRndDetail(); $('rndDetail').parentElement.scrollIntoView?.({ block: 'start' }); }
+function pickRnd(gid) { rndSel = gid; renderRnd($('rndList'), profile, changed, rndSel, pickRnd, rndDiv, openDiv, drawTile); renderRndDetail(); $('rndDetail').scrollIntoView?.({ block: 'start', behavior: 'smooth' }); }
+function openDiv(id) { rndDiv = id; rndSel = null; renderRnd($('rndList'), profile, changed, rndSel, pickRnd, rndDiv, openDiv, drawTile); renderRndDetail(); $('rndDetail').parentElement.scrollIntoView?.({ block: 'start' }); }
 const PAGE_TIER = ['Page 1', 'Page 2', 'Page 3', 'Crowning unlock'];
 function gearInfo(gid) {
   const [k, id] = gid.split(':');
@@ -717,10 +717,19 @@ function gearInfo(gid) {
   if (k === 's') { const st = STRATAGEMS[id]; return { art: ['strat', id], type: `support call · ${st.role ?? st.kind}`, text: STRAT_TEXT[id] ?? '', rows: [['Cooldown', `${Math.round(st.cooldown / TICK_RATE)} s`], ['Arrives after', `${(st.delay / TICK_RATE).toFixed(1)} s`], ['Uses', st.charges ? `${st.charges} per mission` : 'unlimited']], tags: [] }; }
   if (k === 'a') { const a = ARMORS[id]; return { art: ['armor', id], type: `${a.weight ?? 'medium'} armor (look only)`, text: '', rows: [['Health', a.mods.hp ? `${a.mods.hp > 0 ? '+' : ''}${a.mods.hp}` : '±0'], ['Speed', a.mods.move ? `${a.mods.move > 0 ? '+' : ''}${pct(a.mods.move)}` : '±0'], ['Footsteps', `${a.steps ?? 8} tiles`]], tags: [] }; }
   if (k === 'h') return { art: ['helmet', id], type: `${HELMETS[id].weight ?? 'medium'} helmet (look only)`, text: '', rows: [], tags: [] };
-  if (k === 'c') return { art: ['cyber', id], type: `cybernetic · ${CYBER_PARTS[id].slot} slot`, text: CYBER_PARTS[id].text ?? modText(CYBER_PARTS[id].mods), rows: [], tags: [] };
+  if (k === 'c') return { art: ['cyber', CYBER_PARTS[id].slot], type: `cybernetic · ${CYBER_PARTS[id].slot} slot`, text: CYBER_PARTS[id].text ?? modText(CYBER_PARTS[id].mods), rows: [], tags: [] };
   if (k === 'p') return { art: null, type: `${PERKS[id].kind} perk`, text: PERKS[id].text + (PERKS[id].kind === 'team' ? ' Does not stack: once per squad.' : ''), rows: [], tags: [] };
   if (k === 'x') { const a = ATTACHMENTS[id]; return { art: null, type: `attachment · ${a.slot} · fits ${a.types.join(', ')}`, text: a.text, rows: [['Code', a.code]], tags: [] }; }
   return { art: null, type: '', text: '', rows: [], tags: [] };
+}
+// A picture for every R&D tile: the drawn gear where there is art, a flat glyph for perks and attachments.
+function drawTile(c, gid, w, h) {
+  const info = gearInfo(gid);
+  if (info.art) { drawGear(c, info.art[0], info.art[1], w, h); return; }
+  c.clearRect(0, 0, w, h); c.save(); c.translate(w / 2, h / 2); c.strokeStyle = '#e8a92b'; c.fillStyle = '#e8a92b'; c.lineWidth = 3; c.lineJoin = 'round';
+  if (gid.startsWith('x:')) { c.beginPath(); c.arc(0, 0, 24, 0, 7); c.moveTo(-36, 0); c.lineTo(-12, 0); c.moveTo(12, 0); c.lineTo(36, 0); c.moveTo(0, -36); c.lineTo(0, -12); c.moveTo(0, 12); c.lineTo(0, 36); c.stroke(); c.beginPath(); c.arc(0, 0, 3.5, 0, 7); c.fill(); }
+  else { const team = PERKS[gid.slice(2)]?.kind === 'team'; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 14 : 30, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); if (team) c.fill(); else c.stroke(); }
+  c.restore();
 }
 function renderRndDetail() {
   const el = $('rndDetail');
@@ -739,7 +748,8 @@ function renderRndDetail() {
   el.innerHTML = `<div class="dcard"><canvas width="224" height="150"></canvas><div class="dtxt"><div class="dt">${gearName(gid)}</div><div class="dtype">${info.type}</div><div class="dd">${info.text}</div></div></div>
     ${info.rows.length ? `<div class="drows">${info.rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>` : ''}
     ${info.tags.length ? `<div class="dtags">${info.tags.map((t) => `<i>${t}</i>`).join('')}</div>` : ''}
-    <div class="dmeta"><div><span>Division</span><b>${f.div.name}</b></div><div><span>Tier</span><b>${PAGE_TIER[f.page]} (opens at level ${PAGE_LEVELS[f.page]})</b></div><div><span>Cost</span><b>${have ? 'paid' : costStr}</b></div><div><span>Status</span><b>${status}</b></div></div>`;
+    <div class="dmeta"><div><span>Division</span><b>${f.div.name}</b></div><div><span>Tier</span><b>${PAGE_TIER[f.page]} (opens at level ${PAGE_LEVELS[f.page]})</b></div><div><span>Cost</span><b>${have ? 'paid' : costStr}</b></div><div><span>Status</span><b>${status}</b></div></div><button type="button" id="rndBuy" class="big" style="margin-top:10px;width:100%">${have ? 'Owned' : 'Research'}</button>`;
+  const buy = el.querySelector('#rndBuy'); buy.disabled = have || !canResearch(profile, gid); buy.onclick = () => { if (research(profile, gid)) changed(); };
   const cv = el.querySelector('canvas');
   if (info.art) drawGear(cv.getContext('2d'), info.art[0], info.art[1], 224, 150); else cv.style.display = 'none';
 }
