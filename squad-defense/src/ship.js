@@ -1,52 +1,36 @@
-// The player's ship: the main menu is the ship, and its decks grow as the profile does.
-// Pure functions over the plain-JSON profile (see progression.js). Nothing here is spent or stored:
-// every deck's tier is read off what the player has already earned, so the ship upgrades itself
-// as ranks, research and training come in. (Guess, to confirm with Doc: later, ship modules could
-// cost data cores and become their own upgrade list, like the Helldivers Super Destroyer.)
+// The player's ship: the main menu is the ship, and its decks are upgraded with data cores
+// (Doc, 2026-12-06). Tiers and perks live in progression.js because they feed statsFor; this file
+// is the read-only view the menu draws: name, tier, perk now and next, cost and what blocks it.
 
-import { DIVISIONS, supportSlotsFor } from './progression.js';
+import { MODULE_COST, MODULE_LEVELS, MODULE_PERKS, SHIP_DECK_IDS, canUpgradeModule, shipTier } from './progression.js';
 
-export const SHIP_NAME = 'SES Vanguard'; // placeholder name
-
+export const DEFAULT_SHIP_NAME = 'SES Vanguard';
 const MK = ['', 'I', 'II', 'III', 'IV', 'V'];
 export const DECK_MAX = 5;
 
-// Tier = how many of these thresholds the value has reached (tier 0 = not yet online).
-function tierOf(value, thresholds) { return thresholds.filter((t) => value >= t).length; }
-function nextAt(value, thresholds) { return thresholds.find((t) => value < t) ?? null; }
-
 export const DECKS = [
-  { id: 'bridge', name: 'Bridge', go: 'mission', from: 'level', thresholds: [1, 10, 20, 35, 50], unit: 'level',
-    blurb: 'Command deck. Picks the mission and the squad. Grows with your rank.' },
-  { id: 'armory', name: 'Armory', go: 'loadout', from: 'gear', thresholds: [1, 4, 9, 16, 25], unit: 'gear pieces',
-    blurb: 'Weapons, armor and backup items. Grows with the gear you have researched.' },
-  { id: 'rnd', name: 'R&D Bay', go: 'ship:rnd', from: 'divisions', thresholds: [1, 2, 3, 5, 6], unit: 'divisions started',
-    blurb: 'Research labs. Grows as you start more R&D divisions.' },
-  { id: 'neural', name: 'Neural Core', go: 'ship:skills', from: 'trained', thresholds: [1, 6, 16, 32, 50], unit: 'skill points spent',
-    blurb: 'Training and implants. Grows with the skill points you have spent.' },
-  { id: 'drop', name: 'Drop Bay', go: 'loadout:support', from: 'slots', thresholds: [1, 2, 3, 4, 5], unit: 'support slots',
-    blurb: 'Support calls to bring down. A slot opens at levels 2, 5, 10, 15 and 20.' },
+  { id: 'bridge', name: 'Bridge', go: 'mission', blurb: 'Command deck. Picks the mission and the squad.' },
+  { id: 'armory', name: 'Armory', go: 'loadout', blurb: 'Weapons, armor and backup items.' },
+  { id: 'rnd', name: 'R&D Bay', go: 'ship:rnd', blurb: 'Research labs for new gear.' },
+  { id: 'neural', name: 'Neural Core', go: 'ship:skills', blurb: 'Training and implants.' },
+  { id: 'drop', name: 'Drop Bay', go: 'loadout:support', blurb: 'Support calls to bring down.' },
 ];
 
-function counts(profile) {
-  const gear = (profile.owned || []).length + 1; // basic issue counts as one
-  const divisions = DIVISIONS.filter((d) => d.pages.some((pg) => pg.some((g) => (profile.owned || []).includes(g)))).length;
-  return {
-    level: profile.level,
-    gear,
-    divisions,
-    trained: Math.max(0, (profile.tree || []).length - 1),
-    slots: supportSlotsFor(profile.level),
-  };
-}
-
 export function shipStatus(profile) {
-  const c = counts(profile);
   const decks = DECKS.map((d) => {
-    const value = c[d.from];
-    const tier = Math.min(DECK_MAX, tierOf(value, d.thresholds));
-    return { ...d, value, tier, mk: MK[tier] ? `Mk ${MK[tier]}` : 'Offline', next: nextAt(value, d.thresholds) };
+    const tier = shipTier(profile, d.id);
+    const full = tier >= DECK_MAX;
+    let blocked = null;
+    if (!full && profile.level < MODULE_LEVELS[tier]) blocked = `reach level ${MODULE_LEVELS[tier]}`;
+    else if (!full && (profile.bank.data ?? 0) < MODULE_COST[tier]) blocked = `needs ${MODULE_COST[tier]} data cores`;
+    return {
+      ...d, tier, mk: tier ? `Mk ${MK[tier]}` : 'Offline',
+      perk: tier ? MODULE_PERKS[d.id].text(tier) : 'No perk yet.',
+      nextPerk: full ? null : MODULE_PERKS[d.id].text(tier + 1),
+      cost: full ? null : MODULE_COST[tier], level: full ? null : MODULE_LEVELS[tier],
+      canUpgrade: canUpgradeModule(profile, d.id), blocked,
+    };
   });
   const total = decks.reduce((a, d) => a + d.tier, 0);
-  return { name: SHIP_NAME, decks, total, max: DECK_MAX * DECKS.length };
+  return { name: profile.shipName || DEFAULT_SHIP_NAME, decks, total, max: DECK_MAX * SHIP_DECK_IDS.length };
 }

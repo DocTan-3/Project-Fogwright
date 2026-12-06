@@ -16,6 +16,7 @@ import { shipStatus } from '../src/ship.js';
 import { createRenderer } from './render.js';
 import { loadChoice, loadProfile, saveChoice, saveProfile } from './profile.js';
 import { renderDecks, renderRnd, renderSkills, shipSvg } from './ship.js';
+import { renderTreeMap } from './tree.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -24,7 +25,8 @@ const renderer = createRenderer(canvas, $('mini'));
 // ---- Profile and loadout choices ---------------------------------------------------
 let profile = loadProfile();
 const choice = loadChoice({ primary: null, secondary: null, items: ['frag'], stratagems: [], mode: 'op', size: 4 });
-const skillUi = { branch: null };
+const skillUi = { branch: null, view: 'map' };
+const treeUi = {};
 
 function randomSeed() { return Math.random().toString(36).slice(2, 8); }
 $('seed').value = randomSeed();
@@ -133,8 +135,11 @@ function renderMenu() {
   const left = pointsFor(profile.level) - (profile.tree.length - 1);
   $('cntPoints').textContent = left > 0 ? `(${left})` : '';
   renderRnd($('rndList'), profile, changed);
-  renderSkills($('skillList'), profile, skillUi, changed);
-  renderDecks($('deckList'), status);
+  if (skillUi.view === 'map') renderTreeMap($('skillList'), profile, treeUi, changed);
+  else renderSkills($('skillList'), profile, skillUi, changed);
+  for (const b of document.querySelectorAll('#skillView button')) b.classList.toggle('on', b.dataset.view === skillUi.view);
+  renderDecks($('deckList'), status, profile, changed);
+  if (document.activeElement !== $('shipNameInput')) $('shipNameInput').value = profile.shipName;
   saveChoice(choice);
 }
 function changed() { saveProfile(profile); renderMenu(); }
@@ -184,6 +189,8 @@ $('resetProfile').onclick = () => {
   if (!confirm('Reset your profile? Level, skills, research and resources go back to a new cadet.')) return;
   profile = newProfile(); saveProfile(profile); choice.primary = choice.secondary = null; choice.items = ['frag']; choice.stratagems = []; renderMenu(); go('home');
 };
+$('shipNameInput').oninput = () => { profile.shipName = $('shipNameInput').value.slice(0, 24); saveProfile(profile); $('shipName').textContent = profile.shipName || 'SES Vanguard'; };
+for (const b of document.querySelectorAll('#skillView button')) b.onclick = () => { skillUi.view = b.dataset.view; renderMenu(); };
 renderMenu();
 
 // ---- Mission --------------------------------------------------------------------

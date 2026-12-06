@@ -14,7 +14,7 @@ const ORDER = [
   'src/rng.js', 'src/config.js', 'src/armor.js', 'src/map.js', 'src/pathing.js', 'src/opmap.js', 'src/waves.js', 'src/vision.js',
   'src/sim.js', 'src/ops.js', 'src/bots.js', 'src/mission.js', 'src/progression.js', 'src/ship.js',
   'art/kit.js', 'art/soldier.js', 'art/bugs.js', 'art/base.js',
-  'client/terrain.js', 'client/render.js', 'client/profile.js', 'client/ship.js', 'client/main.js',
+  'client/terrain.js', 'client/render.js', 'client/profile.js', 'client/ship.js', 'client/tree.js', 'client/main.js',
 ].filter((f) => existsSync(join(root, f)));
 
 // Each module runs in its own function scope and returns its exports; imports read from the
