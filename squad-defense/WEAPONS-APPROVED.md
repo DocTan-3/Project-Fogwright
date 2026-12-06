@@ -40,3 +40,6 @@ Machine pistol (secondary pistol, one-handed), Combat Engineers page 2. RPM 600,
 
 ## PS12 Plainsman (approved 2026-12-06; renamed from Sidekick)
 Pistol (secondary, one-handed), Basic Issue. RPM 240, damage 18, armor pen 1, mag 12, reserve unlimited, reload 1.2 s, range 12, noise 12, bullet M, tags none.
+
+## SW30 Saber (approved 2026-12-06)
+Arming Sword (secondary melee, one-handed), Shock Trooper page 1. 120 swings per minute, damage 30, armor pen 1, contact range about 1.5 tiles in a wide arc, no ammo, noise 4, tags none.
