@@ -177,3 +177,15 @@ Ideas floated and not chosen: a mission-end drop of "a sure division plus a few 
 - **Specialized items** (for example the Railgun, the backpack launcher, suppressed guns, orbital barrage) need data packs as well as resources.
 - **Noise:** all movement makes noise, not only shots. Heavy armor and sprinting are louder, light armor is quieter. [Decided]
 - Open details: how many packs a page needs, and whether higher pages need more. [Open]
+
+### Last answers [Decided, 2026-12-06]
+- **Finishing a division** gives a cosmetic and a title, no power.
+- **Service Carbine** moves to Basic Issue (free), so Medical page 1 needs a new item.
+- **Strike calls:** Air Wing only, purple, several types.
+
+### Still open
+- How many packs a page needs, and whether higher pages cost more.
+- Which packs the map generator favors (the "sure division plus a few random" idea).
+- Noise numbers (radius per weapon and armor tier, and the suppression damage and range cost) are first guesses.
+- Names for the light, medium and heavy armor sets in each division.
+- Item lists for pages 4 to 6, and what the backpack items do exactly.
