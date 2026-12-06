@@ -15,7 +15,9 @@ import {
 import { shipStatus } from '../src/ship.js';
 import { createRenderer } from './render.js';
 import { loadChoice, loadProfile, saveChoice, saveProfile } from './profile.js';
-import { renderDecks, renderRnd, renderSkills, shipSvg } from './ship.js';
+import { renderDecks, renderRnd, renderSkills } from './ship.js';
+import { createHub } from './hub.js';
+import { GAME_WEAPON_ART } from '../art/soldier.js';
 import { renderTreeMap } from './tree.js';
 
 const $ = (id) => document.getElementById(id);
@@ -24,6 +26,7 @@ const renderer = createRenderer(canvas, $('mini'));
 
 // ---- Profile and loadout choices ---------------------------------------------------
 let profile = loadProfile();
+let status = shipStatus(profile);
 const choice = loadChoice({ primary: null, secondary: null, items: ['frag'], stratagems: [], mode: 'op', size: 4 });
 const skillUi = { branch: null, view: 'map' };
 const treeUi = {};
@@ -129,9 +132,7 @@ function renderMenu() {
   if (!parts.length) $('cybers').innerHTML = `<p class="hint">${open.length ? 'Research an implant for your open slot in the Ship tab.' : `Open a slot at the far end of a skill branch (${Object.values(CYBER_SLOTS).map((s) => s.name).join(', ')}).`}</p>`;
 
   renderMenuMore();
-  const status = shipStatus(profile);
-  $('shipArt').innerHTML = shipSvg(status);
-  $('shipReady').textContent = `Ship readiness ${status.total}/${status.max}`;
+  status = shipStatus(profile);
   const left = pointsFor(profile.level) - (profile.tree.length - 1);
   $('cntPoints').textContent = left > 0 ? `(${left})` : '';
   renderRnd($('rndList'), profile, changed);
@@ -162,36 +163,55 @@ function renderMenuMore() {
   ].map(([k, v]) => `<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
 }
 
-// Navigation: "tab" or "tab:sub". Ship picture rooms and cards carry data-go.
+// Navigation: "tab" or "tab:sub". Stations and cards carry data-go; everything opens in the panel over the ship.
+const TITLES = { home: 'Drop pods', loadout: 'Loadout', mission: 'Mission planning', ship: 'Ship', help: 'Controls' };
+const SUB_TITLES = { 'ship:skills': 'Neural Core', 'ship:rnd': 'R&D Lab', 'ship:decks': 'Engineering', 'loadout:weapons': 'Armory', 'loadout:support': 'Support console', 'loadout:gear': 'Quarters' };
 function go(target) {
-  const [tab, sub] = target.split(':');
-  showTab(tab);
-  if (sub && tab === 'loadout') showSub('#tab-loadout', '#loadoutSeg', sub);
-  if (sub && tab === 'ship') showSub('#tab-ship', '#shipSeg', sub);
+  const [name, sub] = target === 'deploy' ? ['home'] : target.split(':');
+  $('panelTitle').textContent = SUB_TITLES[target] ?? TITLES[name] ?? name;
+  for (const sec of document.querySelectorAll('#panel .tab')) sec.classList.toggle('hidden', sec.id !== `tab-${name}`);
+  if (sub && name === 'loadout') showSub('#tab-loadout', '#loadoutSeg', sub);
+  if (sub && name === 'ship') showSub('#tab-ship', '#shipSeg', sub);
+  $('panel').classList.remove('hidden');
+  document.querySelector('#panel .mbody').scrollTop = 0;
+  hub.pause(true);
 }
-function showTab(name) {
-  for (const sec of document.querySelectorAll('#menu .tab')) sec.classList.toggle('hidden', sec.id !== `tab-${name}`);
-  for (const b of $('tabbar').querySelectorAll('button')) b.classList.toggle('on', b.dataset.tab === name);
-  document.querySelector('#menu .mbody').scrollTop = 0;
-}
+function closePanel() { $('panel').classList.add('hidden'); hub.pause(false); }
 function showSub(page, seg, name) {
   for (const pg of document.querySelectorAll(`${page} .sub-page`)) pg.classList.toggle('hidden', pg.dataset.sub !== name);
   for (const b of document.querySelectorAll(`${seg} button`)) b.classList.toggle('on', b.dataset.sub === name);
 }
-for (const b of $('tabbar').querySelectorAll('button')) b.onclick = () => showTab(b.dataset.tab);
 for (const b of $('loadoutSeg').querySelectorAll('button')) b.onclick = () => showSub('#tab-loadout', '#loadoutSeg', b.dataset.sub);
 for (const b of $('shipSeg').querySelectorAll('button')) b.onclick = () => showSub('#tab-ship', '#shipSeg', b.dataset.sub);
 for (const b of $('sizes').querySelectorAll('button')) b.onclick = () => { choice.size = Number(b.dataset.size); renderMenu(); };
-// One delegated handler: rooms and cards are re-rendered, so they cannot hold their own listeners.
-$('menu').addEventListener('click', (e) => { const t = e.target.closest('[data-go]'); if (t) go(t.dataset.go); });
-$('menu').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { const t = e.target.closest('.room[data-go]'); if (t) { e.preventDefault(); go(t.dataset.go); } } });
+$('panelClose').onclick = closePanel;
+$('panel').addEventListener('pointerdown', (e) => { if (e.target === $('panel')) closePanel(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !running && !$('panel').classList.contains('hidden')) closePanel(); });
+// One delegated handler: cards are re-rendered, so they cannot hold their own listeners.
+$('panel').addEventListener('click', (e) => { const t = e.target.closest('[data-go]'); if (t) go(t.dataset.go); });
+
+// ---- The walkable ship ---------------------------------------------------------------
+const hub = createHub($('hub'), {
+  getStatus: () => status,
+  getLook: () => ({
+    helmet: profile.gear.look.helmet, armor: profile.gear.look.armor, weapon: GAME_WEAPON_ART[choice.primary] ?? 'rifle',
+    loadout: choice.stratagems.map((id) => STRATAGEMS[id].role).filter(Boolean),
+  }),
+  onOpen: (target) => go(target),
+  onNear: (s) => {
+    const b = $('interact');
+    b.classList.toggle('hidden', !s);
+    if (s) { b.textContent = `E · ${s.name}: ${s.hint}`; b.onclick = () => go(s.go); }
+  },
+});
 $('resetProfile').onclick = () => {
   if (!confirm('Reset your profile? Level, skills, research and resources go back to a new cadet.')) return;
-  profile = newProfile(); saveProfile(profile); choice.primary = choice.secondary = null; choice.items = ['frag']; choice.stratagems = []; renderMenu(); go('home');
+  profile = newProfile(); saveProfile(profile); choice.primary = choice.secondary = null; choice.items = ['frag']; choice.stratagems = []; renderMenu();
 };
 $('shipNameInput').oninput = () => { profile.shipName = $('shipNameInput').value.slice(0, 24); saveProfile(profile); $('shipName').textContent = profile.shipName || 'SES Vanguard'; };
 for (const b of document.querySelectorAll('#skillView button')) b.onclick = () => { skillUi.view = b.dataset.view; renderMenu(); };
 renderMenu();
+hub.start();
 
 // ---- Mission --------------------------------------------------------------------
 let state = null;
@@ -214,6 +234,7 @@ function deploy(seed, size, mode) {
   human = state.players[0];
   prev = new Map();
   acc = 0; last = performance.now(); paused = false; running = true;
+  hub.stop(); closePanel();
   $('menu').classList.add('hidden'); $('over').classList.add('hidden'); $('pause').classList.add('hidden');
   $('hud').classList.remove('hidden');
   if (mode === 'op') showBanner('Boots on the ground', 'Finish every objective (top left), grab scrap on the way, then reach the landing zone. Only scrap you carry out counts.', 7);
@@ -223,9 +244,9 @@ function deploy(seed, size, mode) {
 
 $('deploy').onclick = () => deploy($('seed').value.trim() || randomSeed(), choice.size, choice.mode);
 $('again').onclick = () => deploy(lastSeed, lastSize, lastMode);
-$('newMission').onclick = () => { $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('seed').value = randomSeed(); renderMenu(); go('home'); };
+$('newMission').onclick = () => { $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('seed').value = randomSeed(); renderMenu(); hub.start(); };
 $('resume').onclick = () => setPaused(false);
-$('quit').onclick = () => { running = false; $('pause').classList.add('hidden'); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); go('home'); };
+$('quit').onclick = () => { running = false; $('pause').classList.add('hidden'); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); hub.start(); };
 
 function setPaused(v) {
   paused = v;

@@ -8,34 +8,6 @@ import {
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// ---- The ship picture -----------------------------------------------------------------
-// A top-down hull, nose to the right. Each deck is a tappable room; lit pips show its tier.
-const ROOMS = {
-  neural: { x: 34, y: 62, w: 70, h: 58 },
-  rnd: { x: 112, y: 46, w: 72, h: 44 },
-  armory: { x: 112, y: 96, w: 72, h: 44 },
-  drop: { x: 192, y: 62, w: 56, h: 58 },
-  bridge: { x: 252, y: 72, w: 52, h: 36 },
-};
-const SHORT = { bridge: 'Bridge', armory: 'Armory', rnd: 'R&D', neural: 'Neural', drop: 'Drop Bay' };
-
-export function shipSvg(status) {
-  const rooms = status.decks.map((d) => {
-    const r = ROOMS[d.id];
-    const lit = d.tier > 0;
-    const gap = Math.min(10, (r.w - 12) / 4);
-    const pips = Array.from({ length: 5 }, (_, i) => `<circle cx="${r.x + r.w / 2 - 2 * gap + i * gap}" cy="${r.y + r.h - 8}" r="2.6" class="pip${i < d.tier ? ' on' : ''}"/>`).join('');
-    return `<g class="room${lit ? ' lit' : ''}" data-go="${d.go}" tabindex="0" role="button" aria-label="${esc(d.name)} ${esc(d.mk)}">
-      <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="5"/>
-      <text x="${r.x + r.w / 2}" y="${r.y + r.h / 2 - 2}" text-anchor="middle">${SHORT[d.id]}</text>${pips}</g>`;
-  }).join('');
-  return `<svg class="shipsvg" viewBox="0 0 320 180" role="img" aria-label="${esc(status.name)}">
-    <path class="exh" d="M10 66 H0 V74 H10 M10 86 H0 V94 H10 M10 106 H0 V114 H10"/>
-    <path class="hull" d="M10 58 L72 38 L238 30 L314 90 L238 150 L72 142 L10 122 Z"/>
-    <path class="rib" d="M30 50 V130 M106 42 V138 M186 34 V146 M250 32 V148"/>
-    ${rooms}</svg>`;
-}
-
 // ---- Decks: ship modules bought with data cores ---------------------------------------
 export function renderDecks(el, status, profile, onChange) {
   el.innerHTML = '';

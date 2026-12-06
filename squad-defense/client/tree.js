@@ -27,8 +27,8 @@ export function renderTreeMap(el, profile, ui, onChange) {
     return `<circle data-id="${n.id}" cx="${n.x * UNIT}" cy="${n.y * UNIT}" r="${R[n.kind]}" class="tn ${state}${ui.sel === n.id ? ' sel' : ''}" style="--c:${col}"/>`;
   }).join('');
   el.innerHTML = `<div class="pts"><b>${left}</b> skill point${left === 1 ? '' : 's'} to spend <span class="dim">· drag to pan, pinch to zoom, tap a node</span></div>
-    <div class="treewrap"><svg class="treesvg" id="treeSvg"><g id="treeG">${edges.join('')}${dots}</g></svg></div>
-    <div class="nodeinfo" id="nodeInfo"></div>`;
+    <div class="treelay"><div class="treewrap"><svg class="treesvg" id="treeSvg"><g id="treeG">${edges.join('')}${dots}</g></svg></div>
+    <div class="nodeinfo" id="nodeInfo"></div></div>`;
 
   const svg = el.querySelector('#treeSvg'), g = el.querySelector('#treeG');
   const apply = () => { g.setAttribute('transform', `translate(${ui.tx} ${ui.ty}) scale(${ui.k})`); };
