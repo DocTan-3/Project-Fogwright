@@ -38,5 +38,6 @@ A hit from the Power Hammer or a heavy weapon (rockets, Railgun, anti-tank mines
 | Assault Rifle | 14 (baseline) |
 | SMG | 10 |
 | Combat Shotgun | 20 |
+| LMG | 22 |
 | Arming Sword | quiet |
 | Power Hammer | loud |
