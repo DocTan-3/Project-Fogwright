@@ -150,3 +150,23 @@ Each division gets light, medium and heavy sets with their own names (names are 
 9. Do footsteps and movement make noise, or only shots?
 10. Should suppression be a weapon mod on any gun you own, or a separate gun in its own division?
 11. Should noise affect only waking bugs (stealth), or also set the pace of the escalating swarm?
+
+## 8. Decisions so far from Doc Tan (2026-12-06) [Decided]
+
+| Question | Decision |
+| --- | --- |
+| Pages after level 15 | Pages 4 to 6, at levels 25, 35 and 45 |
+| Pricing | Per item with rarity, not per page |
+| Backpack slot | Yes, a base slot everyone has (packs come from divisions) |
+| Armor naming | Every set has its own name, independent of tree branches but themed to its division; light, medium and heavy sets per division, each separately named |
+| Strike calls | Air support is purple and lives in Air Wing, with several types |
+| Suppression | Separate suppressed guns, not a mod on any gun; R&D provides specializations |
+| Resources | All resources stay in use (scrap, bio, alloy). Data is replaced by per-division **data packs** |
+| Data packs | Each division has its own pack. Packs spawn inside procedurally generated missions as **optional pickups**, and are banked only on extraction like other loot. You farm missions for resources but have to find the right packs |
+
+Ideas floated and not chosen: a mission-end drop of "a sure division plus a few random others". The in-mission optional pickup replaces it, but the sure-plus-random idea could set which divisions' packs the map generator favors. [Open]
+
+### What this changes [Proposal]
+- Marksman and Air Wing no longer wait on scarce data; they need their own packs instead. That also fixes the data bottleneck I flagged.
+- Pack gates probably sit on pages, or on flagship items, so the rare pack gates the rare item. [Open]
+- Each pack is an optional objective: a risk-and-reward choice during a mission (a detour, noise, carrying it out). That fits the carry-it-or-lose-it loot rule.
