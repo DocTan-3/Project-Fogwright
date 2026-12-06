@@ -427,3 +427,12 @@ test('Eagle Scope slows you only while firing', () => {
   const firing = run(true);
   assert.ok(firing < idle);
 });
+
+test('helmet light ring: every support call has a role colour, so 5 picks light 5 segments', async () => {
+  const { STRATAGEMS } = await import('../src/config.js');
+  const { LOADOUT_COLORS } = await import('../art/soldier.js');
+  for (const [id, def] of Object.entries(STRATAGEMS)) assert.ok(LOADOUT_COLORS[def.role], `${id} has no ring colour (role ${def.role})`);
+  const five = ['gun_sentry', 'rocket_sentry', 'flame_sentry', 'minefield', 'barricades']; // Doc's loadout: only 3 lit before
+  const lit = five.map((id) => STRATAGEMS[id].role || null).filter((r) => LOADOUT_COLORS[r]);
+  assert.equal(lit.length, 5);
+});
