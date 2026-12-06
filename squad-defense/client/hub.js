@@ -6,7 +6,8 @@
 
 import { drawSoldier, drawGunIcon } from '../art/soldier.js';
 import { PRIMARIES } from '../src/config.js';
-import { rbox, led, monitor, crate, hazard, drawJet, drawCarrier, drawMech, drawTank, drawBuggy, drawBunk, drawPad, drawTurret, BUNK_COLS } from '../art/props.js';
+import { drawTank, drawBuggy, drawMech } from '../art/vehicle.js';
+import { rbox, led, monitor, crate, hazard, drawJet, drawCarrier, drawBunk, drawPad, drawTurret, BUNK_COLS } from '../art/props.js';
 
 const AMBER = '#f2b84b';
 const WORLD = { w: 6700, h: 2000 };
