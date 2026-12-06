@@ -30,7 +30,7 @@ def hornet_side():
        rect(46,62,10,8,bk,1.5,1.6),rect(150,46,8,8,bk,1.5,1.6),rect(60,46,8,8,bk,1.5,1.6),                                             # rear + front sight
        poly('50,78 150,78 150,88 98,88 98,94 50,94',pl),
        poly('52,92 84,92 78,130 46,134',pl),stipple_poly('52,92 84,92 78,130 46,134'),path('M86 92 q-2 22 22 20',sw=2.2),rect(94,92,5,12,bk,1.5),   # raked grip + guard + trigger
-       poly('48,128 82,126 84,172 52,174',bk),rect(48,170,38,6,st,1.5,1.8),''.join(line(54,136+i*8,80,136+i*8,'#566069',1.4,.7) for i in range(4)),   # 25-rd extended mag
+       poly('46,132 78,128 71,170 39,174',bk),poly('37,172 73,168 74,175 38,179',st,1.5),''.join(line(46-(8+i*8)*.14,134+i*8,76-(8+i*8)*.14,130+i*8,'#566069',1.4,.7) for i in range(4)),   # 25-rd extended mag
        rect(160,56,22,18,bk,2.2),ticks(164,178,58,72,4,'#8a949c',1.5,.6),                                                            # compensator
        rect(130,78,28,5,AMB,1.2,1.5),text(58,72,'PS22',AMB,7,'bold','start',True)]
     return ''.join(o)
@@ -61,7 +61,7 @@ def syringe_side():
        poly('50,76 150,76 150,84 96,84 96,90 50,90',pl),
        poly('52,88 84,88 78,128 46,132',pl),rect(56,100,18,18,'#f6f6f6',2,1.4),rect(63,102,4,14,RED,0.5,0)+rect(58,107,14,4,RED,0.5,0),   # grip with cross
        path('M86 90 q-2 22 22 20',sw=2.2),rect(94,90,5,12,bk,1.5),
-       poly('48,126 82,124 84,164 52,166',bk),rect(48,162,38,6,st,1.5,1.8),rect(56,134,22,12,'#2c8a50',2,1.4),                      # dart magazine
+       poly('46,132 78,128 71,166 39,170',bk),poly('37,168 73,164 74,171 38,175',st,1.5),poly('46,140 68,137 66,149 44,152',grad('#7bffae','#1f9b57'),1.4),                      # dart magazine
        rect(160,58,40,12,bk,2),ticks(166,196,59,69,6,'#8a949c',1.4,.6),rect(198,56,6,16,st,1.5,1.8),                                  # short ribbed barrel
        rect(124,76,28,5,RED,1.2,1.5),text(100,70,'PS18',RED,7,'bold','start',True)]
     return ''.join(o)
@@ -78,21 +78,21 @@ def sparrow_side():
        poly('108,88 134,88 124,130 98,130',bk),stipple_poly('108,88 134,88 124,130 98,130'),path('M136 90 q-2 22 20 20',sw=2.2),rect(144,92,5,12,bk,1.5),
        poly('156,88 182,88 190,128 162,132',bk),rect(158,128,30,6,st,1.5,1.8),                                                       # 25-rd curved mag
        rect(216,56,82,28,pl,3),''.join(rect(224+i*13,62,7,16,'#0a0c0d',1.5,1.2) for i in range(5)),hi(218,58,78),
-       rect(236,66,40,22,grad('#9aa06f','#5b6039'),3,2.2),rect(238,66,36,6,'#6e7449',2,1.6),rect(246,72,14,12,'#d6d2b4',1.5,1.4),     # side mag pouch with flap
+       rect(94,64,38,22,grad('#9aa06f','#5b6039'),3,2.2),rect(96,64,34,6,'#6e7449',2,1.6),rect(104,70,14,12,'#d6d2b4',1.5,1.4),     # side mag pouch with flap
        rect(296,66,28,10,gm,2),rect(322,58,16,26,bk,2.4),ticks(326,336,60,82,4,'#8a949c',1.5,.6),
-       rect(206,86,12,5,AMB,1.2,1.5),text(96,84,'AR31',AMB,7,'bold','start',True),scratch((96,56,150,56),(220,60,290,60))]
+       rect(206,86,12,5,AMB,1.2,1.5),text(142,84,'AR31',AMB,7,'bold','start',True),scratch((96,56,150,56),(220,60,290,60))]
     return ''.join(o)
 def sparrow_top():
     gm,bk,st,pl=G(GM),G(BK),G(ST),G(WH)
     return ''.join([rect(2,-15,10,30,bk,3),rect(6,-7,6,14,'#f4f4f4',1.5,1.6),path('M12 -12 L84 -12',sw=4.4),path('M12 12 L84 12',sw=4.4),path('M12 -12 L84 -12',stroke='#cfd4d6',sw=2),path('M12 12 L84 12',stroke='#cfd4d6',sw=2),rect(80,-14,10,28,st,2,2),
        rect(88,-14,128,28,pl,4),hi(92,-12,120),rect(150,3,34,8,'#20262b',2,1.6),rect(92,-5,110,10,bk,1.5,2),ticks(96,198,-4,4,8,'#9aa4ac',1.2,.5),rect(164,-8,34,16,bk,2,1.6),
        rect(216,-14,82,28,pl,3),''.join(rect(224+i*13,-9,7,18,'#0a0c0d',1.5,1.2) for i in range(5)),
-       rect(236,14,40,14,grad('#9aa06f','#5b6039'),3,2.2),rect(296,-5,28,10,gm,2),rect(322,-12,16,24,bk,2.4),ticks(326,336,-11,11,4,'#8a949c',1.5,.6),rect(206,-14,12,5,AMB,1.2,1.5)])
+       rect(94,14,38,14,grad('#9aa06f','#5b6039'),3,2.2),rect(296,-5,28,10,gm,2),rect(322,-12,16,24,bk,2.4),ticks(326,336,-11,11,4,'#8a949c',1.5,.6),rect(206,-14,12,5,AMB,1.2,1.5)])
 guns3.MOUNTS.update({
  'trencher':{'M':((304,71),(304,0)),'O':((150,38),(150,0)),'G':((232,118),(232,0)),'B':((170,148),(170,0))},
- 'hornet':{'M':((182,65),(182,0)),'O':((104,40),(104,0)),'B':((68,176),(68,0))},
+ 'hornet':{'M':((182,65),(182,0)),'O':((104,40),(104,0)),'B':((56,180),(56,0))},
  'whisper':{'M':((294,69),(294,0)),'O':((108,40),(108,0)),'G':((230,92),(230,0)),'B':((144,138),(144,0))},
- 'syringe':{'M':((204,65),(204,0)),'O':((105,32),(105,0)),'B':((68,168),(68,0))},
+ 'syringe':{'M':((204,65),(204,0)),'O':((105,32),(105,0)),'B':((56,176),(56,0))},
  'sparrow':{'M':((338,71),(338,0)),'O':((180,34),(180,0)),'G':((270,92),(270,0)),'B':((176,136),(176,0))}})
 H=290;W=1180
 def row(i,n,sub,sd,tp,hs,ht,g=None,ts=0.98,tx=520,ty=110,sx=14,sc=0.98):
@@ -105,6 +105,6 @@ rows=[row(0,'SMG15 Trencher','Engineers SMG · folding wire stock, top rail with
  row(1,'PS22 Hornet','Engineers machine pistol (one-handed) · extended 25-round mag, compensator, raked grip. Ring: 1 trigger hand only.',hornet_side(),hornet_top(),[(66,112,'1')],[(66,0,'1')],'hornet',1.4,560,100,40,0.95),
  row(2,'SMG9 Whisper','Engineers quiet SMG · boxy matte-black body, fat perforated integral suppressor shroud, short rail, yellow grip band. Rings: 1 trigger, 2 support.',whisper_side(),whisper_top(),[(100,114,'1'),(228,70,'2')],[(100,0,'1'),(228,0,'2')],'whisper'),
  row(3,'PS18 Syringe','Medical dart pistol (one-handed) · clear dart chamber with glowing green fluid, cross on grip, short ribbed barrel. Ring: 1 trigger hand only.',syringe_side(),syringe_top(),[(66,112,'1')],[(66,0,'1')],'syringe',1.4,560,100,40,0.95),
- row(4,'AR31 Sparrow','Medical compact AR · off-white carbine, thin folding skeleton stock with red cross plate, side magazine pouch (right side). Rings: 1 trigger, 2 support.',sparrow_side(),sparrow_top(),[(120,110,'1'),(288,72,'2')],[(120,0,'1'),(288,0,'2')],'sparrow')]
+ row(4,'AR31 Sparrow','Medical compact AR · off-white carbine, thin folding skeleton stock with red cross plate, spare-mag pouch on the right side of the receiver. Rings: 1 trigger, 2 support.',sparrow_side(),sparrow_top(),[(120,110,'1'),(262,72,'2')],[(120,0,'1'),(262,0,'2')],'sparrow')]
 HH=10+5*(H+10)
 open('sheet10.svg','w').write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{HH}">{defs()}<rect width="{W}" height="{HH}" fill="#0e1215"/>{"".join(rows)}</svg>')
