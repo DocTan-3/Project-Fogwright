@@ -43,3 +43,6 @@ Pistol (secondary, one-handed), Basic Issue. RPM 240, damage 18, armor pen 1, ma
 
 ## SW30 Saber (approved 2026-12-06)
 Arming Sword (secondary melee, one-handed), Shock Trooper page 1. 120 swings per minute, damage 30, armor pen 1, contact range about 1.5 tiles in a wide arc, no ammo, noise 4, tags none.
+
+## HM90 Pounder (approved 2026-12-06)
+Power Hammer (primary melee, two-handed), Shock Trooper page 3. 40 swings per minute, damage 90, armor pen 4, contact range about 2 tiles, no ammo, noise 16, tags plate-breaker (strips a plate, stagger).
