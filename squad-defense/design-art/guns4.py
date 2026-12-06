@@ -12,21 +12,23 @@ def warhorse_side():
        rect(128,46,70,10,grad('#59636b','#2f373d'),2,2),line(134,50,192,50,'#aab3b9',1,.4),circ(130,51,2.4,st,1),  # feed cover + hinge
        rect(150,100,64,38,grad('#556048','#2e3626'),3,2.6),rect(156,106,52,5,'#2a3024',1,1),ticks(160,204,114,134,8,'#1a1f17',2,.5),  # ammo box
        path('M196 100 q4 -14 14 -10',sw=5),path('M196 100 q4 -14 14 -10',stroke='#d7b25a',sw=2.4,extra='stroke-dasharray="3 2"'),  # belt into the feed tray
-       poly('112,98 140,98 126,138 100,138',pl),stipple_poly('112,98 140,98 126,138 100,138'),path('M156 98 q2 22 -14 20',sw=5.8),path('M156 98 q2 22 -14 20',stroke='#8b959c',sw=3.0),poly('147,98 152,98 148,111 144,110','#aab3b9')]
+       poly('112,98 140,98 126,138 100,138',pl),stipple_poly('112,98 140,98 126,138 100,138'),path('M154 98 q2 22 -12 20',sw=5.8),path('M154 98 q2 22 -12 20',stroke='#8b959c',sw=3.0),poly('144,98 148,98 145,111 141,110','#aab3b9')]
     o+=[rect(234,56,92,34,gm,3),''.join(circ(244+i*13,64+(j*12),2.3,'#101418',.5) for i in range(7) for j in range(2)),hi(236,58,88),  # perforated shroud
         rect(322,68,64,14,gm,2.2),rect(382,62,26,26,bk,2),ticks(388,404,64,86,5,'#8a949c',1.6,.6),
         path('M300 56 Q318 36 336 56',sw=5),path('M300 56 Q318 36 336 56',stroke='#8a949c',sw=2),   # carry handle
         rect(358,56,5,12,bk,1,1.5)]
-    # folded bipod legs under shroud
-    o+=[rect(262,90,40,6,bk,2,1.8),path('M266 96 L300 108 M298 96 L268 108',sw=3.6),path('M266 96 L300 108 M298 96 L268 108',stroke='#9aa4ac',sw=1.2)]
+    # bipod DEPLOYED (loadout view): clamp under the shroud, pivot, two telescoping legs with release collars and rubber feet (folds back flat in play)
+    import bipodparts as bp
+    o+=[rect(262,90,40,8,bp.DK,2,2),bp.leg_side(284,100,292,124,296,152,.6),rect(272,96,24,10,bp.BK,3,2.4),circ(284,101,3.6,bp.ST,1.6),bp.leg_side(280,102,288,126,290,154,1.0)]
     o+=[text(118,92,'LMG20',AMB,8,'bold','start',True),rect(222,92,12,5,AMB,1.2,1.5),scratch((110,58,150,58),(240,60,300,60),(120,86,160,86))]
     return ''.join(o)
 def warhorse_top():
     gm,bk,st=G(GM),G(BK),G(ST); pl=grad('#4d5846','#2b3226'); br=grad('#d7b25a','#8a6a22')
-    o=[rect(10,-14,92,28,pl,3),rect(2,-15,10,30,bk,3),stipple(22,-10,64,20,6),
+    import bipodparts as bp
+    o=[bp.bipod_deployed_top(),rect(150,-19,64,38,grad('#556048','#2e3626'),3,2.4),ticks(160,204,-17,17,8,'#1a1f17',2,.5),   # ammo box clamps UNDER the feed tray: drawn first, its flanks peek out
+       rect(10,-14,92,28,pl,3),rect(2,-15,10,30,bk,3),stipple(22,-10,64,20,6),
        rect(100,-15,136,30,gm,4),hi(104,-13,128),rect(110,-7,112,14,bk,2,2),ticks(114,218,-6,6,6,'#9aa4ac',1.4,.5),
        rect(128,-9,70,18,grad('#59636b','#2f373d'),2,2),rect(202,2,30,9,'#20262b',2,1.6),   # feed cover, ejection port (right)
-       rect(150,-30,64,16,grad('#556048','#2e3626'),3,2.4),ticks(160,204,-28,-16,8,'#1a1f17',2,.5),   # ammo box hangs on the left
        path('M196 -16 q6 6 12 8',sw=5),path('M196 -16 q6 6 12 8',stroke='#d7b25a',sw=2.4,extra='stroke-dasharray="3 2"'),
        rect(234,-14,92,28,gm,3),''.join(circ(244+i*13,0,2.3,'#101418',.5) for i in range(7)),
        rect(322,-6,64,12,gm,2.2),rect(382,-10,26,20,bk,2),rect(296,-8,44,16,st,3,1.8),rect(262,-12,40,24,bk,1.5,1.6)]
@@ -57,9 +59,9 @@ def cinder_side():
     o=[poly('10,66 60,62 100,64 100,100 56,104 28,112 10,106',pl),rect(2,62,10,46,bk,3),
        rect(100,56,110,42,gm,4),hi(104,58,102),circ(142,70,10,'#0e1215',2.4),circ(142,70,7,'#e8eef0',1),path('M142 70 l5 -4',sw=1.6),   # pressure gauge
        rect(116,46,28,10,bk,2,2),rect(162,64,40,14,'#20262b',2,1.8),
-       poly('112,98 140,98 126,138 100,138',pl),stipple_poly('112,98 140,98 126,138 100,138'),path('M156 98 q2 22 -14 20',sw=5.8),path('M156 98 q2 22 -14 20',stroke='#8b959c',sw=3.0),poly('147,98 152,98 148,111 144,110','#aab3b9')]
+       poly('112,98 140,98 126,138 100,138',pl),stipple_poly('112,98 140,98 126,138 100,138'),path('M154 98 q2 22 -12 20',sw=5.8),path('M154 98 q2 22 -12 20',stroke='#8b959c',sw=3.0),poly('144,98 148,98 145,111 141,110','#aab3b9')]
     # pressure tank under barrel with straps, valve and hose
-    o+=['<g transform="translate(12,0)">',rect(150,100,118,32,rd,16,2.8),hi(160,104,98,2,.3),rect(176,98,10,36,bk,2,1.8),rect(238,98,10,36,bk,2,1.8),
+    o+=['<g transform="translate(20,0)">',rect(150,100,118,32,rd,16,2.8),hi(160,104,98,2,.3),rect(176,98,10,36,bk,2,1.8),rect(238,98,10,36,bk,2,1.8),
         rect(196,92,14,10,br,2,2),path('M203 92 q-2 -16 -26 -14 L172 78',sw=4),path('M203 92 q-2 -16 -26 -14 L172 78',stroke='#e0b234',sw=1.6,extra='stroke-dasharray="3 2"'),
         text(206,120,'FUEL',AMB,8,'bold','middle',True),'</g>']
     # barrel / nozzle with pilot flame
@@ -70,7 +72,7 @@ def cinder_side():
 def cinder_top():
     gm,bk,st=G(GM),G(BK),G(ST); rd=grad('#c8482e','#6e2014'); pl=grad('#7a4a2a','#3c2312')
     # tank hangs UNDER the barrel: draw it first so the receiver/barrel cover its middle; only its wider flanks + straps peek out either side
-    o=['<g transform="translate(12,0)">',rect(150,-18,118,36,rd,17,2.8),rect(176,-20,10,40,bk,2,1.8),rect(238,-20,10,40,bk,2,1.8),'</g>',
+    o=['<g transform="translate(20,0)">',rect(150,-18,118,36,rd,17,2.8),rect(176,-20,10,40,bk,2,1.8),rect(238,-20,10,40,bk,2,1.8),'</g>',
        rect(10,-14,94,28,pl,3),rect(2,-15,10,30,bk,3),rect(100,-14,110,28,gm,4),hi(104,-12,102),rect(116,-8,28,16,bk,2,2),circ(142,0,7,'#e8eef0',1.4),
        rect(208,-7,86,14,gm,2.2),rect(292,-11,60,22,gm,3),ticks(298,346,-9,9,7,OL,2.4,.5),poly('350,-14 392,-22 392,22 350,14',bk),rect(386,-24,8,48,st,2),
        circ(398,8,3,'#4fc3f7',1.2)]
@@ -80,7 +82,7 @@ def doorkicker_side():
     gm,bk,st=G(GM),G(BK),G(ST); wd=grad('#8a5a34','#4a2c18')
     o=[poly('30,72 96,66 130,66 130,98 96,100 60,108 30,100',wd),rect(22,70,10,32,bk,3),path('M36 80 q30 -6 80 -8 M36 90 q30 -3 70 -4',sw=1,stroke='#2a160b',extra='opacity=".55"'),
        rect(126,58,74,38,gm,4),hi(130,60,66),rect(136,50,44,8,bk,2,2),circ(168,76,3,st,1.2),                     # receiver + top lever
-       poly('130,92 160,92 144,130 120,130',wd,2.4),stipple_poly('130,92 160,92 144,130 120,130'),path('M176 94 q2 20 -14 18',sw=5.8),path('M176 94 q2 20 -14 18',stroke='#8b959c',sw=3.0),poly('167,94 172,94 168,107 164,106','#aab3b9'),
+       poly('130,92 160,92 144,130 120,130',wd,2.4),stipple_poly('130,92 160,92 144,130 120,130'),path('M174 94 q2 20 -12 18',sw=5.8),path('M174 94 q2 20 -12 18',stroke='#8b959c',sw=3.0),poly('164,94 168,94 165,107 161,106','#aab3b9'),
        rect(198,58,112,30,gm,3),line(200,73,308,73,OL,2.6,.9),hi(200,60,108),rect(196,56,10,34,bk,2),         # barrels (one seen, the other behind) + hinge block
        rect(210,88,60,8,grad('#9a5e34','#52301a'),3,2),ticks(216,264,89,95,8,'#2a160b',2,.6),                    # forend
        rect(306,54,22,38,bk,2),''.join(f'<polygon points="{326},{58+i*8} {334},{62+i*8} {326},{66+i*8}" fill="#8a949c" stroke="{OL}" stroke-width="1.6"/>' for i in range(4)),   # serrated breaching crown
@@ -144,7 +146,7 @@ def lab(x,y,s): return text(x,y,s,'#8e99a1',12,'bold')
 guns3.MOUNTS.update({
  'warhorse':{'M':((408,74),(408,0)),'O':((166,40),(166,0)),'G':((282,110),(282,0)),'B':((182,136),(182,0))},
  'marshal':{'M':((266,58),(266,0)),'O':((104,26),(104,0)),'B':((68,152),(68,0))},
- 'cinder':{'M':((394,70),(394,0)),'G':((130,138),(130,0)),'B':((220,116),(220,0))},
+ 'cinder':{'M':((394,70),(394,0)),'G':((130,138),(130,0)),'B':((228,116),(228,0))},
  'doorkicker':{'M':((350,72),(350,0)),'G':((260,108),(260,0))}})
 import guns8
 marshal_side,marshal_top,doorkicker_side,doorkicker_top=guns8.marshal_side,guns8.marshal_top,guns8.doorkicker_side,guns8.doorkicker_top

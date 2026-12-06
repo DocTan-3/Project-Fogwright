@@ -38,13 +38,13 @@ def doorkicker_side():
        rect(330,52,12,38,bk,2.4),''.join(f'<polygon points="342,{54+i*8} 350,{58+i*8} 342,{62+i*8}" fill="#8a949c" stroke="{OL}" stroke-width="1.6"/>' for i in range(4)),   # serrated breaching crown
        rect(322,44,6,8,bk,1.2,1.4),                                                          # front bead
        path('M132 100 q0 24 24 24 q26 0 26 -24',sw=6),path('M132 100 q0 24 24 24 q26 0 26 -24',stroke='#8b959c',sw=3),
-       poly('146,100 151,100 149,113 144,111','#aab3b9'),poly('162,100 167,100 165,113 160,111','#aab3b9'),   # double triggers
+       poly('146,100 151,100 149,113 144,111','#aab3b9'),poly('162,100 167,100 165,113 160,111','#aab3b9'),   # TWO triggers (coach gun, Doc confirmed)
        text(134,90,'SG8',AMB,7,'bold','start',True),rect(176,98,12,4,AMB,1.2,1.5),scratch((130,62,180,62),(240,60,320,60))]
     return ''.join(o)
 def doorkicker_top():
     gm,bk,st=G(GM),G(BK),G(ST); wd=grad('#8a5a34','#4a2c18')
     return ''.join([rect(26,-12,102,24,wd,3),rect(16,-14,12,28,bk,3),rect(126,-14,72,28,gm,4),hi(130,-12,64),
        rect(138,-3,30,6,st,1.5,1.4),rect(116,-6,14,4,st,1.2,1.2),circ(194,0,0,'none'),
-       rect(196,-14,140,13,gm,3),rect(196,1,140,13,gm,3),rect(196,-2,140,4,bk,1),
-       rect(222,-15,70,30,wd,5,2.4),rect(290,-8,8,16,st,1.5,1.6),
+       rect(222,-16,70,32,wd,5,2.4),                                                          # forend UNDER the barrels: drawn first, flanks peek out
+       rect(196,-14,140,13,gm,3),rect(196,1,140,13,gm,3),rect(196,-2,140,4,bk,1),rect(290,-8,8,16,st,1.5,1.6),
        rect(330,-17,12,34,bk,2.4),''.join(f'<polygon points="342,{-15+i*8} 350,{-11+i*8} 342,{-7+i*8}" fill="#8a949c" stroke="{OL}" stroke-width="1.6"/>' for i in range(4)),rect(176,-14,12,5,AMB,1.2,1.5)])

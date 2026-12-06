@@ -42,8 +42,8 @@ def top_scattergun():
        rect(110,6,56,10,cv,2,2)]                                                        # side-saddle carrier (same side)
     for i in range(4):
         x=116+i*13; o+=[rect(x,8,10,7,rd,1.5,1.4),rect(x,13,10,3,'#c9a24a',1,1)]
-    o+=[rect(212,-6,156,12,gm,2.2),rect(212,-2,156,4,st,1,1.2),
-        rect(226,-11,96,22,wd,5,2.6),ticks(236,314,-8,8,9,'#2a160b',2.4,.7),
+    # pump forend rides UNDER the barrel/mag tube: draw it first so only its wider flanks show from above
+    o+=[rect(226,-12,96,24,wd,5,2.6),ticks(236,314,-10,10,9,'#2a160b',2.4,.7),rect(212,-6,156,12,gm,2.2),rect(212,-2,156,4,st,1,1.2),
         rect(210,-13,10,26,bk,2),rect(366,-6,8,12,bk,1.5,2),circ(361,0,2.6,'#d8dde0',1),rect(206,-14,12,5,AMB,1.2,1.5)]
     return ''.join(o)
 # ---------- mount markers ----------
