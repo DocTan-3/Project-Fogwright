@@ -707,7 +707,7 @@ function gearInfo(gid) {
   const pct = (v) => `${Math.round(v * 100)}%`;
   if (k === 'w') {
     const w = WEAPONS[id];
-    const rows = [['Damage', `${w.dmg}${w.pellets > 1 ? ` × ${w.pellets} pellets` : ''}`], ['Fire rate', w.type === 'shield' ? '—' : `${Math.round(60 * TICK_RATE / w.rate)} RPM`], ['Reload', w.infinite ? '—' : `${(w.reload / TICK_RATE).toFixed(1)} s`], ['Magazine', w.infinite ? 'infinite' : `${w.mag}`], ['Reserve', w.infinite ? '—' : `${w.reserve}`], ['Armor pen', AP_NAMES[w.ap]], ['Range', `${w.range} tiles`], ['Noise', `${w.noise} tiles`], ['Grip', w.hands === 1 ? 'one-handed' : 'two-handed']];
+    const rows = [['Damage', `${w.dmg}${w.pellets > 1 ? ` × ${w.pellets} pellets` : ''}`], ['Fire rate', w.type === 'shield' ? '—' : `${Math.round(60 * TICK_RATE / w.rate)} RPM`], ['Reload', w.infinite ? '—' : `${(w.reload / TICK_RATE).toFixed(1)} s`], ['Magazine', w.infinite ? 'infinite' : `${w.mag}`], ['Reserve ammo', w.infinite ? '—' : `${w.reserve}`], ['Armor pen', AP_NAMES[w.ap]], ['Range', `${w.range} tiles`], ['Noise', `${w.noise} tiles`], ['Grip', w.hands === 1 ? 'one-handed' : 'two-handed']];
     return { art: ['weapon', id], type: `${w.type} · ${PRIMARIES.includes(id) ? 'primary' : SECONDARIES.includes(id) ? 'secondary' : 'support weapon'}`, text: w.type === 'shield' ? 'Held in front: blocks bugs and fire from the front, 400 damage then a 10 s recharge. Slows you 10%.' : '', rows, tags: w.tags ?? [] };
   }
   if (k === 'i') { const it = ITEMS[id]; return { art: ['item', id], type: 'throwable / item', text: ITEM_TEXT[id] ?? '', rows: [['Uses per mission', `${it.charges}`]], tags: [] }; }
