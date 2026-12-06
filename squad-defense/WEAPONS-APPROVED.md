@@ -100,3 +100,6 @@ Backpack, Field Medical page 3. Healing items +1 charge, healing done +15%, revi
 
 ## Mend Canister (approved 2026-12-06)
 Throwable, Field Medical page 2. 2 charges per mission, throw range 10, fuse 1 s, 3 tile cloud heals 8 health a second for 6 s (48 total) and clears acid, no damage, noise 6.
+
+## Medical armor (approved 2026-12-06)
+Medic Vest (light, Medical page 1) and Surgeon's Coat (medium, Medical page 3). No heavy armor in Medical. Weight class stats only.
