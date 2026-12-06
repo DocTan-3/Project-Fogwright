@@ -194,3 +194,7 @@ Ideas floated and not chosen: a mission-end drop of "a sure division plus a few 
 - A new R&D division (a covert, quiet-play division is being considered) exists with its own pages, unlockables and theme.
 - **Unlocking a new division needs a separate kind of data pack** that only drops in higher-difficulty missions or themed missions. This is different from the per-division packs that unlock pages. [Decided]
 - Open: which divisions need an access pack (only new ones, or all but the starting ones); the pack's name; which tiers and themed missions drop it.
+
+## 10. Scope update (Doc Tan, 2026-12-06)
+- **No new division yet.** Improve the existing six first; there is no art yet. The covert division and the division access pack are parked ideas.
+- Divisions also hold: **throwables, backpacks, cosmetic armors, helmets and choosable perks**, not only guns and calls.
