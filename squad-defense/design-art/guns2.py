@@ -94,7 +94,8 @@ def plainsman():
     # mag well + mag base
     o+=[]
     # trigger guard + trigger
-    o+=[path('M136 98 q2 24 32 22 L178 118 L176 98',sw=6),path('M136 98 q2 24 32 22 L178 118 L176 98',stroke='#8b959c',sw=3),poly('149,98 154,98 150,112 146,111','#aab3b9')]
+    d='M136 98 L136 120 Q136 126 142 126 L170 126 Q176 126 176 120 L176 93'   # squared loop moulded into the frame: rear on the grip front, front flush under the dust cover
+    o+=[path(d,sw=7.5),path(d,stroke='#8b959c',sw=4),poly('153,98 158,98 156,113 151,112','#aab3b9')]
     # slide
     o+=[rect(56,44,178,34,gm,4),hi(60,46,166),
         rect(150,50,40,12,'#20262b',2,1.8),rect(152,52,34,4,gm,1,1.2), # ejection port + extractor
