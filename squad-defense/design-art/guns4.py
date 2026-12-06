@@ -12,7 +12,7 @@ def warhorse_side():
        rect(128,46,70,10,grad('#59636b','#2f373d'),2,2),line(134,50,192,50,'#aab3b9',1,.4),circ(130,51,2.4,st,1),  # feed cover + hinge
        rect(150,100,64,38,grad('#556048','#2e3626'),3,2.6),rect(156,106,52,5,'#2a3024',1,1),ticks(160,204,114,134,8,'#1a1f17',2,.5),  # ammo box
        path('M196 100 q4 -14 14 -10',sw=5),path('M196 100 q4 -14 14 -10',stroke='#d7b25a',sw=2.4,extra='stroke-dasharray="3 2"'),  # belt into the feed tray
-       poly('112,98 140,98 126,138 100,138',pl),stipple_poly('112,98 140,98 126,138 100,138'),path('M154 98 q2 22 -12 20',sw=5.8),path('M154 98 q2 22 -12 20',stroke='#8b959c',sw=3.0),path('M147 98 Q142.5 105 147 112',sw=6.4),path('M147 98 Q142.5 105 147 112',stroke='#cfd5d9',sw=3.2)]
+       poly('112,98 140,98 126,138 100,138',pl),stipple_poly('112,98 140,98 126,138 100,138'),guard_loop(142,164,98,118)]
     o+=[rect(234,56,92,34,gm,3),''.join(circ(244+i*13,64+(j*12),2.3,'#101418',.5) for i in range(7) for j in range(2)),hi(236,58,88),  # perforated shroud
         rect(322,68,64,14,gm,2.2),rect(382,62,26,26,bk,2),ticks(388,404,64,86,5,'#8a949c',1.6,.6),
         path('M300 56 Q318 36 336 56',sw=5),path('M300 56 Q318 36 336 56',stroke='#8a949c',sw=2),   # carry handle
@@ -59,7 +59,7 @@ def cinder_side():
     o=[poly('10,66 60,62 100,64 100,100 56,104 28,112 10,106',pl),rect(2,62,10,46,bk,3),
        rect(100,56,110,42,gm,4),hi(104,58,102),circ(142,70,10,'#0e1215',2.4),circ(142,70,7,'#e8eef0',1),path('M142 70 l5 -4',sw=1.6),   # pressure gauge
        rect(116,46,28,10,bk,2,2),rect(162,64,40,14,'#20262b',2,1.8),
-       poly('112,98 140,98 126,138 100,138',pl),stipple_poly('112,98 140,98 126,138 100,138'),path('M154 98 q2 22 -12 20',sw=5.8),path('M154 98 q2 22 -12 20',stroke='#8b959c',sw=3.0),path('M147 98 Q142.5 105 147 112',sw=6.4),path('M147 98 Q142.5 105 147 112',stroke='#cfd5d9',sw=3.2)]
+       poly('112,98 140,98 126,138 100,138',pl),stipple_poly('112,98 140,98 126,138 100,138'),guard_loop(142,164,98,118)]
     # pressure tank under barrel with straps, valve and hose
     o+=['<g transform="translate(20,0)">',rect(150,100,118,32,rd,16,2.8),hi(160,104,98,2,.3),rect(176,98,10,36,bk,2,1.8),rect(238,98,10,36,bk,2,1.8),
         rect(196,92,14,10,br,2,2),path('M203 92 q-2 -16 -26 -14 L172 78',sw=4),path('M203 92 q-2 -16 -26 -14 L172 78',stroke='#e0b234',sw=1.6,extra='stroke-dasharray="3 2"'),

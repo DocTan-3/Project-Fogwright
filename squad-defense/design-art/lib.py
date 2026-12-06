@@ -50,3 +50,9 @@ def stipple_poly(pts,step=6,inset=3.2,r=1.0):
             x+=step
         y+=step*0.87;row+=1
     return ''.join(out)
+def guard_loop(xr,xf,yt,yb):
+    """Closed trigger guard like the reference drawings: leaves the grip's front edge, squared loop under the trigger, front end flush on the magwell/receiver; one crescent trigger inside."""
+    d=f"M{xr} {yt} L{xr-5} {yb-6} Q{xr-5} {yb} {xr+1} {yb} L{xf-6} {yb} Q{xf} {yb} {xf} {yb-6} L{xf} {yt-3}"
+    tx=xr+(xf-xr)*0.38
+    t=f"M{tx+1:.1f} {yt} Q{tx-3.5:.1f} {yt+7} {tx+1:.1f} {yt+14}"
+    return path(d,sw=7.5)+path(d,stroke='#8b959c',sw=4)+path(t,sw=6.4)+path(t,stroke='#cfd5d9',sw=3.2)
