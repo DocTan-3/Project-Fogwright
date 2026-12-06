@@ -1,0 +1,9 @@
+# Art self-check (run before showing any art; Doc 10:14Z: "make checking for half-assed modelling a regular thing")
+1. Zoom in on every part. Does it have real, functional construction (mounts, hinges, springs, feeds, latches), or is it a decorative shape?
+2. Is every part attached to something, with sensible proportions relative to the rest of the gun and to the ground / hand?
+3. Does each state work: deployed, folded, loaded, empty, with attachments on and off?
+4. Do the side view, top-down view and in-game size agree (same part positions on the same axis)?
+5. Do the hand positions (1 trigger, 2 support) land on real grips?
+6. Is the style consistent with the rest of the set and not generic? Does it fit the weapon's role?
+7. Crop and look at close-ups. If a crop or label is wrong, or part of the image is cut off, fix it first.
+8. Say honestly what is still weak when presenting.
