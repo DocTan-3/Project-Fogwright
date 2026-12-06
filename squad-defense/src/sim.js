@@ -78,8 +78,8 @@ export function createMission(opts) {
   if (n < 1 || n > RULES.maxPlayerCap) throw new Error(`player count ${n} out of range`);
   const scale = headcountScale(n);
   const tier = opts.tier != null ? TIERS[opts.tier] : null;
-  const waves = op ? [] : generateWaves(seed, n, map.spawns.length, { difficulty: (opts.difficulty ?? 1) * (tier ? tier.budget : 1), waves: opts.waves });
-  const baseHp = Math.round(RULES.baseHp * scale.baseHp);
+  const waves = op ? [] : generateWaves(seed, n, map.spawns.length, { difficulty: (opts.difficulty ?? 1) * (tier ? tier.budget : 1), waves: opts.waves ?? tier?.waves, elite: tier?.elite, boss: tier?.boss });
+  const baseHp = Math.round(RULES.baseHp * scale.baseHp * (tier?.baseHp ?? 1));
   const state = {
     version: 2,
     mode,
@@ -100,7 +100,9 @@ export function createMission(opts) {
     banked: { scrap: 0, bio: 0, alloy: 0, data: 0 }, // loot carried onto the dropship
     tier: opts.tier ?? null,
     tierHp: tier ? tier.hp : 1,
-    tierBudget: tier ? tier.budget : 1,
+    tierBudget: tier ? tier.opBudget ?? tier.budget : 1,
+    tierElite: tier ? tier.elite : 1,
+    tierBoss: tier ? tier.boss : true,
     events: [],
     phase: op ? 'op' : 'prep', // defense: prep -> wave -> intermission -> ... -> extract; op: op -> extract
     phaseEndsAt: op ? 0 : RULES.prepTicks,

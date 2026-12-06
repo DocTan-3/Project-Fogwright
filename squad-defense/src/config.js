@@ -115,18 +115,21 @@ export const MOD_CAPS = { armor: 0.5, cd: 0.6, spread: 0.8 };
 
 // ---- Difficulty tiers -------------------------------------------------------------
 // Real power growth needs the bugs to grow too. A tier scales the swarm's spawn budgets and
-// health; each recommends a level. Missions without a tier use 1 and 1 (the tuned baseline).
+// health, how often bugs come as elites, whether a boss shows up and (Hold the base) how many
+// waves there are; each recommends a level.
+// budget scales Hold the base waves, opBudget the operation director. Missions without a tier
+// play like Hard (the tuned baseline).
 export const TIERS = [
-  { name: 'Trivial', level: 1, budget: 0.45, hp: 0.8 },
-  { name: 'Easy', level: 3, budget: 0.6, hp: 0.9 },
-  { name: 'Medium', level: 6, budget: 0.75, hp: 0.95 },
-  { name: 'Challenging', level: 10, budget: 0.9, hp: 1 },
-  { name: 'Hard', level: 15, budget: 1, hp: 1 },
-  { name: 'Extreme', level: 20, budget: 1.1, hp: 1.1 },
-  { name: 'Suicide Mission', level: 28, budget: 1.2, hp: 1.2 },
-  { name: 'Impossible', level: 36, budget: 1.3, hp: 1.3 },
-  { name: 'Helldive', level: 45, budget: 1.4, hp: 1.45 },
-  { name: 'Annihilation', level: 55, budget: 1.5, hp: 1.6 },
+  { name: 'Trivial', level: 1, budget: 0.3, opBudget: 0.52, hp: 0.7, elite: 0, boss: false, waves: 4, baseHp: 2.5 },
+  { name: 'Easy', level: 3, budget: 0.5, opBudget: 0.8, hp: 0.8, elite: 0.5, boss: false, waves: 5, baseHp: 1.4 },
+  { name: 'Medium', level: 6, budget: 0.95, opBudget: 0.75, hp: 1, elite: 0.75, boss: true, waves: 6, baseHp: 1 },
+  { name: 'Challenging', level: 10, budget: 0.7, opBudget: 0.85, hp: 0.92, elite: 1, boss: true },
+  { name: 'Hard', level: 15, budget: 1, opBudget: 1, hp: 1, elite: 1, boss: true },
+  { name: 'Extreme', level: 20, budget: 1.2, opBudget: 1.2, hp: 1.1, elite: 1.1, boss: true },
+  { name: 'Suicide Mission', level: 28, budget: 1.3, opBudget: 1.15, hp: 1.25, elite: 1.2, boss: true },
+  { name: 'Impossible', level: 36, budget: 1.4, opBudget: 1.4, hp: 1.3, elite: 1.3, boss: true },
+  { name: 'Helldive', level: 45, budget: 1.35, opBudget: 1.35, hp: 1.3, elite: 1.5, boss: true },
+  { name: 'Annihilation', level: 55, budget: 1.3, opBudget: 1.3, hp: 1.3, elite: 1.7, boss: true },
 ];
 
 // ---- Deployables (dropped in by support calls, never built) -----------------

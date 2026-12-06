@@ -32,6 +32,7 @@ export function botInput(state, p) {
     // every bot checks its line of fire; discipline sets how much room it leaves around squadmates
     blockedShot = !clearShot(state, p, target, w, P.discipline);
     inp.fire = !blockedShot;
+    brain.blocked = blockedShot ? (brain.blocked || 0) + 1 : 0;
     if (chooseWeapon(state, p, target)) inp.swap = true;
     if (gunMult(p, p.slot, target) === 0 && gunMult(p, 1 - p.slot, target) === 0) inp.fire = false; // it would only bounce
   } else if (g.mag < w.mag * 0.5 && g.reloadLeft === 0) {
@@ -46,7 +47,8 @@ export function botInput(state, p) {
   // --- where to be
   let goal = op ? opGoal(state, p, brain, P) : defenseGoal(state, p, brain, target);
   // loot: pick up nearby scrap and support weapons dropped for this bot, when nothing is close
-  if (!target && near > 8 && !hurt && !(op && state.phase === 'extract') && !p.carrying) {
+  // (in Hold the base only between waves: during a wave the base needs everyone)
+  if (!target && near > 8 && !hurt && !(op && state.phase === 'extract') && !(!op && state.phase === 'wave') && !p.carrying) {
     const loot = nearestPickup(state, p);
     if (loot) goal = { x: loot.x, y: loot.y };
   } else if (!hurt && !p.carrying && !WEAPONS[p.guns[1].id].disposable) {
@@ -79,12 +81,21 @@ export function botInput(state, p) {
     inp.mx = tx / d + (ox / d) * pull; inp.my = ty / d + (oy / d) * pull;
   } else if (target && (close || P.aggression > 0.8) && dist(p, target) > w.range * (close ? 0.6 : 0.5) && !hurt && !holdingZone) {
     inp.mx = target.x - p.x; inp.my = target.y - p.y;
+  } else if (blockedShot && !holdingZone && (brain.blocked || 0) > 30) {
+    // no clear line for a while (rock or the base in the way, sidestep stuck): walk round to it
+    const wp = waypoint(state, p, target); inp.mx = wp.x - p.x; inp.my = wp.y - p.y;
   } else if (blockedShot && !holdingZone) {
     // step sideways to get a clear line
     const sd = p.id % 2 ? 1 : -1;
     inp.mx = -(target.y - p.y) * sd; inp.my = (target.x - p.x) * sd;
   } else if (goal && (state.phase === 'extract' || holdingZone || !target || dist(p, goal) > 4 + 6 * (1 - P.cohesion))) {
     if (dist(p, goal) > 0.6) { const wp = waypoint(state, p, goal); inp.mx = wp.x - p.x; inp.my = wp.y - p.y; }
+  }
+  // the base is under attack and we aren't shooting at the attackers: go back, shooting on the way
+  const threat = !op && state.phase !== 'extract' ? baseThreat(state) : null;
+  if (threat && dist(p, threat) > 3 && (!target || baseDist(state, target.x, target.y) > 3.5)) {
+    const wp = waypoint(state, p, threat); inp.mx = wp.x - p.x; inp.my = wp.y - p.y;
+    if (p.stamina > 30) inp.run = true;
   }
   // sprint to far goals and when backing off, keeping a stamina reserve
   if (goal && dist(p, goal) > 6 && !target && p.stamina > 40) inp.run = true;

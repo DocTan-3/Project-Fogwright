@@ -225,7 +225,7 @@ function director(state, alive) {
       spawnEnemy(state, type, b, hpMult(op), eliteRoll(state));
     }
     const bossAlive = state.enemies.some((e) => e.type === 'broodmother');
-    if (op.heat >= 6 && !bossAlive && rand(state.rng) < 0.12) spawnEnemy(state, 'broodmother', b, hpMult(op), false);
+    if (op.heat >= 6 && state.tierBoss !== false && !bossAlive && rand(state.rng) < 0.12) spawnEnemy(state, 'broodmother', b, hpMult(op), false);
     state.events.push({ type: 'breach', x: b.x, y: b.y });
   }
   op.breaches = op.breaches.filter((b) => !b.done);
@@ -236,7 +236,7 @@ function hpMult(op) {
 }
 
 function eliteRoll(state) {
-  return rand(state.rng) < ELITE.chancePerWave * 1.6 * (state.op.heat - 1);
+  return rand(state.rng) < ELITE.chancePerWave * 1.6 * (state.op.heat - 1) * (state.tierElite ?? 1);
 }
 
 function pickType(state, breach) {

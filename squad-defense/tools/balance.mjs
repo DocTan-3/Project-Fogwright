@@ -1,31 +1,38 @@
 #!/usr/bin/env node
 // Headless balance runner: plays many seeded all-bot missions with random loadouts and reports
-// win rates and contribution by class, weapon, device, item and stratagem, then flags options
-// that look dominant, weak or unused. Also checks how difficulty holds up as headcount grows.
+// win rates and contribution by weapon, armor, item and support call, then flags options that
+// look dominant, weak or unused. Also checks how difficulty holds up as headcount grows, and
+// (with --sweep) how each difficulty tier holds up at its recommended level.
 //
 //   node tools/balance.mjs [--mode op|defense] [--missions 300] [--sizes 4,8,12] [--size-missions 40]
+//                          [--level 15] [--tier N] [--sweep 1,5,10,20,36,55] [--sweep-missions 40]
 //                          [--workers 4] [--out report.md]
+//
+// Bots play at --level with a preset build for that level (src/progression.js botBuild); the tier
+// defaults to the one recommended for that level (level 15 = Hard = the tuned baseline).
 //
 // Missions run in parallel worker threads; each is still a pure function of its seed.
 
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
-import { CLASSES, ITEMS, OBJECTIVE_NAMES, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS } from '../src/config.js';
+import { ITEMS, OBJECTIVE_NAMES, PERSONALITIES, STRATAGEMS, TICK_RATE, TIERS, WEAPONS } from '../src/config.js';
+import { ARMORS, recommendedTier } from '../src/progression.js';
 import { buildSquad, runMission } from '../src/mission.js';
 
 // ---- worker: play one mission, send back a compact summary ------------------------
-function playOne(seed, size, mode) {
-  const s = runMission({ seed, mode, players: buildSquad(seed, size) });
+function playOne(seed, size, mode, level, tier) {
+  const s = runMission({ seed, mode, tier, players: buildSquad(seed, size, null, level) });
   return {
-    result: s.result, endReason: s.endReason, scrapBanked: s.scrapBanked, waveIndex: s.waveIndex, tick: s.tick, extracted: s.extracted,
+    level, tier,
+    result: s.result, endReason: s.endReason, banked: s.banked, waveIndex: s.waveIndex, tick: s.tick, extracted: s.extracted,
     heat: s.op ? s.op.heat : 0,
     objectives: s.op ? s.op.objectives.map((o) => ({ type: o.type, done: o.done })) : [],
-    players: s.players.map((p) => ({ cls: p.cls, loadout: p.loadout, stats: p.stats, extracted: p.extracted, personality: p.personality, bot: p.bot })),
+    players: s.players.map((p) => ({ armor: p.look?.armor ?? 'cadet', loadout: p.loadout, stats: p.stats, extracted: p.extracted, personality: p.personality, bot: p.bot })),
   };
 }
 if (!isMainThread) {
-  parentPort.on('message', ({ id, seed, size, mode }) => parentPort.postMessage({ id, r: playOne(seed, size, mode) }));
+  parentPort.on('message', ({ id, seed, size, mode, level, tier }) => parentPort.postMessage({ id, r: playOne(seed, size, mode, level, tier) }));
 }
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, arr) => (a.startsWith('--') ? [...acc, [a.slice(2), arr[i + 1]]] : acc), []));
@@ -35,6 +42,10 @@ const SIZE_MISSIONS = Number(args['size-missions'] ?? 40);
 const MODE = args.mode ?? 'op';
 const PREFIX = args.prefix ?? (MODE === 'op' ? 'op' : 'bal');
 const WORKERS = Number(args.workers ?? Math.max(1, availableParallelism()));
+const LEVEL = Number(args.level ?? 15);
+const TIER = args.tier != null ? Number(args.tier) : recommendedTier(LEVEL);
+const SWEEP = args.sweep ? String(args.sweep).split(',').map(Number) : [];
+const SWEEP_MISSIONS = Number(args['sweep-missions'] ?? 40);
 
 const pct = (x) => `${(100 * x).toFixed(0)}%`;
 const t0 = Date.now();
@@ -47,7 +58,7 @@ async function playAll(jobs) {
     const feed = () => {
       if (next >= jobs.length) { w.terminate(); resolve(); return; }
       const id = next++;
-      w.postMessage({ id, ...jobs[id], mode: MODE });
+      w.postMessage({ id, level: LEVEL, tier: TIER, ...jobs[id], mode: MODE });
     };
     w.on('message', ({ id, r }) => { results[id] = r; feed(); });
     w.on('error', reject);
@@ -61,6 +72,7 @@ if (isMainThread) await main();
 async function main() {
 const mainRuns = await playAll(Array.from({ length: MISSIONS }, (_, i) => ({ seed: `${PREFIX}${i}`, size: 4 })));
 const sizeRuns = await playAll(SIZES.flatMap((size) => Array.from({ length: SIZE_MISSIONS }, (_, i) => ({ seed: `${PREFIX}-n${size}-${i}`, size }))));
+const sweepRuns = await playAll(SWEEP.flatMap((level) => Array.from({ length: SWEEP_MISSIONS }, (_, i) => ({ seed: `${PREFIX}-l${level}-${i}`, size: 4, level, tier: recommendedTier(level) }))));
 
 // ---- Main sample: 4-player squads (one of each class), random loadouts ------------
 const rows = [];
@@ -77,7 +89,7 @@ for (const s of mainRuns) {
   reasons[r] = (reasons[r] || 0) + 1;
   for (const p of s.players) {
     rows.push({
-      win: s.result === 'win', wave: s.waveIndex, cls: p.cls, lo: p.loadout, stats: p.stats,
+      win: s.result === 'win', wave: s.waveIndex, armor: p.armor, lo: p.loadout, stats: p.stats,
       share: (p.stats.damage + p.stats.deviceDamage) / total, extracted: p.extracted, personality: p.personality,
     });
   }
@@ -139,7 +151,7 @@ function table(title, g, nameFn, opts = {}) {
 const out = [];
 out.push(`# Balance report`, '');
 out.push(`Mode: **${MODE === 'op' ? 'Operation (procedural map, objectives, extraction)' : 'Hold the base (waves, then extraction)'}**.`, '');
-out.push(`${MISSIONS} all-bot missions, 4-player squads (one of each class), random loadouts, seeds \`${PREFIX}0\`..\`${PREFIX}${MISSIONS - 1}\`. Overall win rate **${pct(base)}**.`, '');
+out.push(`${MISSIONS} all-bot missions, 4-player squads at level ${LEVEL} (tier ${TIER + 1}, ${TIERS[TIER].name}), preset bot builds and random loadouts from their gear, seeds \`${PREFIX}0\`..\`${PREFIX}${MISSIONS - 1}\`. Overall win rate **${pct(base)}**.`, '');
 out.push(`End reasons: ${Object.entries(reasons).map(([k, v]) => `${k} ${v}`).join(', ')}.`, '');
 out.push(`Average mission length ${(lenSum / MISSIONS / TICK_RATE / 60).toFixed(1)} min.${MODE === 'op' ? ` Average final threat level ${(heatSum / MISSIONS).toFixed(1)}.` : ''}`, '');
 if (MODE === 'op') {
@@ -150,13 +162,9 @@ if (MODE === 'op') {
 out.push('<<FLAGS>>');
 out.push('Win rate is the mission win rate when that option is in the squad (bots play it, so it measures bot-played strength). Damage share is that player\'s part of the squad\'s total damage, devices included.', '');
 
-out.push(table('Classes', group((r) => r.cls), (k) => CLASSES[k].name, { winFlag: false, shareSpread: true }), '');
-for (const cls of Object.keys(CLASSES)) {
-  const sub = new Map([...group((r) => (r.cls === cls ? [`${r.lo.primary}`] : [])).entries()]);
-  out.push(table(`${CLASSES[cls].name} main weapon`, sub, (k) => WEAPONS[k].name, { shareSpread: true, gap: true }), '');
-  const sec = new Map([...group((r) => (r.cls === cls ? [`${r.lo.secondary}`] : [])).entries()]);
-  out.push(table(`${CLASSES[cls].name} secondary`, sec, (k) => WEAPONS[k].name, { shareSpread: true, gap: true }), '');
-}
+out.push(table('Main weapon', group((r) => r.lo.primary), (k) => WEAPONS[k].name, { shareSpread: true, gap: true }), '');
+out.push(table('Secondary', group((r) => r.lo.secondary), (k) => WEAPONS[k].name, { shareSpread: true, gap: true }), '');
+out.push(table('Armor', group((r) => r.armor), (k) => ARMORS[k]?.name ?? k, { gap: true }), '');
 out.push(table('Bot personalities', group((r) => r.personality || []), (k) => PERSONALITIES[k].name, { winFlag: false }), '');
 out.push(table('Backup items', group((r) => r.lo.items), (k) => ITEMS[k].name), '');
 out.push(table('Support calls', group((r) => r.lo.stratagems), (k) => STRATAGEMS[k].name, { gap: true }), '');
@@ -165,8 +173,8 @@ out.push(table('Support calls', group((r) => r.lo.stratagems), (k) => STRATAGEMS
 const used = { items: 0, strats: 0 };
 for (const r of rows) { used.items += r.stats.itemsUsed; used.strats += r.stats.stratsUsed; }
 out.push(`Per player per mission: ${(used.items / rows.length).toFixed(1)} backup items used, ${(used.strats / rows.length).toFixed(1)} support calls.`, '');
-const banked = mainRuns.map((s) => s.scrapBanked);
-out.push(`Scrap banked per mission: ${(banked.reduce((a, b) => a + b, 0) / banked.length).toFixed(0)} on average (${(banked.filter((b) => b > 0).reduce((a, b) => a + b, 0) / Math.max(1, banked.filter((b) => b > 0).length)).toFixed(0)} when the squad extracts).`, '');
+const avgRes = (res, onlyWins) => { const list = mainRuns.filter((s) => !onlyWins || s.result === 'win'); return (list.reduce((a, s) => a + s.banked[res], 0) / Math.max(1, list.length)).toFixed(0); };
+out.push(`Loot banked per mission, all missions (wins only): scrap ${avgRes('scrap')} (${avgRes('scrap', true)}), bio-samples ${avgRes('bio')} (${avgRes('bio', true)}), alloy ${avgRes('alloy')} (${avgRes('alloy', true)}), data cores ${avgRes('data')} (${avgRes('data', true)}).`, '');
 
 // ---- Headcount scaling ---------------------------------------------------------------
 out.push('## Headcount scaling', '', `| Squad size | Missions | Win rate | ${MODE === 'op' ? 'Avg objectives done' : 'Avg waves reached'} | Avg length | Avg extracted |`, '| --- | --- | --- | --- | --- | --- |');
@@ -182,6 +190,16 @@ for (const size of SIZES) {
   out.push(`| ${size} | ${SIZE_MISSIONS} | ${pct(w / SIZE_MISSIONS)} | ${(waves / SIZE_MISSIONS).toFixed(1)} | ${(len / SIZE_MISSIONS / TICK_RATE / 60).toFixed(1)} min | ${(ext / SIZE_MISSIONS).toFixed(1)} |`);
 }
 out.push('');
+if (SWEEP.length) {
+  out.push('## Tiers at their recommended level', '', '| Level | Tier | Missions | Win rate | Avg length |', '| --- | --- | --- | --- | --- |');
+  for (const level of SWEEP) {
+    const runs = sweepRuns.filter((s) => s.level === level);
+    const w = runs.filter((s) => s.result === 'win').length / runs.length;
+    out.push(`| ${level} | ${runs[0].tier + 1} ${TIERS[runs[0].tier].name} | ${runs.length} | ${pct(w)} | ${(runs.reduce((a, s) => a + s.tick, 0) / runs.length / TICK_RATE / 60).toFixed(1)} min |`);
+    if (w > 0.5 || w < 0.1) flags.push(`Tier ${runs[0].tier + 1} at level ${level}: bots win ${pct(w)}.`);
+  }
+  out.push('');
+}
 const sw = Object.values(sizeWins);
 if (Math.max(...sw) - Math.min(...sw) > 0.2) flags.push(`Difficulty does not hold across squad sizes: ${SIZES.map((n) => `${n} players ${pct(sizeWins[n])}`).join(', ')}.`);
 const timeouts = (reasons.timeout || 0) + (MODE === 'op' ? reasons['out of time'] || 0 : 0);

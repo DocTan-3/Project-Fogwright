@@ -35,7 +35,7 @@ export function generateWaves(seed, players, spawnCount, opts = {}) {
     // schedule: enemies come in bursts spread over the wave
     const duration = sec(18 + wave * 2);
     const bursts = 3 + randInt(r, 3) + Math.floor(wave / 2);
-    const eliteChance = ELITE.chancePerWave * (wave - 1);
+    const eliteChance = ELITE.chancePerWave * (wave - 1) * (opts.elite ?? 1);
     const spawns = groups.map((type, i) => {
       const burst = i % bursts;
       const at = Math.floor((burst / bursts) * duration) + randInt(r, sec(2));
@@ -43,7 +43,7 @@ export function generateWaves(seed, players, spawnCount, opts = {}) {
       return { type, at, spawn: spawnOrder[randInt(r, spawnOrder.length)], elite };
     });
     // bosses: always on the last wave; a mid-mission boss on some seeds
-    const bossWave = wave === count || (wave === Math.ceil(count / 2) + 1 && rand(r) < 0.5);
+    const bossWave = opts.boss !== false && (wave === count || (wave === Math.ceil(count / 2) + 1 && rand(r) < 0.5));
     if (bossWave) {
       const bosses = 1 + Math.floor(Math.max(0, players - 4) / 8); // 1 at 4-11 players, 2 at 12-19, 3 at 20
       for (let b = 0; b < bosses; b++) spawns.push({ type: 'broodmother', at: Math.floor(duration * 0.4) + b * sec(3), spawn: spawnOrder[b % spawnOrder.length], elite: false });
