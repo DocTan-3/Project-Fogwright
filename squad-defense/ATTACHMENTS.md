@@ -50,3 +50,7 @@ status: RULES AND SLOTS APPROVED by Doc 09:41Z. Individual attachments pitched o
 ### MZ3 Skyline Compensator (muzzle; AR, SMG, Pistol; Air Wing page 1, common) - APPROVED as pitched
 - Spread -20%, recoil -15%, noise +2. Range unchanged. No tags.
 - Look: short blunt muzzle cap with three side vents, pale blue with a thin white band.
+
+### MG5 Quickdraw Mag (magazine; AR, SMG, Pistol, Marksman; Air Wing page 3, rare) - APPROVED as pitched
+- Reload -25%, magazine size -20% (reserve in mags adjusted so total rounds stay the same). No tags, noise unchanged.
+- Look: slim magazine, pale blue base plate, small white arrow marking feed direction.
