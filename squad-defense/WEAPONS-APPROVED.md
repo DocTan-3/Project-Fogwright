@@ -70,3 +70,6 @@ Backpack, Marksman page 2. While standing still for 1 s: view cone +7 tiles (was
 
 ## Armor weight classes (approved 2026-12-06)
 Armor has no named effects. Light: health -10, move +5%, footstep noise 4 tiles. Medium: health 0, move 0, footstep noise 8. Heavy: health +25, move -8%, footstep noise 14. Sets differ only in look and name.
+
+## Marksman armor (approved 2026-12-06)
+Marksman carries light armor only: Ghillie Wrap (light, Marksman page 1). Medium and heavy sets live in other divisions.
