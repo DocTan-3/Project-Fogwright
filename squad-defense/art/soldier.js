@@ -95,6 +95,7 @@ export const WEAPONS = {
   lmg: { name: 'LMG', hold: 'hip', rate: 0.085, kick: 2.6, muzzle: 66, grip: [18, 0.6], fore: [36, -3.6], flash: 1.2, eject: 26, mag: [26, -7] },
   marksman: { name: 'Marksman Rifle', hold: 'shoulder', rate: 0.75, kick: 4.2, muzzle: 79, grip: [21, 0.5], fore: [46, -0.6], flash: 1.3, eject: 28, mag: [30, 0] },
   flamethrower: { name: 'Flamethrower', hold: 'hip', rate: 0, kick: 0.5, muzzle: 54, grip: [17, 0.6], fore: [36, -3.2], flash: 0, eject: 0, mag: [6, 0] },
+  rocket: { name: 'Disposable Rocket Tube', hold: 'shoulder', rate: 2.2, kick: 7, muzzle: 64, grip: [22, 1.2], fore: [38, 0.8], flash: 2.2, eject: 0, mag: [0, 0], oneShot: true },
   tool: { name: 'Construction Tool', hold: 'tool', rate: 0.5, kick: 1, muzzle: 33, grip: [5, 0], fore: [5, 0], flash: 0, eject: 0, mag: [0, 0] },
 };
 
@@ -140,7 +141,7 @@ export const GAME_WEAPON_ART = {
   magnum: 'pistol', sidearm: 'pistol', machine_pistol: 'smg',
   smg: 'smg', shotgun: 'shotgun', breaching_shotgun: 'shotgun',
   lmg: 'lmg', flamer: 'flamethrower', marksman_rifle: 'marksman',
-  grenade_launcher: 'shotgun', rocket: 'lmg', tool: 'tool',
+  grenade_launcher: 'shotgun', rocket: 'rocket', rocket_launcher: 'rocket', tool: 'tool',
 };
 // Default pack per class, until loadouts pick one.
 export const CLASS_DEFAULT_BACKPACK = { cadet: 'none', assault: 'radio', vanguard: 'shield', engineer: 'tools', medic: 'medic' };
@@ -774,6 +775,30 @@ function drawWeaponGeometry(S, name, o = {}) {
   const accentMark = (u, w = 1.2, h = 2) => { c.fillStyle = alpha(pal.accent, 0.9); c.fillRect(u, -h, w, h * 2); };
 
   switch (name) {
+    case 'rocket': {
+      // disposable one-shot tube: olive launch tube, flip-up sight, grip and trigger box,
+      // hazard bands near both ends. Thrown away after the shot (opts.spent hides the warhead).
+      const tube = () => rr(c, -6, -4.6, 70, 9.2, 4.6);
+      part(tube, '#5c6a45', 29, 0, 34, { gloss: true, ow: 1 });
+      if (P.hi) { topLine(-3, 61, -3.2); P.line([[-3, 3.2], [61, 3.2]], 'rgba(0,0,0,0.25)', 0.7); }
+      for (const u of [-2.5, 57]) { c.save(); tube(); c.clip(); c.fillStyle = '#e0b234'; c.fillRect(u, -5, 3.6, 10); c.fillStyle = '#1d1d1b'; for (let i = 0; i < 3; i++) c.fillRect(u + 0.4 + i * 1.2, -5, 0.5, 10); c.restore(); }
+      part(() => rr(c, 14, -2.2, 9, 4.4, 1), '#2b2e31', 18, 0, 5, { ow: 0.8 }); // trigger box
+      part(() => rr(c, 30, -1.6, 5, 3.2, 0.8), '#2b2e31', 32, 0, 3, { ow: 0.7 }); // sight
+      c.fillStyle = alpha('#ff5a3a', 0.9); c.fillRect(33.6, -0.5, 0.9, 1);
+      // muzzle end: warhead tip visible until fired
+      const ph = S.R && S.R.pose === 'fire' ? (S.t % S.W.rate) / S.W.rate : -1;
+      const spent = o.spent || S.opts.spent || ph > 0.12;
+      if (ph >= 0 && ph < 0.35) { // backblast out of the open rear
+        const k = 1 - ph / 0.35;
+        for (let i = 0; i < 5; i++) { const d = 6 + i * 6 * (1.2 - k * 0.4); c.fillStyle = `rgba(${200 - i * 15},${180 - i * 15},${160 - i * 15},${0.45 * k})`; c.beginPath(); c.arc(-6 - d, (i % 2 ? 1 : -1) * i * 1.2, 3 + i * 2.2, 0, TAU); c.fill(); }
+        P.glow(-8, 0, 10 * k, '#ffb34a', 0.7 * k);
+      }
+      c.fillStyle = '#121416'; ell(c, 63.6, 0, 1.4, 3.8); c.fill();
+      if (!spent) { c.fillStyle = '#9a3a2a'; ell(c, 63.8, 0, 0.9, 2.4); c.fill(); }
+      c.fillStyle = '#121416'; ell(c, -5.6, 0, 1.2, 3.6); c.fill(); // open rear
+      if (P.hi) { c.fillStyle = 'rgba(235,235,215,0.7)'; c.font = '3px system-ui'; c.fillText('ONE SHOT', 40, 1.1); }
+      break;
+    }
     case 'pistol': {
       part(() => rr(c, -1, -2.6, 8, 5.2, 1.6), '#2b2e31', 3, 0, 5, { ow: 0.8 }); // grip frame
       part(() => rr(c, 0, -2.2, 16.5, 4.4, 1.2), m, 8, 0, 9, { gloss: true, ow: 0.8 }); // slide
