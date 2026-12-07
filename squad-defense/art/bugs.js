@@ -83,9 +83,9 @@ const LEGS = {
     { h: [4, 4], f: [4, 20], a: 10, b: 12, w: 1.5 },
     { h: [1, 3.5], f: [-12, 18], a: 10, b: 12, w: 1.5 },
   ],
-  warrior: [
-    { h: [6, 5], f: [12, 27], a: 15, b: 18, w: 2.2 },
-    { h: [0, 5], f: [-18, 25], a: 15, b: 19, w: 2.2 },
+  warrior: [ // both pairs spring from the meso- and metathorax (the block behind the long prothorax), like a mantis
+    { h: [1.5, 5], f: [10, 28], a: 15, b: 18, w: 2.2 },
+    { h: [-3.5, 5.5], f: [-18, 26], a: 15, b: 19, w: 2.2 },
   ],
   spitter: [
     { h: [11, 4], f: [19, 14], a: 8, b: 9, w: 2 },
@@ -93,7 +93,7 @@ const LEGS = {
     { h: [4, 5], f: [-5, 16], a: 8, b: 9, w: 2 },
   ],
   ravager: [
-    { h: [10, 12], f: [22, 28], a: 12, b: 13, w: 3.6 },
+    { h: [13, 11], f: [23, 28], a: 12, b: 13, w: 3.6 }, // front pair comes out from under the pronotum
     { h: [0, 14], f: [1, 32], a: 12, b: 13, w: 3.6 },
     { h: [-10, 13], f: [-20, 29], a: 12, b: 13, w: 3.6 },
   ],
@@ -447,7 +447,7 @@ BODY.skitter = (S) => {
   seg(S, -9, 0, 10 + b, 7 + b, pal.shell, { ridges: 3 });
   weakSpot(S, -17.5, 0, 3, 4);
   seg(S, 3 + lunge * 0.4, 0, 6, 5, pal.plate, { ridges: 0, veins: false });
-  armorPlate(S, 3 + lunge * 0.4, 0, 6, 5, 1.2);
+  if (S.arm[0] > 0) armorPlate(S, 3 + lunge * 0.4, 0, 6, 5, 1.2, S.arm[0], S.worn[0]);
   crest(S, -14, 2, 0, 3.5, 4);
   const hx = 11 + lunge;
   mandibles(S, hx + 3, 1.8, 6, 1.4, pose === 'attack' ? Math.abs(Math.sin(atk * TAU * 2)) : 0.15 + Math.sin(S.t * 4) * 0.08);
@@ -462,16 +462,19 @@ BODY.warrior = (S) => {
   const b = breathe * 0.4;
   seg(S, -13, 0, 13 + b, 9.5 + b, pal.shell, { ridges: 4 });
   weakSpot(S, -24, 0, 4, 5.5);
-  seg(S, 5, 0, 9, 7, pal.plate, { ridges: 1 });
-  if (S.arm[0] > 0) armorPlate(S, 5, 0, 9, 7, 1.35, S.arm[0], S.worn[0]);
+  // waist (petiole), then the thorax: a short leg-bearing block and a long narrow prothorax (mantis neck) that carries the scythes
+  P.part(() => capsule(c, -2.5, 0, -6.5, 0, 2.6, 2.4), pal.joint, -4.5, 0, 3, { ow: 0.8, gloss: 0.6 });
+  seg(S, -1.5, 0, 5.5, 6, pal.shell, { ridges: 1 });
+  seg(S, 9.5, 0, 8.5, 4.4, pal.plate, { ridges: 2 });
+  if (S.arm[0] > 0) armorPlate(S, 9.5, 0, 8.5, 4.4, 1.3, S.arm[0], S.worn[0]);
   crest(S, -20, 8, 0, 5, 5);
   // scythe arms: raised forward, stabbing in turn when attacking
   for (const side of [1, -1]) {
     let reach = 0;
     if (pose === 'attack') { const k = (atk + (side > 0 ? 0 : 0.5)) % 1; reach = k < 0.3 ? ease(k / 0.3) : k < 0.55 ? 1 : 1 - ease((k - 0.55) / 0.45); }
     else if (!S.dead) reach = 0.08 + Math.sin(t * 1.7 + side) * 0.05;
-    const sh = [10, 5.5 * side];
-    const el = S.dead ? [14, 13 * side] : [lerp(17, 23, reach), lerp(17, 12, reach) * side];
+    const sh = [14, 4.2 * side];
+    const el = S.dead ? [16, 13 * side] : [lerp(19, 25, reach), lerp(17, 12, reach) * side];
     const tip = S.dead ? [8, 18 * side] : [lerp(34, 44, reach), lerp(12, 4, reach) * side];
     P.part(() => capsule(c, sh[0], sh[1], el[0], el[1], 2.4, 1.9), mix(pal.shell, pal.joint, 0.2), (sh[0] + el[0]) / 2, (sh[1] + el[1]) / 2, 6, { ow: 0.8, gloss: 0.6 });
     // blade: curved, sharp, bone edge
@@ -529,7 +532,7 @@ BODY.spitter = (S) => {
   // thorax and head
   weakSpot(S, sx - srx + 1.5, 0, 3, 5);
   seg(S, 7, 0, 7.5, 6.5, pal.shell, { ridges: 1 });
-  armorPlate(S, 7, 0, 7.5, 6.5, 1.35);
+  if (S.arm[0] > 0) armorPlate(S, 7, 0, 7.5, 6.5, 1.35, S.arm[0], S.worn[0]);
   crest(S, 2, 12, 0, 3.5, 3);
   const recoil = spit >= 0 ? (1 - spit) * 2.5 : 0;
   seg(S, 15 - recoil, 0, 5, 5, pal.plate, { ridges: 0, veins: false });
@@ -584,6 +587,12 @@ BODY.ravager = (S) => {
   if (P.hi) P.line([[14, 0], [-25, 0]], 'rgba(0,0,0,0.55)', 1.2);
   flankPlates(S, -20, 6, 15.5, S.arm[1], { n: 4, w: 5.5 }); // side armor level = rows
   crest(S, -18, 8, 0, 6, 5);
+  // pronotum: the saddle-shaped thorax shield between head and wing cases (beetle anatomy), with the scutellum
+  // wedge where the two elytra meet; the head sits in a short neck joint in front of it
+  P.part(() => smooth(c, [[20, 0], [19, -7], [14, -12.5], [6, -14.5], [1, -12.5], [-0.5, 0], [1, 12.5], [6, 14.5], [14, 12.5], [19, 7]]), mix(pal.shell, pal.plate, 0.35), 9, 0, 14, { gloss: 1, rimW: 1.3 });
+  if (P.hi) { P.line([[2, 0], [19, 0]], 'rgba(0,0,0,0.35)', 0.9); P.line([[14, -11.5], [6, -13.4], [2, -11.4]], alpha(light(pal.shell, 0.5), 0.3), 0.9); P.line([[14, 11.5], [6, 13.4], [2, 11.4]], alpha(light(pal.shell, 0.5), 0.3), 0.9); }
+  P.part(() => poly(c, [[1, -3.2], [-3.4, 0], [1, 3.2]]), pal.plate, 0, 0, 3, { ow: 0.7, rim: false });
+  seg(S, 19.5, 0, 3.2, 4.4, pal.joint, { ridges: 0, veins: false, cracks: false });
   // head with plow horn and tusks
   const hx = 18 + ram;
   for (const side of [1, -1]) {
