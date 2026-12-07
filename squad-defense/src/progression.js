@@ -37,7 +37,7 @@ export const RESPEC_COST = 15; // scrap per refunded tree node (Doc's pick); the
 // ---- Ship modules ----------------------------------------------------------------------
 // Six decks, each upgraded Mk I to V with data cores (Doc, 2026-12-06: a flagship that grows with its crew).
 // profile.ship holds the owned tier of each deck. Perks are small and per tier.
-export const SHIP_DECK_IDS = ['bridge', 'armory', 'rnd', 'neural', 'drop', 'armament'];
+export const SHIP_DECK_IDS = ['bridge', 'armory', 'rnd', 'neural', 'drop', 'armament', 'barracks'];
 export const MODULE_LEVELS = [2, 8, 16, 28, 40]; // character level needed for Mk I..V
 export const MODULE_COST = [10, 25, 45, 70, 100]; // data cores for Mk I..V
 export const MODULE_PERKS = {
@@ -48,6 +48,7 @@ export const MODULE_PERKS = {
   drop: { text: (t) => `${t * 3}% shorter support call cooldowns` },
   // The Gun Deck (id 'armament'): hull turrets and ship guns. Ship-based support calls (Guard Orbit, Air Wing jet strikes)
   // scale with this deck, not the Hangar (Doc, 2026-12-06): +10% damage and area per Mk above I.
+  barracks: { text: (t) => `Garrison Drop lands ${3 + t} troopers (${['', '2 rifles, SMG, medic', '+1 rifle', '+1 SMG', '+1 rifle', '+1 medic'][t]})` },
   armament: { text: (t) => `${t < 2 ? 'Base damage' : `+${(t - 1) * 10}% damage`} on ship-based support calls, ${[1, 3, 5, 7, 9, 11][t]} of 11 hull turrets online` },
 };
 export const shipTier = (profile, deck) => profile.ship?.[deck] ?? 0;
@@ -68,7 +69,9 @@ export function upgradeModule(profile, deck) {
 function shipMods(profile) {
   const m = {};
   const cd = 0.03 * shipTier(profile, 'drop');
-  if (cd) for (const k of ['cd_medical', 'cd_antiarmor', 'cd_defense', 'cd_strike', 'cd_supply']) m[k] = cd;
+  if (cd) for (const k of ['cd_medical', 'cd_antiarmor', 'cd_defense', 'cd_strike', 'cd_supply', 'cd_garrison']) m[k] = cd;
+  const bk = shipTier(profile, 'barracks');
+  if (bk) m.barracks = bk;
   const am = armamentMult(profile) - 1;
   if (am) m.armament = am;
   const ic = Math.floor(shipTier(profile, 'armory') / 2);
@@ -354,6 +357,7 @@ export function research(profile, gid) {
 // Gun Deck calls unlock with the deck's Mk (Doc, 2026-12-06): Guard Orbit at Mk I (a default for every player), then Rolling Salvo, Skybolt, Sunsweep, Sundering Volley.
 export const DECK_CALLS = Object.keys(STRATAGEMS).filter((s) => STRATAGEMS[s].deck);
 export function owns(profile, gid) {
+  if (gid === 'g:barracks') return shipTier(profile, 'barracks') >= 1; // Garrison Drop comes with the Barracks deck
   if (gid.startsWith('s:') && STRATAGEMS[gid.slice(2)]?.deck) { const d = STRATAGEMS[gid.slice(2)].deck; return d === 1 || shipTier(profile, 'armament') >= d; }
   return BASIC_ISSUE.includes(gid) || profile.owned.includes(gid);
 }
@@ -363,7 +367,7 @@ export function newProfile() {
   return {
     v: 1, level: 1, xp: 0, tree: ['start'], bank: zeroLoot(), pages: {}, owned: [],
     gear: { armor: 'cadet', helmet: 'cadet', look: { armor: 'cadet', helmet: 'cadet' }, cyber: {} },
-    ship: { bridge: 0, armory: 0, rnd: 0, neural: 0, drop: 0, armament: 0 }, shipName: 'SES Vanguard',
+    ship: { bridge: 0, armory: 0, rnd: 0, neural: 0, drop: 0, armament: 0, barracks: 0 }, shipName: 'SES Vanguard',
     missions: 0, wins: 0,
   };
 }
