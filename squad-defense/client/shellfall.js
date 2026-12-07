@@ -64,10 +64,10 @@ function sprite(kind, blur) {
 }
 
 // p: 0 = just entered (huge, blurred), 1 = hit the ground. (sx, sy): the impact point on screen. scale: pixels per tile.
-export function drawFallingShell(ctx, sx, sy, scale, strat, p, splashTiles) {
+export function drawFallingShell(ctx, sx, sy, scale, strat, p, splashTiles, shrink = 1) {
   const kind = KIND_OF[strat] ?? 'shell', def = KINDS[kind], m = multOf(strat);
   const inv = 1 - p, ease = Math.pow(inv, 2.4); // fast at first, settles as it nears the ground
-  const hTiles = (1 + (def.size - 1) * ease) * m;
+  const hTiles = (1 + (def.size - 1) * ease * shrink) * m;
   const h = hTiles * scale, w = h * (W / H);
   const drift = scale * 3.2 * m * ease; // a little sideways parallax: it comes in from up and to the right
   const x = sx + drift * 0.55, y = sy - drift * 0.2;
@@ -100,12 +100,33 @@ function bakeJet(drawJet) {
 }
 // jet = the zone's jet record, tickF = current tick plus the fraction since the last one. Returns false once the jet is gone.
 export function jetPose(jet, tickF, scale) {
-  const passAt = jet.start + jet.lead - STRIKE_LEAD_J, span = 22; // tiles each side of the target
+  const passAt = jet.start + jet.lead - STRIKE_LEAD_J + RELEASE_BEFORE, span = 22; // tiles each side of the target
   const u = (tickF - passAt) / STRIKE_LEAD_J; // 0 = over the target; the jet covers `span` tiles in STRIKE_LEAD_J ticks either side
   const a = Math.atan2(jet.fy, jet.fx), d = u * span;
   return { x: jet.x + Math.cos(a) * d, y: jet.y + Math.sin(a) * d, a, u, alive: u > -1.1 && u < 1.2 };
 }
-const STRIKE_LEAD_J = 12;
+const STRIKE_LEAD_J = 12, RELEASE_BEFORE = 5; // the bomb leaves the jet 5 ticks (~9 tiles) before the jet is over the target
+
+// A bomb dropped by the jet: leaves the belly at the jet's position, keeps the jet's forward speed, and falls to the aim point,
+// shrinking as it drops away from the camera. (ox, oy) = jet position on screen at release; (tx, ty) = aim point. p: 0 release, 1 impact.
+export function drawDroppedBomb(ctx, ox, oy, tx, ty, scale, strat, p, splashTiles) {
+  const kind = KIND_OF[strat] ?? 'shell', def = KINDS[kind], m = multOf(strat);
+  const x = ox + (tx - ox) * p, y = oy + (ty - oy) * p;
+  const h = (1.2 + 1.4 * (1 - p)) * m * scale * (kind === 'bomb' ? 1.5 : 1.3), w = h * (W / H);
+  const ang = Math.atan2(ty - oy, tx - ox) - Math.PI / 2 + 0.25 * (1 - p); // nose leads along the path; a little tumble as it drops free
+  const r = Math.max(0.6, splashTiles) * scale;
+  ctx.save();
+  ctx.globalAlpha = 0.18 + 0.25 * p; ctx.strokeStyle = def.ring; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tx, ty, r, 0, 6.283); ctx.stroke();
+  ctx.globalAlpha = 0.12 + 0.22 * p; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(tx, ty, r * (0.35 + 0.35 * p), r * (0.28 + 0.28 * p), 0, 0, 6.283); ctx.fill();
+  if (p < 0.98) {
+    const spr = sprite(kind, 0), blur = sprite(kind, 3.5), dx = Math.cos(Math.atan2(ty - oy, tx - ox)), dy = Math.sin(Math.atan2(ty - oy, tx - ox));
+    for (const [img, back, al] of [[blur, 2.2, 0.25], [blur, 1.1, 0.35], [spr, 0, 1]]) {
+      ctx.save(); ctx.translate(x - dx * back * scale * 0.5, y - dy * back * scale * 0.5); ctx.rotate(ang); ctx.globalAlpha = al * Math.min(1, p * 8 + 0.4);
+      ctx.drawImage(img, -w / 2, -h * (NOSE_Y / H), w, h); ctx.restore();
+    }
+  }
+  ctx.restore();
+}
 export function drawJetFlyby(ctx, drawJet, toScreen, jet, tickF, scale, layer) {
   if (!jetSprite) bakeJet(drawJet);
   const P = jetPose(jet, tickF, scale);

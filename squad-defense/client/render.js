@@ -13,7 +13,7 @@ import { blocksShotAt, heightAt, solidAt } from '../src/map.js';
 import { viewCone, visibleEnemyIds } from '../src/vision.js';
 import { buildMiniTerrain, buildTerrain } from './terrain.js';
 import { createGore } from './gore.js';
-import { drawFallingShell, drawJetFlyby } from './shellfall.js';
+import { drawDroppedBomb, drawFallingShell, drawJetFlyby, jetPose } from './shellfall.js';
 import { drawJet } from '../art/props.js';
 const TAU = Math.PI * 2;
 
@@ -511,7 +511,11 @@ export function createRenderer(canvas, mini) {
         const left = sh.at - state.tick - frac;
         if (sh.done || left <= 0 || left > STRIKE_LEAD || !onScreen(sh.x, sh.y)) continue;
         const [sx, sy] = toScreen(sh.x, sh.y);
-        drawFallingShell(ctx, sx, sy, scale, z.strat, 1 - left / STRIKE_LEAD, sh.blasts ? sh.blasts[0].r : z.splash);
+        const p = 1 - left / STRIKE_LEAD, splash = sh.blasts ? sh.blasts[0].r : z.splash;
+        if (z.jet && sh === z.shells[0]) { // the jet's own drop: leaves the belly at the jet's position and falls to the target
+          const J = jetPose(z.jet, sh.at - STRIKE_LEAD, scale), [ox, oy] = toScreen(J.x, J.y);
+          drawDroppedBomb(ctx, ox, oy, sx, sy, scale, z.strat, p, splash);
+        } else drawFallingShell(ctx, sx, sy, scale, z.strat, p, splash, z.jet ? 0.3 : 1); // the rest of a barrage: submunitions
       }
     }
   }
