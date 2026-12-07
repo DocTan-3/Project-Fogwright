@@ -100,6 +100,18 @@ export function createSfx() {
     active++; live[cat]++; src.onended = () => { active--; live[cat]--; };
     src.start();
   }
+  // incoming-shell whistle: synthesized (no recording yet), a falling band-passed tone over the shell's flight
+  function whistle(e, me) {
+    if (!ctx || ctx.state !== 'running' || !ok('whistle', 400)) return;
+    const loud = me ? Math.max(0.15, 1 - Math.hypot(e.x - me.x, e.y - me.y) / 40) ** 1.5 : 0.6;
+    const dur = Math.max(0.3, (e.lead || 12) / TICK_RATE), t0 = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(2300, t0); o.frequency.exponentialRampToValueAtTime(650, t0 + dur);
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 6;
+    f.frequency.setValueAtTime(2300, t0); f.frequency.exponentialRampToValueAtTime(650, t0 + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.35 * loud, t0 + dur * 0.8); g.gain.linearRampToValueAtTime(0, t0 + dur);
+    o.connect(f); f.connect(g); g.connect(cats.explosions); o.start(t0); o.stop(t0 + dur + 0.02);
+  }
   // how loud a sound at (x, y) is for the listener
   const loudness = (me, who, range) => {
     if (!me || !who || who === me) return 1;
@@ -333,6 +345,7 @@ export function createSfx() {
     onEvent(e, players, me) {
       if (!ctx) return;
       cur.me = me;
+      if (e.type === 'shell_fall') { whistle(e, me); return; }
       if (e.type === 'item_used') { say('grenade_out', players.find((p) => p.id === e.id)); return; }
       if (e.type === 'player_down') { say('medic', players.find((p) => p.id === e.id), (st) => !st.players.find((p) => p.id === e.id)?.alive); return; } // dropped if they were revived already
       if (e.type === 'bug_attack') { if (ok('atk', 90)) { const big = ['heavy', 'boss'].includes(ENEMIES[e.bug]?.role); play(big ? ['bug_low', 0.6, 1] : [Math.random() < 0.4 ? 'bug_alien1' : 'bug_attack', 0.55, bugRate(e.bug)], bugLoud(me, e)); } return; }

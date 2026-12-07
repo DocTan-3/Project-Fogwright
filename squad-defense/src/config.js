@@ -2,6 +2,11 @@
 // Placeholder names only: no setting or lore yet.
 
 export const TICK_RATE = 20;
+export const STRIKE_LEAD = 12; // ticks a strike shell is visible falling (0.6 s) before it hits
+export const JET_STRIKES = ['napalm', 'ironfall', 'hailfall']; // Air Wing runs: the GS-1 flies past first, then the ordnance drops
+export const JET_DROP = 18; // ticks the jet's own bomb takes to fall (it is released from higher up, so it falls longer)
+export const JET_LEAD = 30; // ticks from the jet entering the view to the first hit (the jet is over the target STRIKE_LEAD ticks before it)
+export const leadOf = (id) => (JET_STRIKES.includes(id) ? JET_LEAD : STRIKE_LEAD);
 export const sec = (s) => Math.round(s * TICK_RATE);
 
 export const RULES = {

@@ -4,7 +4,7 @@
 // The darkness outside your squad's view cones is drawn here from the same rules as src/vision.js;
 // bugs outside the squad's sight are not drawn at all.
 
-import { DEVICES, ENEMIES, ITEMS, OPS, RULES, STRATAGEMS, VISION, WEAPONS } from '../src/config.js';
+import { DEVICES, ENEMIES, ITEMS, OPS, RULES, STRATAGEMS, STRIKE_LEAD, JET_DROP, TICK_RATE, VISION, WEAPONS } from '../src/config.js';
 import { drawSoldier, GAME_WEAPON_ART } from '../art/soldier.js';
 import { drawBug } from '../art/bugs.js';
 import { drawCreep, drawStructure } from '../art/base.js';
@@ -15,6 +15,8 @@ import { buildMiniTerrain, buildTerrain } from './terrain.js';
 import { createGore } from './gore.js';
 import { BIOME_STRUCTS, drawBiomeStructure } from './biomeart.js';
 import { BIOME_RULES } from '../src/config.js';
+import { drawDroppedBomb, drawFallingShell, drawJetFlyby, jetPose } from './shellfall.js';
+import { drawJet } from '../art/props.js';
 const TAU = Math.PI * 2;
 
 // [body, barrel, half size in tiles, barrel width]
@@ -153,7 +155,9 @@ export function createRenderer(canvas, mini) {
     gore.drawAir(ctx, V);
     for (const s of state.shots) if (onScreen(s.x, s.y)) drawShot(s, lerp(s));
     drawFx();
+    drawFalling(state, view);
     drawFog(state, me, lerpP);
+    for (const z of state.zones) if (z.kind === 'barrage' && z.jet) drawJetFlyby(ctx, drawJet, toScreen, z.jet, state.tick + jetFrac, scale, 'air');
     drawCursor(view);
     if (live) focusAt = lerpP(live);
     if (!explored || explored.length !== state.map.w * state.map.h || terrainFor !== exploredFor) { setupExplored(state); exploredFor = terrainFor; }
@@ -508,6 +512,29 @@ export function createRenderer(canvas, mini) {
     ctx.strokeStyle = s.team === 'e' ? COLORS.spit : s.kind === 'flamer' ? '#ff8a3c' : COLORS.shot;
     ctx.lineWidth = s.team === 'e' ? 4 : 2;
     ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - s.vx * scale * 0.8, sy - s.vy * scale * 0.8); ctx.stroke();
+  }
+
+  // strike shells in flight: the shell's last STRIKE_LEAD ticks, seen falling from the lens to the ground
+  let lastTick = -1, lastTickMs = 0, jetFrac = 0;
+  function drawFalling(state, view) {
+    const ms = performance.now();
+    if (state.tick !== lastTick) { lastTick = state.tick; lastTickMs = ms; }
+    const frac = jetFrac = Math.min(1, (ms - lastTickMs) / (1000 / TICK_RATE)) * (view.paused ? 0 : 1);
+    const tickF = state.tick + frac;
+    for (const z of state.zones) {
+      if (z.kind !== 'barrage') continue;
+      if (z.jet) drawJetFlyby(ctx, drawJet, toScreen, z.jet, tickF, scale, 'ground');
+      for (const sh of z.shells) {
+        const left = sh.at - state.tick - frac, jetDrop = z.jet && sh === z.shells[0], span = jetDrop ? JET_DROP : STRIKE_LEAD;
+        if (sh.done || left <= 0 || left > span || !onScreen(sh.x, sh.y)) continue;
+        const [sx, sy] = toScreen(sh.x, sh.y);
+        const p = 1 - left / span, splash = sh.blasts ? sh.blasts[0].r : z.splash;
+        if (jetDrop) { // the jet's own drop: leaves the belly at the jet's position and falls to the target
+          const J = jetPose(z.jet, sh.at - JET_DROP, scale), [ox, oy] = toScreen(J.x, J.y);
+          drawDroppedBomb(ctx, ox, oy, sx, sy, scale, z.strat, p, splash);
+        } else drawFallingShell(ctx, sx, sy, scale, z.strat, p, splash, z.jet ? 0.3 : 1); // the rest of a barrage: submunitions
+      }
+    }
   }
 
   function drawFx() {
