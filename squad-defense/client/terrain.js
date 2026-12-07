@@ -197,13 +197,26 @@ export function buildTerrain(map) {
             const a = (wx - q.x) * q.down[0] + (wy - q.y) * q.down[1];
             const s = clamp01(a / 3.6 + 0.5);
             const hiC = topC[Math.min(3, q.lvl)], loC = topC[Math.max(0, Math.min(3, q.lvl - 1))];
-            let nr = mix(mix(hiC[0], loC[0], s), 205, 0.4), ng = mix(mix(hiC[1], loC[1], s), 172, 0.4), nb = mix(mix(hiC[2], loC[2], s), 125, 0.4);
-            // chevrons pointing downhill, and darker rails along the edges, so a ramp reads as a way through
+            // no markings: the slope blends into the ground. Tone eases from the upper level to the lower one
+            // along the slope, the middle of the way is packed dirt a touch lighter and smoother, the sides
+            // break up into scree, and light from the north makes a south-facing slope brighter than a
+            // north-facing one. Collision is unchanged (it is still exactly the opened tiles).
             const bb = -(wx - q.x) * q.down[1] + (wy - q.y) * q.down[0];
-            const fr = ((((a - 0.55 * Math.abs(bb)) + 1.8) / 0.95) % 1 + 1) % 1;
-            if (fr < 0.16) { nr *= 0.62; ng *= 0.62; nb *= 0.62; }
-            else if (fr < 0.26) { nr = mix(nr, 255, 0.2); ng = mix(ng, 238, 0.2); nb = mix(nb, 200, 0.2); }
-            if (rv < 0.62) { nr *= 0.7; ng *= 0.7; nb *= 0.7; }
+            const across = clamp01(Math.abs(bb) / 1.8);
+            const sm = s * s * (3 - 2 * s);
+            let nr = mix(hiC[0], loC[0], sm), ng = mix(hiC[1], loC[1], sm), nb = mix(hiC[2], loC[2], sm);
+            const lit = 1 + 0.16 * (-q.down[1]) * (1 - Math.abs(2 * s - 1)); // facing south = lit
+            const worn = 1 + 0.07 * (1 - across * across);
+            // wheel-and-boot streaks run down the slope (smooth, not blocky), a soft shadow at the upper lip
+            const u = bb * 5, u0 = Math.floor(u), uf = u - u0, us = uf * uf * (3 - 2 * uf);
+            const streak = hashCell(33, u0, 0) * (1 - us) + hashCell(33, u0 + 1, 0) * us;
+            const along = a * 4, a0 = Math.floor(along), af = along - a0, as = af * af * (3 - 2 * af);
+            const brk = hashCell(35, u0, a0) * (1 - as) + hashCell(35, u0, a0 + 1) * as;
+            const sc = (1 - 0.1 * across) * (0.93 + 0.14 * streak * (0.6 + 0.8 * brk));
+            const lip = 1 - 0.22 * clamp01(1 - s * 6) - 0.1 * clamp01(1 - (1 - s) * 5) * 0 + 0.08 * clamp01(1 - (1 - s) * 5);
+            const k = lit * worn * sc * lip;
+            nr *= k; ng *= k; nb *= k;
+            if (rv < 0.62) { const e = 0.9 + 0.1 * (rv - 0.3) / 0.32; nr *= e; ng *= e; nb *= e; }
             r = mix(r, nr * grain, al); gg = mix(gg, ng * grain, al); b = mix(b, nb * grain, al);
           }
         }
