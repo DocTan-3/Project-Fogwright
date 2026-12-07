@@ -63,3 +63,7 @@ status: RULES AND SLOTS APPROVED by Doc 09:41Z. Individual attachments pitched o
 - Spread -35%, range +20%, damage per pellet unchanged. Fire rate -5%. Noise unchanged (20). No tags.
 - Look: short steel tube in the muzzle, narrower than the barrel, two notches, amber band.
 - Inspiration: screw-in choke tubes (Remington Rem-Choke, Mossberg Accu-Choke).
+
+### GR3 Angled Foregrip (grip; AR and SMG types; Combat Engineers page 2, uncommon: 60 scrap + 25 alloy) - APPROVED 2026-12-07 01:22Z
+- Spread -15% while firing, recoil -10%. Reload +10% slower, move speed -3% while carried. No noise change, no tags.
+- Look: short polymer wedge under the handguard, finger grooves, small yellow stripe. Inspiration: Magpul AFG-style foregrips.
