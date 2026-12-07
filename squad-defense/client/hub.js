@@ -744,8 +744,23 @@ export function createHub(canvas, opts) {
   addEventListener('keydown', onKey);
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
   addEventListener('blur', () => keys.clear());
+  // two fingers pinch the zoom; a single tap or touch walks as before
+  const fingers = new Map(); let pinch = null;
+  canvas.addEventListener('pointerup', (e) => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null; });
+  canvas.addEventListener('pointercancel', (e) => { fingers.delete(e.pointerId); pinch = null; });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!fingers.has(e.pointerId)) return;
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (fingers.size === 2) {
+      const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (pinch) zoomWant = Math.max(0.55, Math.min(1.6, zoomWant * (d / pinch)));
+      pinch = d;
+    }
+  });
   canvas.addEventListener('pointerdown', (e) => {
     if (paused) return;
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (fingers.size > 1) { path = null; autoOpen = null; return; }
     const [x, y] = toWorld(e), s = stationAt(x, y);
     const to = s ? [s.x, s.y] : [x, y];
     autoOpen = s ?? null;

@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Squad Defense (working title)</title>
 <style>
   :root { --bg: #0b0d10; --panel: #161b20; --line: #2a3138; --text: #dfe4e8; --dim: #8b959d; --accent: #f2b84b; }
@@ -159,6 +162,38 @@
   .preview canvas { display: block; width: 100%; height: auto; } #previewText { padding: 10px 12px; font-size: 13px; border-top: 1px solid var(--line); line-height: 1.5; }
   .opt.has-ico { display: flex; gap: 12px; align-items: center; } .opt .txt { flex: 1; min-width: 0; }
   .ico { width: 116px; height: 68px; flex: none; background: #11151a; border: 1px solid var(--line); }
+
+  /* ---- tablet: touch controls and bigger tap targets (body.touch is set only when touch is on) ---- */
+  .screen { z-index: 20; } #lobby { z-index: 30; }
+  #touch { position: absolute; inset: 0; z-index: 3; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #touch .tz { display: none; }
+  #touch .stick { position: absolute; width: 128px; height: 128px; margin: -64px 0 0 -64px; border: 2px solid rgba(223,228,232,.28); border-radius: 50%; background: rgba(11,13,16,.28); pointer-events: none; opacity: 0; }
+  #touch .stick.on { opacity: 1; }
+  #touch .stick i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; background: rgba(242,184,75,.55); border: 2px solid var(--accent); border-radius: 50%; }
+  #touch .stick.aim b { position: absolute; inset: 31px; border: 1px dashed rgba(255,255,255,.3); border-radius: 50%; }
+  #touch .stick.aim.fire i { background: rgba(255,106,90,.7); border-color: #ff6a5a; }
+  .tb { position: absolute; padding: 0; min-width: 76px; height: 54px; background: rgba(22,27,32,.86); color: var(--text); border: 1px solid #4b5864; border-bottom: 3px solid #4b5864; border-radius: 0; font-size: 14px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; touch-action: none; }
+  .tb.press { background: #2a2412; border-color: var(--accent); color: var(--accent); }
+  .tb.big { height: 76px; min-width: 96px; border-color: var(--accent); border-bottom-color: var(--accent); } .tb.armed { background: #3a1a14; border-color: #ff6a5a; color: #ff9a8a; }
+  #tbCol { position: absolute; right: 18px; bottom: 150px; display: grid; grid-template-columns: auto auto; gap: 10px; justify-items: end; }
+  #tbCol .tb { position: static; } #tbCol .big { grid-column: 1 / span 2; width: 100%; }
+  #tbPause { bottom: 76px; left: 8px; min-width: 56px; } #tbMap { bottom: 76px; left: 72px; min-width: 64px; }
+  #tbReady { top: 76px; left: 50%; transform: translateX(-50%); min-width: 140px; border-color: var(--accent); }
+  body.touch #game { cursor: default; }
+  body.touch #mini { pointer-events: auto; } body.touch #bottom { z-index: 4; pointer-events: auto; bottom: 6px; gap: 3px; }
+  body.touch .slot { min-width: 86px; padding: 7px 8px; font-size: 12px; } body.touch #bottom .slot[data-key] { min-height: 52px; }
+  body.touch #hint { bottom: 80px; }
+  body.touch #squad { top: 8px; left: 8px; font-size: 13px; }
+  body.touch .keys { display: none; }
+  body.touch button { min-height: 46px; } body.touch button.small { min-height: 42px; padding: 8px 14px; }
+  body.touch .opt { padding: 13px 14px; } body.touch .list .opt { min-height: 66px; }
+  body.touch .seg button { padding: 13px 8px; } body.touch .pills button { padding: 12px 14px; }
+  body.touch input[type=range] { height: 34px; }
+  body.touch input, body.touch select { padding: 10px 10px; font-size: 16px; }
+  body.touch .panel { padding: 8px; } body.touch .pwin { max-width: none; }
+  body.touch #interact { padding: 16px 30px; font-size: 16px; bottom: 28px; }
+  body.touch .gear { padding: 10px 0; }
+  .touchonly { display: none; } body.touch .touchonly { display: block; } body.touch .notouch { display: none; }
   @media (max-width: 800px) { .loadgrid { grid-template-columns: 1fr; } .preview { display: none; } }
 </style>
 </head>
@@ -254,7 +289,8 @@
         <div class="opt"><div class="t">Weapons</div><div class="d">R reload, Q swap. Your view cone comes from the weapon in your hands.</div></div>
         <div class="opt"><div class="t">Support and items</div><div class="d">1 to 5 call in support at the cursor. X and C use backup items.</div></div>
         <div class="opt"><div class="t">Gore</div><div class="d">Blood splatter, corpses and flying parts. Off keeps the screen clean; Low paints kills only; High paints every hit and gibs. <span class="goreSeg"></span></div></div>
-        <div class="opt"><div class="t">Other</div><div class="d">Enter starts the wave early (Hold the base). Esc pauses. Gamepad and touch controls come with the crossplay milestone.</div></div>
+        <div class="opt"><div class="t">Touch controls</div><div class="d">Tablets get them automatically. Left thumb moves (push to the edge to run). Right thumb aims, and pulling past the inner ring fires. Hold Calls and drag to a wedge, lift, then tap the ground. Tap a weapon or item to switch. Tap the minimap for the full map. Force them: <span class="touchSeg"><button type="button" data-t="auto">Auto</button><button type="button" data-t="on">On</button><button type="button" data-t="off">Off</button></span> (reloads the page)</div></div>
+        <div class="opt"><div class="t">Other</div><div class="d">Enter starts the wave early (Hold the base). Esc pauses. Gamepad controls come later.</div></div>
       </div>
     </section>
   </main>

@@ -64,7 +64,7 @@ export function renderTreeMap(el, profile, ui, onChange) {
     const state = taken.has(n.id) ? 'taken' : canAllocate(profile, n.id) ? 'avail' : 'far';
     groups[state].push(nodeShape(n, state, col, ui.sel === n.id));
   }
-  el.innerHTML = `<div class="pts"><b>${left}</b> skill point${left === 1 ? '' : 's'} to spend <span class="dim">· drag to pan, scroll to zoom, click a node</span></div>
+  el.innerHTML = `<div class="pts"><b>${left}</b> skill point${left === 1 ? '' : 's'} to spend <span class="dim">· ${document.body.classList.contains("touch") ? "drag to pan, pinch to zoom, tap a node" : "drag to pan, scroll to zoom, click a node"}</span></div>
     <div class="treelay"><div class="treewrap"><svg class="treesvg" id="treeSvg">
       <defs><filter id="tglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       <radialGradient id="tcore"><stop offset="0" stop-color="#f2b84b" stop-opacity=".35"/><stop offset="1" stop-color="#f2b84b" stop-opacity="0"/></radialGradient></defs>
