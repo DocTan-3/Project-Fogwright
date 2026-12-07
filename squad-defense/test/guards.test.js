@@ -80,3 +80,12 @@ test('Hold the base grows with difficulty and adds optional outposts and derelic
   assert.ok(o.done);
   assert.equal(b.reinforcements, before + 1);
 });
+
+test('Hold the base: every spawn can path to the base, on every difficulty', async () => {
+  const { flowField } = await import('../src/sim.js');
+  for (const d of [1, 2, 3]) for (const seed of ['e1', 'e2', 'e3', 'e4']) {
+    const s = createMission({ seed, mode: 'defense', difficulty: d, players: buildSquad(seed, 4, null, 1) });
+    const flow = flowField(s);
+    for (const sp of s.map.spawns) assert.ok(flow[Math.floor(sp.y) * s.map.w + Math.floor(sp.x)] < Infinity, `${seed} d${d} spawn ${sp.x},${sp.y}`);
+  }
+});

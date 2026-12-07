@@ -28,7 +28,7 @@ export function generateWaves(seed, players, spawnCount, opts = {}) {
       groups.push(type);
     }
     // active spawn points this wave: 1 early, up to all later
-    const active = Math.min(spawnCount, 1 + Math.floor((wave - 1) / 3) + (rand(r) < 0.3 ? 1 : 0));
+    const active = spawnCount; // bugs come in from every edge the map lets them use
     const spawnOrder = [];
     const pool = [...Array(spawnCount).keys()];
     for (let i = 0; i < active; i++) spawnOrder.push(pool.splice(randInt(r, pool.length), 1)[0]);

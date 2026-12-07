@@ -308,7 +308,7 @@ export const OPS = {
 };
 // Hold the base by difficulty: map size, waves, base toughness, optional side objectives
 export const DEFENSE_LEVELS = {
-  1: { w: 48, h: 36, waves: 8, budget: 0.75, ready: 3, boss: 0.28, baseHp: 1.6, outposts: 0, turrets: 0 },
+  1: { w: 48, h: 36, waves: 8, budget: 0.65, ready: 3, boss: 0.28, baseHp: 1.6, outposts: 0, turrets: 0 },
   2: { w: 72, h: 54, waves: 9, budget: 0.95, ready: 2, boss: 0.45, baseHp: 1.9, outposts: 2, turrets: 3 },
   3: { w: 96, h: 72, waves: 10, budget: 0.95, ready: 1, boss: 0.7, baseHp: 2.3, outposts: 3, turrets: 5 },
 };

@@ -11,7 +11,8 @@ test('every spawn and the landing zone can reach the base, and the base area is 
   for (let i = 0; i < 60; i++) {
     const m = generateMap(`seed${i}`);
     const bx = Math.floor(m.base.x), by = Math.floor(m.base.y);
-    assert.equal(m.spawns.length, 3);
+    assert.ok(m.spawns.length >= 8, `seed${i} spawns ${m.spawns.length}`);
+    assert.ok(new Set(m.spawns.map((s) => s.side)).size >= 3, `seed${i} edges`);
     for (const s of m.spawns) assert.ok(reachable(m, Math.floor(s.x), Math.floor(s.y), bx, by), `seed${i} spawn ${s.side}`);
     assert.ok(reachable(m, Math.floor(m.extract.x), Math.floor(m.extract.y), bx, by), `seed${i} extract`);
     for (let y = by - 3; y <= by + 3; y++) for (let x = bx - 3; x <= bx + 3; x++) assert.ok(!isRock(m, x, y));

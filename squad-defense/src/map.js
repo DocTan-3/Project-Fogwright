@@ -37,23 +37,37 @@ export function generateMap(seed, opts = {}) {
   // clear a ring around the base
   clearDisc(tiles, w, h, bx, by, 5.5);
 
-  // spawns on three different edges
-  const sides = shuffled(r, ['left', 'right', 'top', 'bottom']).slice(0, 3);
-  const spawns = sides.map((side) => {
-    let x, y;
-    if (side === 'left') { x = 1; y = 3 + randInt(r, h - 6); }
-    else if (side === 'right') { x = w - 2; y = 3 + randInt(r, h - 6); }
-    else if (side === 'top') { y = 1; x = 3 + randInt(r, w - 6); }
-    else { y = h - 2; x = 3 + randInt(r, w - 6); }
-    clearDisc(tiles, w, h, x, y, 2.2);
-    return { x: x + 0.5, y: y + 0.5, side };
-  });
-
-  const map = { w, h, tiles, base: { x: bx + 0.5, y: by + 0.5 }, spawns, seed: String(seed) };
-  // guarantee connectivity: carve a wobbly corridor from any spawn that cannot reach the base
-  for (const s of spawns) {
-    if (!reachable(map, Math.floor(s.x), Math.floor(s.y), bx, by)) carve(map, r, Math.floor(s.x), Math.floor(s.y), bx, by);
+  // spawns along every edge bugs can actually walk in from: a spawn goes every ~10 tiles of edge, only on
+  // open ground that is connected to the base (a blocked stretch of edge simply gets none, so no bug
+  // ever starts somewhere it cannot leave). Each spawn also needs a one-tile clear ring.
+  const comp = new Uint8Array(w * h);
+  { const q = [by * w + bx]; comp[q[0]] = 1;
+    for (let i = 0; i < q.length; i++) { const k = q[i], x = k % w, y = (k - x) / w;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nk = (y + dy) * w + x + dx; if (x + dx < 0 || y + dy < 0 || x + dx >= w || y + dy >= h || comp[nk] || tiles[nk] !== FLOOR) continue; comp[nk] = 1; q.push(nk); } } }
+  const roomy = (x, y) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (!comp[(y + j) * w + x + i]) return false; return true; };
+  const GAP = 10;
+  const spawns = [];
+  for (const side of ['top', 'bottom', 'left', 'right']) {
+    const len = side === 'top' || side === 'bottom' ? w : h;
+    for (let c = GAP / 2; c < len - 2; c += GAP) {
+      let found = null;
+      for (let off = 0; off <= GAP / 2 - 1 && !found; off++) for (const sgn of [1, -1]) {
+        const t = Math.round(c + sgn * off);
+        if (t < 3 || t > len - 4) continue;
+        const x = side === 'left' ? 1 : side === 'right' ? w - 2 : t, y = side === 'top' ? 1 : side === 'bottom' ? h - 2 : t;
+        const ix = side === 'left' ? 2 : side === 'right' ? w - 3 : x, iy = side === 'top' ? 2 : side === 'bottom' ? h - 3 : y; // one tile in from the border
+        if (comp[iy * w + ix] && roomy(ix, iy)) { found = { x: ix, y: iy }; break; }
+      }
+      if (found) spawns.push({ x: found.x + 0.5, y: found.y + 0.5, side });
+    }
   }
+  if (!spawns.length) { // a sealed-in base (should not happen): fall back to one carved corridor from the left edge
+    const y = 3 + randInt(r, h - 6);
+    spawns.push({ x: 1.5, y: y + 0.5, side: 'left' });
+    clearDisc(tiles, w, h, 1, y, 2.2);
+  }
+  const map = { w, h, tiles, base: { x: bx + 0.5, y: by + 0.5 }, spawns, seed: String(seed) };
+  for (const s of spawns) if (!reachable(map, Math.floor(s.x), Math.floor(s.y), bx, by)) carve(map, r, Math.floor(s.x), Math.floor(s.y), bx, by);
   // extraction landing zone: open ground 9-14 tiles from the base, away from the spawns
   let ex = null;
   for (let tries = 0; tries < 400 && !ex; tries++) {
