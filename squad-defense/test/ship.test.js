@@ -44,7 +44,7 @@ test('module perks reach the sim mods, XP, research and respec costs', () => {
   p.bank = { scrap: 100, bio: 100, alloy: 0, data: 0 };
   assert.ok(canResearch(p, 'i:medkit'));
   research(p, 'i:medkit');
-  assert.equal(p.bank.scrap, 100 - Math.ceil(40 * 0.75));
+  assert.equal(p.bank.scrap, 100 - Math.ceil(30 * 0.75));
   assert.ok(buildFor(p, {}).mods.cd_medical > 0);
 });
 

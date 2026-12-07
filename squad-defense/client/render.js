@@ -4,7 +4,7 @@
 // The darkness outside your squad's view cones is drawn here from the same rules as src/vision.js;
 // bugs outside the squad's sight are not drawn at all.
 
-import { DEVICES, ENEMIES, ITEMS, OPS, RULES, STRATAGEMS, STRIKE_LEAD, JET_DROP, TICK_RATE, VISION, WEAPONS } from '../src/config.js';
+import { BACKPACKS, DEVICES, ENEMIES, ITEMS, OPS, RULES, STRATAGEMS, STRIKE_LEAD, JET_DROP, TICK_RATE, VISION, WEAPONS } from '../src/config.js';
 import { drawSoldier, GAME_WEAPON_ART } from '../art/soldier.js';
 import { drawBug } from '../art/bugs.js';
 import { drawCreep, drawStructure } from '../art/base.js';
@@ -94,7 +94,7 @@ export function createRenderer(canvas, mini) {
     gore.addEvents(state.events);
     for (const e of state.events) {
       if (e.type === 'deflect') fx.push({ kind: 'spark', x: e.x, y: e.y, t: 0, life: 6, color: '#e8eef5' });
-      else if (e.type === 'scrap') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.7, t: 0, life: 10, color: LOOT_COLORS[e.res]?.[0] ?? '#e8c86a' });
+      else if (e.type === 'scrap') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.7, t: 0, life: 10, color: LOOT_COLORS[e.res]?.[0] ?? (e.res?.startsWith('pk_') ? '#ffb340' : '#e8c86a') });
       else if (e.type === 'drop') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 1.2, t: 0, life: 14, color: '#ffd27a' });
       else if (e.type === 'boom') fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#ff9a3c' });
       else if (e.type === 'tank_boom') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 3.2, t: 0, life: 20, color: '#ff5a2a' });
@@ -103,6 +103,9 @@ export function createRenderer(canvas, mini) {
       else if (e.type === 'reinforce') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 1.4, t: 0, life: 16, color: '#7fd0ff' });
       else if (e.type === 'heal' || e.type === 'resupply') fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#7dff9a' });
       else if (e.type === 'ammo') fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#ffe58a' });
+      else if (e.type === 'beacon_land') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 1, t: 0, life: 12, color: '#ffffff' });
+      else if (e.type === 'revive') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 1.6, t: 0, life: 18, color: '#7dff9a' });
+      else if (e.type === 'pod_impact') { fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r * 1.6, t: 0, life: 22, color: '#ffd27a' }); fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#ffffff' }); fx.push({ kind: 'pod', x: e.x, y: e.y, t: 0, life: 50 }); }
       else if (e.type === 'player_down') fx.push({ kind: 'burst', x: e.x, y: e.y, t: 0, life: 16, color: '#fff' });
       else if (e.type === 'device_lost' || e.type === 'wall_down') fx.push({ kind: 'burst', x: e.x, y: e.y, t: 0, life: 12, color: '#aaa' });
       else if (e.type === 'breach_warn') fx.push({ kind: 'warn', x: e.x, y: e.y, t: 0, life: OPS.breachWarn + 10, color: '#ff4a3a' });
@@ -146,6 +149,7 @@ export function createRenderer(canvas, mini) {
     for (const t of state.props) if (onScreen(t.x, t.y)) drawTank(t);
     for (const d of state.devices) if (onScreen(d.x, d.y)) { if (d.dormant) { ctx.save(); ctx.globalAlpha = 0.45; drawDevice(d); ctx.restore(); drawDerelict(d); } else drawDevice(d); }
     drawCalls(state);
+    drawBeacons(state);
     for (const k of state.pickups) if (onScreen(k.x, k.y)) drawPickup(k);
     const seen = visibleEnemyIds(state, me ? me.squad : 1);
     for (const e of state.enemies) if (seen.has(e.id) && onScreen(e.x, e.y)) drawEnemy(e, lerp(e));
@@ -373,12 +377,33 @@ export function createRenderer(canvas, mini) {
     }
   }
 
+  // reinforcement beacons: a white beacon where it landed, then a red warning circle and the falling pod
+  function drawBeacons(state) {
+    const t = now(), P = RULES.pod;
+    for (const b of state.beacons || []) {
+      if (!onScreen(b.x, b.y)) continue;
+      const [sx, sy] = toScreen(b.x, b.y);
+      if (state.tick < b.landAt) { // in flight: a small arc from the thrower
+        const k = 1 - (b.landAt - state.tick) / P.flight, x = b.fromX + (b.x - b.fromX) * k, y = b.fromY + (b.y - b.fromY) * k;
+        const [fx0, fy0] = toScreen(x, y);
+        ctx.fillStyle = '#fff'; circle(fx0, fy0 - Math.sin(k * Math.PI) * scale * 1.6, scale * 0.12); ctx.fill();
+        continue;
+      }
+      const left = b.hitAt - state.tick;
+      if (state.tick >= b.podAt) {
+        ctx.fillStyle = 'rgba(255,60,40,0.18)'; circle(sx, sy, P.radius * scale); ctx.fill();
+        ctx.strokeStyle = '#ff4a3a'; ctx.lineWidth = 2; ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 14); circle(sx, sy, P.radius * scale); ctx.stroke(); ctx.globalAlpha = 1;
+        drawStructure(ctx, sx, sy, art(70), { kind: 'droppod', stage: 'falling', progress: 1 - left / P.warn, t });
+      } else drawStructure(ctx, sx, sy, art(52), { kind: 'beacon', t, progress: 1 - (b.podAt - state.tick) / P.lock });
+    }
+  }
+
   // scrap: a little pile of shards, bigger for bigger caches; support weapons: a crate with a stripe
   function drawPickup(k) {
     const [sx, sy] = toScreen(k.x, k.y);
     const s = scale;
     if (k.kind === 'loot') {
-    const tint = LOOT_COLORS[k.res] ?? LOOT_COLORS.scrap;
+    const tint = LOOT_COLORS[k.res] ?? (k.res.startsWith('pk_') ? ['#ffb340', '#d98a1c'] : LOOT_COLORS.scrap);
       const n = Math.min(5, 1 + Math.floor(k.amount / 6));
       const pulse = 0.85 + 0.15 * Math.sin(performance.now() / 250 + k.id);
       ctx.fillStyle = 'rgba(0,0,0,0.3)'; circle(sx + 2, sy + 3, s * 0.3); ctx.fill();
@@ -390,7 +415,7 @@ export function createRenderer(canvas, mini) {
     } else {
       drawStructure(ctx, sx, sy, art(30), { kind: 'crate', t: now(), seed: k.id });
       ctx.fillStyle = '#ffd27a'; ctx.font = '600 10px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(WEAPONS[k.weapon].name.toUpperCase(), sx, sy - s * 0.6);
+      ctx.fillText((k.kind === 'pack' ? BACKPACKS[k.pack].name : WEAPONS[k.weapon].name).toUpperCase(), sx, sy - s * 0.6);
     }
   }
 
@@ -467,7 +492,20 @@ export function createRenderer(canvas, mini) {
     const r = RULES.playerRadius * scale;
     const [pose, progress] = playerPose(p, x, y);
     if (p.extracted) return;
-    if (!p.alive && state0 && state0.tick - p.downAt > 100) return; // the body clears once the reinforcement is called
+    if (!p.alive && p.gibbed) return; // nothing whole left: the gore layer drew the pieces
+    const downed = !p.alive && state0 && state0.tick < p.downAt + RULES.downTime;
+    if (downed) { // 15 s revive window: a ring that drains amber to red, and the reviver's progress in green
+      const left = (p.downAt + RULES.downTime - state0.tick) / RULES.downTime;
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; circle(sx, sy, r * 1.9); ctx.stroke();
+      ctx.strokeStyle = left > 0.35 ? '#ffb340' : '#ff4a3a';
+      ctx.beginPath(); ctx.arc(sx, sy, r * 1.9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); ctx.stroke();
+      const rv = state0.players.find((q) => q.reviving === p.id);
+      if (rv) { ctx.strokeStyle = '#7dff9a'; ctx.beginPath(); ctx.arc(sx, sy, r * 1.4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, rv.reviveWork / RULES.reviveHold)); ctx.stroke(); }
+      ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(r * 0.9)}px sans-serif`; ctx.textAlign = 'center';
+      ctx.fillText(String(Math.ceil((p.downAt + RULES.downTime - state0.tick) / 20)), sx, sy - r * 2.2); ctx.textAlign = 'start';
+    } else if (!p.alive) { // dead: a body and a white reinforcement marker
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); circle(sx, sy, r * 1.6); ctx.stroke(); ctx.setLineDash([]);
+    }
     const g = p.guns[p.slot];
     drawSoldier(ctx, sx, sy, r * 2 * 2.1, {
       cls: 'cadet',

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_MODS, RULES, SCRAP, STRATAGEMS, TICK_RATE, WEAPONS } from '../src/config.js';
-import { createMission, serialize, stateHash, step, validateLoadout } from '../src/sim.js';
+import { createMission, isDowned, podImpact, serialize, stateHash, step, validateLoadout } from '../src/sim.js';
 import { makeInputs } from '../src/bots.js';
 import { buildSquad, runMission } from '../src/mission.js';
 import { quiet, testMission } from './helpers.js';
@@ -168,30 +168,99 @@ test('charge stratagems run out; utility stratagems recharge', () => {
   }
   assert.equal(napalm.charges, 0);
   assert.equal(p.stats.stratsUsed, STRATAGEMS.napalm.charges);
+  p.alive = true; p.hp = p.maxHp; // the napalm burned the caller down; stand them back up
   step(s, { 1: { strat: { slot: 1, x: p.x, y: p.y } } });
   assert.equal(p.strats[1].charges, null);
   assert.ok(p.strats[1].readyAt > s.tick);
 });
 
-test('downed players come back by spending squad reinforcements', () => {
-  const s = testMission('reinf');
-  quiet(s);
-  const p = s.players[0];
-  const pool = s.reinforcements;
-  p.hp = 1;
-  s.enemies.push({ id: 999, type: 'warrior', x: p.x + 0.5, y: p.y, ox: 0, oy: 0, hp: 9999, maxHp: 9999, cd: 0, dead: false, elite: false, r: 0.42, dmg: 50, broodAt: 0 });
+function hitPlayer(s, p, dmg) {
+  s.enemies.push({ id: 999, type: 'warrior', x: p.x + 0.5, y: p.y, ox: 0, oy: 0, hp: 9999, maxHp: 9999, cd: 0, dead: false, elite: false, r: 0.42, dmg, broodAt: 0 });
   step(s, {});
-  assert.equal(p.alive, false);
   s.enemies = [];
-  for (let i = 0; i < RULES.reinforceDelay + 1; i++) step(s, {});
+}
+
+test('a normal killing blow downs a player for 15 s; a teammate holding E revives them', () => {
+  const s = testMission('down1'); quiet(s);
+  const p = s.players[0], q = s.players[1];
+  p.hp = 1; q.x = p.x + 1; q.y = p.y;
+  hitPlayer(s, p, 50);
+  assert.equal(p.alive, false); assert.equal(p.gibbed, false);
+  assert.ok(isDowned(s, p));
+  step(s, { 2: { interact: true } });
+  for (let i = 0; i < RULES.reviveHold; i++) step(s, {});
   assert.equal(p.alive, true);
-  assert.equal(s.reinforcements, pool - 1);
+  assert.equal(p.hp, Math.ceil(p.maxHp * RULES.reviveHp));
 });
 
-test('squad wiped with no reinforcements loses the mission', () => {
+test('the down timer runs out: no more reviving, only a beacon', () => {
+  const s = testMission('down2'); quiet(s);
+  const p = s.players[0], q = s.players[1];
+  p.hp = 1; q.x = p.x + 1; q.y = p.y; hitPlayer(s, p, 50);
+  for (let i = 0; i < RULES.downTime + 1; i++) step(s, {});
+  assert.equal(isDowned(s, p), false);
+  step(s, { 2: { interact: true } });
+  for (let i = 0; i < RULES.reviveHold + 2; i++) step(s, {});
+  assert.equal(p.alive, false);
+});
+
+test('a hit more than 150% past max HP gibs: no revive window', () => {
+  const s = testMission('gib'); quiet(s);
+  const p = s.players[0];
+  p.hp = 1; hitPlayer(s, p, p.maxHp * 2 + 10);
+  assert.equal(p.alive, false); assert.equal(p.gibbed, true);
+  assert.equal(isDowned(s, p), false);
+  const q = s.players[1];
+  const p2 = s.players[2]; p2.hp = 1; hitPlayer(s, p2, p2.maxHp * 1.2);
+  assert.equal(p2.gibbed, false);
+  assert.equal(q.alive, true);
+});
+
+test('a beacon brings a dead player back by pod: spends 1 reinforcement, 500 dmg in 2 tiles, hurts players, no cooldown', () => {
+  const s = testMission('beacon'); quiet(s);
+  const dead = s.players[0], thrower = s.players[1], bystander = s.players[2];
+  dead.alive = false; dead.hp = 0; dead.downAt = -9999;
+  const pool = s.reinforcements;
+  const tx = thrower.x + 8, ty = thrower.y;
+  const bug = { id: 998, type: 'warrior', x: tx + 1.2, y: ty, ox: 0, oy: 0, hp: 400, maxHp: 400, cd: 0, dead: false, elite: false, r: 0.42, dmg: 1, broodAt: 0 };
+  const far = { ...bug, id: 997, x: tx + 6, y: ty, hp: 400 };
+  bystander.x = tx - 1; bystander.y = ty;
+  step(s, { 2: { strat: { slot: 7, x: tx, y: ty } } });
+  assert.equal(s.beacons.length, 1);
+  assert.equal(s.reinforcements, pool);
+  const total = RULES.pod.flight + RULES.pod.lock + RULES.pod.warn;
+  for (let i = 0; i < total - 2; i++) step(s, {});
+  s.enemies.push(bug, far); // bugs would walk off in 6 s; place them just before impact
+  for (let i = 0; i < 4; i++) step(s, {});
+  assert.equal(dead.alive, true);
+  assert.equal(dead.hp, dead.maxHp);
+  assert.equal(s.reinforcements, pool - 1);
+  assert.equal(bug.dead || bug.hp <= 0, true);
+  assert.ok(far.hp > 0 && !far.dead);
+  assert.equal(bystander.alive, false); // 500 hurts friends too
+  assert.equal(s.beacons.length, 0);
+});
+
+test('a pod delivery is placed after the impact damage', () => {
+  const s = testMission('podorder'); quiet(s);
+  let order = [];
+  const real = s.events;
+  podImpact(s, { x: s.players[0].x + 3, y: s.players[0].y, owner: 1 }, () => { order.push(s.events.some((e) => e.type === 'pod_impact') ? 'after' : 'before'); });
+  assert.deepEqual(order, ['after']);
+});
+
+test('no beacon when nobody is dead, none when the pool is empty', () => {
+  const s = testMission('beacon0'); quiet(s);
+  step(s, { 2: { strat: { slot: 7, x: 5, y: 5 } } });
+  assert.equal(s.beacons.length, 0);
+  s.players[0].alive = false; s.players[0].downAt = -9999; s.reinforcements = 0;
+  step(s, { 2: { strat: { slot: 7, x: 5, y: 5 } } });
+  assert.equal(s.beacons.length, 0);
+});
+
+test('squad wiped loses the mission', () => {
   const s = testMission('wipe');
   quiet(s);
-  s.reinforcements = 0;
   for (const p of s.players) { p.alive = false; p.hp = 0; }
   step(s, {});
   assert.equal(s.result, 'lose');

@@ -7,7 +7,7 @@ import { rand, randInt } from './rng.js';
 import { ENEMIES, ITEMS, PERSONALITIES, RULES, STRATAGEMS, WEAPONS } from './config.js';
 import { isRock, fireClear } from './map.js';
 import { distanceTo, tracePath } from './pathing.js';
-import { baseDist, deploySpots, flowField, inBase } from './sim.js';
+import { baseDist, deploySpots, flowField, inBase, isDowned, needsPod } from './sim.js';
 import { visibleEnemyIds } from './vision.js';
 
 export function botInput(state, p) {
@@ -57,6 +57,20 @@ export function botInput(state, p) {
   } else if (!hurt && !p.carrying && !p.guns[2]) {
     const tube = state.pickups.find((k) => k.kind === 'weapon' && WEAPONS[k.weapon].disposable && dist(k, p) < 5);
     if (tube) goal = { x: tube.x, y: tube.y };
+  }
+  // a downed squadmate: go and revive them unless bugs are right on top of us
+  const downedMate = state.players.filter((q) => q !== p && isDowned(state, q) && dist(q, p) < 22).sort((a, b) => dist(a, p) - dist(b, p))[0];
+  if (downedMate && near > 3 && !(state.phase === 'extract')) {
+    goal = { x: downedMate.x, y: downedMate.y };
+    if (dist(p, downedMate) < 1.5) { inp.interact = true; inp.mx = 0; inp.my = 0; inp.fire = false; }
+    else if (!target) inp.interact = false;
+  }
+  // a dead squadmate: throw a reinforcement beacon when it is calm, clear of friends
+  if (think && !inp.strat && state.reinforcements > 0 && near > 7 && !p.reviving && state.players.some((q) => needsPod(state, q))) {
+    for (let k = 0; k < 8; k++) {
+      const a = (k + p.id) * Math.PI / 4, bx = p.x + Math.cos(a) * 5, by = p.y + Math.sin(a) * 5;
+      if (state.players.every((m) => !m.alive || dist(m, { x: bx, y: by }) > 3.5) && !isRock(state.map, Math.floor(bx), Math.floor(by))) { inp.strat = { slot: 7, x: bx, y: by }; break; }
+    }
   }
   // hurt and cautious: fall back to the squad (or the medic) and stay out of melee
   if (hurt && P.caution > 0.4) {

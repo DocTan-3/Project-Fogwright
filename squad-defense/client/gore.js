@@ -370,6 +370,7 @@ export function createGore() {
       } else if (e.type === 'kill') onKill(e);
       else if (e.type === 'player_hit') playerBlood(e);
       else if (e.type === 'player_down') playerDown(e);
+      else if (e.type === 'player_gib') playerGib(e);
     }
   }
 
@@ -387,6 +388,20 @@ export function createGore() {
     }
     budget -= n;
     if (rnd() < 0.6) wetBlob(e.x + gauss() * 0.3, e.y + gauss() * 0.3, 0.12 + 0.08 * k, ich, 0.6);
+  }
+  // too much overkill: nothing whole is left. A huge burst of heavy gibs and a wide red pool.
+  function playerGib(e) {
+    srcH = hAt(e.x, e.y);
+    const power = Math.min(3, e.dmg / e.max);
+    for (let i = 0; i < 18; i++) {
+      const g0 = makeGib({ x: e.x, y: e.y, dx: Math.cos(i), dy: Math.sin(i), kind: 'blast', enemy: 'player' }, 0.45, i, 18, power);
+      g0.vz *= 1.25; g0.shape = ['leg', 'chunk', 'chunk', 'plate'][i & 3];
+      if (air.length >= cfg.gibs) stampLanding({ ...g0, x: e.x + gauss() * 0.6, y: e.y + gauss() * 0.6 }, true); else air.push(g0);
+    }
+    wetBlob(e.x, e.y, 1.5, RED, 0.8);
+    for (let i = 0; i < 9; i++) { const a = rnd() * TAU, dd = 0.5 + rnd() * 1.6; wetBlob(e.x + Math.cos(a) * dd, e.y + Math.sin(a) * dd, 0.3 + rnd() * 0.35, RED, 0.7); }
+    for (let i = 0; i < 40; i++) { const a = rnd() * TAU, dist = 0.6 + rnd() * 2.8; const x = e.x + Math.cos(a) * dist, y = e.y + Math.sin(a) * dist; if (lands(x, y)) wetDrop(x, y, a, 0.1, 0.03 + rnd() * 0.04, RED); }
+    budget -= 60;
   }
   function playerDown(e) {
     srcH = hAt(e.x, e.y);

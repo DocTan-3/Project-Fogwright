@@ -17,7 +17,7 @@
 import { hitMult } from './armor.js';
 import { makeRng, rand, randInt, randPick } from './rng.js';
 import {
-  BACKPACKS, BACKPACK_IDS, DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TIERS, DEFENSE_LEVELS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
+  BACKPACKS, BACKPACK_IDS, PACK_DIVS, PACKS, packKey, zeroLoot, DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TIERS, DEFENSE_LEVELS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
   STRATAGEM_IDS, TICK_RATE, WEAPONS, BIOME_RULES, BIOMES, headcountScale, ATTACHMENTS, PERKS, weaponFor, difficultyLevel, leadOf, JET_STRIKES,
 } from './config.js';
 import { FLOOR, WALL, generateMap, isRock, heightAt, blocksShotAt, solidAt, fireClear } from './map.js';
@@ -124,7 +124,7 @@ export function createMission(opts) {
     calls: [],
     zones: [], // thrown items working on the ground: fuses, cloud, decoy
     pickups: [], // loot (scrap and R&D resources) and dropped support weapons
-    banked: { scrap: 0, bio: 0, alloy: 0, data: 0 }, // loot carried onto the dropship
+    banked: zeroLoot(), // loot carried onto the dropship
     tier: opts.tier ?? null,
     tierHp: tier ? tier.hp : 1,
     tierBudget: tier ? tier.budget : 1,
@@ -132,6 +132,7 @@ export function createMission(opts) {
     phase: op ? 'op' : 'prep', // defense: prep -> wave -> intermission -> ... -> extract; op: op -> extract
     phaseEndsAt: op ? 0 : RULES.prepTicks,
     reinforcements: op ? OPS.reinforcements : RULES.reinforcements(n),
+    beacons: [],
     extract: { x: map.extract.x, y: map.extract.y, r: op ? OPS.extract.radius : RULES.extractRadius, calledAt: 0, arriveAt: 0, nextTrickle: 0 },
     extracted: 0,
     waveIndex: 0,
@@ -145,6 +146,7 @@ export function createMission(opts) {
   };
   if (op) setupOperation(state, opts); else setupSides(state, opts.difficulty == null ? {} : dl);
   scatterScrap(state, op);
+  scatterPacks(state, op, level);
   opts.players.forEach((p, i) => {
     const mods = { ...DEFAULT_MODS, ...(p.mods || {}) };
     const lo = validateLoadout(p.loadout, mods);
@@ -162,7 +164,7 @@ export function createMission(opts) {
       carrying: false,
       loadout: lo,
       x: pos.x, y: pos.y, fx: 1, fy: 0,
-      hp: maxHp, maxHp, alive: true, downAt: 0, extracted: false,
+      hp: maxHp, maxHp, alive: true, downAt: 0, gibbed: false, reviving: 0, reviveWork: 0, extracted: false,
       stamina: maxStamina(mods), restAt: 0, exhausted: false, running: false,
       slot: lo.primary === 'shield' ? 1 : 0, // with a shield in the off hand you fight with the secondary
       shield: lo.primary === 'shield' ? { hp: WEAPONS.shield.shieldDef.hp, until: 0 } : null,
@@ -172,7 +174,7 @@ export function createMission(opts) {
       items: lo.items.map((id) => { const n = itemMax(mods, id) + (lo.backpack === 'triage' && ['medkit', 'mend'].includes(id) ? 1 : 0); return { id, charges: n, max: n }; }), // Triage Pack: healing items +1 charge
       strats: lo.stratagems.map((id) => ({ id, readyAt: 0, charges: STRATAGEMS[id].kind === 'charge' ? STRATAGEMS[id].charges + (mods.charges ?? 0) : null })),
       itemCd: 0,
-      loot: { scrap: 0, bio: 0, alloy: 0, data: 0 }, // carried: dropped on death, banked on extraction
+      loot: zeroLoot(), // carried: dropped on death, banked on extraction
       stats: { kills: 0, damage: 0, deviceDamage: 0, teamDamage: 0, deaths: 0, devicesPlaced: 0, itemsUsed: 0, stratsUsed: 0, shots: 0 },
     });
   });
@@ -318,6 +320,7 @@ export function step(state, inputs = {}) {
   if (state.tick % TICK_RATE === 0) medicAura(state);
   updateDrones(state);
   updateCalls(state);
+  updateBeacons(state);
   for (const ev of state.events) if (ev.noise && ev.x !== undefined && ev.item !== 'decoy') addNoise(state, ev.x, ev.y, ev.noise, 3);
   if (state.noises) state.noises = state.noises.filter((n) => n.until > state.tick);
   updateZones(state);
@@ -329,7 +332,7 @@ export function step(state, inputs = {}) {
   cleanup(state);
   if (state.result) return state;
   if (state.base && state.base.hp <= 0) { state.base.hp = 0; endMission(state, 'lose', 'base destroyed'); }
-  else if (state.reinforcements <= 0 && state.players.every((p) => !p.alive)) endMission(state, 'lose', 'squad wiped out');
+  else if (state.players.every((p) => !p.alive && !p.extracted) && !state.beacons.length) endMission(state, 'lose', 'squad wiped out');
   else if (state.tick >= MAX_TICKS) endMission(state, 'lose', 'timeout');
   return state;
 }
@@ -427,9 +430,10 @@ function updatePlayer(state, p, inp) {
   const t = state.tick;
   if (!p.alive) {
     p.manning = 0;
-    if (t >= p.downAt + RULES.reinforceDelay && state.reinforcements > 0) reinforce(state, p);
     return;
   }
+  if (inp.interact && !p.manning && !p.reviving) { const q = reviveTarget(state, p); if (q) { p.reviving = q.id; p.reviveWork = 0; } }
+  if (p.reviving) tickRevive(state, p);
   if (p.itemCd > 0) p.itemCd--;
   // Picket Gun manning: E at your own gun takes the controls; it then fires where you aim.
   if (inp.interact && !p.manning && startRepair(state, p)) { /* repairing a derelict turret */ } else if (inp.interact && !p.manning) {
@@ -531,7 +535,7 @@ function updatePlayer(state, p, inp) {
   }
   if (inp.ready && (state.phase === 'prep' || state.phase === 'intermission')) state.phaseEndsAt = Math.min(state.phaseEndsAt, t + 1);
   if (inp.item === 0 || inp.item === 1) useItem(state, p, inp.item, inp);
-  if (inp.strat) callStratagem(state, p, inp.strat.slot, inp.strat.x, inp.strat.y);
+  if (inp.strat) { if (inp.strat.slot === 7) throwBeacon(state, p, inp.strat.x, inp.strat.y); else callStratagem(state, p, inp.strat.slot, inp.strat.x, inp.strat.y); }
 }
 
 // Healing aura (Lifeline notables, nano-heart): once a second, squadmates near a living source
@@ -557,14 +561,13 @@ function updateDrones(state) {
     if (!p.alive) { p.drone = null; continue; }
     const dx = p.x + 0.8 - d.x, dy = p.y - 0.8 - d.y, L = Math.hypot(dx, dy);
     if (L > 0.3) { const sp = Math.min(L, 0.3); d.x += dx / L * sp; d.y += dy / L * sp; }
-    const downed = state.players.find((q) => !q.alive && !q.extracted && dist2(q, d) <= 36);
+    const downed = state.players.find((q) => isDowned(state, q) && dist2(q, d) <= 36);
     if (downed) {
       d.work++; d.target = downed.id;
       const sc = squadHas(state, 'second_chance', p.squad);
       if (d.work >= Math.round((sc && !state.revived ? 30 : 60) * (p.backpack === 'triage' ? 0.75 : 1))) {
-        downed.alive = true; downed.hp = Math.ceil(downed.maxHp * (sc ? 0.6 : 0.3)); d.work = 0; state.revived = (state.revived || 0) + 1;
+        reviveNow(state, downed, sc ? 0.6 : RULES.reviveHp); d.work = 0;
         haste(state, p, 0.3, 8);
-        state.events.push({ type: 'revive', id: downed.id, x: downed.x, y: downed.y });
       }
       continue;
     }
@@ -577,27 +580,84 @@ function updateDrones(state) {
   }
 }
 
-// Reinforcement: spend one squad reinforcement and drop the player in a pod next to a living
-// squadmate (or at the base). The pod landing hurts bugs underneath it.
-function reinforce(state, p) {
+// ---- Down, revive, reinforcement beacon and drop pod -------------------------------------
+// Hit to 0 HP: downed for RULES.downTime ticks. A teammate holds E beside them to revive. Time out
+// and they are dead; only a reinforcement beacon brings them back. A hit past 150% overkill gibs.
+export const isDowned = (state, p) => !p.alive && !p.extracted && !p.gibbed && state.tick < p.downAt + RULES.downTime;
+export const needsPod = (state, p) => !p.alive && !p.extracted && !isDowned(state, p) && !state.beacons.some((b) => b.target === p.id);
+
+function reviveTarget(state, p) {
+  let best = null, bd = RULES.reviveRange ** 2;
+  for (const q of state.players) {
+    if (q === p || !isDowned(state, q) || state.players.some((m) => m !== p && m.reviving === q.id)) continue;
+    const d = dist2(p, q); if (d <= bd) { bd = d; best = q; }
+  }
+  return best;
+}
+function tickRevive(state, p) {
+  const q = state.players.find((m) => m.id === p.reviving);
+  if (!q || !isDowned(state, q) || dist2(p, q) > (RULES.reviveRange + 0.4) ** 2) { p.reviving = 0; return; }
+  p.reviveWork++;
+  const sc = squadHas(state, 'second_chance', p.squad);
+  if (p.reviveWork >= RULES.reviveHold * (sc && !state.revived ? 0.5 : 1)) {
+    reviveNow(state, q, sc ? 0.6 : RULES.reviveHp); p.reviving = 0; p.stats.revives = (p.stats.revives || 0) + 1;
+  }
+}
+function reviveNow(state, q, frac) {
+  q.alive = true; q.hp = Math.ceil(q.maxHp * frac); q.reviving = 0; q.gibbed = false;
+  state.revived = (state.revived || 0) + 1;
+  state.events.push({ type: 'revive', id: q.id, x: q.x, y: q.y });
+}
+
+// The Reinforce call (always available): throw a beacon at x,y; it lands, locks on, then the pod falls
+// for the longest-dead player. One squad reinforcement is spent when the pod lands.
+function throwBeacon(state, p, x, y) {
+  if (!p.alive || state.reinforcements <= 0) return;
+  const target = state.players.filter((q) => needsPod(state, q)).sort((a, b) => a.downAt - b.downAt)[0];
+  if (!target) return;
+  const d = norm(x - p.x, y - p.y), reach = Math.min(d.l, RULES.pod.range);
+  let bx = p.x + d.x * reach, by = p.y + d.y * reach;
+  if (solidForPlayer(state, bx, by, 0.3)) { const s = freeTileNear(state, bx, by); if (s) { bx = s.tx + 0.5; by = s.ty + 0.5; } else { bx = p.x; by = p.y; } }
+  const P = RULES.pod, t = state.tick;
+  state.beacons.push({ id: state.nextId++, target: target.id, owner: p.id, x: bx, y: by, fromX: p.x, fromY: p.y, landAt: t + P.flight, podAt: t + P.flight + P.lock, hitAt: t + P.flight + P.lock + P.warn, warned: false, landed: false });
+  state.events.push({ type: 'beacon_throw', id: p.id, x: p.x, y: p.y, tx: bx, ty: by });
+}
+
+function updateBeacons(state) {
+  for (const b of state.beacons) {
+    const t = state.tick;
+    if (!b.landed && t >= b.landAt) { b.landed = true; addNoise(state, b.x, b.y, 10, 2); state.events.push({ type: 'beacon_land', x: b.x, y: b.y }); }
+    if (!b.warned && t >= b.podAt) { b.warned = true; state.events.push({ type: 'pod_warn', x: b.x, y: b.y, r: RULES.pod.radius, ticks: RULES.pod.warn }); }
+    if (t >= b.hitAt) { b.done = true; podImpact(state, b); }
+  }
+  state.beacons = state.beacons.filter((b) => !b.done);
+}
+
+// Impact first (500 damage, armor pierce 5, 2 tiles, hurts everything), THEN whatever the pod carries
+// appears, so it can never be hit by its own landing.
+export function podImpact(state, b, deliver = null) {
+  const P = RULES.pod, { x, y } = b;
+  const hit = { ap: P.ap, x, y, kind: 'blast' };
+  for (const e of state.enemies) {
+    if (e.dead) continue;
+    const rr = P.radius + e.r;
+    if ((e.x - x) ** 2 + (e.y - y) ** 2 <= rr * rr) damageEnemy(state, e, P.dmg, b.owner || 0, 'pod', true, hit);
+  }
+  for (const q of state.players) if (q.alive && (q.x - x) ** 2 + (q.y - y) ** 2 <= (P.radius + RULES.playerRadius) ** 2) damagePlayer(state, q, P.dmg);
+  for (const d of state.devices) if (!d.dead && (d.x - x) ** 2 + (d.y - y) ** 2 <= (P.radius + 0.5) ** 2) d.hp -= P.dmg, d.hp <= 0 && (d.dead = true, state._dirty = true);
+  addNoise(state, x, y, P.noise, 4);
+  state.events.push({ type: 'pod_impact', x, y, r: P.radius });
+  if (deliver) deliver(); else landPlayer(state, b);
+}
+
+function landPlayer(state, b) {
+  const p = state.players.find((q) => q.id === b.target);
+  if (!p || p.alive || state.reinforcements <= 0) return;
   state.reinforcements--;
-  const anchor = state.players.find((q) => q.alive) || null;
-  let x, y;
-  if (anchor) {
-    const spot = freeTileNear(state, anchor.x + 1, anchor.y);
-    x = spot ? spot.tx + 0.5 : anchor.x; y = spot ? spot.ty + 0.5 : anchor.y;
-  } else {
-    const pos = state.mode === 'op' ? dropPoint(state, p.id - 1 + state.tick) : spawnPoint(state, p.id - 1 + state.tick);
-    x = pos.x; y = pos.y;
-  }
-  p.x = x; p.y = y;
-  if (solidForPlayer(state, p.x, p.y, RULES.playerRadius)) {
-    const c = state.base ? { x: state.base.x, y: state.base.y + RULES.baseHalf + 0.6 } : state.map.drop;
-    p.x = c.x; p.y = c.y;
-  }
-  p.hp = p.maxHp; p.alive = true;
+  const s = freeTileNear(state, b.x, b.y);
+  p.x = s ? s.tx + 0.5 : b.x; p.y = s ? s.ty + 0.5 : b.y;
+  p.hp = p.maxHp; p.alive = true; p.gibbed = false; p.reviving = 0;
   for (const g of p.guns) if (g) { g.reloadLeft = 0; refillGun(g); rigGun(p, g); }
-  explode(state, p.x, p.y, 1.2, 80, p.id, 'pod', false, 4);
   state.events.push({ type: 'reinforce', id: p.id, x: p.x, y: p.y });
 }
 
@@ -828,12 +888,20 @@ function updateCalls(state) {
       }
     } else if (def.deploy) {
       deploy(state, c, def.deploy);
+    } else if (def.pack && !def.weapon) {
+      const spot = freeTileNear(state, c.x, c.y);
+      if (spot) state.pickups.push({ id: state.nextId++, kind: 'pack', pack: def.pack, x: spot.tx + 0.5, y: spot.ty + 0.5, owner: c.owner, ownerUntil: state.tick + TICK_RATE * 10 }); // the caller's for 10 s, like a support weapon
+      state.events.push({ type: 'drop', x: c.x, y: c.y });
     } else if (def.weapon) {
       // disposable tubes are free for anyone; other support weapons are the caller's for 10 s
       const shared = WEAPONS[def.weapon].disposable;
       for (let i = 0; i < (def.count ?? 1); i++) {
         const spot = freeTileNear(state, c.x + i * 0.9, c.y);
         if (spot) state.pickups.push({ id: state.nextId++, kind: 'weapon', weapon: def.weapon, x: spot.tx + 0.5, y: spot.ty + 0.5, owner: shared ? 0 : c.owner, ownerUntil: shared ? 0 : state.tick + TICK_RATE * 10 });
+      }
+      if (def.pack) { // the Pike arrives with the backpack it needs
+        const spot = freeTileNear(state, c.x + 1.8, c.y);
+        if (spot) state.pickups.push({ id: state.nextId++, kind: 'pack', pack: def.pack, x: spot.tx + 0.5, y: spot.ty + 0.5, owner: c.owner, ownerUntil: state.tick + TICK_RATE * 10 });
       }
       state.events.push({ type: 'drop', x: c.x, y: c.y });
     }
@@ -891,9 +959,40 @@ function scatterScrap(state, op) {
   }
 }
 
+// Optional data packs (Doc, 2026-12-07): a few per mission, each for a random R&D division, off the beaten path.
+function scatterPacks(state, op, level) {
+  const { map } = state;
+  const from = op ? map.drop : map.base;
+  const reach = distanceTo(map, Math.floor(from.x), Math.floor(from.y), () => false);
+  const n = (op ? PACKS.opPerMission : PACKS.perMission)[Math.max(0, Math.min(2, level - 1))];
+  for (let tries = 0, placed = 0; placed < n && tries < 600; tries++) {
+    const tx = randInt(state.rng, map.w), ty = randInt(state.rng, map.h);
+    const k = ty * map.w + tx;
+    if (map.tiles[k] !== FLOOR || !(reach[k] < Infinity) || reach[k] < (op ? 12 : 8)) continue;
+    if (state.pickups.some((q) => Math.abs(q.x - tx) + Math.abs(q.y - ty) < 6)) continue;
+    dropLoot(state, tx + 0.5, ty + 0.5, packKey(PACK_DIVS[randInt(state.rng, PACK_DIVS.length)]), PACKS.pickupAmount);
+    placed++;
+  }
+}
+
 export function dropScrap(state, x, y, amount) { dropLoot(state, x, y, 'scrap', amount); }
 export function dropLoot(state, x, y, res, amount) {
   if (amount > 0) state.pickups.push({ id: state.nextId++, kind: 'loot', res, amount, x, y });
+}
+
+// Put a called-in backpack on: its modifiers come on with it, the old pack's go away (Doc, 2026-12-07).
+function packMods(p, id, sign) {
+  const m = BACKPACKS[id]?.mods; if (!m) return;
+  p.mods = { ...p.mods };
+  for (const [k, v] of Object.entries(m)) p.mods[k] = (p.mods[k] ?? 0) + sign * v;
+}
+function wearPack(p, id) {
+  packMods(p, p.backpack, -1);
+  if (p.backpack === 'triage') for (const it of p.items) if (['medkit', 'mend'].includes(it.id)) { it.max--; it.charges = Math.min(it.charges, it.max); }
+  p.backpack = id;
+  packMods(p, id, 1);
+  if (id === 'triage') for (const it of p.items) if (['medkit', 'mend'].includes(it.id)) { it.max++; it.charges++; }
+  p.look = { ...(p.look ?? {}), backpack: id };
 }
 
 function updatePickups(state) {
@@ -906,6 +1005,11 @@ function updatePickups(state) {
         p.loot[k.res] += k.amount;
         k.taken = true;
         state.events.push({ type: 'scrap', id: p.id, res: k.res, amount: k.amount, x: k.x, y: k.y });
+      } else if (k.kind === 'pack') {
+        if (p.backpack === k.pack || (k.owner && k.owner !== p.id && state.tick < k.ownerUntil)) continue;
+        wearPack(p, k.pack);
+        k.taken = true;
+        state.events.push({ type: 'pickup', id: p.id, pack: k.pack, x: k.x, y: k.y });
       } else if (k.kind === 'weapon') {
         if (p.guns[2]?.id === k.weapon || (k.owner && k.owner !== p.id && state.tick < k.ownerUntil)) continue;
         // support weapons go in the third slot (it replaces whatever was there)
@@ -1219,7 +1323,7 @@ function friendlyHit(state, p, dmg, ownerId) {
 
 const shieldUp = (state, p) => p.shield && p.shield.hp > 0;
 // A raised shield soaks hits that come from the front 120 degrees; sides, rear, blasts and friendly fire go through.
-function damagePlayer(state, p, dmg, src = null) {
+export function damagePlayer(state, p, dmg, src = null) {
   if (!p.alive) return;
   if (src && p.shield && shieldUp(state, p)) {
     const d = norm(src.x - p.x, src.y - p.y);
@@ -1235,11 +1339,13 @@ function damagePlayer(state, p, dmg, src = null) {
   p.hp -= taken;
   state.events.push({ type: 'player_hit', x: p.x, y: p.y, dmg: taken, max: p.maxHp }); // look-only (client blood)
   if (p.hp <= 0) {
-    p.hp = 0; p.alive = false; p.downAt = state.tick;
+    const gib = -p.hp > p.maxHp * RULES.gibOverkill;
+    p.hp = 0; p.alive = false; p.downAt = state.tick; p.gibbed = gib; p.reviving = 0;
     p.stats.deaths++;
+    if (gib) state.events.push({ type: 'player_gib', id: p.id, x: p.x, y: p.y, dmg: taken, max: p.maxHp });
     for (const res of LOOT_TYPES) dropLoot(state, p.x, p.y, res, p.loot[res]); // like samples: the squad has to go back for it
     if (p.guns[2]?.id && WEAPONS[p.guns[2].id].disposable) { p.guns[2] = null; if (p.slot === 2) p.slot = 0; } // an unfired tube is lost
-    p.loot = { scrap: 0, bio: 0, alloy: 0, data: 0 };
+    p.loot = zeroLoot();
     state.events.push({ type: 'player_down', id: p.id, x: p.x, y: p.y });
   }
 }

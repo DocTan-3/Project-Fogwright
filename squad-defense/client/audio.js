@@ -197,6 +197,10 @@ export function createSfx() {
     bugs_incoming: { gap: 60, ttl: 6, prio: 0, fight: true }, contact_left: { gap: 40, ttl: 3, prio: 0, fight: true }, contact_right: { gap: 40, ttl: 3, prio: 0, fight: true },
     extraction_ready: { gap: 60, ttl: 10, prio: 1 }, need_ammo: { gap: 90, ttl: 8, prio: 0 },
   };
+  // Idle chatter (Doc approved all ten, 2026-12-07): a teammate speaks when it has been quiet for a while.
+  const IDLE_LINES = ['all_clear', 'dont_like_quiet', 'eyes_open', 'hold_the_line', 'keep_moving', 'nothing_on_radar', 'quiet_out_here', 'stay_close', 'stay_sharp', 'watch_corners'];
+  for (const n of IDLE_LINES) LINES[`idle_${n}`] = { gap: 240, ttl: 4, prio: 0, idle: true };
+  let lastIdle = 0;
   const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const said = new Map(); // `${player}:${line}` -> time
   const lastByPlayer = new Map();
@@ -209,13 +213,14 @@ export function createSfx() {
     if (!ctx || ctx.state !== 'running' || !p || !cur.me || p === cur.me) return; // your own character stays quiet; teammates call things out
     const f = FREQ[freq], def = LINES[line], t = nowMs();
     if (!f) return; // voices off
+    if (def.idle && t - lastIdle < 45000) return; // idle chatter at most every 45 s
     if (def.routine && !f.routine) return; // routine lines (reloads, grenades) only at normal
     if (def.prio === 0 && t - lastLine < f.global * 1000) return; // one line in any window; whatever comes first wins
     if (def.fight) { if (fightSaid.has(line === 'bugs_incoming' ? 'big' : 'contact')) return; } // once per fight
     if (t - (said.get(p.id + ':' + line) ?? -1e9) < def.gap * f.scale * 1000) return;
     if (t - (lastByPlayer.get(p.id) ?? -1e9) < 30000 * (f.scale > 1 ? 1 : 0.5) && def.prio === 0) return; // each teammate speaks rarely
     if (loudness(cur.me, p, 32) < 0.04 && line !== 'extraction_ready') return; // too far to be heard
-    said.set(p.id + ':' + line, t); lastByPlayer.set(p.id, t); lastLine = t;
+    said.set(p.id + ':' + line, t); lastByPlayer.set(p.id, t); lastLine = t; if (def.idle) lastIdle = t;
     if (def.fight) fightSaid.add(line === 'bugs_incoming' ? 'big' : 'contact');
     const entry = { name: `say_${p.id % 2 ? 'f' : 'm'}_${line}`, p, prio: def.prio, until: t + def.ttl * 1000, valid };
     if (def.prio > 0) { // urgent: ahead of every waiting normal line; a full queue drops its last
@@ -268,6 +273,8 @@ export function createSfx() {
     // the way out is open: the build phase ended with the landing zone live, or every objective is done
     const ready = state.phase === 'extract' || (state.op && state.op.objectives.length && state.op.objectives.every((o) => o.done));
     if (ready && !extractSaid && mates.length) { extractSaid = true; say('extraction_ready', mates[0]); }
+    // quiet for 20 s with no bug near anyone: one teammate says an idle line
+    if (fightQuietSince !== null && nowMs() - fightQuietSince > 20000 && mates.length && !speaking) say(`idle_${IDLE_LINES[Math.floor(Math.random() * IDLE_LINES.length)]}`, mates[Math.floor(Math.random() * mates.length)]);
     void downedFirst;
   }
   // ---- Ambience: six background beds and two skitter layers, all looping with random offsets ----

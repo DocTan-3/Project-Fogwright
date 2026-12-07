@@ -2,6 +2,7 @@
 // only a row of stats. Weapons reuse the soldier art's own gun drawings; armor and helmets draw the
 // soldier wearing them; items, support calls and implants are drawn here. Everything is canvas.
 
+import { STRATAGEMS } from '../src/config.js';
 import { drawPackSide } from '../art/packs.js';
 import { drawGunIcon, drawSoldier, GAME_WEAPON_ART } from '../art/soldier.js';
 
@@ -86,6 +87,9 @@ const CYBER = {
 
 // Draw `id` of `kind` (weapon | item | strat | armor | helmet | cyber) centered in a w x h box.
 export function drawGear(ctx, kind, id, w, h) {
+  if (kind === 'strat' && STRATAGEMS[id]?.pack && !STRATAGEMS[id].weapon) { kind = 'backpack'; id = STRATAGEMS[id].pack; } // backpack calls show the pack
+  if (kind === 'strat' && STRATAGEMS[id]?.weapon && !STRAT[id]) { kind = 'weapon'; id = STRATAGEMS[id].weapon; }
+
   ctx.save(); ctx.clearRect(0, 0, w, h);
   ctx.translate(w / 2, h / 2);
   if (kind === 'weapon') drawGunIcon(ctx, 0, 0, Math.min(w - 4, h * 3.2), GAME_WEAPON_ART[id] ?? 'rifle', 'side', h - 6);
