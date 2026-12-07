@@ -352,6 +352,9 @@ function weakSpot(S, x, y, rx, ry) {
 }
 // Thick front armor: a bevelled plate over the front of a segment, wrapping the sides.
 // Elites get a second, heavier layer.
+// Plate colour by armor level, so how tough a plate is reads at a glance: 1 bone-tan, 2 steel, 3 dark gunmetal, 4 pale ceramic.
+const PLATE_TINT = [null, '#c4ae7e', '#8392a1', '#3d4856', '#d4d8dc'];
+const plateCol = (S, lv, amt = 0.72) => mix(S.pal.plate, PLATE_TINT[Math.min(4, Math.max(1, lv))], amt);
 function armorPlate(S, x, y, rx, ry, cover = 1.25, layersOverride = 0, wornFlag = 0) {
   const { c, P, pal } = S;
   const layers = layersOverride || (S.elite ? 2 : 1); // one stacked plate per front armor level
@@ -361,7 +364,7 @@ function armorPlate(S, x, y, rx, ry, cover = 1.25, layersOverride = 0, wornFlag 
       c.beginPath(); c.ellipse(x, y, rx + 1.2 + g, ry + 1.2 + g, 0, -cover, cover);
       c.ellipse(x - rx * 0.25, y, rx * 0.75, ry * 0.86, 0, cover, -cover, true); c.closePath();
     };
-    P.part(build, k ? dark(pal.plate, 0.25) : mix(pal.plate, pal.shell, 0.3), x + rx * 0.5, y, Math.max(rx, ry), { ow: 0.9, gloss: 0.9, rimW: 1.2, rimA: 0.4 });
+    P.part(build, plateCol(S, k + 1, k ? 0.8 : 0.7), x + rx * 0.5, y, Math.max(rx, ry), { ow: 0.9, gloss: 0.9, rimW: 1.2, rimA: 0.4 });
     if (P.hi) { c.save(); build(); c.clip(); c.beginPath(); c.ellipse(x, y, rx + 0.2 + g, ry + 0.2 + g, 0, -cover * 0.9, cover * 0.9); c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 0.7; c.stroke(); c.restore(); }
     if (wornFlag && k === 0) crackLines(S, x + rx * 0.55, y, rx * 0.7, ry * 0.8, 31);
   }
@@ -391,7 +394,7 @@ function flankPlates(S, x0, x1, y, rows, o = {}) {
         const px = x0 + ((x1 - x0) * i) / (n - 1) - r * 1.2; // rear to front: i=0 is the rear scute
         const ww = w * (1 - r * 0.12), fl = 0.5 + 0.25 * Math.sin((i / (n - 1)) * Math.PI); // wider amidships
         const build = () => smooth(c, [[px + L * 0.5, py - side * ww * 0.3], [px + L * 0.38, py + side * ww * fl * 1.5], [px - L * 0.45, py + side * ww * fl * 1.65], [px - L * 0.5, py - side * ww * 0.1]]);
-        P.part(build, r ? dark(pal.plate, 0.18 + r * 0.06) : mix(pal.plate, pal.shell, i % 2 ? 0.45 : 0.25), px, py, ww, { ow: 0.8, gloss: 0.9, rimW: 1, rimA: 0.35 });
+        P.part(build, mix(plateCol(S, r + 1), '#000000', i % 2 ? 0.1 : 0), px, py, ww, { ow: 0.8, gloss: 0.9, rimW: 1, rimA: 0.35 });
         if (P.hi) P.line([[px + L * 0.3, py + side * ww * 0.05], [px - L * 0.4, py + side * ww * 0.1]], 'rgba(0,0,0,0.4)', 0.7);
         if (S.worn[1] && (i + (side > 0 ? 1 : 0)) % 2 === 0) crackLines(S, px, py + side * ww * 0.6, L * 0.5, ww * 0.6, 7 + i * 3 + r);
         if (r === rows - 1 && rows >= 2) P.part(() => poly(c, [[px + 0.6, py + side * ww * fl * 1.5], [px - 0.9, py + side * ww * fl * 1.5], [px - 0.2, py + side * (ww * fl * 1.5 + 2.6)]]), pal.claw, px, py + side * ww * fl * 1.7, 2, { ow: 0.6, rim: false });
@@ -404,7 +407,7 @@ function rearBands(S, x, ry, bands) {
   const { c, P, pal } = S;
   for (let k = bands - 1; k >= 0; k--) {
     const bx = x - k * 3.4;
-    P.part(() => { c.beginPath(); c.ellipse(bx, 0, 3.2, ry - k * 1.2, 0, 0, TAU); }, k % 2 ? pal.shell : mix(pal.plate, pal.shell, 0.3), bx, 0, ry, { ow: 0.8, gloss: 1, rimW: 1 });
+    P.part(() => { c.beginPath(); c.ellipse(bx, 0, 3.2, ry - k * 1.2, 0, 0, TAU); }, mix(plateCol(S, k + 1), '#000000', k % 2 ? 0.12 : 0), bx, 0, ry, { ow: 0.8, gloss: 1, rimW: 1 });
   }
 }
 function mandibles(S, x, spread, len, w, open) {
