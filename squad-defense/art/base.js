@@ -358,10 +358,12 @@ DRAW.barricade = (S) => {
     // concrete jersey barrier: wide base, narrower top
     Q.part(() => rr(c, sx - 11.5, -10, 23, 20, 3), MIL.concreteDark, sx, 0, 13, { ow: 1 });
     Q.part(() => rr(c, sx - 10.5, -5.5 + dent * 0.2, 21, 11, 2.5), MIL.concrete, sx, 0, 11, { gloss: 0.2 });
-    // steel face plate on the outer (+y) side
-    Q.part(() => rr(c, sx - 11, 6.5, 22, 4.5, 1), MIL.steel, sx, 8.5, 9, { ow: 0.8, gloss: 0.5 });
+    // steel face plates on both long sides, so the barricade reads the same from either side
+    for (const side of [1, -1]) {
+      Q.part(() => rr(c, sx - 11, side > 0 ? 6.5 : -11, 22, 4.5, 1), MIL.steel, sx, side * 8.5, 9, { ow: 0.8, gloss: 0.5 });
+      Q.rivet(sx - 8, side * 8.7); Q.rivet(sx + 8, side * 8.7);
+    }
     Q.hazard(() => rr(c, sx - 10, -2, 20, 4, 1), sx - 10, -2, 20, 4, 2.6);
-    Q.rivet(sx - 8, 8.7); Q.rivet(sx + 8, 8.7);
     if (Q.hi) { // concrete pits
       for (let k = 0; k < 6; k++) { c.fillStyle = 'rgba(0,0,0,0.18)'; ell(c, sx + (R() - 0.5) * 18, (R() - 0.5) * 8, 0.6, 0.5); c.fill(); }
     }

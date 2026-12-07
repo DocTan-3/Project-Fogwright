@@ -7,7 +7,7 @@ import { rand, randInt } from './rng.js';
 import { ENEMIES, ITEMS, PERSONALITIES, RULES, STRATAGEMS, WEAPONS } from './config.js';
 import { isRock, fireClear } from './map.js';
 import { distanceTo, tracePath } from './pathing.js';
-import { baseDist, flowField, inBase } from './sim.js';
+import { baseDist, deploySpots, flowField, inBase } from './sim.js';
 import { visibleEnemyIds } from './vision.js';
 
 export function botInput(state, p) {
@@ -479,6 +479,44 @@ function useSupport(state, p, inp, target, P) {
   });
 }
 
+// ---- Barricade manners -------------------------------------------------------------------------
+// Barricades last until bugs smash them, so a handful of eager bots could wall in a whole site. Bots
+// get hard limits: a cap on live barricades, spacing between lines, a clear zone round the base, the
+// hold zone and the players, and a route check: the walk from every bug spawn to the base must stay
+// open, and may not grow more than a third longer, with every barricade counted as solid.
+export const BOT_BARRICADES = { cap: 6, spacing: 9, baseClear: 9, spawnClear: 8, zoneClear: 4, playerClear: 2.5, detour: 1.33 };
+const barricadeDef = STRATAGEMS.barricades.deploy;
+export function botBarricadeOk(state, p, x, y) {
+  const B = BOT_BARRICADES;
+  const live = state.devices.filter((d) => !d.dead && d.type === 'barricade');
+  const inbound = state.calls.filter((c) => !c.done && c.type === 'barricades'); // beacons still in the air count too
+  if (live.length + inbound.length * barricadeDef.count >= B.cap) return false;
+  if (live.some((d) => dist(d, { x, y }) < B.spacing) || inbound.some((c) => dist(c, { x, y }) < B.spacing)) return false;
+  if (state.players.some((m) => m.alive && dist(m, { x, y }) < B.playerClear)) return false;
+  const dir = norm2(x - p.x, y - p.y);
+  const spots = deploySpots(state, { x, y, fx: dir.x, fy: dir.y }, barricadeDef);
+  if (spots.length < barricadeDef.count) return false;
+  if (state.base) {
+    if (baseDist(state, x, y) < B.baseClear) return false;
+    if (state.map.spawns.some((sp) => dist(sp, { x, y }) < B.spawnClear)) return false;
+    // route check with the new line and every barricade already down counted as walls
+    const { map } = state;
+    const bx = Math.floor(map.base.x), by = Math.floor(map.base.y);
+    const solid = new Set(live.map((d) => d.ty * map.w + d.tx));
+    for (const sp of spots) solid.add(sp.ty * map.w + sp.tx);
+    const open = distanceTo(map, bx, by, (k) => solid.has(k));
+    const free = distanceTo(map, bx, by, () => false);
+    for (const sp of map.spawns) {
+      const k = Math.floor(sp.y) * map.w + Math.floor(sp.x);
+      if (!(open[k] < Infinity) || open[k] > free[k] * B.detour + 30) return false;
+    }
+  } else if (state.op) {
+    for (const o of state.op.objectives) if (!o.done && dist(o, { x, y }) < (o.r ?? 2) + B.zoneClear) return false;
+    if (state.extract && dist(state.extract, { x, y }) < (state.extract.r ?? 3) + B.zoneClear) return false;
+  }
+  return true;
+}
+
 // Decide whether (and where) to call in a sentry, mines, barricades or tar. Eager "builder" bots
 // call earlier. Returns a point or null.
 function deploySpot(state, p, id, target, P) {
@@ -488,7 +526,19 @@ function deploySpot(state, p, id, target, P) {
   if (!target) {
     if (state.base && (state.phase === 'prep' || state.phase === 'intermission') && (id === 'minefield' || id === 'barricades' || id === 'at_mines')) {
       const path = p.brain && p.brain.path;
-      if (path && path.length > 8) { const [tx, ty] = path[path.length - 7]; return { x: tx + 0.5, y: ty + 0.5 }; }
+      if (path && path.length > 8 && id !== 'barricades') { const [tx, ty] = path[path.length - 7]; return { x: tx + 0.5, y: ty + 0.5 }; }
+      if (path && path.length > 8) {
+        // walk back along the bugs' route from the base; try spots at least baseClear out, a few steps apart
+        let tries = 0;
+        for (let i = path.length - 1; i >= 0 && tries < 3; i--) {
+          const [tx, ty] = path[i];
+          if (baseDist(state, tx + 0.5, ty + 0.5) < BOT_BARRICADES.baseClear + 1) continue;
+          tries++;
+          if (botBarricadeOk(state, p, tx + 0.5, ty + 0.5)) return { x: tx + 0.5, y: ty + 0.5 };
+          i -= 5;
+        }
+        return null;
+      }
     }
     return null;
   }
@@ -501,7 +551,11 @@ function deploySpot(state, p, id, target, P) {
   if (id === 'rocket_sentry') return big ? toward(p, target, 0.2) : null;
   if (id === 'minefield') { const q = toward(p, target, 0.55); return d > 5 && crowd >= Math.round(5 * eager) && clear(q, 2.8) ? q : null; }
   if (id === 'at_mines') { const q = toward(p, target, 0.55); return d > 5 && big && clear(q, 2.2) ? q : null; }
-  if (id === 'barricades') return (zone || state.base) && d > 5 && crowd >= Math.round(6 * eager) ? toward(p, target, 0.4) : null;
+  if (id === 'barricades') {
+    if (!((zone || state.base) && d > 5 && crowd >= Math.round(6 * eager))) return null;
+    const q = toward(p, target, 0.4);
+    return botBarricadeOk(state, p, q.x, q.y) ? q : null;
+  }
   if (id === 'tar_pit') { const c = bestCluster(state, p, 12, 1.5); return c && c.n >= Math.round(5 * eager) ? c : null; }
   return null;
 }

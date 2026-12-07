@@ -840,16 +840,28 @@ function updateCalls(state) {
 // Drops devices around the call point: one on the spot, a scattered field, or a line across the
 // direction the caller threw the beacon.
 const FIELD = [[0, 0], [1.6, 0.4], [-1.4, 1.0], [0.5, -1.6], [-0.9, -1.2], [1.2, 1.7], [-1.9, -0.3]];
-function deploy(state, c, dep) {
-  const o = state.players[c.owner - 1];
-  const expires = dep.life ? state.tick + Math.round(dep.life * (1 + (o ? mod(o, 'deviceLife') : 0))) : 0;
-  const count = dep.count + (dep.type === 'mine' && o ? mod(o, 'mines') : 0);
+// The tiles a drop would land on. Exported so bots can check a barricade line before they call it in.
+// c = { x, y, fx, fy }: the drop point and the (unit) direction the beacon was thrown.
+export function deploySpots(state, c, dep, count = dep.count) {
+  const out = [];
+  const taken = new Set();
   for (let i = 0; i < count; i++) {
     let x = c.x, y = c.y;
     if (dep.pattern === 'field') { x += FIELD[i % FIELD.length][0]; y += FIELD[i % FIELD.length][1]; }
     else if (dep.pattern === 'line') { const k = i - (dep.count - 1) / 2; x += -c.fy * k * 1.05; y += c.fx * k * 1.05; }
-    const spot = freeTileNear(state, x, y);
-    if (spot) addDevice(state, dep.type, spot.tx, spot.ty, c.owner, expires);
+    const spot = freeTileNear(state, x, y, taken);
+    if (spot) { taken.add(spot.ty * state.map.w + spot.tx); out.push(spot); }
+  }
+  return out;
+}
+function deploy(state, c, dep) {
+  const o = state.players[c.owner - 1];
+  const expires = dep.life ? state.tick + Math.round(dep.life * (1 + (o ? mod(o, 'deviceLife') : 0))) : 0;
+  const count = dep.count + (dep.type === 'mine' && o ? mod(o, 'mines') : 0);
+  for (const spot of deploySpots(state, c, dep, count)) {
+    addDevice(state, dep.type, spot.tx, spot.ty, c.owner, expires);
+    // a barricade keeps the direction it was thrown: its long side runs across that direction
+    if (dep.type === 'barricade') { const d = state.devices[state.devices.length - 1]; d.fx = c.fx; d.fy = c.fy; }
   }
 }
 
@@ -903,14 +915,14 @@ function updatePickups(state) {
   if (state.pickups.some((k) => k.taken)) state.pickups = state.pickups.filter((k) => !k.taken);
 }
 
-function freeTileNear(state, x, y) {
+function freeTileNear(state, x, y, taken = null) {
   const fx = Math.floor(x), fy = Math.floor(y);
   for (let r = 0; r < 4; r++) {
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
       const tx = fx + dx, ty = fy + dy;
       if (isRock(state.map, tx, ty) || inBase(state, tx + 0.5, ty + 0.5, 0.6)) continue;
-      if (state.devices.some((d) => d.tx === tx && d.ty === ty)) continue;
+      if (state.devices.some((d) => !d.dead && d.tx === tx && d.ty === ty) || (taken && taken.has(ty * state.map.w + tx))) continue;
       if (state.players.some((q) => q.alive && Math.abs(q.x - tx - 0.5) < 0.9 && Math.abs(q.y - ty - 0.5) < 0.9)) continue;
       return { tx, ty };
     }
@@ -1486,7 +1498,7 @@ function updateZones(state) {
           const tx = Math.floor(z.x + nx * k), ty = Math.floor(z.y + ny * k);
           if (isRock(state.map, tx, ty) || state.devices.some((d) => !d.dead && d.tx === tx && d.ty === ty)) continue;
           addDevice(state, 'barricade', tx, ty, z.owner, t + def.life);
-          const d = state.devices[state.devices.length - 1]; d.hp = d.maxHp = def.hp;
+          const d = state.devices[state.devices.length - 1]; d.hp = d.maxHp = def.hp; d.fx = f.x; d.fy = f.y;
         }
       }
     }

@@ -6,7 +6,7 @@ import { CROWN_TITLES, testProfile } from '../src/progression.js';
 import {
   difficultyLevel, ATTACHMENTS, PERKS, BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS, ENEMIES, ENEMY_IDS, weaponFor, PRIMARIES, SECONDARIES,
 } from '../src/config.js';
-import { addDevice, createMission, spawnEnemy, step } from '../src/sim.js';
+import { addDevice, createMission, explode, spawnEnemy, step } from '../src/sim.js';
 import { isRock } from '../src/map.js';
 import { makeInputs } from '../src/bots.js';
 import { buildSquad, missionSummary } from '../src/mission.js';
@@ -833,7 +833,7 @@ function sbTick() { sbClean(); if (godMode) { human.alive = true; human.hp = hum
 if (location.hash === '#test') enterTestMode();
 if (location.hash === '#lab' || globalThis.SD_LAB) {
   deploy('lab', 1, 'op');
-  globalThis.SD_DEBUG = () => ({ state, human, spawnEnemy, labSpawn, sfx, addDevice });
+  globalThis.SD_DEBUG = () => ({ state, human, spawnEnemy, labSpawn, sfx, addDevice, explode, renderer });
   lab = true; labWeapon = 0; labGive();
   $('obj').classList.add('hidden');
 }

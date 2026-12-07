@@ -324,7 +324,7 @@ export function createRenderer(canvas, mini) {
     const [sx, sy] = toScreen(d.x, d.y);
     const t = now() + d.id * 0.13;
     const hp = d.hp / d.maxHp;
-    const facing = Math.atan2(d.fy || 0, d.fx || 1);
+    const facing = Math.atan2(d.fy ?? 0, d.fx ?? 1);
     const firing = d.cd > 0 && DEVICES[d.type].rate && d.cd > DEVICES[d.type].rate - 3;
     if (SENTRY_WEAPON[d.type]) drawStructure(ctx, sx, sy, art(50), { kind: 'sentry', weapon: SENTRY_WEAPON[d.type], facing, firing, t, hp, seed: d.id });
     else if (d.type === 'heavy_sentry') drawStructure(ctx, sx, sy, art(58), { kind: 'heavy_sentry', facing, firing, t, hp, seed: d.id });
