@@ -18,7 +18,7 @@ import { hitMult } from './armor.js';
 import { makeRng, rand, randInt, randPick } from './rng.js';
 import {
   BACKPACKS, BACKPACK_IDS, DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TIERS, DEFENSE_LEVELS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
-  STRATAGEM_IDS, TICK_RATE, WEAPONS, headcountScale, ATTACHMENTS, PERKS, weaponFor, difficultyLevel,
+  STRATAGEM_IDS, TICK_RATE, WEAPONS, headcountScale, ATTACHMENTS, PERKS, weaponFor, difficultyLevel, leadOf, JET_STRIKES,
 } from './config.js';
 import { FLOOR, WALL, generateMap, isRock, heightAt, blocksShotAt, solidAt, fireClear } from './map.js';
 import { generateOpMap } from './opmap.js';
@@ -797,11 +797,13 @@ function callStratagem(state, p, slot, x, y) {
 
 function updateCalls(state) {
   for (const c of state.calls) {
-    if (c.done || c.at > state.tick) continue;
+    const def0 = STRATAGEMS[c.type];
+    // strike calls resolve STRIKE_LEAD ticks early so the shell can be seen falling; the hit itself still lands at c.at
+    if (c.done || c.at - (def0.strike ? leadOf(c.type) : 0) > state.tick) continue;
     c.done = true;
-    const def = STRATAGEMS[c.type];
+    const def = def0;
     const caller = state.players[c.owner - 1];
-    if (def.strike) runStrike(state, c, def, caller);
+    if (def.strike) runStrike(state, c, def, caller, Math.max(0, c.at - state.tick));
     else if (def.crate) {
       state.zones.push({ id: state.nextId++, kind: 'crate', x: c.x, y: c.y, until: state.tick + def.crate.life, takes: {}, hp: def.crate.hp, def: def.crate });
       state.events.push({ type: 'drop', x: c.x, y: c.y });
@@ -1416,13 +1418,15 @@ function updateShots(state) {
 
 // ---- Strike calls: jet runs and Gun Deck fire --------------------------------------------------------
 // Scaled by the caller's Gun Deck (armament) mod: +10% damage per Mk above I (damage only; blast size stays as approved, Doc 2026-12-07).
-function runStrike(state, c, def, caller) {
+function runStrike(state, c, def, caller, lead = 0) {
   const st = def.strike, k = 1 + (caller ? mod(caller, 'armament') : 0);
   const area = 1 + (caller ? mod(caller, 'blast') : 0);
   const hurts = !st.safe;
   state.events.push({ type: 'strike', strat: c.type, x: c.x, y: c.y, noise: def.noise });
+  if (st.kind !== 'bolt') state.events.push({ type: 'shell_fall', strat: c.type, x: c.x, y: c.y, lead });
   if (st.kind === 'blasts') {
-    for (const b of st.blasts) explode(state, c.x, c.y, b.r * area, b.dmg * k, c.owner, 'strat', hurts, st.ap);
+    const jet = JET_STRIKES.includes(c.type) ? { start: state.tick, lead, x: c.x, y: c.y, fx: c.fx, fy: c.fy } : undefined;
+    state.zones.push({ id: state.nextId++, kind: 'barrage', owner: c.owner, strat: c.type, jet, shells: [{ at: state.tick + lead, x: c.x, y: c.y, blasts: st.blasts.map((b) => ({ r: b.r * area, dmg: b.dmg * k })) }], hurts, ap: st.ap, until: state.tick + lead + 4 });
   } else if (st.kind === 'barrage') {
     const f = norm(c.fx, c.fy), shells = [];
     for (let i = 0; i < st.shells; i++) {
@@ -1431,9 +1435,9 @@ function runStrike(state, c, def, caller) {
         const a = rand(state.rng) * Math.PI * 2, r = Math.sqrt(rand(state.rng)) * st.radius;
         x = c.x + Math.cos(a) * r; y = c.y + Math.sin(a) * r;
       }
-      shells.push({ at: state.tick + Math.round((st.over * i) / Math.max(1, st.shells - 1)), x, y });
+      shells.push({ at: state.tick + lead + Math.round((st.over * i) / Math.max(1, st.shells - 1)), x, y });
     }
-    state.zones.push({ id: state.nextId++, kind: 'barrage', owner: c.owner, shells, splash: st.splash * area, dmg: st.dmg * k, ap: st.ap, hurts, until: state.tick + st.over + 1 });
+    state.zones.push({ id: state.nextId++, kind: 'barrage', owner: c.owner, strat: c.type, jet: JET_STRIKES.includes(c.type) ? { start: state.tick, lead, x: c.x, y: c.y, fx: f.x, fy: f.y } : undefined, shells, splash: st.splash * area, dmg: st.dmg * k, ap: st.ap, hurts, until: state.tick + Math.max(lead + st.over + 1, lead + 4) });
   } else if (st.kind === 'bolt') {
     // lightning: hits the nearest bug to the beacon, then chains to the nearest unhit bug within reach
     let at = { x: c.x, y: c.y }, dmg = st.dmg * k;
@@ -1462,7 +1466,7 @@ function updateZones(state) {
   const t = state.tick;
   for (const z of state.zones) {
     if (z.kind === 'barrage') {
-      for (const sh of z.shells) if (!sh.done && sh.at <= t) { sh.done = true; explode(state, sh.x, sh.y, z.splash, z.dmg, z.owner, 'strat', z.hurts, z.ap); }
+      for (const sh of z.shells) if (!sh.done && sh.at <= t) { sh.done = true; if (sh.blasts) for (const b of sh.blasts) explode(state, sh.x, sh.y, b.r, b.dmg, z.owner, 'strat', z.hurts, z.ap); else explode(state, sh.x, sh.y, z.splash, z.dmg, z.owner, 'strat', z.hurts, z.ap); }
       continue;
     }
     if (z.kind === 'crate') {

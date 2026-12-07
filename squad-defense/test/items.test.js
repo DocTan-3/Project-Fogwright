@@ -436,3 +436,26 @@ test('helmet light ring: every support call has a role colour, so 5 picks light 
   const lit = five.map((id) => STRATAGEMS[id].role || null).filter((r) => LOADOUT_COLORS[r]);
   assert.equal(lit.length, 5);
 });
+
+test('strike shells are visible before they hit: the jet run starts first and the hit still lands at the call delay', async () => {
+  const { STRATAGEMS, JET_LEAD, STRIKE_LEAD } = await import('../src/config.js');
+  for (const [id, jet] of [['ironfall', true], ['hailfall', true], ['rolling_salvo', false]]) {
+    const s = testMission('fall-' + id); quiet(s);
+    const p = s.players[0];
+    p.strats = [{ id, readyAt: 0, charges: 2 }];
+    const t0 = s.tick;
+    step(s, { 1: { strat: { slot: 0, x: p.x + 5, y: p.y } } });
+    const delay = STRATAGEMS[id].delay, lead = jet ? JET_LEAD : STRIKE_LEAD;
+    let zone = null, zoneAt = -1, firstHit = -1;
+    for (let i = 0; i < delay + 40 && firstHit < 0; i++) {
+      step(s, {});
+      const z = s.zones.find((q) => q.kind === 'barrage');
+      if (z && !zone) { zone = z; zoneAt = s.tick; }
+      if (z && z.shells.some((sh) => sh.done) && firstHit < 0) firstHit = s.tick;
+    }
+    assert.ok(zone, id + ' strike zone exists');
+    assert.equal(!!zone.jet, jet, id + ' jet flag');
+    assert.ok(zoneAt - t0 <= delay - lead + 2, `${id}: the shells are known ${lead} ticks ahead`);
+    assert.ok(Math.abs(firstHit - t0 - delay) <= 2, `${id}: first hit lands at the call delay (${firstHit - t0} vs ${delay})`);
+  }
+});
