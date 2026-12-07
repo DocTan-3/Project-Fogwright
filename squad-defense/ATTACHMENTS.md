@@ -59,11 +59,11 @@ status: RULES AND SLOTS APPROVED by Doc 09:41Z. Individual attachments pitched o
 - Noise -60% (AR 14 to about 6), range -15%, damage -5%. Not usable on spray weapons.
 - Look: long matte-white tube, ribbed shroud, thin green band at front, small red cross near the base.
 
-### SG2 Tight Choke (muzzle; Shotgun types; Shock Trooper page 2, uncommon: 60 scrap + 25 alloy) - APPROVED 2026-12-07 01:21Z
+### SG2 Tight Choke (muzzle; Shotgun types; Shock Trooper page 2, price tier 2: 60 scrap + 25 alloy) - APPROVED 2026-12-07 01:21Z
 - Spread -35%, range +20%, damage per pellet unchanged. Fire rate -5%. Noise unchanged (20). No tags.
 - Look: short steel tube in the muzzle, narrower than the barrel, two notches, amber band.
 - Inspiration: screw-in choke tubes (Remington Rem-Choke, Mossberg Accu-Choke).
 
-### GR3 Angled Foregrip (grip; AR and SMG types; Combat Engineers page 2, uncommon: 60 scrap + 25 alloy) - APPROVED 2026-12-07 01:22Z
+### GR3 Angled Foregrip (grip; AR and SMG types; Combat Engineers page 2, price tier 2: 60 scrap + 25 alloy) - APPROVED 2026-12-07 01:22Z
 - Spread -15% while firing, recoil -10%. Reload +10% slower, move speed -3% while carried. No noise change, no tags.
 - Look: short polymer wedge under the handguard, finger grooves, small yellow stripe. Inspiration: Magpul AFG-style foregrips.
