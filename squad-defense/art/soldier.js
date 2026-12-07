@@ -43,9 +43,11 @@ function toHex(c) {
   const m = c.match(/[\d.]+/g).map(Number);
   return '#' + m.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 }
-const light = (h, a) => toHex(mix(toHex(h), '#ffffff', a));
-const dark = (h, a) => toHex(mix(toHex(h), '#000000', a));
-const alpha = (h, a) => rgba(hexToRgb(toHex(h)), a);
+// these run for every part of every soldier on every frame with the same few arguments: remember the answers
+const memo = (fn) => { const cache = new Map(); return (h, a) => { const key = h + '|' + a; let r = cache.get(key); if (r === undefined) { r = fn(h, a); if (cache.size > 6000) cache.clear(); cache.set(key, r); } return r; }; };
+const light = memo((h, a) => toHex(mix(toHex(h), '#ffffff', a)));
+const dark = memo((h, a) => toHex(mix(toHex(h), '#000000', a)));
+const alpha = memo((h, a) => rgba(hexToRgb(toHex(h)), a));
 function rng(seed) {
   return function () {
     seed |= 0; seed = (seed + 0x6d2b79f5) | 0;

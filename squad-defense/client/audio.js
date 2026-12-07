@@ -82,7 +82,12 @@ export function createSfx() {
     limiter.threshold.value = -14; limiter.knee.value = 6; limiter.ratio.value = 14; limiter.attack.value = 0.003; limiter.release.value = 0.12;
     master.connect(limiter); limiter.connect(ctx.destination);
     for (const k of Object.keys(CATEGORY_GAIN)) { cats[k] = ctx.createGain(); cats[k].gain.value = CATEGORY_GAIN[k] * (k === 'guns' ? userGuns.v : k === 'ambience' ? userGuns.amb : k === 'voice' ? userGuns.voice : 1); cats[k].connect(master); }
-    loading = Promise.all(Object.entries(SFX_DATA).map(async ([k, uri]) => { try { buffers[k] = await dataToBuffer(uri); } catch { /* a bad file just stays silent */ } }));
+    // gunfire, bugs and steps decode at once; the voice lines decode one by one afterwards, so the first seconds of a mission
+    // are not spent decoding (a callout is never needed in the first moments)
+    const load = async ([k, uri]) => { try { buffers[k] = await dataToBuffer(uri); } catch { /* a bad file just stays silent */ } };
+    const entries = Object.entries(SFX_DATA), voice = entries.filter(([k]) => k.startsWith('say_'));
+    loading = Promise.all(entries.filter(([k]) => !k.startsWith('say_')).map(load));
+    loading.then(async () => { for (const e of voice) { await load(e); await new Promise((r) => setTimeout(r, 40)); } });
   }
   // browsers only start audio after a click or key; unlock on the first one
   function unlock() { ensure(); if (ctx && ctx.state === 'suspended') ctx.resume(); }

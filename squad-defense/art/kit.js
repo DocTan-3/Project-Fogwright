@@ -20,13 +20,27 @@ export function toHex(c) {
   const m = c.match(/[\d.]+/g).map(Number);
   return '#' + m.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 }
+// mix() runs for every part of every figure on every frame with the same few arguments, so its answers are remembered
+const MIX_CACHE = new Map();
 export function mix(h, t, amt) {
+  const key = `${h}|${t}|${amt}`;
+  let r = MIX_CACHE.get(key);
+  if (r !== undefined) return r;
   const a = hexToRgb(toHex(h)), b = hexToRgb(toHex(t));
-  return toHex(rgba(a.map((v, i) => v + (b[i] - v) * amt)));
+  r = toHex(rgba(a.map((v, i) => v + (b[i] - v) * amt)));
+  if (MIX_CACHE.size > 6000) MIX_CACHE.clear();
+  MIX_CACHE.set(key, r);
+  return r;
 }
 export const light = (h, a) => mix(h, '#ffffff', a);
 export const dark = (h, a) => mix(h, '#000000', a);
-export const alpha = (h, a) => rgba(hexToRgb(toHex(h)), a);
+const ALPHA_CACHE = new Map();
+export const alpha = (h, a) => {
+  const key = h + '|' + a;
+  let r = ALPHA_CACHE.get(key);
+  if (r === undefined) { r = rgba(hexToRgb(toHex(h)), a); if (ALPHA_CACHE.size > 6000) ALPHA_CACHE.clear(); ALPHA_CACHE.set(key, r); }
+  return r;
+};
 
 export function rng(seed) {
   return function () {

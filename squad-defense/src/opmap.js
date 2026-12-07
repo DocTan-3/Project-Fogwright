@@ -157,6 +157,7 @@ export function generateOpMap(seed, opts = {}) {
   }
   const Lf = new Uint8Array(FW * FH);
   for (let i = 0; i < Lf.length; i++) Lf[i] = quant(noiseF[i]);
+  cleanLedges(Lf, FW, FH, LEDGE.minWidth * FS / 2);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) height[y * w + x] = Lf[(y * FS + FS / 2) * FW + x * FS + FS / 2];
 
   // 4. cliffs: a tile next to lower ground is a cliff face (stops walking, not fire from above).
@@ -264,7 +265,7 @@ export function generateOpMap(seed, opts = {}) {
     const x0 = 3 + randInt(r, w - rw - 6), y0 = 3 + randInt(r, h - rh - 6);
     const lvl = height[y0 * w + x0];
     let ok = far(x0 + rw / 2, y0 + rh / 2, 9) && !inPad(x0 + rw / 2, y0 + rh / 2, Math.max(rw, rh) / 2 + 2) && (biome[y0 * w + x0] === 0 || biome[y0 * w + x0] === ashId);
-    for (let y = y0; y <= y0 + rh && ok; y++) for (let x = x0; x <= x0 + rw && ok; x++) if (tiles[y * w + x] !== FLOOR || height[y * w + x] !== lvl) ok = false;
+    for (let y = y0; y <= y0 + rh && ok; y++) for (let x = x0; x <= x0 + rw && ok; x++) if (tiles[y * w + x] !== FLOOR || height[y * w + x] !== lvl || onRamp(x, y)) ok = false;
     if (!ok) continue;
     const ring = [];
     for (let x = x0; x <= x0 + rw; x++) { ring.push([x, y0]); ring.push([x, y0 + rh]); }
@@ -410,6 +411,17 @@ export function generateOpMap(seed, opts = {}) {
     const q = ramps[i], cx = Math.floor(q.x), cy = Math.floor(q.y);
     let ok = false;
     for (let yy = cy - 4; yy <= cy + 4 && !ok; yy++) for (let xx = cx - 4; xx <= cx + 4 && !ok; xx++) if (map.ramp[yy * w + xx] === 1) ok = true;
+    if (ok) { // and it has to join two levels over open tiles within a few tiles (not a stub against a cliff or the border)
+      const st = [], seen = new Set();
+      for (let yy = cy - 1; yy <= cy + 1; yy++) for (let xx = cx - 1; xx <= cx + 1; xx++) if (xx >= 0 && yy >= 0 && xx < w && yy < h && tiles[yy * w + xx] === FLOOR) { st.push(yy * w + xx); seen.add(yy * w + xx); }
+      let hi = -1, lo = 99;
+      for (let i = 0; i < st.length; i++) {
+        const k = st[i], x = k % w, y = (k - x) / w;
+        hi = Math.max(hi, height[k]); lo = Math.min(lo, height[k]);
+        for (const [dx, dy] of DIRS) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue; const n = ny * w + nx; if (Math.hypot(nx - cx, ny - cy) > 6 || tiles[n] !== FLOOR || seen.has(n)) continue; seen.add(n); st.push(n); }
+      }
+      if (hi <= lo) ok = false;
+    }
     if (!ok) ramps.splice(i, 1);
   }
 
@@ -440,7 +452,7 @@ export function generateOpMap(seed, opts = {}) {
 
   map.biome = biome; map.biomeNames = centres.map((c) => BIOME_IDS[c.id]); map.setPieces = setPieces; map.spawners = spawners; map.salvage = salvage; map.mud = mud; map.caps = caps;
   map.drop = { x: drop.x + 0.5, y: drop.y + 0.5 };
-  map.band = band; map.fineLvl = Lf;
+  map.band = band; map.fineLvl = Lf; map.corners = findCorners(Lf, FW, FH);
   buildFine(map);
   map.extract = { x: extract.x + 0.5, y: extract.y + 0.5 };
   map.objectives = objectives;
@@ -512,4 +524,89 @@ function floodFrom(map, k0) {
     }
   }
   return q;
+}
+
+// ---- Ledge spacing ---------------------------------------------------------------------------------------
+// Ledges (the contours between height levels) keep a minimum distance from each other: no plateau, strip or
+// gap between two ledges is narrower than LEDGE.minWidth tiles. Done with a morphological opening and closing of
+// each level's mask (distance transforms on the fine grid), levels kept nested. Where two ledges would have sat
+// close together they now merge into one ledge with rounded corners; findCorners() marks those corners so the
+// art can draw a proper outer or inner corner piece.
+export const LEDGE = { minWidth: 7, corner: { radius: 1.75, outer: 0.4, inner: 0.66, apart: 5 } };
+
+// distance (in cells, chamfer) from every cell to the nearest cell where src is 1
+function distFrom(src, FW, FH) {
+  const d = new Float32Array(FW * FH);
+  for (let i = 0; i < d.length; i++) d[i] = src[i] ? 0 : 1e6;
+  for (let cy = 0; cy < FH; cy++) for (let cx = 0; cx < FW; cx++) {
+    const i = cy * FW + cx; let v = d[i];
+    if (cx > 0) v = Math.min(v, d[i - 1] + 1);
+    if (cy > 0) { v = Math.min(v, d[i - FW] + 1); if (cx > 0) v = Math.min(v, d[i - FW - 1] + 1.414); if (cx < FW - 1) v = Math.min(v, d[i - FW + 1] + 1.414); }
+    d[i] = v;
+  }
+  for (let cy = FH - 1; cy >= 0; cy--) for (let cx = FW - 1; cx >= 0; cx--) {
+    const i = cy * FW + cx; let v = d[i];
+    if (cx < FW - 1) v = Math.min(v, d[i + 1] + 1);
+    if (cy < FH - 1) { v = Math.min(v, d[i + FW] + 1); if (cx < FW - 1) v = Math.min(v, d[i + FW + 1] + 1.414); if (cx > 0) v = Math.min(v, d[i + FW - 1] + 1.414); }
+    d[i] = v;
+  }
+  return d;
+}
+// opening of a 0/1 mask: erode by r then dilate by r (removes parts narrower than 2r)
+export function openMask(m, FW, FH, r) {
+  const inv = new Uint8Array(m.length);
+  for (let i = 0; i < m.length; i++) inv[i] = m[i] ? 0 : 1;
+  const d0 = distFrom(inv, FW, FH); // distance to the nearest empty cell
+  const e = new Uint8Array(m.length);
+  for (let i = 0; i < m.length; i++) e[i] = d0[i] > r ? 1 : 0;
+  const d1 = distFrom(e, FW, FH);
+  const out = new Uint8Array(m.length);
+  for (let i = 0; i < m.length; i++) out[i] = d1[i] <= r ? 1 : 0;
+  return out;
+}
+export function cleanLedges(Lf, FW, FH, r) {
+  let prev = null;
+  const cleaned = [];
+  for (let l = 1; l <= 3; l++) {
+    let m = new Uint8Array(Lf.length);
+    for (let i = 0; i < m.length; i++) m[i] = Lf[i] >= l && (!prev || prev[i]) ? 1 : 0;
+    m = openMask(m, FW, FH, r); // thin plateaus and strips go
+    const inv = new Uint8Array(m.length);
+    for (let i = 0; i < m.length; i++) inv[i] = m[i] ? 0 : 1;
+    const gaps = openMask(inv, FW, FH, r); // thin gaps and holes fill
+    for (let i = 0; i < m.length; i++) m[i] = gaps[i] ? 0 : 1;
+    if (prev) { for (let i = 0; i < m.length; i++) if (!prev[i]) m[i] = 0; m = openMask(m, FW, FH, r); } // nested inside the level below; trim slivers the cut leaves
+    cleaned.push(m); prev = m;
+  }
+  for (let i = 0; i < Lf.length; i++) Lf[i] = cleaned[0][i] + cleaned[1][i] + cleaned[2][i];
+}
+
+// corner ledges: points on a ledge where it turns sharply. outer = a plateau corner sticking out, inner = a notch.
+export function findCorners(Lf, FW, FH) {
+  const { radius, outer, inner, apart } = LEDGE.corner;
+  const rc = Math.round(radius * FS), W1 = FW + 1, out = [];
+  for (let l = 1; l <= 3; l++) {
+    const pre = new Int32Array(W1 * (FH + 1));
+    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) pre[(y + 1) * W1 + x + 1] = (Lf[y * FW + x] >= l ? 1 : 0) + pre[y * W1 + x + 1] + pre[(y + 1) * W1 + x] - pre[y * W1 + x];
+    const cand = [];
+    for (let y = rc; y < FH - rc; y += 2) for (let x = rc; x < FW - rc; x += 2) {
+      const i = y * FW + x;
+      if (Lf[i] < l || (Lf[i - 1] >= l && Lf[i + 1] >= l && Lf[i - FW] >= l && Lf[i + FW] >= l)) continue; // not on this ledge
+      const n = pre[(y + rc + 1) * W1 + x + rc + 1] - pre[(y - rc) * W1 + x + rc + 1] - pre[(y + rc + 1) * W1 + x - rc] + pre[(y - rc) * W1 + x - rc];
+      const frac = n / ((2 * rc + 1) ** 2);
+      if (frac < outer || frac > inner) cand.push({ x, y, frac, score: Math.abs(frac - 0.53) });
+    }
+    cand.sort((a, b) => b.score - a.score);
+    const kept = [];
+    for (const c of cand) {
+      if (kept.some((k) => Math.hypot(k.x - c.x, k.y - c.y) < apart * FS)) continue;
+      kept.push(c);
+      // direction toward the high side: centre of mass of the high cells in the window
+      let sx = 0, sy = 0, cnt = 0;
+      for (let dy = -rc; dy <= rc; dy += 2) for (let dx = -rc; dx <= rc; dx += 2) if (Lf[(c.y + dy) * FW + c.x + dx] >= l) { sx += dx; sy += dy; cnt++; }
+      const len = Math.hypot(sx, sy) || 1;
+      out.push({ x: (c.x + 0.5) / FS, y: (c.y + 0.5) / FS, lvl: l, kind: c.frac < outer ? 'outer' : 'inner', dx: sx / len, dy: sy / len });
+    }
+  }
+  return out;
 }
