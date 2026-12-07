@@ -41,6 +41,8 @@ export function createRenderer(canvas, mini) {
   const mctx = mini ? mini.getContext('2d') : null;
   const gore = createGore();
   let lastDraw = 0;
+  const flinch = new Map(); // bug id -> last hit (look-only): a short recoil kick and white flash
+  const FLINCH_MS = 160;
   const fx = []; // short-lived visual effects from sim events
   const fog = document.createElement('canvas');
   const fctx = fog.getContext('2d');
@@ -92,11 +94,12 @@ export function createRenderer(canvas, mini) {
   const toWorld = (sx, sy) => [(sx - ox) / scale, (sy - oy) / scale];
   const onScreen = (x, y, pad = 2) => { const [sx, sy] = toScreen(x, y); return sx > -pad * scale && sy > -pad * scale && sx < W + pad * scale && sy < H + pad * scale; };
 
-  function reset() { gore.clear(); pings.clear(); lastSweep = null; exploredFor = null; cam.ready = false; fx.length = 0; terrainFor = null; pendingCalls.clear(); lastPos.clear(); }
+  function reset() { gore.clear(); pings.clear(); lastSweep = null; exploredFor = null; cam.ready = false; fx.length = 0; terrainFor = null; pendingCalls.clear(); lastPos.clear(); flinch.clear(); }
 
   function addEvents(state) {
     gore.addEvents(state.events);
     for (const e of state.events) {
+      if (e.type === 'hit' && e.id != null) flinch.set(e.id, { t: performance.now(), dx: e.dx, dy: e.dy, mag: Math.min(1, 0.35 + e.dmg / 60) });
       if (e.type === 'deflect') fx.push({ kind: 'spark', x: e.x, y: e.y, t: 0, life: 6, color: '#e8eef5' });
       else if (e.type === 'scrap') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.7, t: 0, life: 10, color: LOOT_COLORS[e.res]?.[0] ?? (e.res?.startsWith('pk_') ? '#ffb340' : '#e8c86a') });
       else if (e.type === 'drop') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 1.2, t: 0, life: 14, color: '#ffd27a' });
@@ -496,6 +499,8 @@ export function createRenderer(canvas, mini) {
   }
   function onScreenBugs(state, seen) { let n = 0; for (const e of state.enemies) if (seen.has(e.id) && onScreen(e.x, e.y)) n++; return n; }
   function drawEnemy(e, [x, y]) {
+    let fl = flinch.get(e.id), kick = 0;
+    if (fl) { const a = (performance.now() - fl.t) / FLINCH_MS; if (a >= 1) { flinch.delete(e.id); fl = null; } else { kick = (1 - a) * fl.mag; x += fl.dx * 0.18 * kick; y += fl.dy * 0.18 * kick; } }
     const [sx, sy] = toScreen(x, y);
     const r = e.r * scale;
     if (BIOME_STRUCTS.has(e.type)) {
@@ -510,6 +515,7 @@ export function createRenderer(canvas, mini) {
     if (useSprites && e.type !== 'nest') drawBugCached(sx, sy, size, e, pose, facing);
     else drawBug(ctx, sx, sy, size, { kind: e.type, pose, facing, t: now() + e.id * 0.37, elite: e.elite, hp: e.hp / e.maxHp, seed: e.id });
     if (e.elite || e.type === 'broodmother') { ctx.strokeStyle = 'rgba(255,211,77,0.55)'; ctx.lineWidth = 1.5; circle(sx, sy, r * 1.25); ctx.stroke(); }
+    if (kick > 0 && e.type !== 'nest') { ctx.globalAlpha = Math.min(0.55, kick * 0.6); ctx.fillStyle = '#fff'; circle(sx, sy, r * (1 + kick * 0.15)); ctx.fill(); ctx.globalAlpha = 1; }
     drawArmor(e, sx, sy, r);
     if (e.hp < e.maxHp) bar(sx - r, sy - r - 5, r * 2, 3, e.hp / e.maxHp, '#ff6b5a');
   }

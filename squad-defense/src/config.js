@@ -126,6 +126,23 @@ export const WEAPONS = {
   railgun: { code: 'RG150', nick: 'Longbolt', name: 'RG150 Longbolt', type: 'support', noise: 20, bullet: 'L', tags: ['piercing', 'plate-breaker'], ap: 4, view: [24, 0.974], dmg: 250, rate: 40, mag: 5, reserve: 35, reload: sec(0.8), roundReload: sec(0.8), range: 24, speed: 80, spread: 0, pellets: 1, pierce: 6, splash: 0 },
 };
 
+
+// ---- Impact (Doc, 2026-12-07) -----------------------------------------------------------------
+// Every hit shoves the bug back a little and can make it flinch. Base values per weapon TYPE (each gun gets its own
+// feel later): push = tiles slid per hit before the bug's mass; stagger = ticks the bug stops to flinch (only when
+// a hit is at least `min` damage, so a spray of tiny hits does not freeze anything). A blast pushes from its centre.
+// Bugs resist by weight: mass 1 slides fully, 0 is immovable. Armor 3+ on the hit plate shrugs it all off.
+export const IMPACT = {
+  ar: { push: 0.12, stagger: 0, min: 0 }, smg: { push: 0.06, stagger: 0, min: 0 }, lmg: { push: 0.09, stagger: 0, min: 0 },
+  shotgun: { push: 0.3, stagger: sec(0.35), min: 0 }, // per pellet: a full volley slams a bug back several tiles
+  marksman: { push: 0.45, stagger: sec(0.4), min: 20 }, pistol: { push: 0.15, stagger: 0, min: 0 },
+  spray: { push: 0.02, stagger: 0, min: 0 }, explosive: { push: 1.6, stagger: sec(0.6), min: 0 }, support: { push: 2.0, stagger: sec(0.8), min: 0 },
+  melee: { push: 1.2, stagger: sec(0.5), min: 0 }, blast: { push: 1.4, stagger: sec(0.5), min: 0 },
+  maxSlide: 2.5, // most distance a bug can have queued to slide, in tiles
+  decay: 0.7, // slide speed kept each tick
+};
+export const IMPACT_MASS = { skitter: 1.3, warrior: 1, spitter: 0.9, ravager: 0.25, broodmother: 0 };
+
 // ---- Weapon slots ----------------------------------------------------------------
 // Types (Doc, 2026-12-06): primaries are AR, SMG, Explosive, Shotgun, LMG, Marksman, Spray and Melee;
 // secondaries are Pistol (revolvers and machine pistols included), Melee and Explosive; support

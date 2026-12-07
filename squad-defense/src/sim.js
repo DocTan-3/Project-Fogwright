@@ -18,7 +18,7 @@ import { hitMult } from './armor.js';
 import { makeRng, rand, randInt, randPick } from './rng.js';
 import {
   BACKPACKS, BACKPACK_IDS, PACK_DIVS, PACKS, packKey, zeroLoot, DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TIERS, DEFENSE_LEVELS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
-  STRATAGEM_IDS, TICK_RATE, WEAPONS, BIOME_RULES, BIOMES, headcountScale, ATTACHMENTS, PERKS, weaponFor, difficultyLevel, leadOf, JET_STRIKES,
+  STRATAGEM_IDS, TICK_RATE, WEAPONS, IMPACT, IMPACT_MASS, BIOME_RULES, BIOMES, headcountScale, ATTACHMENTS, PERKS, weaponFor, difficultyLevel, leadOf, JET_STRIKES,
 } from './config.js';
 import { FLOOR, WALL, generateMap, isRock, heightAt, blocksShotAt, solidAt, fireClear } from './map.js';
 import { generateOpMap } from './opmap.js';
@@ -1124,10 +1124,54 @@ function updateEnemy(state, e) {
   e.fx = nx / nl; e.fy = ny / nl;
 }
 
+
+// ---- Impact: shove and flinch -------------------------------------------------------------------
+// A hit queues a slide (e.kvx/e.kvy, tiles per tick, decaying) and maybe a flinch (stun). Weapon type sets the base,
+// bug weight scales it, armor 3+ ignores it. The slide is applied by slideEnemy and never leaves the bug's height level.
+function applyImpact(state, e, hit, explosive, dmg) {
+  const def = ENEMIES[e.type];
+  if (def.role === 'structure' || armorFront(e) >= 3) return;
+  const mass = IMPACT_MASS[e.type] ?? 1;
+  if (!mass) return;
+  const kind = explosive || hit.kind === 'blast' ? 'blast' : hit.kind === 'melee' ? 'melee' : WEAPONS[hit.kind]?.type;
+  const im = IMPACT[kind];
+  if (!im) return;
+  let dx = e.x - hit.x, dy = e.y - hit.y;
+  const l = Math.hypot(dx, dy);
+  if (l < 1e-4) { dx = e.fx; dy = e.fy; } else { dx /= l; dy /= l; }
+  if (kind !== 'blast' && kind !== 'melee') { const t = Math.hypot(dx, dy) || 1; dx /= t; dy /= t; }
+  // a blast pushes less the further out the bug sits
+  const fall = kind === 'blast' && hit.radius ? Math.max(0.3, 1 - l / (hit.radius + e.r + 0.01) * 0.7) : 1;
+  const dist = im.push * mass * fall;
+  const k = dist * (1 - IMPACT.decay);
+  const nx = (e.kvx ?? 0) + dx * k, ny = (e.kvy ?? 0) + dy * k;
+  const cap = IMPACT.maxSlide * (1 - IMPACT.decay), sp = Math.hypot(nx, ny);
+  const m = sp > cap ? cap / sp : 1;
+  e.kvx = nx * m; e.kvy = ny * m;
+  if (im.stagger && dmg >= im.min && mass >= 0.5) e.stunUntil = Math.max(e.stunUntil ?? 0, state.tick + Math.round(im.stagger * Math.min(1, mass)));
+  e.flinchAt = state.tick;
+}
+
+// One tick of sliding: small steps so a bug never skips through a cliff or a wall, and a step that would change
+// height level (off a ledge, up a cliff) or enter solid ground just stops the slide.
+export const __slide = (s, e) => slideEnemy(s, e);
+function slideEnemy(state, e) {
+  const vx = e.kvx, vy = e.kvy, sp = Math.hypot(vx, vy);
+  if (sp < 0.004) { e.kvx = e.kvy = 0; return; }
+  const n = Math.ceil(sp / 0.12), sx = vx / n, sy = vy / n;
+  for (let i = 0; i < n; i++) {
+    const h0 = heightAt(state.map, e.x, e.y), nx = e.x + sx, ny = e.y + sy;
+    if (solidForEnemy(state, nx, ny, e.r) || Math.abs(heightAt(state.map, nx, ny) - h0) > 0.3 || state.map.tiles[Math.floor(ny) * state.map.w + Math.floor(nx)] !== FLOOR) { e.kvx = e.kvy = 0; return; }
+    e.x = nx; e.y = ny;
+  }
+  e.kvx *= IMPACT.decay; e.kvy *= IMPACT.decay;
+}
+
 function actEnemy(state, e) {
   const def = ENEMIES[e.type];
   if (e.cd > 0) e.cd--;
   if (def.role === 'structure') { updateNest(state, e, def); return; }
+  if (e.kvx || e.kvy) slideEnemy(state, e);
   if (e.stunUntil > state.tick) return; // stunned
   if (e.ai && maybeStandDown(state, e)) return;
   if (e.ai && e.ai.mode !== 'hunt' && updateUnaware(state, e, def, def.speed / TICK_RATE, { los: (st, a, b) => lineOfSight(st, a, b), move: (st, a, dx, dy) => moveWithCollision(st, a, dx, dy, a.r, solidForEnemy) })) return;
@@ -1398,7 +1442,7 @@ export function damageEnemy(state, e, dmg, ownerId, src, explosive = false, hit 
     if (role === 'boss') dropLoot(state, e.x + 0.4, e.y, 'bio', LOOT.boss.bio);
     state.events.push({ type: 'kill', ...fxHit, bug: e.type });
     if (state.mode === 'op') onEnemyKilled(state, e);
-  } else state.events.push({ type: 'hit', ...fxHit, bug: e.type });
+  } else { state.events.push({ type: 'hit', ...fxHit, bug: e.type }); if (hit && src !== 'bug') applyImpact(state, e, hit, explosive, dmg); }
   return true;
 }
 
