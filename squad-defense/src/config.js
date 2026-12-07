@@ -45,7 +45,12 @@ export const RULES = {
 // bosses and nests; a player who goes down drops what they carry; only scrap carried onto the
 // dropship is banked. Banked scrap is spent between missions (leveling and the ship hub, later).
 // Mission loot: scrap plus the R&D resources. Picked up, dropped when you go down, banked on extraction.
-export const LOOT_TYPES = ['scrap', 'bio', 'alloy', 'data'];
+// Data packs (Doc, 2026-12-07): one kind per R&D division, found as optional pickups in missions and banked like resources.
+export const PACK_DIVS = ['medical', 'engineers', 'shock', 'marksman', 'explosives', 'air'];
+export const packKey = (div) => `pk_${div}`;
+export const LOOT_TYPES = ['scrap', 'bio', 'alloy', 'data', ...PACK_DIVS.map(packKey)];
+export const zeroLoot = () => Object.fromEntries(LOOT_TYPES.map((k) => [k, 0]));
+export const PACKS = { perMission: [2, 3, 4], opPerMission: [3, 4, 5], pickupAmount: 1 }; // by difficulty 1 to 3
 export const LOOT = {
   alloyCacheShare: 0.25, // share of map caches that hold alloy instead of scrap (half the amount)
   nest: { bio: 8 }, boss: { bio: 20 }, // on top of SCRAP.dropOnKill
@@ -222,6 +227,12 @@ export const STRATAGEMS = {
   care_crate: { name: 'Care Crate', role: 'medical', kind: 'charge', charges: 2, cooldown: sec(130), delay: sec(4), range: 12, noise: 10, crate: { life: sec(60), takes: 3, heal: 30, hp: 200 } },
   sentry_drop: { name: 'Heavy Sentry Drop', role: 'defense', kind: 'charge', charges: 2, cooldown: sec(10), delay: sec(2), range: 16, deploy: { type: 'heavy_sentry', count: 1, life: sec(40) } },
 };
+// Support weapons and backpacks arrive by call (Doc, 2026-12-07): nothing is carried at the start of a mission.
+// The Pike comes with the Reload Rig it needs; each backpack is its own call and takes its own ring slot.
+STRATAGEMS.pike_drop = { name: 'Pike Drop', role: 'antiarmor', kind: 'utility', cooldown: sec(180), delay: sec(2), range: 6, weapon: 'rocket', pack: 'reload_rig', needs: 'w:rocket' };
+STRATAGEMS.railgun_drop.needs = 'w:railgun';
+const PACK_ROLE = { lookout: 'supply', tool_rig: 'defense', triage: 'medical', reload_rig: 'antiarmor', wing: 'supply', heron: 'medical' };
+for (const [id, b] of Object.entries(BACKPACKS)) if (id !== 'none') STRATAGEMS[`pack_${id}`] = { name: b.name, role: PACK_ROLE[id] ?? 'supply', kind: 'utility', cooldown: sec(120), delay: sec(2), range: 8, pack: id, needs: `b:${id}` };
 export const STRATAGEM_IDS = Object.keys(STRATAGEMS);
 
 export const LOADOUT_SLOTS = { items: 2, stratagems: 4 };
@@ -361,6 +372,8 @@ export const ATTACHMENTS = {
   steady_bipod: { code: 'BP6', name: 'Steady Bipod', slot: 'grip', types: ['marksman', 'lmg'], division: 'marksman', mods: { still: 0.3, carry: 0.1 }, text: 'Standing still 1 s: spread -30%. -10% move speed while carried.' },
   skyline_comp: { code: 'MZ3', name: 'Skyline Compensator', slot: 'muzzle', types: ['ar', 'smg', 'pistol'], division: 'air', mods: { spread: 0.8, noise: 2 }, text: 'Spread -20%, noise +2.' },
   quickdraw_mag: { code: 'MG5', name: 'Quickdraw Mag', slot: 'magazine', types: ['ar', 'smg', 'pistol', 'marksman'], division: 'air', mods: { reload: 0.75, mag: 0.8 }, text: 'Reload -25%, magazine -20% (same total rounds).' },
+  tight_choke: { code: 'SG2', name: 'Tight Choke', slot: 'muzzle', types: ['shotgun'], division: 'shock', mods: { spread: 0.65, range: 1.2, rate: 1.05 }, text: 'Spread -35%, range +20%, fire rate -5%.' },
+  angled_foregrip: { code: 'GR3', name: 'Angled Foregrip', slot: 'grip', types: ['ar', 'smg'], division: 'engineers', mods: { spread: 0.85, reload: 1.1, carry: 0.03 }, text: 'Spread -15%, reload 10% slower, move speed -3% while carried.' },
   hushcap: { code: 'SU7', name: 'Hushcap Suppressor', slot: 'muzzle', types: ['ar', 'smg', 'pistol'], division: 'medical', mods: { noiseMult: 0.4, range: 0.85, dmg: 0.95 }, text: 'Noise -60%, range -15%, damage -5%.' },
 };
 export const ATTACHMENT_IDS = Object.keys(ATTACHMENTS);
@@ -384,6 +397,7 @@ export function weaponFor(id, att) {
     if (m.reload) { w.reload = Math.max(1, Math.round(w.reload * m.reload)); if (w.roundReload) w.roundReload = Math.max(1, Math.round(w.roundReload * m.reload)); }
     if (m.mag) { const nm = Math.max(1, Math.round(w.mag * m.mag)); w.reserve += w.mag - nm; w.mag = nm; }
     if (m.dmg) w.dmg = w.dmg * m.dmg;
+    if (m.rate) w.rate = Math.round(w.rate * m.rate);
     if (m.still) w.still = m.still;
     if (m.carry) w.carry = m.carry;
     if (m.aim) w.aim = m.aim;

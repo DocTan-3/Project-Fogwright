@@ -4,7 +4,7 @@
 // The darkness outside your squad's view cones is drawn here from the same rules as src/vision.js;
 // bugs outside the squad's sight are not drawn at all.
 
-import { DEVICES, ENEMIES, ITEMS, OPS, RULES, STRATAGEMS, VISION, WEAPONS } from '../src/config.js';
+import { BACKPACKS, DEVICES, ENEMIES, ITEMS, OPS, RULES, STRATAGEMS, VISION, WEAPONS } from '../src/config.js';
 import { drawSoldier, GAME_WEAPON_ART } from '../art/soldier.js';
 import { drawBug } from '../art/bugs.js';
 import { drawCreep, drawStructure } from '../art/base.js';
@@ -90,7 +90,7 @@ export function createRenderer(canvas, mini) {
     gore.addEvents(state.events);
     for (const e of state.events) {
       if (e.type === 'deflect') fx.push({ kind: 'spark', x: e.x, y: e.y, t: 0, life: 6, color: '#e8eef5' });
-      else if (e.type === 'scrap') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.7, t: 0, life: 10, color: LOOT_COLORS[e.res]?.[0] ?? '#e8c86a' });
+      else if (e.type === 'scrap') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.7, t: 0, life: 10, color: LOOT_COLORS[e.res]?.[0] ?? (e.res?.startsWith('pk_') ? '#ffb340' : '#e8c86a') });
       else if (e.type === 'drop') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 1.2, t: 0, life: 14, color: '#ffd27a' });
       else if (e.type === 'boom') fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#ff9a3c' });
       else if (e.type === 'tank_boom') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 3.2, t: 0, life: 20, color: '#ff5a2a' });
@@ -363,7 +363,7 @@ export function createRenderer(canvas, mini) {
     const [sx, sy] = toScreen(k.x, k.y);
     const s = scale;
     if (k.kind === 'loot') {
-    const tint = LOOT_COLORS[k.res] ?? LOOT_COLORS.scrap;
+    const tint = LOOT_COLORS[k.res] ?? (k.res.startsWith('pk_') ? ['#ffb340', '#d98a1c'] : LOOT_COLORS.scrap);
       const n = Math.min(5, 1 + Math.floor(k.amount / 6));
       const pulse = 0.85 + 0.15 * Math.sin(performance.now() / 250 + k.id);
       ctx.fillStyle = 'rgba(0,0,0,0.3)'; circle(sx + 2, sy + 3, s * 0.3); ctx.fill();
@@ -375,7 +375,7 @@ export function createRenderer(canvas, mini) {
     } else {
       drawStructure(ctx, sx, sy, art(30), { kind: 'crate', t: now(), seed: k.id });
       ctx.fillStyle = '#ffd27a'; ctx.font = '600 10px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(WEAPONS[k.weapon].name.toUpperCase(), sx, sy - s * 0.6);
+      ctx.fillText((k.kind === 'pack' ? BACKPACKS[k.pack].name : WEAPONS[k.weapon].name).toUpperCase(), sx, sy - s * 0.6);
     }
   }
 

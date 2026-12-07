@@ -5,7 +5,7 @@
 //
 // Decisions behind this file are in PROGRESSION.md (Doc, 2026-12-06).
 
-import { ATTACHMENTS, BACKPACKS, ITEMS, PERKS, PRIMARIES, SECONDARIES, STRATAGEMS, SUPPORT_WEAPONS, TIERS, WEAPONS } from './config.js';
+import { ATTACHMENTS, BACKPACKS, PACK_DIVS, packKey, zeroLoot, ITEMS, PERKS, PRIMARIES, SECONDARIES, STRATAGEMS, SUPPORT_WEAPONS, TIERS, WEAPONS } from './config.js';
 import { makeRng, randInt, randPick } from './rng.js';
 
 // ---- Levels and ranks -----------------------------------------------------------------
@@ -23,11 +23,13 @@ export function supportSlotsFor(level) { return SUPPORT_SLOT_LEVELS.filter((l) =
 export function pointsFor(level) { return level - 1; }
 
 // ---- Resources --------------------------------------------------------------------------
+const DIV_SHORT = { medical: 'Medical', engineers: 'Engineer', shock: 'Shock', marksman: 'Marksman', explosives: 'Explosives', air: 'Air Wing' };
 export const RESOURCES = {
   scrap: { name: 'Scrap', color: '#e8c86a' },
   bio: { name: 'Bio-samples', color: '#9cff57' },
   alloy: { name: 'Alloy', color: '#b4c4d4' },
   data: { name: 'Data cores', color: '#62d6ff' },
+  ...Object.fromEntries(PACK_DIVS.map((d) => [packKey(d), { name: `${DIV_SHORT[d]} data packs`, color: '#ffb340', pack: true }])),
 };
 export const RESOURCE_IDS = Object.keys(RESOURCES);
 export const RESPEC_COST = 15; // scrap per refunded tree node (Doc's pick); the Neural Core module lowers it
@@ -273,15 +275,21 @@ export const CYBER_PARTS = {
 // in order, like pages of an unlock book: a page opens once you own half of the page before it and reach its level.
 // Three pages (levels 2 / 8 / 15) plus one crowning unlock (level 25) per division (Doc, 2026-12-06).
 export const PAGE_LEVELS = [2, 8, 15, 25];
-export const PAGE_COST = [{ scrap: 40, extra: 15 }, { scrap: 90, extra: 35 }, { scrap: 160, extra: 70 }, { scrap: 400, extra: 200 }];
+// Prices (Doc, 2026-12-07): no rarity labels, just a price tier per item. Tier 3 and 4 items marked "pack" also cost data packs.
+export const PRICE_TIERS = [{ scrap: 30, extra: 10, packs: 0 }, { scrap: 60, extra: 25, packs: 0 }, { scrap: 120, extra: 50, packs: 3 }, { scrap: 250, extra: 100, packs: 6 }];
+export const PAGE_PACKS = [0, 5, 12, 22]; // packs to open each page; page 1 is free
+// Items that cost packs on top of their price (the "pack" items of PAGE-LAYOUT.md).
+export const PACK_ITEMS = ['w:breaching_shotgun', 'w:flamer', 'a:juggernaut', 'w:sniper', 'w:smg_quiet', 'a:forge', 'w:eat', 's:at_mines', 'a:ordnance', 's:hailfall'];
+export const SPECIAL_TIER = { 'x:tight_choke': 1, 'x:angled_foregrip': 1 };
+export function priceTier(gid, page) { return SPECIAL_TIER[gid] ?? Math.min(page, 3); }
 export const BASIC_ISSUE = ['w:assault_rifle', 'w:carbine', 'w:sidearm', 'i:frag', 'a:cadet', 'h:cadet'];
 export const DIVISIONS = [
   { id: 'medical', name: 'Field Medical Corps', theme: 'Keeping the squad alive', res: 'bio',
     pages: [['w:syringe', 'a:medicVest', 'h:triageCap', 'b:triage', 'i:medkit', 's:resupply', 'i:ammo'], ['w:ar_compact', 'i:mend', 's:care_crate', 's:repair', 'p:adrenaline_link'], ['a:surgeon', 'h:surgeonHelm', 'c:nano_heart', 'h:pilot', 'x:hushcap', 'p:second_chance'], ['b:heron']] },
   { id: 'engineers', name: 'Combat Engineers', theme: 'Holding ground', res: 'alloy',
-    pages: [['w:smg', 'a:fortifier', 'h:hardhatMk'], ['w:machine_pistol', 'i:foam', 's:gun_sentry', 's:flame_sentry'], ['w:smg_quiet', 'b:tool_rig', 'a:forge', 'h:forgeCowl', 'c:spine_brace', 's:barricades', 's:tar_pit', 's:sentry_drop', 'p:quick_hands', 'p:fieldworks'], ['s:rocket_sentry']] },
+    pages: [['w:smg', 'a:fortifier', 'h:hardhatMk'], ['w:machine_pistol', 'x:angled_foregrip', 'i:foam', 's:gun_sentry', 's:flame_sentry'], ['w:smg_quiet', 'b:tool_rig', 'a:forge', 'h:forgeCowl', 'c:spine_brace', 's:barricades', 's:tar_pit', 's:sentry_drop', 'p:quick_hands', 'p:fieldworks'], ['s:rocket_sentry']] },
   { id: 'shock', name: 'Shock Trooper Division', theme: 'Front-line assault', res: 'alloy',
-    pages: [['w:saber', 'w:shotgun', 'i:stun', 'h:bulwarkHelm'], ['a:breacherPlate', 'w:magnum', 'w:lmg'], ['w:breaching_shotgun', 'w:flamer', 'a:juggernaut', 'h:juggernautVisor', 'c:sprint_legs', 'w:shield', 'p:close_quarters', 'p:pack_tactics'], ['w:hammer']] },
+    pages: [['w:saber', 'w:shotgun', 'i:stun', 'h:bulwarkHelm'], ['a:breacherPlate', 'w:magnum', 'w:lmg', 'x:tight_choke'], ['w:breaching_shotgun', 'w:flamer', 'a:juggernaut', 'h:juggernautVisor', 'c:sprint_legs', 'w:shield', 'p:close_quarters', 'p:pack_tactics'], ['w:hammer']] },
   { id: 'marksman', name: 'Marksman Division', theme: 'Precision and vision', res: 'data',
     pages: [['w:battle_rifle', 'a:ghillie', 'b:lookout', 'h:spotterHood'], ['w:marksman_rifle', 'i:decoy', 'c:hawk_eyes', 'p:smooth_bolt'], ['w:sniper', 's:railgun_drop', 'c:stabilizer_arms', 'x:eagle_scope', 'x:steady_bipod', 'p:heavy_trace'], ['w:railgun']] },
   { id: 'explosives', name: 'Explosives Division', theme: 'Blowing things up', res: 'bio',
@@ -298,18 +306,32 @@ export function gearName(gid) {
   return k === 'p' ? PERKS[id].name : k === 'x' ? ATTACHMENTS[id].name : k === 'b' ? BACKPACKS[id].name : k === 'w' ? WEAPONS[id].name : k === 's' ? STRATAGEMS[id].name : k === 'i' ? ITEMS[id].name : k === 'a' ? ARMORS[id].name : k === 'h' ? HELMETS[id].name : CYBER_PARTS[id].name;
 }
 export function gearKind(gid) { return KIND[gid.split(':')[0]]; }
-export function gearCost(div, page, profile = null) {
-  const c = PAGE_COST[page];
+// What one item costs: scrap + the division's resource, plus that division's data packs where it needs them.
+export function gearCost(div, page, profile = null, gid = null) {
+  const c = PRICE_TIERS[priceTier(gid, page)];
   const base = div.res === 'scrap' ? { scrap: c.scrap + c.extra } : { scrap: c.scrap, [div.res]: c.extra };
   const k = 1 - 0.05 * (profile ? shipTier(profile, 'rnd') : 0);
-  return Object.fromEntries(Object.entries(base).map(([r, v]) => [r, Math.ceil(v * k)]));
+  const out = Object.fromEntries(Object.entries(base).map(([r, v]) => [r, Math.ceil(v * k)]));
+  if (c.packs && (page >= 3 || PACK_ITEMS.includes(gid))) out[packKey(div.id)] = c.packs;
+  return out;
+}
+// Opening a page costs the division's data packs (Doc, 2026-12-07); level still gates it.
+export function pageCost(div, page) { return PAGE_PACKS[page] ? { [packKey(div.id)]: PAGE_PACKS[page] } : {}; }
+export function pageUnlocked(profile, div, page) { return page === 0 || !!profile.pages?.[`${div.id}:${page}`]; }
+export function canOpenPage(profile, div, page) {
+  if (div.locked || page === 0 || pageUnlocked(profile, div, page) || profile.level < PAGE_LEVELS[page]) return false;
+  return Object.entries(pageCost(div, page)).every(([r, v]) => (profile.bank[r] ?? 0) >= v);
+}
+export function openPage(profile, div, page) {
+  if (!canOpenPage(profile, div, page)) return false;
+  for (const [r, v] of Object.entries(pageCost(div, page))) profile.bank[r] -= v;
+  (profile.pages ||= {})[`${div.id}:${page}`] = true;
+  return true;
 }
 export function pageOpen(profile, div, page) {
   if (div.locked) return false;
   if (profile.level < PAGE_LEVELS[page]) return false;
-  if (page === 0) return true;
-  const prev = div.pages[page - 1];
-  return prev.filter((g) => profile.owned.includes(g)).length >= Math.ceil(prev.length / 2);
+  return pageUnlocked(profile, div, page);
 }
 export function findGear(gid) {
   for (const div of DIVISIONS) for (let p = 0; p < div.pages.length; p++) if (div.pages[p].includes(gid)) return { div, page: p };
@@ -319,13 +341,13 @@ export function canResearch(profile, gid) {
   if (profile.owned.includes(gid)) return false;
   const f = findGear(gid);
   if (!f || !pageOpen(profile, f.div, f.page)) return false;
-  const cost = gearCost(f.div, f.page, profile);
+  const cost = gearCost(f.div, f.page, profile, gid);
   return Object.entries(cost).every(([r, v]) => (profile.bank[r] ?? 0) >= v);
 }
 export function research(profile, gid) {
   if (!canResearch(profile, gid)) return false;
   const f = findGear(gid);
-  for (const [r, v] of Object.entries(gearCost(f.div, f.page, profile))) profile.bank[r] -= v;
+  for (const [r, v] of Object.entries(gearCost(f.div, f.page, profile, gid))) profile.bank[r] -= v;
   profile.owned.push(gid);
   return true;
 }
@@ -339,7 +361,7 @@ export function owns(profile, gid) {
 // ---- Profile -----------------------------------------------------------------------------
 export function newProfile() {
   return {
-    v: 1, level: 1, xp: 0, tree: ['start'], bank: { scrap: 0, bio: 0, alloy: 0, data: 0 }, owned: [],
+    v: 1, level: 1, xp: 0, tree: ['start'], bank: zeroLoot(), pages: {}, owned: [],
     gear: { armor: 'cadet', helmet: 'cadet', look: { armor: 'cadet', helmet: 'cadet' }, cyber: {} },
     ship: { bridge: 0, armory: 0, rnd: 0, neural: 0, drop: 0, armament: 0 }, shipName: 'SES Vanguard',
     missions: 0, wins: 0,
@@ -349,6 +371,7 @@ export function fixProfile(p) {
   const base = newProfile();
   const out = { ...base, ...(p || {}) };
   out.bank = { ...base.bank, ...(out.bank || {}) };
+  out.pages = { ...(out.pages || {}) };
   out.gear = { ...base.gear, ...(out.gear || {}), look: { ...base.gear.look, ...(out.gear?.look || {}) }, cyber: { ...(out.gear?.cyber || {}) } };
   out.ship = Object.fromEntries(SHIP_DECK_IDS.map((d) => [d, Math.max(0, Math.min(5, (out.ship?.[d] | 0)))]));
   out.shipName = String(out.shipName || base.shipName).slice(0, 24);
@@ -356,13 +379,15 @@ export function fixProfile(p) {
   out.tree = (out.tree || ['start']).filter((id) => TREE_BY_ID[id]);
   if (!out.tree.includes('start')) out.tree.unshift('start');
   out.owned = (out.owned || []).filter((g) => findGear(g));
+  for (const g of out.owned) { const f = findGear(g); if (f && f.page > 0) out.pages[`${f.div.id}:${f.page}`] = true; } // older saves: pages you already shop from stay open
   return out;
 }
 // Test mode profile: level cap, every research owned, every ship deck maxed, plenty of everything.
 export function testProfile() {
   const p = newProfile();
   p.level = MAX_LEVEL; p.xp = 0; p.shipName = 'TEST SHIP';
-  p.bank = { scrap: 99999, bio: 99999, alloy: 99999, data: 99999 };
+  p.bank = Object.fromEntries(Object.keys(zeroLoot()).map((k) => [k, 99999]));
+  for (const d of DIVISIONS) d.pages.forEach((_, i) => { p.pages[`${d.id}:${i}`] = true; });
   p.ship = Object.fromEntries(SHIP_DECK_IDS.map((d) => [d, 5]));
   p.tree = TREE.map((n) => n.id);
   p.owned = DIVISIONS.flatMap((d) => d.pages.flat());
@@ -394,7 +419,7 @@ export function available(profile) {
     support: SUPPORT_WEAPONS.filter((w) => has(`w:${w}`)),
     items: Object.keys(ITEMS).filter((i) => has(`i:${i}`)),
     backpack: Object.keys(BACKPACKS).filter((b) => b !== 'none' && has(`b:${b}`)),
-    stratagems: Object.keys(STRATAGEMS).filter((s) => has(`s:${s}`)),
+    stratagems: Object.keys(STRATAGEMS).filter((s) => has(`s:${s}`) || (STRATAGEMS[s].needs && has(STRATAGEMS[s].needs))),
     armor: Object.keys(ARMORS).filter((a) => has(`a:${a}`)),
     helmet: Object.keys(HELMETS).filter((h) => has(`h:${h}`)),
     cyber: Object.keys(CYBER_PARTS).filter((c) => has(`c:${c}`)),
@@ -414,8 +439,8 @@ export function buildFor(profile, choice) {
   const loadout = {
     primary: pick(choice?.primary, av.primary),
     secondary: pick(choice?.secondary, av.secondary),
-    support: av.support.includes(choice?.support) ? choice.support : null,
-    backpack: av.backpack.includes(choice?.backpack) ? choice.backpack : 'none',
+    support: null, // support weapons and backpacks arrive by call (Doc, 2026-12-07)
+    backpack: 'none',
     items: uniq(choice?.items, av.items, mods.itemSlots),
     stratagems: uniq(choice?.stratagems, av.stratagems, mods.supportSlots),
     perk: av.perk.includes(choice?.perk) ? choice.perk : null,
@@ -465,7 +490,7 @@ export function botProfile(seed, level) {
   const r = makeRng(`bot:${seed}`);
   const p = newProfile();
   p.level = level;
-  for (const div of DIVISIONS) div.pages.forEach((page, i) => { if (!div.locked && level >= PAGE_LEVELS[i]) p.owned.push(...page); });
+  for (const div of DIVISIONS) div.pages.forEach((page, i) => { if (!div.locked && level >= PAGE_LEVELS[i]) { p.owned.push(...page); p.pages[`${div.id}:${i}`] = true; } });
   const fav = [randPick(r, BRANCHES).id];
   if (rand01(r) < 0.5) fav.push(randPick(r, BRANCHES).id);
   let guard = 0;

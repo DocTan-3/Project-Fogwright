@@ -12,7 +12,7 @@ import { makeInputs } from '../src/bots.js';
 import { buildSquad, missionSummary } from '../src/mission.js';
 import {
   ARMORS, CYBER_PARTS, HELMETS, RESOURCES, RESOURCE_IDS, applyMission, available, buildFor, modText, newProfile, openCyberSlots,
-  pointsFor, rankFor, statsFor, canResearch, research, findGear, gearName, owns, gearCost, pageOpen, PAGE_LEVELS, xpToNext, CYBER_SLOTS, MAX_LEVEL,
+  pointsFor, rankFor, statsFor, canResearch, research, findGear, gearName, owns, gearCost, pageOpen, pageCost, PAGE_LEVELS, xpToNext, CYBER_SLOTS, MAX_LEVEL,
 } from '../src/progression.js';
 import { XP } from '../src/progression.js';
 import { shipStatus } from '../src/ship.js';
@@ -107,10 +107,12 @@ const ITEM_TEXT = {
 };
 const PACK_TEXT = {
   lookout: 'Standing still 1 s: view cone +7 tiles, spread -20%.', tool_rig: 'Support cooldowns -15%, deployables +10% health, move -3%.',
-  triage: 'Healing done +15%, one extra charge on med kits and Mend Canisters, revives 25% faster.', reload_rig: 'Gives a Pike its spare rockets.',
+  triage: 'Healing done +15%, one extra charge on med kits and Mend Canisters, revives 25% faster.', reload_rig: 'Gives a Pike its spare rockets. Arrives with a Pike Drop.',
   wing: 'Space: boost 6 tiles in 0.6 s, 8 s recharge. Can fire, cannot reload.', heron: 'Key 4 launches or recalls a small drone that heals squadmates and revives a downed one it hovers by.',
 };
+const stratText = (id) => STRAT_TEXT[id] ?? (STRATAGEMS[id]?.pack ? `Calls in a ${BACKPACKS[STRATAGEMS[id].pack].name}; walk over it to wear it (it replaces your pack). ${PACK_TEXT[STRATAGEMS[id].pack] ?? ''}` : '');
 const STRAT_TEXT = {
+  pike_drop: 'Drops an EX110 Pike and the Reload Rig it needs, side by side. The Pike is yours for 10 s. Pick both up to use it.',
   resupply: 'Pod heals, refills ammo and one charge of each item.',
   repair: 'Patches the base (or devices near the beacon in operations).',
   gun_sentry: 'Picket Gun: 600 RPM gun emplacement for 60 s. 3 uses.',
@@ -155,7 +157,7 @@ function renderHeader() {
   const maxed = profile.level >= MAX_LEVEL;
   $('xpFill').style.width = `${maxed ? 100 : Math.round((100 * profile.xp) / need)}%`;
   $('xpText').textContent = maxed ? 'Max level' : `${profile.xp}/${need} XP`;
-  $('bank').innerHTML = RESOURCE_IDS.map((r) => `<span style="color:${RESOURCES[r].color}" title="${RESOURCES[r].name}">${resIcon(r, 18)}${RESOURCES[r].name}<b>${profile.bank[r]}</b></span>`).join('');
+  $('bank').innerHTML = RESOURCE_IDS.filter((r) => !RESOURCES[r].pack || profile.bank[r]).map((r) => `<span style="color:${RESOURCES[r].color}" title="${RESOURCES[r].name}">${resIcon(r, 18)}${RESOURCES[r].name}<b>${profile.bank[r]}</b></span>`).join('');
 }
 
 function renderMenu() {
@@ -165,8 +167,6 @@ function renderMenu() {
   renderHeader();
 
   optionGrid($('primary'), av.primary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.primary, (id) => { choice.primary = id; }, ['weapon', (id) => id]);
-  optionGrid($('support'), av.support, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.support, (id) => { choice.support = choice.support === id ? null : id; }, ['weapon', (id) => id]);
-  optionGrid($('backpack'), av.backpack, (id) => BACKPACKS[id].name, (id) => PACK_TEXT[id], (id) => id === choice.backpack, (id) => { choice.backpack = choice.backpack === id ? 'none' : id; }, ['backpack', (id) => id]);
   optionGrid($('secondary'), av.secondary, (id) => WEAPONS[id].name, weaponText, (id) => id === choice.secondary, (id) => { choice.secondary = id; }, ['weapon', (id) => id]);
   optionGrid($('titles'), av.title, (id) => id, () => 'Division title.', (id) => profile.gear.title === id, (id) => { profile.gear.title = profile.gear.title === id ? '' : id; saveProfile(profile); });
   optionGrid($('perks'), av.perk, (id) => PERKS[id].name, (id) => PERKS[id].text, (id) => choice.perk === id, (id) => { choice.perk = choice.perk === id ? null : id; });
@@ -181,10 +181,10 @@ function renderMenu() {
   optionGrid($('items'), av.items, (id) => ITEMS[id].name, (id) => `${ITEM_TEXT[id]} ${ITEMS[id].charges} uses.`, (id) => choice.items.includes(id), (id) => toggle(choice.items, id, mods.itemSlots), ['item', (id) => id]);
   $('itemsHint').textContent = `Pick up to ${mods.itemSlots}. Used with G, X and C.`;
   $('supportHint').textContent = mods.supportSlots
-    ? `Pick up to ${mods.supportSlots}. Called in with 1 to ${mods.supportSlots} at the cursor. More slots open at levels 2, 5, 10, 15 and 20.`
+    ? `Pick up to ${mods.supportSlots}. Support weapons and backpacks are calls too, and each takes a slot. Called in with Q at the cursor. More slots open at levels 2, 5, 10, 15 and 20.`
     : 'No support slots yet. The first opens at level 2, then 5, 10, 15 and 20.';
   optionGrid($('strats'), av.stratagems, (id) => STRATAGEMS[id].name,
-    (id) => `${STRAT_TEXT[id]} ${STRATAGEMS[id].kind === 'charge' ? `${STRATAGEMS[id].charges} charges.` : `Cooldown ${STRATAGEMS[id].cooldown / TICK_RATE} s.`}`,
+    (id) => `${stratText(id)} ${STRATAGEMS[id].kind === 'charge' ? `${STRATAGEMS[id].charges} charges.` : `Cooldown ${STRATAGEMS[id].cooldown / TICK_RATE} s.`}`,
     (id) => choice.stratagems.includes(id), (id) => toggle(choice.stratagems, id, mods.supportSlots), ['strat', (id) => id]);
   const equip = (slot, id) => { profile.gear[slot] = id; profile.gear.look[slot] = id; saveProfile(profile); };
   optionGrid($('armors'), av.armor, (id) => ARMORS[id].name, (id) => modText(ARMORS[id].mods) || 'No perks.', (id) => profile.gear.armor === id, (id) => equip('armor', id), ['armor', (id) => id]);
@@ -565,7 +565,7 @@ function announce(s) {
     else if (e.type === 'alert') hint('alert', 'Bugs heard that. Shots carry far; a whole pack wakes together.', 5);
     else if (e.type === 'objective_found') hint('found', 'Objective found. It is marked on the map (M).', 4);
     else if (e.type === 'man' && e.id === human.id) showBanner('Manning the Picket Gun', 'Aim and fire. E to step away.', 2.5);
-    else if (e.type === 'pickup' && e.id === human.id) showBanner(`${WEAPONS[e.weapon].name} picked up`, 'Support slot: press 3.', 3);
+    else if (e.type === 'pickup' && e.id === human.id) { if (e.pack) showBanner(`${BACKPACKS[e.pack].name} on`, PACK_TEXT[e.pack] ?? '', 4); else showBanner(`${WEAPONS[e.weapon].name} picked up`, 'Support slot: press 3.', 3); }
     else if (e.type === 'player_down' && e.id === human.id) showBanner('You are down', s.reinforcements > 0 ? 'Reinforcing in a few seconds...' : 'No reinforcements left.', 3);
   }
 }
@@ -604,7 +604,9 @@ function drawHud() {
   slots.push(gunSlot(0, '1'));
   slots.push(gunSlot(1, '2'));
   slots.push(human.guns[2] ? gunSlot(2, '3') : '<div class="slot off"><span class="k">3</span>Support weapon<br><span class="n">none</span></div>');
-  slots.push('<div class="slot off"><span class="k">4</span>Backpack<br><span class="n">none</span></div>');
+  slots.push(human.backpack && human.backpack !== 'none'
+    ? `<div class="slot"><span class="k">4</span>${BACKPACKS[human.backpack].name}<br><span class="n">${human.backpack === 'wing' ? 'Space to boost' : human.backpack === 'heron' ? 'press 4 for the drone' : 'worn'}</span></div>`
+    : '<div class="slot off"><span class="k">4</span>Backpack<br><span class="n">call one in</span></div>');
   slots.push(`<div class="slot"><span class="k">⇧</span>Stamina<div class="meter"><div style="width:${human.stamina}%;background:${human.exhausted ? '#ff6b5a' : '#7fd0ff'}"></div></div></div>`);
   let extraKey = 0;
   human.items.forEach((it) => slots.push(`<div class="slot ${it.charges ? '' : 'off'}"><span class="k">${it.id === 'frag' ? 'G' : 'XC'[extraKey++] || 'X'}</span>${ITEMS[it.id].name}<br><span class="n">${it.charges} left</span></div>`));
@@ -745,7 +747,7 @@ function gearInfo(gid) {
   }
   if (k === 'i') { const it = ITEMS[id]; return { art: ['item', id], type: 'throwable / item', text: ITEM_TEXT[id] ?? '', rows: [['Uses per mission', `${it.charges}`]], tags: [] }; }
   if (k === 'b') return { art: ['backpack', id], type: 'backpack', text: PACK_TEXT[id] ?? '', rows: [], tags: [] };
-  if (k === 's') { const st = STRATAGEMS[id]; return { art: ['strat', id], type: `support call · ${st.role ?? st.kind}`, text: STRAT_TEXT[id] ?? '', rows: [['Cooldown', `${Math.round(st.cooldown / TICK_RATE)} s`], ['Arrives after', `${(st.delay / TICK_RATE).toFixed(1)} s`], ['Uses', st.charges ? `${st.charges} per mission` : 'unlimited']], tags: [] }; }
+  if (k === 's') { const st = STRATAGEMS[id]; return { art: ['strat', id], type: `support call · ${st.role ?? st.kind}`, text: stratText(id), rows: [['Cooldown', `${Math.round(st.cooldown / TICK_RATE)} s`], ['Arrives after', `${(st.delay / TICK_RATE).toFixed(1)} s`], ['Uses', st.charges ? `${st.charges} per mission` : 'unlimited']], tags: [] }; }
   if (k === 'a') { const a = ARMORS[id]; return { art: ['armor', id], type: `${a.weight ?? 'medium'} armor (look only)`, text: '', rows: [['Health', a.mods.hp ? `${a.mods.hp > 0 ? '+' : ''}${a.mods.hp}` : '±0'], ['Speed', a.mods.move ? `${a.mods.move > 0 ? '+' : ''}${pct(a.mods.move)}` : '±0'], ['Footsteps', `${a.steps ?? 8} tiles`]], tags: [] }; }
   if (k === 'h') return { art: ['helmet', id], type: `${HELMETS[id].weight ?? 'medium'} helmet (look only)`, text: '', rows: [], tags: [] };
   if (k === 'c') return { art: ['cyber', CYBER_PARTS[id].slot], type: `cybernetic · ${CYBER_PARTS[id].slot} slot`, text: CYBER_PARTS[id].text ?? modText(CYBER_PARTS[id].mods), rows: [], tags: [] };
@@ -767,19 +769,19 @@ function renderRndDetail() {
   el.classList.toggle('hidden', !rndDiv); el.parentElement.classList.toggle('rndopen', !!rndDiv);
   if (!rndSel) { el.innerHTML = '<p class="hint">Tap any item below to see exactly what you get.</p>'; return; }
   const gid = rndSel, f = findGear(gid), info = gearInfo(gid), have = owns(profile, gid);
-  const cost = gearCost(f.div, f.page, profile);
+  const cost = gearCost(f.div, f.page, profile, gid);
   const costStr = Object.entries(cost).map(([r, v]) => `${v}\u00a0${resIcon(r, 16)}${RESOURCES[r].name.toLowerCase()}`).join(' + ');
   const afford = Object.entries(cost).every(([r, v]) => (profile.bank[r] ?? 0) >= v);
   const open = pageOpen(profile, f.div, f.page);
-  const need = Math.ceil((f.div.pages[f.page - 1]?.length ?? 0) / 2);
+  const pcost = Object.entries(pageCost(f.div, f.page)).map(([r, v]) => `${v}\u00a0${RESOURCES[r].name.toLowerCase()}`).join(' + ');
   const req = [];
   if (profile.level < PAGE_LEVELS[f.page]) req.push(`reach level ${PAGE_LEVELS[f.page]}`);
-  else if (!open) req.push(`own ${need} item${need === 1 ? '' : 's'} on page ${f.page}`);
-  const status = have ? '<span class="ok">Owned</span>' : req.length ? `<span class="bad">Locked: ${req.join(', ')}</span>` : afford ? '<span class="ok">Ready to research</span>' : '<span class="bad">Not enough resources</span>';
+  else if (!open) req.push(`open page ${f.page + 1} first (${pcost})`);
+  const status = have ? '<span class="ok">Owned</span>' : req.length ? `<span class="bad">Locked: ${req.join(', ')}</span>` : afford ? '<span class="ok">Ready to research</span>' : '<span class="bad">Not enough resources or data packs</span>';
   el.innerHTML = `<div class="dcard"><canvas width="224" height="150"></canvas><div class="dtxt"><div class="dt">${gearName(gid)}</div><div class="dtype">${info.type}</div><div class="dd">${info.text}</div></div></div>
     ${info.rows.length ? `<div class="drows">${info.rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>` : ''}
     ${info.tags.length ? `<div class="dtags">${info.tags.map((t) => `<i>${t}</i>`).join('')}</div>` : ''}
-    <div class="dmeta"><div><span>Division</span><b>${f.div.name}</b></div><div><span>Tier</span><b>${PAGE_TIER[f.page]} (opens at level ${PAGE_LEVELS[f.page]})</b></div><div><span>Cost</span><b>${have ? 'paid' : costStr}</b></div><div><span>Status</span><b>${status}</b></div></div><button type="button" id="rndBuy" class="big" style="margin-top:10px;width:100%">${have ? 'Owned' : 'Research'}</button>`;
+    <div class="dmeta"><div><span>Division</span><b>${f.div.name}</b></div><div><span>Page</span><b>${PAGE_TIER[f.page]} (opens at level ${PAGE_LEVELS[f.page]})${f.page === 3 ? ' · top of the division' : ''}</b></div><div><span>Cost</span><b>${have ? 'paid' : costStr}</b></div><div><span>Status</span><b>${status}</b></div></div><button type="button" id="rndBuy" class="big" style="margin-top:10px;width:100%">${have ? 'Owned' : 'Research'}</button>`;
   const buy = el.querySelector('#rndBuy'); buy.disabled = have || !canResearch(profile, gid); buy.onclick = () => { if (research(profile, gid)) changed(); };
   const cv = el.querySelector('canvas');
   if (info.art) drawGear(cv.getContext('2d'), info.art[0], info.art[1], 224, 150); else cv.style.display = 'none';

@@ -17,7 +17,7 @@
 import { hitMult } from './armor.js';
 import { makeRng, rand, randInt, randPick } from './rng.js';
 import {
-  BACKPACKS, BACKPACK_IDS, DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TIERS, DEFENSE_LEVELS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
+  BACKPACKS, BACKPACK_IDS, PACK_DIVS, PACKS, packKey, zeroLoot, DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TIERS, DEFENSE_LEVELS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
   STRATAGEM_IDS, TICK_RATE, WEAPONS, headcountScale, ATTACHMENTS, PERKS, weaponFor, difficultyLevel,
 } from './config.js';
 import { FLOOR, WALL, generateMap, isRock, heightAt, blocksShotAt, solidAt, fireClear } from './map.js';
@@ -122,7 +122,7 @@ export function createMission(opts) {
     calls: [],
     zones: [], // thrown items working on the ground: fuses, cloud, decoy
     pickups: [], // loot (scrap and R&D resources) and dropped support weapons
-    banked: { scrap: 0, bio: 0, alloy: 0, data: 0 }, // loot carried onto the dropship
+    banked: zeroLoot(), // loot carried onto the dropship
     tier: opts.tier ?? null,
     tierHp: tier ? tier.hp : 1,
     tierBudget: tier ? tier.budget : 1,
@@ -143,6 +143,7 @@ export function createMission(opts) {
   };
   if (op) setupOperation(state, opts); else setupSides(state, opts.difficulty == null ? {} : dl);
   scatterScrap(state, op);
+  scatterPacks(state, op, level);
   opts.players.forEach((p, i) => {
     const mods = { ...DEFAULT_MODS, ...(p.mods || {}) };
     const lo = validateLoadout(p.loadout, mods);
@@ -170,7 +171,7 @@ export function createMission(opts) {
       items: lo.items.map((id) => { const n = itemMax(mods, id) + (lo.backpack === 'triage' && ['medkit', 'mend'].includes(id) ? 1 : 0); return { id, charges: n, max: n }; }), // Triage Pack: healing items +1 charge
       strats: lo.stratagems.map((id) => ({ id, readyAt: 0, charges: STRATAGEMS[id].kind === 'charge' ? STRATAGEMS[id].charges + (mods.charges ?? 0) : null })),
       itemCd: 0,
-      loot: { scrap: 0, bio: 0, alloy: 0, data: 0 }, // carried: dropped on death, banked on extraction
+      loot: zeroLoot(), // carried: dropped on death, banked on extraction
       stats: { kills: 0, damage: 0, deviceDamage: 0, teamDamage: 0, deaths: 0, devicesPlaced: 0, itemsUsed: 0, stratsUsed: 0, shots: 0 },
     });
   });
@@ -824,12 +825,20 @@ function updateCalls(state) {
       }
     } else if (def.deploy) {
       deploy(state, c, def.deploy);
+    } else if (def.pack && !def.weapon) {
+      const spot = freeTileNear(state, c.x, c.y);
+      if (spot) state.pickups.push({ id: state.nextId++, kind: 'pack', pack: def.pack, x: spot.tx + 0.5, y: spot.ty + 0.5, owner: c.owner, ownerUntil: state.tick + TICK_RATE * 10 }); // the caller's for 10 s, like a support weapon
+      state.events.push({ type: 'drop', x: c.x, y: c.y });
     } else if (def.weapon) {
       // disposable tubes are free for anyone; other support weapons are the caller's for 10 s
       const shared = WEAPONS[def.weapon].disposable;
       for (let i = 0; i < (def.count ?? 1); i++) {
         const spot = freeTileNear(state, c.x + i * 0.9, c.y);
         if (spot) state.pickups.push({ id: state.nextId++, kind: 'weapon', weapon: def.weapon, x: spot.tx + 0.5, y: spot.ty + 0.5, owner: shared ? 0 : c.owner, ownerUntil: shared ? 0 : state.tick + TICK_RATE * 10 });
+      }
+      if (def.pack) { // the Pike arrives with the backpack it needs
+        const spot = freeTileNear(state, c.x + 1.8, c.y);
+        if (spot) state.pickups.push({ id: state.nextId++, kind: 'pack', pack: def.pack, x: spot.tx + 0.5, y: spot.ty + 0.5, owner: c.owner, ownerUntil: state.tick + TICK_RATE * 10 });
       }
       state.events.push({ type: 'drop', x: c.x, y: c.y });
     }
@@ -875,9 +884,40 @@ function scatterScrap(state, op) {
   }
 }
 
+// Optional data packs (Doc, 2026-12-07): a few per mission, each for a random R&D division, off the beaten path.
+function scatterPacks(state, op, level) {
+  const { map } = state;
+  const from = op ? map.drop : map.base;
+  const reach = distanceTo(map, Math.floor(from.x), Math.floor(from.y), () => false);
+  const n = (op ? PACKS.opPerMission : PACKS.perMission)[Math.max(0, Math.min(2, level - 1))];
+  for (let tries = 0, placed = 0; placed < n && tries < 600; tries++) {
+    const tx = randInt(state.rng, map.w), ty = randInt(state.rng, map.h);
+    const k = ty * map.w + tx;
+    if (map.tiles[k] !== FLOOR || !(reach[k] < Infinity) || reach[k] < (op ? 12 : 8)) continue;
+    if (state.pickups.some((q) => Math.abs(q.x - tx) + Math.abs(q.y - ty) < 6)) continue;
+    dropLoot(state, tx + 0.5, ty + 0.5, packKey(PACK_DIVS[randInt(state.rng, PACK_DIVS.length)]), PACKS.pickupAmount);
+    placed++;
+  }
+}
+
 export function dropScrap(state, x, y, amount) { dropLoot(state, x, y, 'scrap', amount); }
 export function dropLoot(state, x, y, res, amount) {
   if (amount > 0) state.pickups.push({ id: state.nextId++, kind: 'loot', res, amount, x, y });
+}
+
+// Put a called-in backpack on: its modifiers come on with it, the old pack's go away (Doc, 2026-12-07).
+function packMods(p, id, sign) {
+  const m = BACKPACKS[id]?.mods; if (!m) return;
+  p.mods = { ...p.mods };
+  for (const [k, v] of Object.entries(m)) p.mods[k] = (p.mods[k] ?? 0) + sign * v;
+}
+function wearPack(p, id) {
+  packMods(p, p.backpack, -1);
+  if (p.backpack === 'triage') for (const it of p.items) if (['medkit', 'mend'].includes(it.id)) { it.max--; it.charges = Math.min(it.charges, it.max); }
+  p.backpack = id;
+  packMods(p, id, 1);
+  if (id === 'triage') for (const it of p.items) if (['medkit', 'mend'].includes(it.id)) { it.max++; it.charges++; }
+  p.look = { ...(p.look ?? {}), backpack: id };
 }
 
 function updatePickups(state) {
@@ -890,6 +930,11 @@ function updatePickups(state) {
         p.loot[k.res] += k.amount;
         k.taken = true;
         state.events.push({ type: 'scrap', id: p.id, res: k.res, amount: k.amount, x: k.x, y: k.y });
+      } else if (k.kind === 'pack') {
+        if (p.backpack === k.pack || (k.owner && k.owner !== p.id && state.tick < k.ownerUntil)) continue;
+        wearPack(p, k.pack);
+        k.taken = true;
+        state.events.push({ type: 'pickup', id: p.id, pack: k.pack, x: k.x, y: k.y });
       } else if (k.kind === 'weapon') {
         if (p.guns[2]?.id === k.weapon || (k.owner && k.owner !== p.id && state.tick < k.ownerUntil)) continue;
         // support weapons go in the third slot (it replaces whatever was there)
@@ -1222,7 +1267,7 @@ function damagePlayer(state, p, dmg, src = null) {
     p.stats.deaths++;
     for (const res of LOOT_TYPES) dropLoot(state, p.x, p.y, res, p.loot[res]); // like samples: the squad has to go back for it
     if (p.guns[2]?.id && WEAPONS[p.guns[2].id].disposable) { p.guns[2] = null; if (p.slot === 2) p.slot = 0; } // an unfired tube is lost
-    p.loot = { scrap: 0, bio: 0, alloy: 0, data: 0 };
+    p.loot = zeroLoot();
     state.events.push({ type: 'player_down', id: p.id, x: p.x, y: p.y });
   }
 }

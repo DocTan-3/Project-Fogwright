@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WEAPONS, STRATAGEMS, ITEMS } from '../src/config.js';
-import {
+import { gearCost, openPage,
   BASIC_ISSUE, CYBER_PARTS, DIVISIONS, MAX_LEVEL, RESPEC_COST, TREE, TREE_BY_ID, allocate, applyMission, available, botBuild,
   buildFor, canAllocate, fixProfile, gearName, newProfile, openCyberSlots, pageOpen, refund, research, statsFor, supportSlotsFor, xpToNext,
 } from '../src/progression.js';
@@ -67,29 +67,40 @@ test('XP: missions level you up, losses keep XP but lose loot', () => {
   assert.ok(total / 600 > 150 && total / 600 < 400, 'level 60 is a long grind (150-400 good missions)');
 });
 
-test('R&D: pages open in order by level and purchases; research spends resources', () => {
+test('R&D: pages open with data packs and level; research spends resources and packs', () => {
   const p = newProfile();
   const med = DIVISIONS.find((d) => d.id === 'medical');
   assert.equal(pageOpen(p, med, 0), false, 'level 1 sees no pages');
-  p.level = 2; p.bank = { scrap: 1000, bio: 1000, alloy: 1000, data: 1000 };
+  p.level = 2; p.bank = { ...p.bank, scrap: 1000, bio: 1000, alloy: 1000, data: 1000 };
   assert.ok(pageOpen(p, med, 0));
   assert.ok(research(p, 'i:medkit'));
+  assert.deepEqual(gearCost(med, 0, null, 'i:medkit'), { scrap: 30, bio: 10 }, 'page 1 items are price tier 1');
   assert.equal(research(p, 'a:lifeline'), false, 'page 2 locked');
   p.level = 8;
-  assert.equal(pageOpen(p, med, 1), false, 'needs half of page 1 owned');
+  assert.equal(pageOpen(p, med, 1), false, 'page 2 needs its data packs');
+  assert.equal(openPage(p, med, 1), false, 'no packs yet');
+  p.bank.pk_medical = 7;
+  assert.ok(openPage(p, med, 1));
+  assert.equal(p.bank.pk_medical, 2, 'page 2 costs 5 packs');
+  assert.ok(pageOpen(p, med, 1));
   assert.ok(research(p, 's:resupply'));
-  assert.equal(pageOpen(p, med, 1), false, 'two of seven is not half');
-  assert.ok(research(p, 'w:syringe'));
-  assert.ok(research(p, 'a:medicVest'));
-  assert.ok(pageOpen(p, med, 1), 'four of seven is half');
   assert.ok(available(p).stratagems.includes('resupply'));
   assert.ok(p.bank.scrap < 1000 && p.bank.bio < 1000);
+});
+
+test('price tiers: pack items and the crown cost data packs, tight choke and foregrip are tier 2', () => {
+  const sh = DIVISIONS.find((d) => d.id === 'shock'), eng = DIVISIONS.find((d) => d.id === 'engineers');
+  assert.deepEqual(gearCost(sh, 2, null, 'w:breaching_shotgun'), { scrap: 120, alloy: 50, pk_shock: 3 });
+  assert.deepEqual(gearCost(sh, 2, null, 'w:shield'), { scrap: 120, alloy: 50 }, 'not a pack item');
+  assert.deepEqual(gearCost(sh, 3, null, 'w:hammer'), { scrap: 250, alloy: 100, pk_shock: 6 });
+  assert.deepEqual(gearCost(sh, 1, null, 'x:tight_choke'), { scrap: 60, alloy: 25 });
+  assert.deepEqual(gearCost(eng, 1, null, 'x:angled_foregrip'), { scrap: 60, alloy: 25 });
 });
 
 test('every weapon, support call, item, armor and cybernetic part can be unlocked somewhere', () => {
   const all = new Set([...BASIC_ISSUE, ...DIVISIONS.flatMap((d) => d.pages.flat())]);
   for (const w of Object.keys(WEAPONS)) if (!['eat', 'railgun'].includes(w)) assert.ok(all.has(`w:${w}`), w);
-  for (const s of Object.keys(STRATAGEMS)) if (!STRATAGEMS[s].deck) assert.ok(all.has(`s:${s}`), s); // Gun Deck calls unlock with the deck
+  for (const s of Object.keys(STRATAGEMS)) if (!STRATAGEMS[s].deck && !STRATAGEMS[s].needs) assert.ok(all.has(`s:${s}`), s); // Gun Deck calls unlock with the deck
   for (const i of Object.keys(ITEMS)) assert.ok(all.has(`i:${i}`), i);
   for (const c of Object.keys(CYBER_PARTS)) assert.ok(all.has(`c:${c}`), c);
   for (const g of all) assert.ok(gearName(g));
@@ -121,4 +132,35 @@ test('art armor values match the game armor', () => {
     assert.ok(a, id);
     assert.deepEqual([a.front, a.side, a.rear], e.armor, id);
   }
+});
+
+test('nothing is carried at the start; backpack and support weapon calls drop pickups and equip on contact', async () => {
+  const { createMission, step } = await import('../src/sim.js');
+  const { buildFor } = await import('../src/progression.js');
+  const p = newProfile(); p.level = 20;
+  p.owned.push('b:wing', 'w:rocket', 'b:reload_rig');
+  const b = buildFor(p, { support: 'rocket', backpack: 'wing' });
+  assert.equal(b.loadout.support, null); assert.equal(b.loadout.backpack, 'none');
+  const av = available(p).stratagems;
+  assert.ok(av.includes('pack_wing') && av.includes('pike_drop'));
+  const st = createMission({ seed: 7, players: [{ loadout: { ...b.loadout, stratagems: ['pack_wing', 'pike_drop'] }, mods: b.mods, look: b.look }] });
+  const h = st.players[0];
+  assert.equal(h.backpack, 'none'); assert.equal(h.guns[2], null);
+  step(st, { [h.id]: { strat: { slot: 0, x: h.x + 2, y: h.y } } });
+  for (let i = 0; i < 100; i++) step(st, {});
+  assert.ok(st.pickups.some((k) => k.kind === 'pack' && k.pack === 'wing'), 'wing pack landed');
+  h.x = st.pickups.find((k) => k.kind === 'pack').x; h.y = st.pickups.find((k) => k.kind === 'pack').y;
+  assert.equal(st.pickups.find((k) => k.kind === 'pack').owner, h.id, 'the caller has first claim for 10 s');
+  step(st, {});
+  assert.equal(h.backpack, 'wing'); assert.equal(h.look.backpack, 'wing');
+});
+
+test('missions scatter data packs for every division type and they bank on extraction', async () => {
+  const { createMission } = await import('../src/sim.js');
+  const st = createMission({ seed: 3, players: [{}] });
+  const packs = st.pickups.filter((k) => k.kind === 'loot' && k.res.startsWith('pk_'));
+  assert.ok(packs.length >= 2, 'some packs on the map');
+  const pr = newProfile(); pr.level = 5;
+  applyMission(pr, { result: 'win', extracted: true, loot: { pk_air: 2, scrap: 10 } });
+  assert.equal(pr.bank.pk_air, 2);
 });

@@ -3,7 +3,7 @@
 
 import {
   BRANCHES, DIVISIONS, PAGE_LEVELS, RESOURCES, TREE, allocate, canAllocate, canRefund, canResearch, gearCost, gearKind, gearName,
-  nodeText, pageOpen, pointsFor, refund, research, owns, respecCost, upgradeModule,
+  nodeText, pageOpen, pageCost, pageUnlocked, canOpenPage, openPage, pointsFor, refund, research, owns, respecCost, upgradeModule,
 } from '../src/progression.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -87,11 +87,15 @@ export function renderRnd(el, profile, onChange, sel = null, onPick = null, open
     div.pages.forEach((items, pg) => {
       if (!items.length) return;
       const open = pageOpen(profile, div, pg);
-      const need = Math.ceil((div.pages[pg - 1]?.length ?? 0) / 2);
-      const why = profile.level < PAGE_LEVELS[pg] ? `reach level ${PAGE_LEVELS[pg]}` : `own ${need} item${need === 1 ? '' : 's'} on page ${pg}`;
+      const why = profile.level < PAGE_LEVELS[pg] ? `reach level ${PAGE_LEVELS[pg]}` : `needs ${costText(pageCost(div, pg))} to open`;
       const page = document.createElement('div');
       page.className = 'page' + (open ? '' : ' shut');
-      page.innerHTML = `<div class="ph">${pg === 3 ? 'Crowning unlock' : `Page ${pg + 1}`} <span class="dim">${open ? costText(gearCost(div, pg, profile)) + ' each' : `locked: ${why}`}</span></div>`;
+      page.innerHTML = `<div class="ph">${pg === 3 ? 'Crowning unlock' : `Page ${pg + 1}`} <span class="dim">${open ? 'open · each item has its own price' : `locked: ${why}`}</span></div>`;
+      if (!open && profile.level >= PAGE_LEVELS[pg]) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'big small'; b.innerHTML = `Open this page: ${costText(pageCost(div, pg))}`; b.disabled = !canOpenPage(profile, div, pg);
+        b.onclick = () => { if (openPage(profile, div, pg)) onChange?.(); };
+        page.appendChild(b);
+      }
       const tiles = document.createElement('div'); tiles.className = 'tiles';
       for (const gid of items) {
         const have = owns(profile, gid);
