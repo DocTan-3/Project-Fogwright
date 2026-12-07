@@ -187,3 +187,39 @@ export function drawCaps(g, map, tx0, ty0, tw, th) {
     g.fillStyle = 'rgba(255,255,255,0.3)'; g.beginPath(); g.ellipse(c.x - 0.3, c.y - 0.4, 0.28, 0.14, -0.5, 0, 7); g.fill();
   }
 }
+
+// ---- corner ledges ------------------------------------------------------------------------------------
+// Where a ledge turns sharply the generator marks a corner (map.corners). An outer corner (a plateau corner
+// sticking out) gets a stone buttress that catches the light on its north-west side; an inner corner (a notch)
+// gets a dark gusset in the angle and a fan of fallen rocks at the foot. Light and shadow are neutral
+// transparencies over the tinted ground, so they suit every biome. Cliff and collision are unchanged.
+export function drawCorners(g, map, tx0, ty0, tw, th, lit) {
+  for (const c of map.corners || []) {
+    if (c.x < tx0 - 2 || c.x > tx0 + tw + 2 || c.y < ty0 - 2 || c.y > ty0 + th + 2) continue;
+    const seed = Math.floor(c.x * 5 + c.y * 11), nx = -c.dy, ny = c.dx; // d = toward the high side, n = along the ledge
+    if (c.kind === 'outer') {
+            // a rock spur: the cliff face thickens into a buttress at the corner and runs out onto the low ground,
+      // tapering, dark body with a lit north edge and strata lines across it, same palette as the cliff itself
+      const P = (a, t) => [c.x + c.dx * a + nx * t, c.y + c.dy * a + ny * t];
+      const poly = [P(0.55, -0.62), P(0.55, 0.62), P(-0.3, 0.55), P(-1.15, 0.18), P(-1.3, -0.1), P(-1.1, -0.3), P(-0.3, -0.55)];
+      g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); poly.forEach(([X, Y], i) => (i ? g.lineTo(X + 0.12, Y + 0.22) : g.moveTo(X + 0.12, Y + 0.22))); g.closePath(); g.fill();
+      const A = P(0.55, 0), B = P(-1.3, 0), gr = g.createLinearGradient(A[0], A[1], B[0], B[1]);
+      gr.addColorStop(0, lit[Math.min(3, c.lvl)]); gr.addColorStop(0.3, '#5a4738'); gr.addColorStop(1, '#2a1f18');
+      g.fillStyle = gr; g.beginPath(); poly.forEach(([X, Y], i) => (i ? g.lineTo(X, Y) : g.moveTo(X, Y))); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(20,12,8,0.85)'; g.lineWidth = 0.05; g.lineJoin = 'round'; g.stroke();
+      g.strokeStyle = 'rgba(20,12,8,0.45)'; g.lineWidth = 0.03; g.lineCap = 'round';
+      for (let i = 0; i < 4; i++) { const a0 = 0.25 - i * 0.4, w0 = 0.5 - i * 0.1, [X0, Y0] = P(a0, -w0), [X1, Y1] = P(a0 - 0.05, w0); g.beginPath(); g.moveTo(X0, Y0); g.lineTo(X1, Y1); g.stroke(); }
+    } else {
+      const qx = c.x + c.dx * 0.25, qy = c.y + c.dy * 0.25;
+      const gr = g.createRadialGradient(qx, qy, 0.05, qx, qy, 1.25);
+      gr.addColorStop(0, 'rgba(8,4,2,0.62)'); gr.addColorStop(1, 'rgba(8,4,2,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(qx, qy, 1.25, 0, 7); g.fill();
+      for (let i = 0; i < 6; i++) { // fallen rocks fanned out at the foot
+        const t = (i - 2.5) * 0.36, d = 0.8 + 0.5 * j(seed, i, 2), rx = c.x - c.dx * d + nx * t * 1.1, ry = c.y - c.dy * d + ny * t * 1.1, r = 0.07 + 0.09 * j(seed, i, 3);
+        g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(rx + 0.04, ry + 0.06, r, r * 0.8, 0, 0, 7); g.fill();
+        g.fillStyle = 'rgba(120,100,84,0.85)'; g.beginPath(); g.ellipse(rx, ry, r, r * 0.8, j(seed, i, 4) * 3, 0, 7); g.fill();
+        g.fillStyle = 'rgba(255,240,215,0.3)'; g.beginPath(); g.arc(rx - r * 0.3, ry - r * 0.3, r * 0.35, 0, 7); g.fill();
+      }
+    }
+  }
+}

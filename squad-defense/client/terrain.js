@@ -8,7 +8,7 @@
 
 import { ROCK, FS, hashCell, buildFine } from '../src/map.js';
 import { BIOME_IDS } from '../src/config.js';
-import { drawBiomeTile, drawBiomeStains, drawCaps, BIOME_TINT } from './biomeart.js';
+import { drawBiomeTile, drawBiomeStains, drawCaps, drawCorners, BIOME_TINT } from './biomeart.js';
 
 // ground tone per height level: low ground is dark and cool, every step up is lighter and warmer
 const TOP = ['#4a382f', '#6f5846', '#94775c', '#b89a74'];
@@ -311,6 +311,7 @@ export function buildTerrain(map) {
       }
     }
     if (biomed) drawCaps(g, map, tx0, ty0, tw, th);
+    drawCorners(g, map, tx0, ty0, tw, th, FACE_TOP);
     return c;
   }
 

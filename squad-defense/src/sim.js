@@ -411,7 +411,8 @@ export function spawnEnemy(state, type, at, hpMult, elite = false) {
   const r = state.rng;
   const hp = Math.round(def.hp * hpMult * (state.tierHp ?? 1) * (elite ? ELITE.hp : 1));
   let x = at.x + (rand(r) - 0.5) * 1.4, y = at.y + (rand(r) - 0.5) * 1.4;
-  if (solidForEnemy(state, x, y, def.radius)) { x = at.x; y = at.y; }
+  // the jitter must not drop a bug on a cliff tile whose fine cells happen to be open: the flow field is per tile
+  if (solidForEnemy(state, x, y, def.radius) || state.map.tiles[Math.floor(y) * state.map.w + Math.floor(x)] !== FLOOR) { x = at.x; y = at.y; }
   state.enemies.push({
     id: state.nextId++, type, x, y, elite,
     r: def.radius * (elite ? ELITE.radius : 1),
