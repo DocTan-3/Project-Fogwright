@@ -4,7 +4,7 @@
 // The darkness outside your squad's view cones is drawn here from the same rules as src/vision.js;
 // bugs outside the squad's sight are not drawn at all.
 
-import { DEVICES, ENEMIES, ITEMS, OPS, RULES, STRATAGEMS, STRIKE_LEAD, TICK_RATE, VISION, WEAPONS } from '../src/config.js';
+import { DEVICES, ENEMIES, ITEMS, OPS, RULES, STRATAGEMS, STRIKE_LEAD, JET_DROP, TICK_RATE, VISION, WEAPONS } from '../src/config.js';
 import { drawSoldier, GAME_WEAPON_ART } from '../art/soldier.js';
 import { drawBug } from '../art/bugs.js';
 import { drawCreep, drawStructure } from '../art/base.js';
@@ -508,12 +508,12 @@ export function createRenderer(canvas, mini) {
       if (z.kind !== 'barrage') continue;
       if (z.jet) drawJetFlyby(ctx, drawJet, toScreen, z.jet, tickF, scale, 'ground');
       for (const sh of z.shells) {
-        const left = sh.at - state.tick - frac;
-        if (sh.done || left <= 0 || left > STRIKE_LEAD || !onScreen(sh.x, sh.y)) continue;
+        const left = sh.at - state.tick - frac, jetDrop = z.jet && sh === z.shells[0], span = jetDrop ? JET_DROP : STRIKE_LEAD;
+        if (sh.done || left <= 0 || left > span || !onScreen(sh.x, sh.y)) continue;
         const [sx, sy] = toScreen(sh.x, sh.y);
-        const p = 1 - left / STRIKE_LEAD, splash = sh.blasts ? sh.blasts[0].r : z.splash;
-        if (z.jet && sh === z.shells[0]) { // the jet's own drop: leaves the belly at the jet's position and falls to the target
-          const J = jetPose(z.jet, sh.at - STRIKE_LEAD, scale), [ox, oy] = toScreen(J.x, J.y);
+        const p = 1 - left / span, splash = sh.blasts ? sh.blasts[0].r : z.splash;
+        if (jetDrop) { // the jet's own drop: leaves the belly at the jet's position and falls to the target
+          const J = jetPose(z.jet, sh.at - JET_DROP, scale), [ox, oy] = toScreen(J.x, J.y);
           drawDroppedBomb(ctx, ox, oy, sx, sy, scale, z.strat, p, splash);
         } else drawFallingShell(ctx, sx, sy, scale, z.strat, p, splash, z.jet ? 0.3 : 1); // the rest of a barrage: submunitions
       }

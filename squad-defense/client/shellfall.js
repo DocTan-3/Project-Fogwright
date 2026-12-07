@@ -100,19 +100,19 @@ function bakeJet(drawJet) {
 }
 // jet = the zone's jet record, tickF = current tick plus the fraction since the last one. Returns false once the jet is gone.
 export function jetPose(jet, tickF, scale) {
-  const passAt = jet.start + jet.lead - STRIKE_LEAD_J + RELEASE_BEFORE, span = 22; // tiles each side of the target
+  const passAt = jet.start + jet.lead - JET_DROP_T + RELEASE_BEFORE, span = 22; // tiles each side of the target
   const u = (tickF - passAt) / STRIKE_LEAD_J; // 0 = over the target; the jet covers `span` tiles in STRIKE_LEAD_J ticks either side
   const a = Math.atan2(jet.fy, jet.fx), d = u * span;
   return { x: jet.x + Math.cos(a) * d, y: jet.y + Math.sin(a) * d, a, u, alive: u > -1.1 && u < 1.2 };
 }
-const STRIKE_LEAD_J = 12, RELEASE_BEFORE = 5; // the bomb leaves the jet 5 ticks (~9 tiles) before the jet is over the target
+const JET_DROP_T = 18, STRIKE_LEAD_J = 12, RELEASE_BEFORE = 6; // the bomb leaves the jet 6 ticks (~11 tiles) before the jet is over the target
 
 // A bomb dropped by the jet: leaves the belly at the jet's position, keeps the jet's forward speed, and falls to the aim point,
 // shrinking as it drops away from the camera. (ox, oy) = jet position on screen at release; (tx, ty) = aim point. p: 0 release, 1 impact.
 export function drawDroppedBomb(ctx, ox, oy, tx, ty, scale, strat, p, splashTiles) {
   const kind = KIND_OF[strat] ?? 'shell', def = KINDS[kind], m = multOf(strat);
   const x = ox + (tx - ox) * p, y = oy + (ty - oy) * p;
-  const h = (1.2 + 1.4 * (1 - p)) * m * scale * (kind === 'bomb' ? 1.5 : 1.3), w = h * (W / H);
+  const h = (1.1 + 3.9 * (1 - p)) * m * scale * (kind === 'bomb' ? 1.5 : 1.3), w = h * (W / H);
   const ang = Math.atan2(ty - oy, tx - ox) - Math.PI / 2 + 0.25 * (1 - p); // nose leads along the path; a little tumble as it drops free
   const r = Math.max(0.6, splashTiles) * scale;
   ctx.save();
@@ -131,12 +131,12 @@ export function drawJetFlyby(ctx, drawJet, toScreen, jet, tickF, scale, layer) {
   if (!jetSprite) bakeJet(drawJet);
   const P = jetPose(jet, tickF, scale);
   if (!P.alive) return;
-  const [sx, sy] = toScreen(P.x, P.y), k = (6.5 * scale) / 370; // ~6.5 tiles long
+  const [sx, sy] = toScreen(P.x, P.y), k = (9.5 * scale) / 370; // ~9.5 tiles long: flying high, so close to the camera
   const size = (img, ox, oy, alpha, extra = 0) => {
     ctx.save(); ctx.translate(sx + ox, sy + oy); ctx.rotate(P.a); ctx.scale(k * (1 + extra), k * (1 + extra)); ctx.globalAlpha = alpha;
     ctx.drawImage(img, -(JX + 185), -(JY + 135)); ctx.restore();
   };
-  if (layer === 'ground') { size(jetShadow, 2.4 * scale * 0.7, 3.2 * scale * 0.7, 0.42, -0.12); return; }
+  if (layer === 'ground') { size(jetShadow, 2.4 * scale * 1.6, 3.2 * scale * 1.6, 0.42, -0.3); return; }
   const fade = Math.min(1, (1.1 - Math.abs(P.u)) * 5);
   // motion blur: ghosts trailing back along the flight line
   for (let i = 3; i >= 1; i--) size(jetSprite, -Math.cos(P.a) * scale * 0.9 * i, -Math.sin(P.a) * scale * 0.9 * i, 0.16 * fade);
