@@ -149,6 +149,7 @@ export function createSfx() {
     const walk = RULES.playerSpeed / TICK_RATE;
     const speedFor = (key, o) => {
       const r = lastPos.get(key);
+      if (r) { const px = r.x, py = r.y, pt = r.tick; r.x = o.x; r.y = o.y; r.tick = state.tick; if (state.tick <= pt || state.tick - pt > 20) return 0; return Math.hypot(o.x - px, o.y - py) / (state.tick - pt); }
       lastPos.set(key, { x: o.x, y: o.y, tick: state.tick });
       if (!r || state.tick <= r.tick || state.tick - r.tick > 20) return 0;
       return Math.hypot(o.x - r.x, o.y - r.y) / (state.tick - r.tick);
@@ -166,15 +167,18 @@ export function createSfx() {
       }
       setLoop(wk, run ? 0 : level, 1); setLoop(rn, run ? level : 0, 0.9);
     }
-    // bugs: the three nearest moving ones get a quiet skitter, so a swarm is not a wall of noise
+    // bugs: the three nearest moving ones get a quiet skitter, so a swarm is not a wall of noise.
+    // Only bugs inside the hearing range are looked at (and tracked), so the cost does not grow with the size of the swarm.
     const moving = [];
     for (const e of state.enemies) {
       if (e.dead) continue;
-      const sp = speedFor('e' + e.id, e);
-      const d = Math.hypot(e.x - me.x, e.y - me.y);
+      const dx = e.x - me.x, dy = e.y - me.y, d2 = dx * dx + dy * dy;
+      if (d2 >= 22 * 22) { if (lastPos.size && lastPos.has(e.id)) lastPos.delete(e.id); continue; } // out of range: forget it
+      const sp = speedFor(e.id, e);
+      const d = Math.sqrt(d2);
       if (sp > 0.03 && d < 18 && ['swarm', 'melee'].includes(ENEMIES[e.type]?.role)) moving.push([d, e]);
     }
-    if (lastPos.size > 400) for (const k of [...lastPos.keys()]) if (k[0] === 'e' && !state.enemies.some((e) => 'e' + e.id === k)) lastPos.delete(k);
+    if (lastPos.size > 600) for (const [k, r] of lastPos) if (state.tick - r.tick > 40) lastPos.delete(k); // dead or long gone
     moving.sort((x, y) => x[0] - y[0]);
     for (let i = 0; i < 3; i++) {
       const v = loopVoice('skit' + i, 'bug_skitter', 'bugs');
@@ -338,6 +342,7 @@ export function createSfx() {
   const bugLoud = (me, e) => (me ? (Math.hypot(e.x - me.x, e.y - me.y) >= 32 ? 0 : Math.max(0.1, 1 - Math.hypot(e.x - me.x, e.y - me.y) / 32) ** 1.4) : 0.5);
   return {
     hubSteps,
+    stats: () => ({ playing: active, live: { ...live }, loops: loops.size, buffers: Object.keys(buffers).length, bufferMB: +(Object.values(buffers).reduce((a, b) => a + b.length * b.numberOfChannels * 4, 0) / 1048576).toFixed(1), tracked: lastPos.size }),
     // call now and then with the live state: nearby bugs chatter a little even when nothing is happening
     ambient(state, me) {
       if (!ctx || !me || ctx.state !== 'running') return;
