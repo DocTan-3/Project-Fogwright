@@ -379,12 +379,34 @@ export function createRenderer(canvas, mini) {
     }
   }
 
+
+  // Bench prototype (?sprites=1): bugs are drawn once per kind x facing x gait frame into a small canvas, then stamped.
+  const SPRITES = new URLSearchParams(location.search).get('sprites') === '1';
+  const spriteCache = new Map();
+  function drawBugCached(sx, sy, size, e, pose, facing) {
+    const FACES = 24, FRAMES = 6, V = 4, SPX = 96;
+    const fb = ((Math.round(facing / (Math.PI * 2) * FACES) % FACES) + FACES) % FACES;
+    const fr = Math.floor(((now() * 1.7 + e.id * 0.37) % 1) * FRAMES);
+    const key = `${e.type}|${e.elite ? 1 : 0}|${pose}|${fb}|${fr}|${e.id % V}|${e.hp / e.maxHp > 0.5 ? 1 : 0}`;
+    let c = spriteCache.get(key);
+    if (!c) {
+      c = document.createElement('canvas'); c.width = c.height = SPX;
+      const g = c.getContext('2d');
+      drawBug(g, SPX / 2, SPX / 2, SPX / 2.1 * 0.62, { kind: e.type, pose, facing: fb / FACES * Math.PI * 2, t: fr / FRAMES, elite: e.elite, hp: e.hp / e.maxHp > 0.5 ? 1 : 0.4, seed: e.id % V });
+      spriteCache.set(key, c);
+    }
+    const k = size / (SPX / 2.1 * 0.62) * 0.5 * (SPX / SPX);
+    const w = SPX * size / (SPX / 2.1 * 0.62);
+    ctx.drawImage(c, sx - w / 2, sy - w / 2, w, w);
+  }
   function drawEnemy(e, [x, y]) {
     const [sx, sy] = toScreen(x, y);
     const r = e.r * scale;
     const pose = e.type === 'nest' ? 'spawn' : e.cd > 0 && e.cd > ENEMIES[e.type].rate - 6 ? 'attack' : 'walk';
     if (e.type === 'nest') drawCreep(ctx, sx, sy, r * 4.5, { seed: e.id, t: now() });
-    drawBug(ctx, sx, sy, r * 2 * 2.1, { kind: e.type, pose, facing: Math.atan2(e.fy || 0, e.fx || 1), t: now() + e.id * 0.37, elite: e.elite, hp: e.hp / e.maxHp, seed: e.id });
+    const size = r * 2 * 2.1, facing = Math.atan2(e.fy || 0, e.fx || 1);
+    if (SPRITES && e.type !== 'nest') drawBugCached(sx, sy, size, e, pose, facing);
+    else drawBug(ctx, sx, sy, size, { kind: e.type, pose, facing, t: now() + e.id * 0.37, elite: e.elite, hp: e.hp / e.maxHp, seed: e.id });
     if (e.elite || e.type === 'broodmother') { ctx.strokeStyle = 'rgba(255,211,77,0.55)'; ctx.lineWidth = 1.5; circle(sx, sy, r * 1.25); ctx.stroke(); }
     drawArmor(e, sx, sy, r);
     if (e.hp < e.maxHp) bar(sx - r, sy - r - 5, r * 2, 3, e.hp / e.maxHp, '#ff6b5a');
