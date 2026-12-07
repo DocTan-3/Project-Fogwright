@@ -2,7 +2,7 @@
 // Slim, slate-blue fatigues, sand helmet cover, canvas webbing, orange armband (Garrison Drop colour).
 // Faces +x, +y is the trooper's right. 1 unit = size/72 px.
 const TAU = Math.PI * 2;
-const P = { cloth: '#5f7082', clothD: '#46535f', web: '#a28a5e', webD: '#7b6742', helm: '#b9a77a', helmD: '#8e7e57', band: '#e8862a', glove: '#8a7a58', skin: '#c9a07c', gun: '#2d3237', gunL: '#4a525a', pack: '#7d6c4a', white: '#e9ece8', green: '#2f9e5a' };
+const BASE = { cloth: '#5f7082', clothD: '#46535f', web: '#a28a5e', webD: '#7b6742', helm: '#b9a77a', helmD: '#8e7e57', band: '#e8862a', glove: '#8a7a58', skin: '#c9a07c', gun: '#2d3237', gunL: '#4a525a', pack: '#7d6c4a', white: '#e9ece8', green: '#2f9e5a' };
 function sh(h, k) { const n = parseInt(h.slice(1), 16); const f = (v) => Math.max(0, Math.min(255, Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k)))); return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`; }
 function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); }
 function ell(c, x, y, rx, ry, rot = 0) { c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, TAU); }
@@ -10,6 +10,7 @@ function limb(c, a, b, r0, r1) { const ang = Math.atan2(b[1] - a[1], b[0] - a[0]
 function ik(s, h, a, b, side) { const dx = h[0] - s[0], dy = h[1] - s[1]; const d = Math.min(Math.max(Math.hypot(dx, dy), Math.abs(a - b) + .01), a + b - .01); const base = Math.atan2(dy, dx), off = Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d)))); const g = base + off * side; return [s[0] + Math.cos(g) * a, s[1] + Math.sin(g) * a]; }
 function fill(c, base, cx, cy, r, ow = 1) { const g = c.createRadialGradient(cx - r * .35, cy - r * .45, r * .05, cx, cy, r * 1.2); g.addColorStop(0, sh(base, .22)); g.addColorStop(.6, base); g.addColorStop(1, sh(base, -.38)); c.fillStyle = g; c.fill(); c.lineJoin = 'round'; c.strokeStyle = 'rgba(15,18,22,.85)'; c.lineWidth = 1.1 * ow; c.stroke(); }
 
+let P = BASE; // the palette in use; drawTrooper swaps it per call (ship crew wear their own colours)
 const GUNS = { // length measured from the grip hand forward
   ar: { grip: [-9, 0], len: 46 }, smg: { grip: [-6, 0], len: 30 }, pistol: { grip: [-3, 0], len: 13 },
 };
@@ -40,10 +41,12 @@ function drawGun(c, kind) {
 }
 
 export function drawTrooper(c, x, y, size, o = {}) {
+  P = o.pal ? { ...BASE, ...o.pal } : BASE;
+  const armed = !o.unarmed, rig = o.webbing !== false;
   const role = o.role || 'ar', face = o.facing || 0, k = size / 72, gk = role === 'ar' ? 'ar' : role === 'smg' ? 'smg' : 'pistol';
   c.save(); c.translate(x, y); c.rotate(face); c.scale(k, k);
   // soft ground shadow
-  c.save(); c.rotate(-face); c.translate(3, 5); c.rotate(face); ell(c, -2, 0, 17, 15); c.fillStyle = 'rgba(0,0,0,.22)'; c.fill(); c.restore();
+  if (!o.noShadow) { c.save(); c.rotate(-face); c.translate(3, 5); c.rotate(face); ell(c, -2, 0, 17, 15); c.fillStyle = 'rgba(0,0,0,.22)'; c.fill(); c.restore(); }
   // pack on the back: small field pack; medic carries a bigger white-and-green aid bag
   if (role === 'medic') {
     rr(c, -22, -11, 16, 22, 3); fill(c, P.white, -14, 0, 14);
@@ -57,27 +60,27 @@ export function drawTrooper(c, x, y, size, o = {}) {
   // torso: slim shoulders, slate fatigues
   ell(c, 0, 0, 8.5, 14.5); fill(c, P.cloth, 0, 0, 14);
   // webbing: crossed straps + chest rig
-  c.strokeStyle = P.webD; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-4, -11); c.lineTo(5, 3); c.moveTo(-4, 11); c.lineTo(5, -3); c.stroke();
+  if (rig) { c.strokeStyle = P.webD; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-4, -11); c.lineTo(5, 3); c.moveTo(-4, 11); c.lineTo(5, -3); c.stroke();
   c.strokeStyle = P.web; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-4, -11); c.lineTo(5, 3); c.moveTo(-4, 11); c.lineTo(5, -3); c.stroke();
-  const pouches = role === 'ar' ? [-6, -2, 2, 6] : role === 'smg' ? [-5, 0, 5] : [-5, 5];
-  for (const py of pouches) { rr(c, 6, py - 1.8, 4.6, 3.6, .9); fill(c, P.web, 8, py, 4, .55); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(8, py - 1.8, .5, 3.6); }
+  } const pouches = role === 'ar' ? [-6, -2, 2, 6] : role === 'smg' ? [-5, 0, 5] : [-5, 5];
+  if (rig) for (const py of pouches) { rr(c, 6, py - 1.8, 4.6, 3.6, .9); fill(c, P.web, 8, py, 4, .55); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(8, py - 1.8, .5, 3.6); }
   if (role === 'medic') { rr(c, 5.5, -2.5, 5, 5, 1); fill(c, P.white, 8, 0, 4, .55); c.fillStyle = P.green; c.fillRect(7.1, -.5, 3, 1); c.fillRect(8.1, -1.5, 1, 3); } // small trauma pouch with cross
   // grip points + arms
   const gunGrip = { ar: [14, 5.5], smg: [10, 5], pistol: [14, 3] }[gk];
   const gunAt = { ar: [5, 4], smg: [5, 3.5], pistol: [11, 2] }[gk];
   const off = gunAt; // gun origin in body space
-  const rHand = [off[0] + (gk === 'ar' ? 3 : gk === 'smg' ? 2 : 3), off[1]];       // trigger hand at the grip
-  const lHand = role === 'medic' ? [9, -9] : [off[0] + (gk === 'ar' ? 22 : 14), off[1] - 0.5]; // support hand on the handguard (medic: holds a kit at her chest)
+  const rHand = !armed ? [3.5, 10.5] : [off[0] + (gk === 'ar' ? 3 : gk === 'smg' ? 2 : 3), off[1]];       // trigger hand at the grip
+  const lHand = !armed ? [3.5, -10.5] : role === 'medic' ? [9, -9] : [off[0] + (gk === 'ar' ? 22 : 14), off[1] - 0.5]; // support hand on the handguard (medic: holds a kit at her chest)
   const rS = [-0.5, 12.5], lS = [-0.5, -12.5];
   const rE = ik(rS, rHand, 11, 11, -1), lE = ik(lS, lHand, 11, 11, 1);
   for (const [s, e, h] of [[rS, rE, rHand], [lS, lE, lHand]]) { limb(c, s, e, 4.4, 3.6); fill(c, P.cloth, e[0], e[1], 8, .9); limb(c, e, h, 3.5, 2.9); fill(c, P.clothD, h[0], h[1], 8, .9); }
   // orange armband on the upper left arm
   { const e = lE, s = lS; const mx = s[0] + (e[0] - s[0]) * .45, my = s[1] + (e[1] - s[1]) * .45, ang = Math.atan2(e[1] - s[1], e[0] - s[0]); c.save(); c.translate(mx, my); c.rotate(ang); rr(c, -1.6, -4.4, 3.2, 8.8, .8); fill(c, P.band, 0, 0, 5, .55); c.restore(); }
   // gun
-  c.save(); c.translate(off[0], off[1]); drawGun(c, gk); c.restore();
+  if (armed) { c.save(); c.translate(off[0], off[1]); drawGun(c, gk); c.restore(); }
   // hands (gloved)
   for (const h of [rHand, lHand]) { ell(c, h[0], h[1], 2.9, 2.6); fill(c, P.glove, h[0], h[1], 3, .7); }
-  if (role === 'medic') { rr(c, 6, -13.5, 8, 9, 1.4); fill(c, P.white, 10, -9, 6, .8); c.fillStyle = P.green; c.fillRect(8.2, -9.6, 3.6, 1.4); c.fillRect(9.4, -10.8, 1.4, 3.6); ell(c, lHand[0], lHand[1], 2.9, 2.6); fill(c, P.glove, lHand[0], lHand[1], 3, .7); } // hand-held aid kit
+  if (role === 'medic' && armed) { rr(c, 6, -13.5, 8, 9, 1.4); fill(c, P.white, 10, -9, 6, .8); c.fillStyle = P.green; c.fillRect(8.2, -9.6, 3.6, 1.4); c.fillRect(9.4, -10.8, 1.4, 3.6); ell(c, lHand[0], lHand[1], 2.9, 2.6); fill(c, P.glove, lHand[0], lHand[1], 3, .7); } // hand-held aid kit
   // helmet: round open-brim cloth-covered shell with a net band; role marking on top
   ell(c, 1, 0, 9.4, 9.8); fill(c, P.helm, 1, 0, 10);
   ell(c, 1, 0, 7.3, 7.7); c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = .8; c.stroke();     // brim / crown line

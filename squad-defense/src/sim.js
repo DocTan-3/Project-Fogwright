@@ -27,6 +27,7 @@ import { generateWaves } from './waves.js';
 import { computeFlow, computeFlowTo, distanceTo, flowStep } from './pathing.js';
 import { setupSides, startRepair, updateSides } from './sides.js';
 import { maybeStandDown, updateUnaware } from './guards.js';
+import { canGarrison, damageTrooper, startCarrier, updateGarrison } from './garrison.js';
 import { opFlowSources, setupOperation, updateOperation, onDeviceLost, onEnemyKilled } from './ops.js';
 
 const MAX_TICKS = TICK_RATE * 60 * 30;
@@ -133,6 +134,8 @@ export function createMission(opts) {
     phaseEndsAt: op ? 0 : RULES.prepTicks,
     reinforcements: op ? OPS.reinforcements : RULES.reinforcements(n),
     beacons: [],
+    troopers: [], // Garrison Drop: cannon-fodder allies
+    carriers: [], // TC-1 troop carriers, from the call until they fly off
     extract: { x: map.extract.x, y: map.extract.y, r: op ? OPS.extract.radius : RULES.extractRadius, calledAt: 0, arriveAt: 0, nextTrickle: 0 },
     extracted: 0,
     waveIndex: 0,
@@ -196,7 +199,7 @@ function haste(state, p, mult, secs) {
   p.hasteUntil = state.tick + secs * TICK_RATE; p.hasteMult = mult;
 }
 // A noise bugs can hear (operations): where, how far, for how long.
-function addNoise(state, x, y, r, secs = 3) {
+export function addNoise(state, x, y, r, secs = 3) {
   if (!(r > 0)) return;
   (state.noises ||= []).push({ x, y, r, until: state.tick + Math.round(secs * TICK_RATE) });
 }
@@ -266,7 +269,7 @@ export function baseDist(state, x, y) {
   return Math.sqrt(dx * dx + dy * dy);
 }
 
-function solidForPlayer(state, x, y, r) {
+export function solidForPlayer(state, x, y, r) {
   for (const [ox, oy] of [[-r, -r], [r, -r], [-r, r], [r, r], [0, 0], [-r, 0], [r, 0], [0, -r], [0, r]]) { // corners, edge middles and centre: a small rock cannot hide inside the box
     const px = x + ox, py = y + oy;
     const tx = Math.floor(px), ty = Math.floor(py);
@@ -277,7 +280,7 @@ function solidForPlayer(state, x, y, r) {
   return false;
 }
 
-function moveWithCollision(state, ent, dx, dy, r, solid) {
+export function moveWithCollision(state, ent, dx, dy, r, solid) {
   if (dx && !solid(state, ent.x + dx, ent.y, r)) ent.x += dx;
   if (dy && !solid(state, ent.x, ent.y + dy, r)) ent.y += dy;
 }
@@ -303,7 +306,7 @@ export function lineOfSight(state, a, b, fire = false) {
   return true;
 }
 
-function norm(x, y) {
+export function norm(x, y) {
   const l = Math.sqrt(x * x + y * y);
   return l > 1e-9 ? { x: x / l, y: y / l, l } : { x: 0, y: 0, l: 0 };
 }
@@ -320,6 +323,7 @@ export function step(state, inputs = {}) {
   if (state.tick % TICK_RATE === 0) medicAura(state);
   updateDrones(state);
   updateCalls(state);
+  updateGarrison(state);
   updateBeacons(state);
   for (const ev of state.events) if (ev.noise && ev.x !== undefined && ev.item !== 'decoy') addNoise(state, ev.x, ev.y, ev.noise, 3);
   if (state.noises) state.noises = state.noises.filter((n) => n.until > state.tick);
@@ -726,7 +730,7 @@ function finishReload(g, w, p) {
 // Height level a shot flies at: the shooter's own, or the target's when it stands higher and the
 // line is fire-clear (shooting up). `up` is true for that case, which costs range and accuracy.
 const UP_FIRE = { range: 0.6, spread: 1.8 };
-function shotLevel(state, x, y, tx, ty) {
+export function shotLevel(state, x, y, tx, ty) {
   const h0 = heightAt(state.map, x, y), h1 = heightAt(state.map, tx, ty);
   if (h1 > h0 && fireClear(state.map, x, y, tx, ty)) return { lvl: h1, up: true };
   return { lvl: h0, up: false };
@@ -832,7 +836,7 @@ function refillAmmo(q) {
   }
 }
 
-function dist2(a, b) { return (a.x - b.x) ** 2 + (a.y - b.y) ** 2; }
+export function dist2(a, b) { return (a.x - b.x) ** 2 + (a.y - b.y) ** 2; }
 
 export function addDevice(state, type, tx, ty, owner, expiresAt = 0) {
   const def = DEVICES[type];
@@ -850,10 +854,11 @@ function callStratagem(state, p, slot, x, y) {
   const s = p.strats[slot];
   if (!s || s.readyAt > state.tick || s.charges === 0) return;
   const def = STRATAGEMS[s.id];
-  if (s.charges !== null) s.charges--;
   const d = norm(x - p.x, y - p.y);
   const reach = Math.min(d.l, def.range);
   const tx = p.x + d.x * reach, ty = p.y + d.y * reach;
+  if (def.garrison && !canGarrison(state, p, tx, ty)) { state.events.push({ type: 'call_refused', id: p.id, strat: s.id }); return; } // roster full or no landing pad: nothing spent
+  if (s.charges !== null) s.charges--;
   s.readyAt = state.tick + Math.round(def.cooldown * cdMult(p, def));
   state.calls.push({ id: state.nextId++, type: s.id, at: state.tick + Math.round(def.delay * (p.perk === 'quick_hands' ? 0.7 : 1)), x: tx, y: ty, fx: d.l > 0.01 ? d.x : p.fx, fy: d.l > 0.01 ? d.y : p.fy, owner: p.id, done: false });
   p.stats.stratsUsed++;
@@ -869,6 +874,7 @@ function updateCalls(state) {
     const def = def0;
     const caller = state.players[c.owner - 1];
     if (def.strike) runStrike(state, c, def, caller, Math.max(0, c.at - state.tick));
+    else if (def.garrison) { if (!startCarrier(state, c, caller) && caller) { const st = caller.strats.find((q) => q.id === c.type); if (st) st.readyAt = state.tick; } }
     else if (def.crate) {
       state.zones.push({ id: state.nextId++, kind: 'crate', x: c.x, y: c.y, until: state.tick + def.crate.life, takes: {}, hp: def.crate.hp, def: def.crate });
       state.events.push({ type: 'drop', x: c.x, y: c.y });
@@ -1236,6 +1242,7 @@ function actEnemy(state, e) {
   if (!focused) { /* follow the flow field below */ } else if (def.role === 'ranged') {
     let bd = def.range ** 2;
     for (const p of state.players) if (p.alive) { const d = dist2(p, e); if (d < bd && lineOfSight(state, e, p, true)) { bd = d; target = { kind: 'player', ref: p }; } }
+    for (const q of state.troopers) if (!q.dead) { const d = dist2(q, e); if (d < bd && lineOfSight(state, e, q, true)) { bd = d; target = { kind: 'trooper', ref: q }; } }
     for (const d of state.devices) if (!d.dead && d.type !== 'tar' && d.type !== 'mine') { const dd = dist2(d, e); if (dd < bd && lineOfSight(state, e, d, true)) { bd = dd; target = { kind: 'device', ref: d }; } }
     const toBase = baseDist(state, e.x, e.y);
     if (toBase <= def.range - 1 && (!target || toBase ** 2 < bd) && lineOfSight(state, e, state.base, true)) target = { kind: 'base', ref: state.base };
@@ -1251,6 +1258,7 @@ function actEnemy(state, e) {
     const aggro = def.role === 'melee' ? 3 : 1.4;
     let bd = aggro * aggro;
     for (const p of state.players) if (p.alive) { const d = dist2(p, e); if (d < bd && lineOfSight(state, e, p)) { bd = d; target = { kind: 'player', ref: p }; } }
+    for (const q of state.troopers) if (!q.dead) { const d = dist2(q, e); if (d < bd && lineOfSight(state, e, q)) { bd = d; target = { kind: 'trooper', ref: q }; } }
   }
 
   if (target) {
@@ -1353,6 +1361,7 @@ function melee(state, e, def, target) {
   e.cd = def.rate;
   state.events.push({ type: 'bug_attack', x: e.x, y: e.y, bug: e.type });
   if (target.kind === 'player') damagePlayer(state, target.ref, e.dmg, e);
+  else if (target.kind === 'trooper') damageTrooper(state, target.ref, e.dmg);
   else if (target.kind === 'device') damageDevice(state, target.ref, e.dmg * (def.deviceMult ?? 1));
 }
 
@@ -1564,13 +1573,18 @@ function updateShots(state) {
         const t = segCircle(x0, y0, s.vx, s.vy, p.x, p.y, RULES.playerRadius);
         if (t !== null && t < bt) { bt = t; best = { kind: 'player', ref: p }; }
       }
+      for (const q of state.troopers) {
+        if (q.dead) continue;
+        const t = segCircle(x0, y0, s.vx, s.vy, q.x, q.y, 0.4);
+        if (t !== null && t < bt) { bt = t; best = { kind: 'trooper', ref: q }; }
+      }
       for (const d of state.devices) {
         if (d.dead || d.type === 'tar' || d.type === 'mine') continue;
         const t = segCircle(x0, y0, s.vx, s.vy, d.x, d.y, 0.5);
         if (t !== null && t < bt) { bt = t; best = { kind: 'device', ref: d }; }
       }
       if (best) {
-        if (best.kind === 'player') damagePlayer(state, best.ref, s.dmg, { x: s.x - s.vx * 3, y: s.y - s.vy * 3 }); else damageDevice(state, best.ref, s.dmg);
+        if (best.kind === 'player') damagePlayer(state, best.ref, s.dmg, { x: s.x - s.vx * 3, y: s.y - s.vy * 3 }); else if (best.kind === 'trooper') damageTrooper(state, best.ref, s.dmg); else damageDevice(state, best.ref, s.dmg);
         s.dead = true;
       } else if (inBase(state, x1, y1)) {
         state.base.hp -= s.dmg;

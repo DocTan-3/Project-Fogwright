@@ -1,4 +1,4 @@
-# Barracks: Garrison Drop (design draft, nothing built)
+# Barracks: Garrison Drop (built on claude/garrison-drop-1)
 
 Decided by Doc Tan (2026-12-07): ONE support call, "Garrison Drop". The squad grows with each Barracks upgrade, starting
 2 rifles + 1 SMG + 1 medic. Troopers are generic cannon fodder, not soldiers like the players, and must not look like players.
@@ -12,3 +12,5 @@ Proposed, awaiting Doc:
 - Medic: heals nearest wounded trooper or player within 5 tiles at 3 HP/s, one patient at a time, no revives.
 - Delivery: TC-1 lands on a flat pad of 14 x 9 tiles (hull ~11 x 5, ~12 x 7 with fan pods), ~4 s down, untouchable.
 - Ring colour: orange (suggested, new).
+
+Built: src/garrison.js (carrier + troopers), call garrison_drop in config.js, Barracks deck (7th, Mk I-V) in progression.js, drawing in client/render.js, crew in client/hub.js. Not built: carrier returning for survivors (troopers just leave with a ring), bots using the call, explosions hurting troopers, troopers visible through fog.

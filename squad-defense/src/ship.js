@@ -15,6 +15,7 @@ export const DECKS = [
   { id: 'neural', name: 'Neural Core', go: 'ship:skills', blurb: 'Training and implants.' },
   { id: 'drop', name: 'Drop Bay', go: 'loadout:support', blurb: 'Support calls to bring down.' },
   { id: 'armament', name: 'Gun Deck', go: 'loadout:support', blurb: 'Hull turrets and ship guns. Powers ship-based support calls.' },
+  { id: 'barracks', name: 'Barracks', go: 'loadout:support', blurb: 'Garrison troopers. Each Mk adds a trooper to Garrison Drop.' },
 ];
 
 export function shipStatus(profile) {

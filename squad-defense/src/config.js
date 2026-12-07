@@ -260,6 +260,18 @@ STRATAGEMS.pike_drop = { name: 'Pike Drop', role: 'antiarmor', kind: 'utility', 
 STRATAGEMS.railgun_drop.needs = 'w:railgun';
 const PACK_ROLE = { lookout: 'supply', tool_rig: 'defense', triage: 'medical', reload_rig: 'antiarmor', wing: 'supply', heron: 'medical' };
 for (const [id, b] of Object.entries(BACKPACKS)) if (id !== 'none') STRATAGEMS[`pack_${id}`] = { name: b.name, role: PACK_ROLE[id] ?? 'supply', kind: 'utility', cooldown: sec(120), delay: sec(2), range: 8, pack: id, needs: `b:${id}` };
+// Garrison Drop (Doc, 2026-12-07): ONE call. The TC-1 troop carrier lands on a flat pad and puts out cannon-fodder
+// troopers; the squad grows with the Barracks deck (Mk I: 2 rifles, SMG, medic; then +rifle, +SMG, +rifle, +medic).
+// They are not soldiers like the players: low health, poor aim, no cover play, and they leave after a short tour.
+STRATAGEMS.garrison_drop = { name: 'Garrison Drop', role: 'garrison', kind: 'utility', cooldown: sec(150), delay: sec(6), range: 22, noise: 8, garrison: true, needs: 'g:barracks' };
+export const GARRISON = {
+  comp: ['ar', 'ar', 'smg', 'medic', 'ar', 'smg', 'ar', 'medic'], // the squad is the first 3 + Barracks Mk of these
+  hp: 35, hpPerMk: 0.08, speed: 3.8, radius: 0.35, stay: sec(120), cap: 12, // alive on the whole map at once
+  follow: 4.5, leash: 9, sight: 11, spreadMult: 1.6, burst: 10, reloadTicks: sec(1.6), // shoot ten, then a slow reload
+  guns: { ar: 'carbine', smg: 'smg' },
+  medic: { range: 5, hps: 3, sidearmDmg: 9, sidearmRate: 8, sidearmRange: 8 },
+  flight: { approach: sec(5), settle: sec(1.5), unloadGap: 8, lift: sec(1.5), leave: sec(4), speed: 60 },
+};
 export const STRATAGEM_IDS = Object.keys(STRATAGEMS);
 
 export const LOADOUT_SLOTS = { items: 2, stratagems: 4 };

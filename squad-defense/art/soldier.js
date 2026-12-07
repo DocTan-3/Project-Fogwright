@@ -163,7 +163,7 @@ export const LAYERS = ['body', 'armor', 'backpack', 'helmet', 'light', 'cyber'];
 // Helmet loadout light colors per support role (Doc's pick: five roles, five colors).
 // medical, anti-armor, defenses (sentries, mines, barricades), airstrikes, supply and recon.
 export const LOADOUT_COLORS = {
-  medical: '#4fe07a', antiarmor: '#ff4a3a', defense: '#ffd23a', strike: '#b46cff', supply: '#4fb2ff',
+  medical: '#4fe07a', antiarmor: '#ff4a3a', defense: '#ffd23a', strike: '#b46cff', supply: '#4fb2ff', garrison: '#ff8a1f',
 };
 
 export const POSES = ['idle', 'walk', 'run', 'fire', 'reload', 'build', 'downed', 'revive'];
