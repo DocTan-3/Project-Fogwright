@@ -350,9 +350,9 @@ function weakSpot(S, x, y, rx, ry) {
 }
 // Thick front armor: a bevelled plate over the front of a segment, wrapping the sides.
 // Elites get a second, heavier layer.
-function armorPlate(S, x, y, rx, ry, cover = 1.25) {
+function armorPlate(S, x, y, rx, ry, cover = 1.25, extra = 0) {
   const { c, P, pal } = S;
-  const layers = S.elite ? 2 : 1;
+  const layers = (S.elite ? 2 : 1) + extra; // one stacked plate per armor level above 1
   for (let k = layers - 1; k >= 0; k--) {
     const g = k * 1.6;
     const build = () => {
@@ -361,6 +361,35 @@ function armorPlate(S, x, y, rx, ry, cover = 1.25) {
     };
     P.part(build, k ? dark(pal.plate, 0.25) : mix(pal.plate, pal.shell, 0.3), x + rx * 0.5, y, Math.max(rx, ry), { ow: 0.9, gloss: 0.9, rimW: 1.2, rimA: 0.4 });
     if (P.hi) { c.save(); build(); c.clip(); c.beginPath(); c.ellipse(x, y, rx + 0.2 + g, ry + 0.2 + g, 0, -cover * 0.9, cover * 0.9); c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 0.7; c.stroke(); c.restore(); }
+  }
+}
+
+// Shingled flank guards: overlapping chitin scutes bolted along each side of the body (like an armadillo girdle or a
+// beetle's lateral plates), `rows` deep for heavier armor. Front scutes lie over the ones behind them. Side armor level
+// = rows. Studs on the outer row from level 2 so it reads at small size.
+function flankPlates(S, x0, x1, y, rows, o = {}) {
+  const { c, P, pal } = S;
+  const n = o.n ?? 4, w = o.w ?? 5, L = ((x1 - x0) / n) * 1.5;
+  for (const side of [1, -1]) {
+    for (let r = rows - 1; r >= 0; r--) {
+      const py = side * (y + r * w * 0.55);
+      for (let i = 0; i < n; i++) {
+        const px = x0 + ((x1 - x0) * i) / (n - 1) - r * 1.2; // rear to front: i=0 is the rear scute
+        const ww = w * (1 - r * 0.12), fl = 0.5 + 0.25 * Math.sin((i / (n - 1)) * Math.PI); // wider amidships
+        const build = () => smooth(c, [[px + L * 0.5, py - side * ww * 0.3], [px + L * 0.38, py + side * ww * fl * 1.5], [px - L * 0.45, py + side * ww * fl * 1.65], [px - L * 0.5, py - side * ww * 0.1]]);
+        P.part(build, r ? dark(pal.plate, 0.18 + r * 0.06) : mix(pal.plate, pal.shell, i % 2 ? 0.45 : 0.25), px, py, ww, { ow: 0.8, gloss: 0.9, rimW: 1, rimA: 0.35 });
+        if (P.hi) P.line([[px + L * 0.3, py + side * ww * 0.05], [px - L * 0.4, py + side * ww * 0.1]], 'rgba(0,0,0,0.4)', 0.7);
+        if (r === rows - 1 && rows >= 2) P.part(() => poly(c, [[px + 0.6, py + side * ww * fl * 1.5], [px - 0.9, py + side * ww * fl * 1.5], [px - 0.2, py + side * (ww * fl * 1.5 + 2.6)]]), pal.claw, px, py + side * ww * fl * 1.7, 2, { ow: 0.6, rim: false });
+      }
+    }
+  }
+}
+// Rear hood: arched bands over the tail end; rear armor level = bands.
+function rearBands(S, x, ry, bands) {
+  const { c, P, pal } = S;
+  for (let k = bands - 1; k >= 0; k--) {
+    const bx = x - k * 3.4;
+    P.part(() => { c.beginPath(); c.ellipse(bx, 0, 3.2, ry - k * 1.2, 0, 0, TAU); }, k % 2 ? pal.shell : mix(pal.plate, pal.shell, 0.3), bx, 0, ry, { ow: 0.8, gloss: 1, rimW: 1 });
   }
 }
 function mandibles(S, x, spread, len, w, open) {
@@ -535,6 +564,7 @@ BODY.ravager = (S) => {
     }
   }
   if (P.hi) P.line([[14, 0], [-25, 0]], 'rgba(0,0,0,0.55)', 1.2);
+  flankPlates(S, -20, 6, 15.5, 1, { n: 4, w: 5.5 }); // side armor 1
   crest(S, -18, 8, 0, 6, 5);
   // head with plow horn and tusks
   const hx = 18 + ram;
@@ -552,6 +582,7 @@ BODY.ravager = (S) => {
     c.quadraticCurveTo(hx + 20, 0, hx + 4, 7);
     c.quadraticCurveTo(hx + 10, 0, hx + 4, -7); c.closePath();
   }, pal.claw, hx + 10, 0, 7, { ow: 0.9, gloss: 1 });
+  armorPlate(S, hx - 1, 0, 6, 8, 1.15, 1); // front armor 2: stacked brow plates over the head
   eyes(S, hx + 2, 0, 5, 1, 2);
 };
 
@@ -593,7 +624,9 @@ BODY.broodmother = (S) => {
   crest(S, -44, -6, 0, 7, 6);
   // thorax
   seg(S, 8, 0, 13, 12.5, pal.plate, { ridges: 2 });
-  armorPlate(S, 8, 0, 13, 12.5, 1.45);
+  armorPlate(S, 8, 0, 13, 12.5, 1.45, 2); // front armor 3: three stacked plates
+  flankPlates(S, -44, 4, 17, 2, { n: 6, w: 4.4 }); // side armor 2
+  rearBands(S, -43, 17, 1); // rear armor 1
   // crushing claws
   for (const side of [1, -1]) {
     let k = 0;

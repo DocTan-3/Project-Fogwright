@@ -516,7 +516,6 @@ export function createRenderer(canvas, mini) {
     else drawBug(ctx, sx, sy, size, { kind: e.type, pose, facing, t: now() + e.id * 0.37, elite: e.elite, hp: e.hp / e.maxHp, seed: e.id });
     if (e.elite || e.type === 'broodmother') { ctx.strokeStyle = 'rgba(255,211,77,0.55)'; ctx.lineWidth = 1.5; circle(sx, sy, r * 1.25); ctx.stroke(); }
     if (kick > 0 && e.type !== 'nest') { ctx.globalAlpha = Math.min(0.55, kick * 0.6); ctx.fillStyle = '#fff'; circle(sx, sy, r * (1 + kick * 0.15)); ctx.fill(); ctx.globalAlpha = 1; }
-    drawArmor(e, sx, sy, r);
     if (e.hp < e.maxHp) bar(sx - r, sy - r - 5, r * 2, 3, e.hp / e.maxHp, '#ff6b5a');
   }
 
