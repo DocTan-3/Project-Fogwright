@@ -89,3 +89,16 @@ test('Hold the base: every spawn can path to the base, on every difficulty', asy
     for (const sp of s.map.spawns) assert.ok(flow[Math.floor(sp.y) * s.map.w + Math.floor(sp.x)] < Infinity, `${seed} d${d} spawn ${sp.x},${sp.y}`);
   }
 });
+
+test('taking an outpost drops a working turret there that shoots bugs', () => {
+  const s = createMission({ seed: 'd1', mode: 'defense', difficulty: 2, players: buildSquad('d1', 4, null, 1) });
+  s.phaseEndsAt = 1e9; s.enemies = [];
+  const o = s.sides.outposts[0];
+  s.players.forEach((p) => { p.x = o.x; p.y = o.y; });
+  for (let i = 0; i < 12 * 20 + 5; i++) step(s, {});
+  assert.ok(o.done && o.turretId);
+  const t = s.devices.find((d) => d.id === o.turretId);
+  assert.ok(t && !t.dormant && !t.dead);
+  assert.ok(Math.hypot(t.x - o.x, t.y - o.y) < 2);
+  assert.equal(s.sides.dropIns.length, 1);
+});

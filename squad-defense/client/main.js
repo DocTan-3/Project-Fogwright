@@ -560,7 +560,7 @@ function announce(s) {
     else if (e.type === 'sample_dropped') showBanner('Sample dropped', 'Pick it back up.', 3);
     else if (e.type === 'breach_warn') { if (!breachShownUntil || performance.now() > breachShownUntil) { breachShownUntil = performance.now() + 8000; showBanner('Bug breach!', 'The ground is opening near you.', 2); } }
     else if (e.type === 'heat' && e.heat >= 4 && e.heat % 2 === 0) showBanner(`Threat level ${e.heat}`, e.heat >= 6 ? 'Broodmothers are on the move.' : 'Breaches come faster now.', 3);
-    else if (e.type === 'side_done') showBanner(e.what === 'outpost' ? 'Outpost taken' : 'Turret repaired', e.what === 'outpost' ? '+1 reinforcement and a scrap cache.' : 'It will shoot bugs near the base now.', 3);
+    else if (e.type === 'side_done') showBanner(e.what === 'outpost' ? 'Outpost taken' : 'Turret repaired', e.what === 'outpost' ? 'An outpost turret dropped in. +1 reinforcement and a scrap cache.' : 'It will shoot bugs near the base now.', 3);
     else if (e.type === 'repair_start' && e.id === human.id) showBanner('Repairing', 'Stay beside the turret for a few seconds.', 2);
     else if (e.type === 'alert') hint('alert', 'Bugs heard that. Shots carry far; a whole pack wakes together.', 5);
     else if (e.type === 'objective_found') hint('found', 'Objective found. It is marked on the map (M).', 4);

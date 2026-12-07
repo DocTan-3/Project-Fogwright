@@ -57,6 +57,22 @@ export function setupSides(state, lv) {
   });
 }
 
+// A taken outpost gets an outpost turret dropped in at its centre. Later the ship's Barracks will also
+// drop a few soldiers in here: that is what state.sides.dropIns is for (a list the carrier fills; empty now).
+export function deployOutpost(state, o) {
+  const spots = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+  for (const [dx, dy] of spots) {
+    const tx = Math.floor(o.x) + dx, ty = Math.floor(o.y) + dy;
+    if (state.map.tiles[ty * state.map.w + tx] !== FLOOR) continue;
+    if (state.devices.some((d) => !d.dead && d.tx === tx && d.ty === ty)) continue;
+    addDevice(state, 'turret', tx, ty, 0);
+    o.turretId = state.devices[state.devices.length - 1].id;
+    state.events.push({ type: 'drop', x: tx + 0.5, y: ty + 0.5 });
+    break;
+  }
+  (state.sides.dropIns ||= []).push({ outpost: o.id, soldiers: 0 }); // hook: Barracks troopers, none yet
+}
+
 export function startRepair(state, p) {
   if (!state.sides) return false;
   for (const id of state.sides.turrets) {
@@ -86,7 +102,8 @@ export function updateSides(state) {
     if (o.progress >= SIDES.outpostTicks) {
       o.done = true; o.progress = SIDES.outpostTicks;
       state.reinforcements += 1;
-      dropScrap(state, o.x + 1, o.y, SIDES.outpostScrap);
+      dropScrap(state, o.x + 1, o.y - 1, SIDES.outpostScrap);
+      deployOutpost(state, o);
       finish(state, o.x, o.y, 'outpost');
     }
   }
