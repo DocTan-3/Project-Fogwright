@@ -8,6 +8,8 @@
 import { ELITE, ENEMIES, LOOT, OPS, SCRAP, TICK_RATE, headcountScale } from './config.js';
 import { rand, randInt, randWeighted } from './rng.js';
 import { FLOOR } from './map.js';
+import { setupBiomes, updateBiomes, onBiomeKill } from './biomes.js';
+import { updateSides } from './sides.js';
 import { placeGuards } from './guards.js';
 import { addDevice, bank, dropLoot, dropScrap, endMission, spawnEnemy } from './sim.js';
 
@@ -31,6 +33,7 @@ export function setupOperation(state, opts) {
     objectives: [],
   };
   for (const t of state.map.tanks) state.props.push({ id: state.nextId++, type: 'tank', x: t.x, y: t.y, hp: OPS.tank.hp, r: OPS.tank.radius, dead: false });
+  setupBiomes(state, state.level);
   for (const o of state.map.objectives) {
     const obj = { id: o.id, type: o.type, x: o.x, y: o.y, done: false, touched: false, progress: 0, need: 0 };
     if (o.type === 'nests') {
@@ -85,6 +88,7 @@ export function updateOperation(state) {
   const t = state.tick;
   const op = state.op;
   const alive = state.players.filter((p) => p.alive);
+  updateSides(state); updateBiomes(state);
   if (t >= op.nextHeatAt) { op.nextHeatAt += OPS.heatEvery; heatUp(state, 1, 'time'); }
 
   for (const o of op.objectives) {
@@ -175,6 +179,7 @@ export function onDeviceLost(state, d) {
 }
 
 export function onEnemyKilled(state, e) {
+  onBiomeKill(state, e);
   if (e.type !== 'nest') return;
   for (const o of state.op.objectives) {
     if (o.type === 'nests' && o.nestIds.includes(e.id)) o.nestIds = o.nestIds.filter((id) => id !== e.id);

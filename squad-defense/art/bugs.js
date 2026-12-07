@@ -66,6 +66,9 @@ export const BUG_ARMOR = {
   skitter: { front: 0, side: 0, rear: 0 }, warrior: { front: 1, side: 0, rear: 0 },
   spitter: { front: 0, side: 0, rear: 0 }, ravager: { front: 2, side: 1, rear: 0 },
   broodmother: { front: 3, side: 2, rear: 1 }, nest: { front: 2, side: 2, rear: 2 },
+  // biome structures (drawn in client/biomeart.js, not as bugs)
+  brood_mouth: { front: 0, side: 0, rear: 0 }, brood_pod: { front: 1, side: 1, rear: 1 }, hard_pod: { front: 2, side: 2, rear: 2 },
+  spore_sac: { front: 0, side: 0, rear: 0 }, vent: { front: 0, side: 0, rear: 0 },
   burrower: { front: 2, side: 1, rear: 0 }, bomber: { front: 1, side: 0, rear: 0 }, shrieker: { front: 1, side: 0, rear: 0 },
 };
 export const BUG_POSES = ['idle', 'walk', 'attack', 'dead'];

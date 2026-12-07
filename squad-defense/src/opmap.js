@@ -4,8 +4,9 @@
 // client draws it organically (see client/terrain.js).
 
 import { makeRng, rand, randInt, shuffled } from './rng.js';
-import { OBJECTIVE_TYPES, OPS } from './config.js';
+import { OBJECTIVE_TYPES, OPS, BIOME_IDS } from './config.js';
 import { FLOOR, ROCK, WALL, FS, carve, hashCell, buildFine } from './map.js';
+import { choosePads, PAD } from './landing.js';
 
 // smooth value noise on a lattice (no trig), seeded
 function valueNoise(seedHash, x, y, cell) {
@@ -54,11 +55,101 @@ export function generateOpMap(seed, opts = {}) {
   const types = shuffled(r, OBJECTIVE_TYPES).slice(0, opts.objectives ?? OPS.objectives);
   const objSites = types.map((type) => { const p = pick(22, w - 22, 22); places.push(p); return { type, ...p }; });
 
+  // 2b. biomes: Dustlands around the drop zone, the others around far-apart centres (a warped nearest-centre
+  //     split, so borders are organic). Each non-dust biome also gets a set piece at its centre.
+  const rb = makeRng(`biome:${seed}`);
+  const nBiomes = Math.max(1, Math.min(5, opts.biomes ?? 1));
+  const centres = [{ id: 0, x: drop.x, y: drop.y, k: 0.65 }];
+  for (const name of (opts.only ?? shuffled(rb, BIOME_IDS.filter((b) => b !== 'dust')).slice(0, nBiomes - 1))) {
+    let best = null;
+    for (let t = 0; t < 400; t++) {
+      const c = { id: BIOME_IDS.indexOf(name), x: 14 + rand(rb) * (w - 28), y: 14 + rand(rb) * (h - 28), k: 1 };
+      const nearest = Math.min(...centres.map((q) => Math.hypot(q.x - c.x, q.y - c.y)));
+      if (!best || nearest > best.n) best = { c, n: nearest };
+      if (nearest >= Math.min(w, h) * 0.5) break;
+    }
+    centres.push(best.c);
+  }
+  const bsh = makeRng(`biomewarp:${seed}`).s;
+  const biomeAt = (x, y) => {
+    const wx = (valueNoise(bsh, x, y, 14) - 0.5) * 18, wy = (valueNoise(bsh ^ 0x9e3779b9, x, y, 14) - 0.5) * 18;
+    let bi = 0, bd = 1e9;
+    for (const c of centres) { const d = Math.hypot(x + wx - c.x, y + wy - c.y) * c.k; if (d < bd) { bd = d; bi = c.id; } }
+    return bi;
+  };
+  const biome = new Uint8Array(N);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) biome[y * w + x] = biomeAt(x + 0.5, y + 0.5);
+  const setPieces = [];
+  for (const c of centres.slice(1)) {
+    // a set piece site inside its biome, away from the other places
+    let site = null;
+    for (let t = 0; t < 2400 && !site; t++) {
+      const spread = 24 + Math.floor(t / 400) * 8, need = t < 800 ? 24 : t < 1600 ? 16 : 11;
+      const x = Math.round(c.x + (rand(rb) - 0.5) * spread), y = Math.round(c.y + (rand(rb) - 0.5) * spread);
+      if (x < 12 || y < 12 || x >= w - 12 || y >= h - 12 || biome[y * w + x] !== c.id || !far(x, y, need)) continue;
+      site = { x, y };
+    }
+    if (!site) continue;
+    places.push(site);
+    setPieces.push({ biome: BIOME_IDS[c.id], ...site });
+  }
+  // tilt the terrain per biome: Ash Flats flatten (long sightlines), the Rift gets steeper
+  const tiltMask = (id) => {
+    const m = new Float32Array(N);
+    for (let k = 0; k < N; k++) m[k] = biome[k] === id ? 1 : 0;
+    for (let pass = 0; pass < 3; pass++) { // blur so the tilt fades in over a few tiles
+      const t = new Float32Array(N);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        let sum = 0, n = 0;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < w && ny < h) { sum += m[ny * w + nx]; n++; } }
+        t[y * w + x] = sum / n;
+      }
+      m.set(t);
+    }
+    return m;
+  };
+  const ashId = BIOME_IDS.indexOf('ash'), riftId = BIOME_IDS.indexOf('rift');
+  if (centres.some((c) => c.id === ashId || c.id === riftId)) {
+    const ash = tiltMask(ashId), rift = tiltMask(riftId);
+    const bil = (m, x, y) => {
+      const fx = Math.min(w - 1.001, Math.max(0, x - 0.5)), fy = Math.min(h - 1.001, Math.max(0, y - 0.5));
+      const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+      const a = m[y0 * w + x0] * (1 - tx) + m[y0 * w + x0 + 1] * tx, b = m[(y0 + 1) * w + x0] * (1 - tx) + m[(y0 + 1) * w + x0 + 1] * tx;
+      return a * (1 - ty) + b * ty;
+    };
+    for (let cy = 0; cy < FH; cy++) for (let cx = 0; cx < FW; cx++) {
+      const x = (cx + 0.5) / FS, y = (cy + 0.5) / FS, i = cy * FW + cx;
+      const wa = bil(ash, x, y), wr = bil(rift, x, y);
+      if (wa > 0.01) noiseF[i] += (0.3 - noiseF[i]) * 0.8 * wa;
+      if (wr > 0.01) noiseF[i] = noiseF[i] + (noiseF[i] - 0.5) * 0.7 * wr;
+    }
+  }
+
+  // 2c. landing pads for the troop carrier: flat open rectangles (14 x 9, either way round) spread over the map.
+  //     Reserved now so the terrain is flattened for them, nothing is built on them, and they are connected.
+  const padSites = [];
+  const nPads = Math.max(2, Math.round(N / 4000));
+  for (let i = 0; i < nPads; i++) {
+    const long = rand(rb) < 0.5, hw = (long ? PAD.w : PAD.h) / 2, hh = (long ? PAD.h : PAD.w) / 2;
+    let site = null;
+    for (let t = 0; t < 600 && !site; t++) {
+      const x = Math.round(hw + 4 + rand(rb) * (w - 2 * hw - 8)), y = Math.round(hh + 4 + rand(rb) * (h - 2 * hh - 8));
+      if (!far(x, y, t < 300 ? 26 : 18)) continue;
+      site = { x, y, rect: { hw, hh }, pad: true };
+    }
+    if (site) { places.push(site); padSites.push(site); }
+  }
+  const inPad = (x, y, m) => padSites.some((q) => Math.abs(x - q.x) <= q.rect.hw + m && Math.abs(y - q.y) <= q.rect.hh + m);
+  // distance from (x, y) to a place's footprint: a circle around the centre, or the pad rectangle
+  const reachOf = (p, x, y) => (p.rect ? Math.hypot(Math.max(0, Math.abs(x - p.x - 0.5) - p.rect.hw), Math.max(0, Math.abs(y - p.y - 0.5) - p.rect.hh)) : Math.hypot(x - p.x - 0.5, y - p.y - 0.5));
+
   // 3. flatten the ground around each place to the level at its centre (blended smoothly into the terrain)
   for (const p of places) {
     const lvl = quant(noiseF[(p.y * FS + FS / 2) * FW + p.x * FS + FS / 2]), mid = LEVEL_MID[lvl];
-    for (let cy = Math.max(0, (p.y - 8) * FS); cy < Math.min(FH, (p.y + 9) * FS); cy++) for (let cx = Math.max(0, (p.x - 8) * FS); cx < Math.min(FW, (p.x + 9) * FS); cx++) {
-      const d = Math.hypot((cx + 0.5) / FS - p.x - 0.5, (cy + 0.5) / FS - p.y - 0.5);
+    const ex = p.rect ? p.rect.hw + 2 : 0, ey = p.rect ? p.rect.hh + 2 : 0;
+    for (let cy = Math.max(0, Math.floor((p.y - 8 - ey) * FS)); cy < Math.min(FH, Math.ceil((p.y + 9 + ey) * FS)); cy++) for (let cx = Math.max(0, Math.floor((p.x - 8 - ex) * FS)); cx < Math.min(FW, Math.ceil((p.x + 9 + ex) * FS)); cx++) {
+      const wx = (cx + 0.5) / FS, wy = (cy + 0.5) / FS;
+      const d = p.rect ? reachOf(p, wx, wy) + 5.5 - 1.8 : Math.hypot(wx - p.x - 0.5, wy - p.y - 0.5); // a pad is flat out to 1.8 tiles beyond its edge
       if (d >= 7.5) continue;
       const q = d <= 5.5 ? 1 : (7.5 - d) / 2, wgt = q * q * (3 - 2 * q);
       noiseF[cy * FW + cx] += (mid - noiseF[cy * FW + cx]) * wgt;
@@ -158,7 +249,7 @@ export function generateOpMap(seed, opts = {}) {
     let x = 2 + randInt(r, w - 4), y = 2 + randInt(r, h - 4);
     const size = 3 + randInt(r, 14);
     for (let i = 0; i < size; i++) {
-      if (far(x, y, 7) && !onRamp(x, y)) tiles[y * w + x] = ROCK;
+      if (far(x, y, 7) && !onRamp(x, y) && !inPad(x, y, 2)) tiles[y * w + x] = ROCK;
       const d = randInt(r, 4);
       x = Math.min(w - 2, Math.max(1, x + (d === 0 ? 1 : d === 1 ? -1 : 0)));
       y = Math.min(h - 2, Math.max(1, y + (d === 2 ? 1 : d === 3 ? -1 : 0)));
@@ -172,7 +263,7 @@ export function generateOpMap(seed, opts = {}) {
     const rw = 5 + randInt(r, 6), rh = 4 + randInt(r, 5);
     const x0 = 3 + randInt(r, w - rw - 6), y0 = 3 + randInt(r, h - rh - 6);
     const lvl = height[y0 * w + x0];
-    let ok = far(x0 + rw / 2, y0 + rh / 2, 9);
+    let ok = far(x0 + rw / 2, y0 + rh / 2, 9) && !inPad(x0 + rw / 2, y0 + rh / 2, Math.max(rw, rh) / 2 + 2) && (biome[y0 * w + x0] === 0 || biome[y0 * w + x0] === ashId);
     for (let y = y0; y <= y0 + rh && ok; y++) for (let x = x0; x <= x0 + rw && ok; x++) if (tiles[y * w + x] !== FLOOR || height[y * w + x] !== lvl) ok = false;
     if (!ok) continue;
     const ring = [];
@@ -190,10 +281,58 @@ export function generateOpMap(seed, opts = {}) {
   for (let y = 0; y < h; y++) { tiles[y * w] = ROCK; tiles[y * w + w - 1] = ROCK; }
 
   // 8. clear the special places
-  for (const p of places) for (let y = p.y - 5; y <= p.y + 5; y++) for (let x = p.x - 5; x <= p.x + 5; x++) {
-    if (x > 0 && y > 0 && x < w - 1 && y < h - 1 && (x - p.x) ** 2 + (y - p.y) ** 2 <= 26) tiles[y * w + x] = FLOOR;
+  for (const p of places) {
+    const ex = p.rect ? p.rect.hw + 1 : 5, ey = p.rect ? p.rect.hh + 1 : 5;
+    for (let y = Math.floor(p.y - ey) - 1; y <= Math.ceil(p.y + ey) + 1; y++) for (let x = Math.floor(p.x - ex) - 1; x <= Math.ceil(p.x + ex) + 1; x++) {
+      if (x <= 0 || y <= 0 || x >= w - 1 || y >= h - 1) continue;
+      if (p.rect ? Math.abs(x + 0.5 - p.x - 0.5) <= ex && Math.abs(y + 0.5 - p.y - 0.5) <= ey : (x - p.x) ** 2 + (y - p.y) ** 2 <= 26) tiles[y * w + x] = FLOOR;
+    }
   }
 
+
+  // 8b. biome set pieces and spawners (their sites were reserved as places, so they are flat and connected)
+  const spawners = [], salvage = [], caps = [], mud = new Uint8Array(N);
+  const openAt = (x, y) => x > 1 && y > 1 && x < w - 2 && y < h - 2 && tiles[y * w + x] === FLOOR;
+  const awayFrom = (x, y, d) => places.every((q) => Math.hypot(q.x - x, q.y - y) >= d) && spawners.every((q) => Math.hypot(q.x - x, q.y - y) >= d * 0.6);
+  const scatter = (bid, count, minD, make) => {
+    for (let t = 0, n = 0; t < 1500 && n < count; t++) {
+      const x = 3 + randInt(rb, w - 6), y = 3 + randInt(rb, h - 6);
+      if (biome[y * w + x] !== bid || !openAt(x, y) || !awayFrom(x, y, minD)) continue;
+      make(x + 0.5, y + 0.5); n++;
+    }
+  };
+  for (const sp of setPieces) {
+    const cx = sp.x, cy = sp.y, bid = BIOME_IDS.indexOf(sp.biome);
+    if (sp.biome === 'hive') {
+      spawners.push({ type: 'brood_mouth', x: cx + 0.5, y: cy + 0.5, set: true });
+      scatter(bid, 4, 14, (x, y) => spawners.push({ type: spawners.filter((q) => q.type === 'hard_pod').length < 1 ? 'hard_pod' : 'brood_pod', x, y }));
+    } else if (sp.biome === 'marsh') {
+      for (let i = 0; i < 7; i++) { // a ring of giant caps with gaps: solid, but you can walk around them
+        const an = (i / 7) * 6.283 + 0.3, x = Math.round(cx + Math.cos(an) * 3.8), y = Math.round(cy + Math.sin(an) * 3.8);
+        if (openAt(x, y)) { tiles[y * w + x] = ROCK; caps.push({ x: x + 0.5, y: y + 0.5 }); }
+      }
+      spawners.push({ type: 'spore_sac', x: cx + 0.5, y: cy + 0.5, set: true });
+      scatter(bid, 3, 10, (x, y) => spawners.push({ type: 'spore_sac', x, y }));
+      for (let b = 0; b < Math.round(N / 2600); b++) { // mud pools in the marsh
+        let x = 3 + randInt(rb, w - 6), y = 3 + randInt(rb, h - 6);
+        if (biome[y * w + x] !== bid) continue;
+        for (let i = 0; i < 40; i++) {
+          if (tiles[y * w + x] === FLOOR && biome[y * w + x] === bid) mud[y * w + x] = 1;
+          x = Math.min(w - 2, Math.max(1, x + randInt(rb, 3) - 1)); y = Math.min(h - 2, Math.max(1, y + randInt(rb, 3) - 1));
+        }
+      }
+    } else if (sp.biome === 'ash') {
+      for (let y = cy - 1; y <= cy; y++) for (let x = cx - 2; x <= cx + 1; x++) if (openAt(x, y)) tiles[y * w + x] = WALL; // the hull
+      salvage.push({ x: cx + 0.5, y: cy + 2.5, r: 0 });
+    } else if (sp.biome === 'rift') {
+      for (let i = 0; i < 3; i++) {
+        const an = (i / 3) * 6.283 + 1.57, x = Math.round(cx + Math.cos(an) * 3.6), y = Math.round(cy + Math.sin(an) * 3.6);
+        spawners.push({ type: 'vent', x: x + 0.5, y: y + 0.5, set: true });
+      }
+    }
+  }
+  // vent sites must stay open ground
+  for (const q of spawners) tiles[Math.floor(q.y) * w + Math.floor(q.x)] = FLOOR;
 
   // 9. connectivity. Cliffs may only be crossed on designed ramps, never by an accidental gap, so first
   //    seal every open tile that touches lower open ground except the ramps, then join anything left cut
@@ -274,11 +413,14 @@ export function generateOpMap(seed, opts = {}) {
     if (!ok) ramps.splice(i, 1);
   }
 
+  // small spawners scattered before the connectivity pass must still sit on ground the squad can reach
+  for (let i = spawners.length - 1; i >= 0; i--) { const q = spawners[i], k = Math.floor(q.y) * w + Math.floor(q.x); if (!q.set && !(tiles[k] === FLOOR && reach[k])) spawners.splice(i, 1); }
+
   // 10. fuel tanks on open ground
   const tanks = [];
   for (let t = 0; t < 800 && tanks.length < OPS.tank.count; t++) {
     const x = 2 + randInt(r, w - 4), y = 2 + randInt(r, h - 4);
-    if (tiles[y * w + x] !== FLOOR || !reach[y * w + x] || !far(x, y, 8) || tanks.some((q) => Math.hypot(q.x - x, q.y - y) < 4)) continue;
+    if (tiles[y * w + x] !== FLOOR || !reach[y * w + x] || !far(x, y, 8) || inPad(x, y, 2) || tanks.some((q) => Math.hypot(q.x - x, q.y - y) < 4)) continue;
     tanks.push({ x: x + 0.5, y: y + 0.5 });
   }
 
@@ -296,12 +438,14 @@ export function generateOpMap(seed, opts = {}) {
     return base;
   });
 
+  map.biome = biome; map.biomeNames = centres.map((c) => BIOME_IDS[c.id]); map.setPieces = setPieces; map.spawners = spawners; map.salvage = salvage; map.mud = mud; map.caps = caps;
   map.drop = { x: drop.x + 0.5, y: drop.y + 0.5 };
   map.band = band; map.fineLvl = Lf;
   buildFine(map);
   map.extract = { x: extract.x + 0.5, y: extract.y + 0.5 };
   map.objectives = objectives;
   map.tanks = tanks;
+  choosePads(map);
   return map;
 }
 

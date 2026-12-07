@@ -7,6 +7,8 @@
 // resolution the screen needs right now (16 to 64 pixels per tile), so it never looks stretched.
 
 import { ROCK, FS, hashCell, buildFine } from '../src/map.js';
+import { BIOME_IDS } from '../src/config.js';
+import { drawBiomeTile, drawBiomeStains, drawCaps, BIOME_TINT } from './biomeart.js';
 
 // ground tone per height level: low ground is dark and cool, every step up is lighter and warmer
 const TOP = ['#4a382f', '#6f5846', '#94775c', '#b89a74'];
@@ -132,6 +134,28 @@ export function buildTerrain(map) {
   const footC = hex(FACE_BOT), midC = hex('#47382c'), glow = hex('#ffe9c4');
   const rim = hex('#2a201a'), body = hex('#4d4038'), litRock = hex('#9a8272');
   const THR = SOLID_THR;
+  // biome tint: each tile's share of every biome in a 5x5 window, as a colour and a strength, sampled smoothly
+  const biomed = !!map.biome && map.biomeNames && map.biomeNames.length > 1;
+  let tr, tg, tb, ts;
+  if (biomed) {
+    const N = map.w * map.h;
+    tr = new Float32Array(N); tg = new Float32Array(N); tb = new Float32Array(N); ts = new Float32Array(N);
+    for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
+      let wr = 0, wg = 0, wb = 0, wsum = 0, st = 0, n = 0;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= map.w || ny >= map.h) continue;
+        n++; const b = map.biome[ny * map.w + nx]; if (!b) continue;
+        const t = BIOME_TINT[BIOME_IDS[b]]; wr += t.c[0]; wg += t.c[1]; wb += t.c[2]; wsum++; st += t.s;
+      }
+      const k = y * map.w + x;
+      if (wsum) { tr[k] = wr / wsum; tg[k] = wg / wsum; tb[k] = wb / wsum; ts[k] = st / n; }
+    }
+  }
+  const tsmp = (a, wx, wy) => {
+    const fx = Math.min(map.w - 1.001, Math.max(0, wx - 0.5)), fy = Math.min(map.h - 1.001, Math.max(0, wy - 0.5));
+    const x0 = fx | 0, y0 = fy | 0, tx = fx - x0, ty = fy - y0, i = y0 * map.w + x0;
+    return (a[i] * (1 - tx) + a[i + 1] * tx) * (1 - ty) + (a[i + map.w] * (1 - tx) + a[i + map.w + 1] * tx) * ty;
+  };
 
   // ---- one chunk, baked at px pixels per tile ----------------------------------------------
   function bakeChunk(cx, cy, px) {
@@ -193,7 +217,8 @@ export function buildTerrain(map) {
           let q = null, bd = 9;
           for (const rr of ramps) { const dd = Math.hypot(rr.x - wx, rr.y - wy); if (dd < bd) { bd = dd; q = rr; } }
           if (q) {
-            const al = clamp01((rv - 0.3) / 0.35);
+            const bq = -(wx - q.x) * q.down[1] + (wy - q.y) * q.down[0];
+            const al = clamp01((rv - 0.3) / 0.35) * (0.3 + 0.7 * clamp01((1 - Math.abs(bq) / 1.5) / 0.45));
             const a = (wx - q.x) * q.down[0] + (wy - q.y) * q.down[1];
             const s = clamp01(a / 3.6 + 0.5);
             const hiC = topC[Math.min(3, q.lvl)], loC = topC[Math.max(0, Math.min(3, q.lvl - 1))];
@@ -206,7 +231,7 @@ export function buildTerrain(map) {
             const sm = s * s * (3 - 2 * s);
             let nr = mix(hiC[0], loC[0], sm), ng = mix(hiC[1], loC[1], sm), nb = mix(hiC[2], loC[2], sm);
             const lit = 1 + 0.16 * (-q.down[1]) * (1 - Math.abs(2 * s - 1)); // facing south = lit
-            const worn = 1 + 0.07 * (1 - across * across);
+            const worn = 1 + 0.04 * (1 - across * across);
             // wheel-and-boot streaks run down the slope (smooth, not blocky), a soft shadow at the upper lip
             const u = bb * 5, u0 = Math.floor(u), uf = u - u0, us = uf * uf * (3 - 2 * uf);
             const streak = hashCell(33, u0, 0) * (1 - us) + hashCell(33, u0 + 1, 0) * us;
@@ -220,6 +245,13 @@ export function buildTerrain(map) {
             r = mix(r, nr * grain, al); gg = mix(gg, ng * grain, al); b = mix(b, nb * grain, al);
           }
         }
+        if (biomed) {
+          const st = tsmp(ts, wx, wy);
+          if (st > 0.01) {
+            const k = st * (face ? 0.55 : 1), lum = (r + gg + b) / 3 / 112;
+            r = mix(r, tsmp(tr, wx, wy) * lum, k); gg = mix(gg, tsmp(tg, wx, wy) * lum, k); b = mix(b, tsmp(tb, wx, wy) * lum, k);
+          }
+        }
         const o = (j * c.width + i) * 4;
         d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = 255;
       }
@@ -230,15 +262,19 @@ export function buildTerrain(map) {
     // chunk are drawn too (they are clipped by the canvas), so nothing is cut at a chunk border.
     g.setTransform(px, 0, 0, px, -tx0 * px, -ty0 * px);
     const jit = (a, x, y) => hashCell(a, x, y);
+    if (biomed) drawBiomeStains(g, map, tx0, ty0, tw, th);
     for (let y = ty0 - 1; y < ty0 + th + 1; y++) for (let x = tx0 - 1; x < tx0 + tw + 1; x++) {
       if (!inMap(x, y) || map.tiles[y * map.w + x] !== 0 || isRamp(x, y)) continue;
       const lv = H(x, y);
+      if (biomed) { const bid = map.biome[y * map.w + x]; if (bid || map.mud[y * map.w + x]) drawBiomeTile(g, map, x, y, BIOME_IDS[bid], jit); }
       // ground detail: pebbles with a little shadow, hairline cracks, dust, tufts
       for (let i = 0; i < 2; i++) {
         if (jit(140 + i, x, y) > 0.55) continue;
         const bx = x + jit(143 + i, x, y), by = y + jit(146 + i, x, y), rr = 0.04 + 0.13 * jit(149 + i, x, y) ** 2;
         g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(bx + rr * 0.4, by + rr * 0.5, rr, rr * 0.8, 0, 0, 6.3); g.fill();
-        g.fillStyle = `rgba(${150 + lv * 20},${125 + lv * 15},${100 + lv * 10},0.55)`; g.beginPath(); g.ellipse(bx, by, rr, rr * 0.8, jit(152, x, y) * 3, 0, 6.3); g.fill();
+        { let pr = 150 + lv * 20, pg = 125 + lv * 15, pb = 100 + lv * 10;
+          if (biomed) { const kk = y * map.w + x, st = ts[kk] * 0.9; pr = mix(pr, tr[kk] * 1.4, st); pg = mix(pg, tg[kk] * 1.4, st); pb = mix(pb, tb[kk] * 1.4, st); }
+          g.fillStyle = `rgba(${pr | 0},${pg | 0},${pb | 0},0.55)`; } g.beginPath(); g.ellipse(bx, by, rr, rr * 0.8, jit(152, x, y) * 3, 0, 6.3); g.fill();
       }
       if (jit(160, x, y) < 0.22) {
         g.strokeStyle = 'rgba(20,10,5,0.28)'; g.lineWidth = 0.035; g.lineCap = 'round';
@@ -274,6 +310,7 @@ export function buildTerrain(map) {
         }
       }
     }
+    if (biomed) drawCaps(g, map, tx0, ty0, tw, th);
     return c;
   }
 

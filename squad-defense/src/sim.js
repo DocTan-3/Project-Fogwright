@@ -18,10 +18,11 @@ import { hitMult } from './armor.js';
 import { makeRng, rand, randInt, randPick } from './rng.js';
 import {
   BACKPACKS, BACKPACK_IDS, DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TIERS, DEFENSE_LEVELS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
-  STRATAGEM_IDS, TICK_RATE, WEAPONS, headcountScale, ATTACHMENTS, PERKS, weaponFor, difficultyLevel,
+  STRATAGEM_IDS, TICK_RATE, WEAPONS, BIOME_RULES, BIOMES, headcountScale, ATTACHMENTS, PERKS, weaponFor, difficultyLevel,
 } from './config.js';
 import { FLOOR, WALL, generateMap, isRock, heightAt, blocksShotAt, solidAt, fireClear } from './map.js';
 import { generateOpMap } from './opmap.js';
+import { choosePads } from './landing.js';
 import { generateWaves } from './waves.js';
 import { computeFlow, computeFlowTo, distanceTo, flowStep } from './pathing.js';
 import { setupSides, startRepair, updateSides } from './sides.js';
@@ -95,7 +96,8 @@ export function createMission(opts) {
   const level = opts.difficulty == null ? (op ? 2 : 1) : difficultyLevel(opts.difficulty);
   const lv = OPS.levels[level];
   const dl = DEFENSE_LEVELS[level];
-  const map = op ? generateOpMap(seed, { w: opts.mapW ?? lv.w, h: opts.mapH ?? lv.h, objectives: lv.objectives }) : generateMap(seed, { w: opts.mapW ?? dl.w, h: opts.mapH ?? dl.h });
+  const map = op ? generateOpMap(seed, { w: opts.mapW ?? lv.w, h: opts.mapH ?? lv.h, objectives: lv.objectives, biomes: opts.biomes ?? lv.biomes, only: opts.biomeOnly }) : generateMap(seed, { w: opts.mapW ?? dl.w, h: opts.mapH ?? dl.h });
+  if (!op) choosePads(map);
   const n = opts.players.length;
   if (n < 1 || n > RULES.maxPlayerCap) throw new Error(`player count ${n} out of range`);
   const scale = headcountScale(n);
@@ -469,7 +471,7 @@ function updatePlayer(state, p, inp) {
   if (p.hasteUntil > t) extra += p.hasteMult;
   { const cw = wOf(p.guns[p.slot]); if (cw.carry) extra -= cw.carry; if (cw.aim && inp.fire) extra -= cw.aim; } // the scope slows you only while you are aiming (firing)
   p.stillTicks = m.l > 0 ? 0 : p.stillTicks + 1;
-  const sp = (RULES.playerSpeed / TICK_RATE) * (1 + mod(p, 'move') + extra) * (p.running ? RULES.runSpeedMult * (1 + mod(p, 'run')) : 1) * (p.carrying ? Math.min(1, OPS.sample.speedMult + mod(p, 'carry')) : 1);
+  const sp = (RULES.playerSpeed / TICK_RATE) * (1 + mod(p, 'move') + extra) * (p.running ? RULES.runSpeedMult * (1 + mod(p, 'run')) : 1) * (p.carrying ? Math.min(1, OPS.sample.speedMult + mod(p, 'carry')) : 1) * (state.map.mud && state.map.mud[Math.floor(p.y) * state.map.w + Math.floor(p.x)] ? 1 - BIOMES.marsh.mudSlow : 1);
   if (m.l > 0) {
     moveWithCollision(state, p, m.x * sp, m.y * sp, RULES.playerRadius, solidForPlayer);
     // every step makes noise: light armor 4 tiles, medium 8, heavy 14; sprinting is louder
@@ -1147,6 +1149,7 @@ function actEnemy(state, e) {
 // Nests never move; while a squad member is near they keep spawning bugs.
 function updateNest(state, e, def) {
   const b = def.brood;
+  if (!b) return;
   if (state.tick < e.broodAt) return;
   e.broodAt = state.tick + b.every;
   if (!state.players.some((p) => p.alive && dist2(p, e) <= b.range * b.range)) return;
@@ -1241,8 +1244,16 @@ function damagePlayer(state, p, dmg, src = null) {
 
 // hit: { ap, x, y } says how hard the hit penetrates and where it comes from (armor facing);
 // returns false when the hit bounced off the armor
-function damageEnemy(state, e, dmg, ownerId, src, explosive = false, hit = null) {
+export function damageEnemy(state, e, dmg, ownerId, src, explosive = false, hit = null) {
   if (e.dead) return true;
+  if (ENEMIES[e.type].mouth) {
+    // a mouth shrugs off bullets, fire and weak shells; a grenade-sized blast has to land inside it
+    const reach = e.r + 0.4;
+    if (!explosive || dmg < BIOME_RULES.mouthMinDmg || (hit && src !== 'strat' && hit.radius < BIOME_RULES.mouthBlastMin && dist2(e, hit) > reach * reach)) {
+      if (!explosive) state.events.push({ type: 'deflect', x: e.x, y: e.y });
+      return false;
+    }
+  }
   if (hit) {
     const m = hitMult(e, hit.ap, hit.x, hit.y, explosive);
     if (m === 0) {
@@ -1286,7 +1297,7 @@ function damageEnemy(state, e, dmg, ownerId, src, explosive = false, hit = null)
 export function explode(state, x, y, radius, dmg, ownerId, src, hurtsPlayers = true, ap = 3) {
   const own = state.players[ownerId - 1];
   if (own && own.perk === 'safe_fuse' && src !== 'strat') radius *= 1.2;
-  const hit = { ap, x, y, kind: 'blast' };
+  const hit = { ap, x, y, kind: 'blast', radius };
   for (const e of state.enemies) {
     if (e.dead) continue;
     const rr = radius + e.r;

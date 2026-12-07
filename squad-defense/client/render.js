@@ -13,6 +13,8 @@ import { blocksShotAt, heightAt, solidAt } from '../src/map.js';
 import { viewCone, visibleEnemyIds } from '../src/vision.js';
 import { buildMiniTerrain, buildTerrain } from './terrain.js';
 import { createGore } from './gore.js';
+import { BIOME_STRUCTS, drawBiomeStructure } from './biomeart.js';
+import { BIOME_RULES } from '../src/config.js';
 const TAU = Math.PI * 2;
 
 // [body, barrel, half size in tiles, barrel width]
@@ -106,7 +108,9 @@ export function createRenderer(canvas, mini) {
     }
   }
 
+  let state_ = null;
   function draw(state, prev, alpha, view) {
+    state_ = state;
     if (terrainFor !== state.map) {
       terrain = buildTerrain(state.map);
       miniTerrain = buildMiniTerrain(state.map);
@@ -202,6 +206,13 @@ export function createRenderer(canvas, mini) {
     ctx.fillText(d.repairBy ? 'REPAIRING' : 'DERELICT TURRET', sx, sy - 1.25 * scale);
   }
   function drawSides(state) {
+    for (const sv of state.biomes?.salvage || []) {
+      const [sx, sy] = toScreen(sv.x, sv.y);
+      const col = sv.done ? '#58f0a0' : '#c9d6e0';
+      zoneRing(sv.x, sv.y, sv.r, col, sv.done ? 1 : sv.progress / BIOME_RULES.salvage.need);
+      ctx.fillStyle = col; ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(sv.done ? 'SALVAGED' : 'WRECK', sx, sy - sv.r * scale - 10);
+    }
     if (!state.sides) return;
     for (const o of state.sides.outposts) {
       const [sx, sy] = toScreen(o.x, o.y);
@@ -382,6 +393,12 @@ export function createRenderer(canvas, mini) {
   function drawEnemy(e, [x, y]) {
     const [sx, sy] = toScreen(x, y);
     const r = e.r * scale;
+    if (BIOME_STRUCTS.has(e.type)) {
+      const v = e.type === 'vent' && state_.biomes ? state_.biomes.vents.find((q) => q.id === e.id) : null;
+      drawBiomeStructure(ctx, sx, sy, scale, e, now(), v ? { warn: v.warned, jet: v.last != null && state_.tick - v.last < 10, jetR: BIOME_RULES.ventRadius } : {});
+      if (e.hp < e.maxHp) bar(sx - r, sy - r - 5, r * 2, 3, e.hp / e.maxHp, '#ff6b5a');
+      return;
+    }
     const pose = e.type === 'nest' ? 'spawn' : e.cd > 0 && e.cd > ENEMIES[e.type].rate - 6 ? 'attack' : 'walk';
     if (e.type === 'nest') drawCreep(ctx, sx, sy, r * 4.5, { seed: e.id, t: now() });
     drawBug(ctx, sx, sy, r * 2 * 2.1, { kind: e.type, pose, facing: Math.atan2(e.fy || 0, e.fx || 1), t: now() + e.id * 0.37, elite: e.elite, hp: e.hp / e.maxHp, seed: e.id });

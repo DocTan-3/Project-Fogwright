@@ -237,6 +237,13 @@ export const ENEMIES = {
   ravager: { name: 'Ravager', armor: [2, 1, 0], turn: 0.1, role: 'heavy', hp: 420, speed: 1.1, radius: 0.7, dmg: 40, rate: 30, cost: 8, firstWave: 4, deviceMult: 2 },
   // nests are structures: they never move and spawn bugs while the squad is near; explosives hurt double
   nest: { name: 'Bug Nest', armor: [2, 2, 2], turn: 0, role: 'structure', hp: 700, speed: 0, radius: 0.9, dmg: 0, rate: 1, cost: 0, firstWave: 99, explosiveMult: 2, brood: { types: ['skitter', 'warrior', 'warrior', 'spitter'], count: 2, every: sec(7), range: 22 } },
+  // biome spawners (structures). A "mouth" shrugs off every bullet: only a blast closes it, and a grenade-sized
+  // blast (under 3 tiles) has to land inside it. Small pods and sacs die to bullets; hardened ones (armor 2) need armor piercing 3+ for full damage.
+  brood_mouth: { name: 'Brood Mouth', armor: [0, 0, 0], turn: 0, role: 'structure', mouth: true, hp: 240, speed: 0, radius: 1.5, dmg: 0, rate: 1, cost: 0, firstWave: 99, brood: { types: ['skitter', 'skitter', 'warrior', 'warrior', 'spitter'], count: 2, every: sec(9), range: 20 } },
+  brood_pod: { name: 'Brood Pod', armor: [1, 1, 1], turn: 0, role: 'structure', hp: 120, speed: 0, radius: 0.6, dmg: 0, rate: 1, cost: 0, firstWave: 99, brood: { types: ['skitter', 'skitter', 'warrior'], count: 1, every: sec(10), range: 14 } },
+  hard_pod: { name: 'Hardened Pod', armor: [2, 2, 2], turn: 0, role: 'structure', hp: 160, speed: 0, radius: 0.65, dmg: 0, rate: 1, cost: 0, firstWave: 99, brood: { types: ['warrior', 'warrior', 'skitter'], count: 1, every: sec(10), range: 14 } },
+  spore_sac: { name: 'Spore Sac', armor: [0, 0, 0], turn: 0, role: 'structure', hp: 110, speed: 0, radius: 0.6, dmg: 0, rate: 1, cost: 0, firstWave: 99, brood: { types: ['skitter', 'skitter', 'spitter'], count: 1, every: sec(10), range: 14 } },
+  vent: { name: 'Fire Vent', armor: [0, 0, 0], turn: 0, role: 'structure', mouth: true, hp: 240, speed: 0, radius: 1.2, dmg: 0, rate: 1, cost: 0, firstWave: 99, brood: null },
   broodmother: { name: 'Broodmother', armor: [3, 2, 1], turn: 0.06, role: 'boss', hp: 1800, speed: 0.8, radius: 1.3, dmg: 60, rate: 30, cost: 0, firstWave: 99, deviceMult: 2, brood: { type: 'skitter', count: 3, every: sec(6) } },
 };
 export const ENEMY_IDS = Object.keys(ENEMIES).filter((id) => ENEMIES[id].role !== 'boss' && ENEMIES[id].role !== 'structure');
@@ -301,9 +308,9 @@ export const OPS = {
   blob: { from: 6, perExtra: 0.05, radius: 12 }, // +5% bugs per player past 6 bunched together
   // difficulty 1, 2, 3 (demo): bigger map, more places, more bugs, more time
   levels: {
-    1: { name: 'Difficulty 1', w: 144, h: 108, objectives: 2, time: sec(15 * 60), packs: 12, patrols: 4, scale: 0.8 },
-    2: { name: 'Difficulty 2', w: 192, h: 144, objectives: 3, time: sec(25 * 60), packs: 20, patrols: 6, scale: 0.92 },
-    3: { name: 'Difficulty 3', w: 240, h: 180, objectives: 4, time: sec(35 * 60), packs: 26, patrols: 8, scale: 0.8 },
+    1: { name: 'Difficulty 1', w: 144, h: 108, objectives: 2, time: sec(15 * 60), packs: 12, patrols: 4, scale: 0.8, biomes: 2 },
+    2: { name: 'Difficulty 2', w: 192, h: 144, objectives: 3, time: sec(25 * 60), packs: 20, patrols: 6, scale: 0.92, biomes: 3 },
+    3: { name: 'Difficulty 3', w: 240, h: 180, objectives: 4, time: sec(35 * 60), packs: 26, patrols: 8, scale: 0.8, biomes: 4 },
   },
 };
 // Hold the base by difficulty: map size, waves, base toughness, optional side objectives
@@ -391,3 +398,22 @@ export function weaponFor(id, att) {
   ATT_CACHE.set(key, w);
   return w;
 }
+
+// ---- Biomes (operation maps) -------------------------------------------------------------
+// Several biomes sit on one map (Dustlands always holds the drop zone). Each has a ground palette, a terrain
+// tilt, a set piece and its own side objectives (see src/biomes.js).
+export const BIOMES = {
+  dust: { name: 'Dustlands', set: 'yard' },
+  hive: { name: 'Hive Scar', set: 'crater' },
+  marsh: { name: 'Fungal Marsh', set: 'grove', mudSlow: 0.15 },
+  ash: { name: 'Ash Flats', set: 'crash' },
+  rift: { name: 'Basalt Rift', set: 'vents' },
+};
+export const BIOME_IDS = ['dust', 'hive', 'marsh', 'ash', 'rift'];
+export const BIOME_RULES = {
+  ventEvery: sec(6), ventWarn: sec(1), ventDmg: 25, ventRadius: 1.9, ventJetTiles: 1.7,
+  salvage: { radius: 3.4, need: sec(14), scrap: 90 },
+  mouthBlastMin: 3, mouthMinDmg: 40, // blasts smaller than this must land inside a mouth
+};
+// Dustlands side objectives per difficulty on operation maps (outposts, derelict turrets to repair)
+export const SIDES_OP = { 1: { outposts: 1, turrets: 1 }, 2: { outposts: 2, turrets: 2 }, 3: { outposts: 3, turrets: 3 } };
