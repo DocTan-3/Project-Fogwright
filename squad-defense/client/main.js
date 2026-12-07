@@ -28,6 +28,7 @@ import { renderTreeMap } from './tree.js';
 import { applySnapshot } from '../src/net/shared.js';
 import { createLobby } from './net.js';
 import { createTouch } from './touch.js';
+import { autoStart, createGovernor, saveQuality, savedQuality } from './quality.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -66,6 +67,26 @@ document.querySelectorAll('.goreSeg').forEach((el) => {
   el.querySelectorAll('button').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); setGore(b.dataset.level); }; });
 });
 { let saved = null; try { saved = localStorage.getItem(GORE_KEY); } catch { /* ignore */ } setGore(['off', 'low', 'high'].includes(saved) ? saved : 'high'); }
+
+// ---- Graphics quality (auto / low / medium / high), kept in the browser ------------------
+let qualityPick = savedQuality(); // what the player chose
+const governor = createGovernor((q) => { setQualityLevel(q); showBanner('Graphics lowered', `Auto switched to ${q} to keep the game smooth`, 2.5); });
+function setQualityLevel(q) { renderer.setQuality(q); paintQuality(); }
+function paintQuality() {
+  document.querySelectorAll('.qualSeg button').forEach((b) => {
+    b.classList.toggle('on', b.dataset.q === qualityPick);
+    if (b.dataset.q === 'auto') b.textContent = qualityPick === 'auto' ? `Auto (${renderer.getQuality()})` : 'Auto';
+  });
+}
+function pickQuality(q) {
+  qualityPick = q; saveQuality(q); governor.reset();
+  renderer.setQuality(q === 'auto' ? autoStart() : q); paintQuality();
+}
+document.querySelectorAll('.qualSeg').forEach((el) => {
+  el.innerHTML = ['auto', 'low', 'medium', 'high'].map((l) => `<button type="button" class="ghost" data-q="${l}">${l[0].toUpperCase()}${l.slice(1)}</button>`).join(' ');
+  el.querySelectorAll('button').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); pickQuality(b.dataset.q); }; });
+});
+pickQuality(qualityPick);
 
 const AP_NAMES = ['no', 'light', 'medium', 'heavy', 'anti-tank'];
 
@@ -521,8 +542,12 @@ function snapshot() {
   for (const p of state.players) prev.set(`p${p.id}`, [p.x, p.y]);
 }
 
+const PROF = /[?&]prof=1/.test(location.search);
+const plap = (n, t0) => { const P = (globalThis.SD_PROF ||= {}); P[n] = (P[n] || 0) + (performance.now() - t0); };
 function frame(now) {
   if (!running) return;
+  if (!paused) governor.frame(now, renderer.getQuality(), qualityPick === 'auto'); else governor.reset();
+  const tf0 = PROF ? performance.now() : 0;
   if (online) {
     // inputs go up at the tick rate; the world comes down in snapshots (onSnap), drawn interpolated
     online.inputAcc += Math.min(250, now - last);
@@ -544,6 +569,7 @@ function frame(now) {
       acc -= STEP_MS;
     }
   } else last = now;
+  if (PROF) plap('SIM', tf0);
   const [mxw, myw] = renderer.toWorld(mouse.sx, mouse.sy);
   const view = {
     humanId: human.id,
@@ -553,8 +579,10 @@ function frame(now) {
     showExtract: state.op ? true : state.waveIndex >= state.waves.length,
   };
   renderer.draw(state, prev, state.result ? 1 : Math.min(1, online ? acc / online.snapMs : acc / STEP_MS), view);
+  const th0 = PROF ? performance.now() : 0;
   drawHud();
   contextHints();
+  if (PROF) plap('HUD', th0);
   if (state.result) { gameOver(); return; }
   requestAnimationFrame(frame);
 }

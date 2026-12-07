@@ -112,6 +112,7 @@ const LEGS = {
 const FIT = { broodmother: 0.72, ravager: 0.92, nest: 1 };
 const GAIT = { skitter: 3.2, warrior: 1.6, spitter: 1.5, ravager: 1.0, broodmother: 0.7, shrieker: 2.2, burrower: 1.2, bomber: 7 };
 const STRIDE = { skitter: 6, warrior: 9, spitter: 4, ravager: 6, broodmother: 7, shrieker: 5 };
+export const bugCycle = (kind, pose) => (pose === 'attack' ? ATTACK_TIME[kind] || 1 : 1 / (GAIT[kind] || 1)); // seconds for one loop of the animation
 const ATTACK_TIME = { skitter: 0.5, warrior: 0.9, spitter: 1.6, ravager: 1.4, broodmother: 1.8, burrower: 1.1, bomber: 1.4, shrieker: 2.2, nest: 2 };
 
 // ------------------------------------------------------------- main entry ---

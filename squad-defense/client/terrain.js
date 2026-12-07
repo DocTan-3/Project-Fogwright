@@ -331,14 +331,22 @@ export function buildTerrain(map) {
     const cx0 = Math.max(0, Math.floor(-ox / scale / CT)), cx1 = Math.min(Math.ceil(map.w / CT) - 1, Math.floor((W - ox) / scale / CT));
     const cy0 = Math.max(0, Math.floor(-oy / scale / CT)), cy1 = Math.min(Math.ceil(map.h / CT) - 1, Math.floor((Hh - oy) / scale / CT));
     const t0 = performance.now();
-    let first = !draw.started; draw.started = true;
+    draw.started = true;
     ctx.fillStyle = TOP[0];
     ctx.fillRect(ox, oy, map.w * scale, map.h * scale);
     ctx.imageSmoothingEnabled = true;
-    for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+    // bake the chunks nearest the middle of the screen first, and never spend more than the budget on one frame:
+    // the first view fills in over a few frames instead of freezing the game for a second or more
+    const order = [];
+    for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) order.push([cx, cy]);
+    if (order.some(([cx, cy]) => !chunks.has(chunkKey(cx, cy)))) {
+      const mx = (W / 2 - ox) / scale / CT - 0.5, my = (Hh / 2 - oy) / scale / CT - 0.5;
+      order.sort((a, b) => Math.hypot(a[0] - mx, a[1] - my) - Math.hypot(b[0] - mx, b[1] - my));
+    }
+    for (const [cx, cy] of order) {
       const key = chunkKey(cx, cy);
       let ch = chunks.get(key);
-      if (!ch && (first || performance.now() - t0 < budgetMs)) { ch = bakeChunk(cx, cy, tier); chunks.set(key, ch); }
+      if (!ch && performance.now() - t0 < budgetMs) { ch = bakeChunk(cx, cy, tier); chunks.set(key, ch); }
       if (!ch) ch = older.get(key);
       if (!ch) continue;
       const x = ox + cx * CT * scale, y = oy + cy * CT * scale;

@@ -65,6 +65,7 @@
   input, select { background: #11151a; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; }
   button { background: var(--accent); color: #1a1405; border: 0; border-radius: 3px; padding: 10px 20px; font: inherit; font-weight: 700; cursor: pointer; }
   button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .goreSeg button, .qualSeg button { padding: 3px 10px; margin-left: 4px; } .qualSeg button.on { background: var(--accent); color: #1a1405; border-color: var(--accent); }
   .goreSeg button { padding: 3px 10px; margin-left: 4px; } .goreSeg button.on { background: var(--accent); color: #1a1405; border-color: var(--accent); }
   .roomcode { color: var(--accent); letter-spacing: 8px; font-size: 40px; font-variant-numeric: tabular-nums; }
   .lobbycard { max-width: 620px; } .lberr { color: #ff9a8a; min-height: 1.4em; margin: 8px 0 0; }
@@ -303,6 +304,7 @@
         <div class="opt"><div class="t">Weapons</div><div class="d">R reload, Q swap. Your view cone comes from the weapon in your hands.</div></div>
         <div class="opt"><div class="t">Support and items</div><div class="d">1 to 5 call in support at the cursor. X and C use backup items.</div></div>
         <div class="opt"><div class="t">Gore</div><div class="d">Blood splatter, corpses and flying parts. Off keeps the screen clean; Low paints kills only; High paints every hit and gibs. <span class="goreSeg"></span></div></div>
+        <div class="opt"><div class="t">Graphics quality</div><div class="d">Lower settings render fewer pixels and cache bug drawings, so weak tablets and phones keep a steady frame rate. Auto picks for your device and steps down by itself if the game starts to stutter. <span class="qualSeg"></span></div></div>
         <div class="opt"><div class="t">Touch controls</div><div class="d">Tablets get them automatically. Left thumb moves (push to the edge to run). Right thumb aims, and pulling past the inner ring fires. Hold Calls and drag to a wedge, lift, then tap the ground. Tap a weapon or item to switch. Tap the minimap for the full map. Force them: <span class="touchSeg"><button type="button" data-t="auto">Auto</button><button type="button" data-t="on">On</button><button type="button" data-t="off">Off</button></span> (reloads the page)</div></div>
         <div class="opt"><div class="t">Other</div><div class="d">Enter starts the wave early (Hold the base). Esc pauses. Gamepad controls come later.</div></div>
       </div>
@@ -320,6 +322,7 @@
     <p class="sub">Esc to resume.</p>
     <p class="sub" style="text-align:left;font-size:12px">WASD move · Shift run · Mouse aim · Click fire · R reload · 1 primary · 2 secondary · 3 support · 4 backpack · G grenade · X and C backup items · E interact · hold Q support calls, release, click to place · M map · Enter skip timer</p>
     <p class="sub">Gore <span class="goreSeg"></span></p>
+    <p class="sub">Graphics <span class="qualSeg"></span></p>
     <p class="sub" style="display:flex;align-items:center;justify-content:center;gap:10px">Volume <input id="volMaster" type="range" min="0" max="100" step="5" style="width:150px"></p>
     <p class="sub" style="display:flex;align-items:center;justify-content:center;gap:10px">Gunfire <input id="volGuns" type="range" min="0" max="100" step="5" style="width:150px"></p>
     <p class="sub" style="display:flex;align-items:center;justify-content:center;gap:10px">Voice lines <select id="voiceFreq"><option value="normal">Normal</option><option value="rare">Rare</option><option value="off">Off</option></select></p>

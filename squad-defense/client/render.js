@@ -6,7 +6,8 @@
 
 import { BACKPACKS, DEVICES, ENEMIES, ITEMS, OPS, RULES, STRATAGEMS, STRIKE_LEAD, JET_DROP, TICK_RATE, VISION, WEAPONS } from '../src/config.js';
 import { drawSoldier, GAME_WEAPON_ART } from '../art/soldier.js';
-import { drawBug } from '../art/bugs.js';
+import { drawBug, bugCycle } from '../art/bugs.js';
+import { LEVELS } from './quality.js';
 import { drawCreep, drawStructure } from '../art/base.js';
 import { armorOf } from '../src/armor.js';
 import { blocksShotAt, heightAt, solidAt } from '../src/map.js';
@@ -44,6 +45,8 @@ export function createRenderer(canvas, mini) {
   const fog = document.createElement('canvas');
   const fctx = fog.getContext('2d');
   let scale = 20, ox = 0, oy = 0, W = 0, H = 0;
+  let Q = LEVELS.high, qName = 'high', effDpr = 1, miniFrame = 0;
+  function setQuality(name) { if (!LEVELS[name]) return; qName = name; Q = LEVELS[name]; effDpr = 0; spriteCache.clear(); spriteBytes = 0; if (fx.length > Q.fxCap) fx.splice(0, fx.length - Q.fxCap); }
   let terrain = null, miniTerrain = null, terrainFor = null;
   const cam = { x: 0, y: 0, ready: false };
   // Prototype: operation-map zoom follows the active weapon's view range (perks via mods.view).
@@ -56,14 +59,15 @@ export function createRenderer(canvas, mini) {
   let state0 = null;
 
   function layout(state, focus, viewRange) {
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, Q.dprCap);
     W = canvas.clientWidth; H = canvas.clientHeight;
     if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-      fog.width = canvas.width; fog.height = canvas.height;
+      fog.width = Math.max(2, Math.round(canvas.width * Q.fog)); fog.height = Math.max(2, Math.round(canvas.height * Q.fog));
+      if (dpr !== effDpr) { effDpr = dpr; spriteCache.clear(); spriteBytes = 0; }
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fctx.setTransform(dpr * Q.fog, 0, 0, dpr * Q.fog, 0, 0);
     const top = 48, bottom = 62;
     {
       if (ZOOM.enabled && viewRange) {
@@ -111,11 +115,17 @@ export function createRenderer(canvas, mini) {
       else if (e.type === 'breach_warn') fx.push({ kind: 'warn', x: e.x, y: e.y, t: 0, life: OPS.breachWarn + 10, color: '#ff4a3a' });
       else if (e.type === 'breach') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 2.5, t: 0, life: 18, color: '#ff4a3a' });
     }
+    if (fx.length > Q.fxCap) fx.splice(0, fx.length - Q.fxCap);
   }
 
+  // ?prof=1: per-section draw time (ms, averaged), read from globalThis.SD_PROF
+  const PROF = /[?&]prof=1/.test(location.search);
+  let lapT = 0;
+  const lap = (n) => { if (/flush=1/.test(location.search)) ctx.getImageData(0, 0, 1, 1); const t = performance.now(), P = (globalThis.SD_PROF ||= {}); P[n] = (P[n] || 0) + (t - lapT); lapT = t; };
   let state_ = null;
   function draw(state, prev, alpha, view) {
     state_ = state;
+    if (PROF) lapT = performance.now();
     if (terrainFor !== state.map) {
       terrain = buildTerrain(state.map);
       miniTerrain = buildMiniTerrain(state.map);
@@ -132,41 +142,67 @@ export function createRenderer(canvas, mini) {
       const p = prev.get(ent.id);
       return p ? [p[0] + (ent.x - p[0]) * alpha, p[1] + (ent.y - p[1]) * alpha] : [ent.x, ent.y];
     };
+    if (PROF) lap('start');
     ctx.fillStyle = '#0b0d0a';
     ctx.fillRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = true;
-    terrain.draw(ctx, ox, oy, scale, W, H, window.devicePixelRatio || 1);
+    terrain.draw(ctx, ox, oy, scale, W, H, effDpr || 1);
+    if (PROF) lap('terrain');
     const tNow = performance.now();
+    if (PROF) lap('terrainTail');
     gore.update(view.paused ? 0 : Math.min(0.05, (tNow - lastDraw) / 1000));
     lastDraw = tNow;
+    if (PROF) lap('goreUpdate');
     const V = { ox, oy, scale, W, H };
     gore.drawGround(ctx, V);
+    if (PROF) lap('goreGround');
     gore.drawRest(ctx, V);
+    if (PROF) lap('goreRest');
     drawWalls(state);
+    if (PROF) lap('walls');
     if (state.base) drawBase(state);
     drawZones(state);
+    if (PROF) lap('zones');
     drawThrown(state, me);
+    if (PROF) lap('thrown');
     for (const t of state.props) if (onScreen(t.x, t.y)) drawTank(t);
+    if (PROF) lap('props');
     for (const d of state.devices) if (onScreen(d.x, d.y)) { if (d.dormant) { ctx.save(); ctx.globalAlpha = 0.45; drawDevice(d); ctx.restore(); drawDerelict(d); } else drawDevice(d); }
+    if (PROF) lap('devices');
     drawCalls(state);
+    if (PROF) lap('calls');
     drawBeacons(state);
     for (const k of state.pickups) if (onScreen(k.x, k.y)) drawPickup(k);
+    if (PROF) lap('pickups');
     const seen = visibleEnemyIds(state, me ? me.squad : 1);
+    useSprites = FORCE_SPRITES === '1' || (FORCE_SPRITES !== '0' && (Q.sprites === 'always' || (Q.sprites === 'swarm' && onScreenBugs(state, seen) > 24)));
+    if (PROF) lap('vision');
     for (const e of state.enemies) if (seen.has(e.id) && onScreen(e.x, e.y)) drawEnemy(e, lerp(e));
+    if (PROF) lap('enemies');
     state0 = state;
     for (const p of state.players) drawPlayer(p, lerpP(p), view);
+    if (PROF) lap('players');
     for (const p of state.players) if (p.drone) drawDrone(p.drone);
     gore.drawAir(ctx, V);
+    if (PROF) lap('goreAir');
     for (const s of state.shots) if (onScreen(s.x, s.y)) drawShot(s, lerp(s));
+    if (PROF) lap('shots');
     drawFx();
+    if (PROF) lap('fx');
     drawFalling(state, view);
+    if (PROF) lap('falling');
     drawFog(state, me, lerpP);
+    if (PROF) lap('fog');
     for (const z of state.zones) if (z.kind === 'barrage' && z.jet) drawJetFlyby(ctx, drawJet, toScreen, z.jet, state.tick + jetFrac, scale, 'air');
+    if (PROF) lap('jets');
     drawCursor(view);
+    if (PROF) lap('cursor');
     if (live) focusAt = lerpP(live);
     if (!explored || explored.length !== state.map.w * state.map.h || terrainFor !== exploredFor) { setupExplored(state); exploredFor = terrainFor; }
     markExplored(state, me ? me.squad : 1);
-    if (mctx) drawMini(state, view, seen);
+    if (PROF) lap('explore');
+    if (mctx && (mapT > 0 || mapOpen || ++miniFrame % Q.miniEvery === 0)) drawMini(state, view, seen);
+    if (PROF) lap('minimap');
   }
 
   // ---- world ---------------------------------------------------------------------------
@@ -215,6 +251,7 @@ export function createRenderer(canvas, mini) {
   }
   function drawSides(state) {
     for (const sv of state.biomes?.salvage || []) {
+      if (!onScreen(sv.x, sv.y, sv.r + 3)) continue;
       const [sx, sy] = toScreen(sv.x, sv.y);
       const col = sv.done ? '#58f0a0' : '#c9d6e0';
       zoneRing(sv.x, sv.y, sv.r, col, sv.done ? 1 : sv.progress / BIOME_RULES.salvage.need);
@@ -223,6 +260,7 @@ export function createRenderer(canvas, mini) {
     }
     if (!state.sides) return;
     for (const o of state.sides.outposts) {
+      if (!onScreen(o.x, o.y, o.r + 3)) continue;
       const [sx, sy] = toScreen(o.x, o.y);
       const col = o.done ? '#58f0a0' : '#ffd34d';
       zoneRing(o.x, o.y, o.r, col, o.done ? 1 : o.progress / (12 * 20));
@@ -233,6 +271,8 @@ export function createRenderer(canvas, mini) {
   }
   function zoneRing(x, y, r, color, progress, dashed = true) {
     const [sx, sy] = toScreen(x, y);
+    const rr = r * scale + 12;
+    if (sx + rr < 0 || sy + rr < 0 || sx - rr > W || sy - rr > H) return; // ring entirely off screen: skip the stroke
     if (dashed) ctx.setLineDash([6, 6]);
     ctx.strokeStyle = color; ctx.lineWidth = 2;
     circle(sx, sy, r * scale); ctx.stroke();
@@ -258,8 +298,10 @@ export function createRenderer(canvas, mini) {
       const [sx, sy] = toScreen(ex.x, ex.y);
       if (onScreen(ex.x, ex.y, 5)) drawStructure(ctx, sx, sy, ex.r * 2 * scale, { kind: 'extraction', t, active: !!ex.calledAt, progress: f || null });
       zoneRing(ex.x, ex.y, ex.r, COLORS.extract, f);
+      if (onScreen(ex.x, ex.y, ex.r + 3)) {
       ctx.fillStyle = COLORS.extract; ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('EXTRACTION', sx, sy - ex.r * scale - 8);
+      }
     }
     if (state.op) for (const o of state.op.objectives) {
       const col = o.done ? '#5a6a55' : '#ffd34d';
@@ -420,25 +462,39 @@ export function createRenderer(canvas, mini) {
   }
 
 
-  // Bench prototype (?sprites=1): bugs are drawn once per kind x facing x gait frame into a small canvas, then stamped.
-  const SPRITES = new URLSearchParams(location.search).get('sprites') === '1';
+  // Cached bugs: each look (kind x facing x gait frame x variant x damage) is drawn once into a small canvas, then stamped.
+  // Facing is snapped to 16 steps and the leftover angle is applied as a rotation, so turning stays smooth.
+  const SP = { FACES: 16, FRAMES: 8, V: 2, MAX_BYTES: 28 * 1048576 };
   const spriteCache = new Map();
+  let spriteBytes = 0;
+  const FORCE_SPRITES = new URLSearchParams(location.search).get('sprites');
+  let useSprites = false;
   function drawBugCached(sx, sy, size, e, pose, facing) {
-    const FACES = 24, FRAMES = 6, V = 4, SPX = 96;
-    const fb = ((Math.round(facing / (Math.PI * 2) * FACES) % FACES) + FACES) % FACES;
-    const fr = Math.floor(((now() * 1.7 + e.id * 0.37) % 1) * FRAMES);
-    const key = `${e.type}|${e.elite ? 1 : 0}|${pose}|${fb}|${fr}|${e.id % V}|${e.hp / e.maxHp > 0.5 ? 1 : 0}`;
+    const dpr = effDpr || 1, TWO_PI = Math.PI * 2;
+    const sb = Math.pow(1.12, Math.round(Math.log(size) / Math.log(1.12))); // size bucket, so zooming does not flood the cache
+    const half = e.type === 'spitter' ? 0.95 : 0.7; // measured: no bug art reaches past 0.9 x size from its centre
+    const side = Math.max(8, Math.ceil(2 * half * sb * dpr));
+    const step = TWO_PI / SP.FACES, fb = ((Math.round(facing / step) % SP.FACES) + SP.FACES) % SP.FACES;
+    const period = bugCycle(e.type, pose);
+    const fr = Math.floor((((now() / period) + e.id * 0.37) % 1) * SP.FRAMES);
+    const hpb = e.hp / e.maxHp > 0.5 ? 1 : 0;
+    const key = `${e.type}|${e.elite ? 1 : 0}|${pose}|${fb}|${fr}|${e.id % SP.V}|${hpb}|${Math.round(Math.log(sb) / Math.log(1.12))}|${dpr}`;
     let c = spriteCache.get(key);
     if (!c) {
-      c = document.createElement('canvas'); c.width = c.height = SPX;
-      const g = c.getContext('2d');
-      drawBug(g, SPX / 2, SPX / 2, SPX / 2.1 * 0.62, { kind: e.type, pose, facing: fb / FACES * Math.PI * 2, t: fr / FRAMES, elite: e.elite, hp: e.hp / e.maxHp > 0.5 ? 1 : 0.4, seed: e.id % V });
-      spriteCache.set(key, c);
+      c = document.createElement('canvas'); c.width = c.height = side;
+      drawBug(c.getContext('2d'), side / 2, side / 2, sb * dpr, { kind: e.type, pose, facing: fb * step, t: (fr / SP.FRAMES) * period, elite: e.elite, hp: hpb ? 1 : 0.4, seed: e.id % SP.V });
+      spriteCache.set(key, c); spriteBytes += side * side * 4;
+      if (spriteBytes > SP.MAX_BYTES) { // drop the oldest quarter
+        let n = Math.ceil(spriteCache.size / 4);
+        for (const [k, v] of spriteCache) { if (n-- <= 0) break; spriteBytes -= v.width * v.height * 4; spriteCache.delete(k); }
+      }
     }
-    const k = size / (SPX / 2.1 * 0.62) * 0.5 * (SPX / SPX);
-    const w = SPX * size / (SPX / 2.1 * 0.62);
-    ctx.drawImage(c, sx - w / 2, sy - w / 2, w, w);
+    const w = (side / dpr) * (size / sb);
+    const resid = facing - fb * step;
+    if (Math.abs(resid) > 0.01 && Math.abs(resid) < 1) { ctx.save(); ctx.translate(sx, sy); ctx.rotate(resid); ctx.drawImage(c, -w / 2, -w / 2, w, w); ctx.restore(); }
+    else ctx.drawImage(c, sx - w / 2, sy - w / 2, w, w);
   }
+  function onScreenBugs(state, seen) { let n = 0; for (const e of state.enemies) if (seen.has(e.id) && onScreen(e.x, e.y)) n++; return n; }
   function drawEnemy(e, [x, y]) {
     const [sx, sy] = toScreen(x, y);
     const r = e.r * scale;
@@ -451,7 +507,7 @@ export function createRenderer(canvas, mini) {
     const pose = e.type === 'nest' ? 'spawn' : e.cd > 0 && e.cd > ENEMIES[e.type].rate - 6 ? 'attack' : 'walk';
     if (e.type === 'nest') drawCreep(ctx, sx, sy, r * 4.5, { seed: e.id, t: now() });
     const size = r * 2 * 2.1, facing = Math.atan2(e.fy || 0, e.fx || 1);
-    if (SPRITES && e.type !== 'nest') drawBugCached(sx, sy, size, e, pose, facing);
+    if (useSprites && e.type !== 'nest') drawBugCached(sx, sy, size, e, pose, facing);
     else drawBug(ctx, sx, sy, size, { kind: e.type, pose, facing, t: now() + e.id * 0.37, elite: e.elite, hp: e.hp / e.maxHp, seed: e.id });
     if (e.elite || e.type === 'broodmother') { ctx.strokeStyle = 'rgba(255,211,77,0.55)'; ctx.lineWidth = 1.5; circle(sx, sy, r * 1.25); ctx.stroke(); }
     drawArmor(e, sx, sy, r);
@@ -651,7 +707,7 @@ export function createRenderer(canvas, mini) {
     for (const d of state.devices) if (d.range && onScreen(d.x, d.y, d.range)) cast(state, d.x, d.y, -Math.PI, Math.PI, d.range, 40);
     fctx.globalCompositeOperation = 'source-over';
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(fog, 0, 0);
+    ctx.drawImage(fog, 0, 0, canvas.width, canvas.height);
     ctx.restore();
   }
 
@@ -846,5 +902,5 @@ export function createRenderer(canvas, mini) {
     ctx.fillStyle = color; ctx.fillRect(x, y, w * Math.max(0, Math.min(1, f)), h);
   }
 
-  return { draw, addEvents, toWorld, toScreen, reset, toggleMap: () => { mapOpen = !mapOpen; }, gore };
+  return { setQuality, getQuality: () => qName, spriteStats: () => ({ count: spriteCache.size, mb: +(spriteBytes / 1048576).toFixed(1) }), draw, addEvents, toWorld, toScreen, reset, toggleMap: () => { mapOpen = !mapOpen; }, gore };
 }

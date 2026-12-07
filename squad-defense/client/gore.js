@@ -50,7 +50,15 @@ function mulberry(seed) {
 export function createGore() {
   let level = 'high';
   let cfg = GORE_LEVELS.high;
-  let map = null, layer = null, g = null, gpx = 16;
+  let map = null, layer = null, gctx = null, gpx = 16;
+  // The ground layer is a big canvas (a 240x180 map at 16 px/tile is 44 MB). It is only allocated, and only blitted,
+  // once something has actually been painted on it. `g` is a stand-in that allocates it on first use.
+  const gBound = new Map();
+  const g = new Proxy({}, {
+    get(_, k) { ensureLayer(); const v = gctx[k]; if (typeof v !== 'function') return v; let f = gBound.get(k); if (!f) { f = v.bind(gctx); gBound.set(k, f); } return f; },
+    set(_, k, v) { ensureLayer(); gctx[k] = v; return true; },
+  });
+  const live = () => !!map && cfg.on;
   const rnd = mulberry(20260101);
   const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
   const corpses = []; // lying corpses and the ones still sliding
@@ -75,15 +83,18 @@ export function createGore() {
   }
 
   // ---- ground layer -----------------------------------------------------------------------
-  function makeLayer(oldLayer) {
-    if (!map || !cfg.on) { layer = null; g = null; return; }
+  function ensureLayer() { if (!layer) makeLayer(null, true); }
+  function makeLayer(oldLayer, force = false) {
+    layer = null; gctx = null; gBound.clear();
+    if (!map || !cfg.on) return;
     gpx = cfg.gpx;
+    if (!oldLayer && !force) return; // nothing painted yet: allocate when the first blood lands
     const c = document.createElement('canvas');
     c.width = Math.ceil(map.w * gpx); c.height = Math.ceil(map.h * gpx);
     const ctx = c.getContext('2d');
     if (oldLayer) ctx.drawImage(oldLayer, 0, 0, c.width, c.height);
-    layer = c; g = ctx;
-    g.setTransform(gpx, 0, 0, gpx, 0, 0); // draw in tile units
+    layer = c; gctx = ctx;
+    ctx.setTransform(gpx, 0, 0, gpx, 0, 0); // draw in tile units
   }
 
   function setMap(m) { map = m; corpses.length = rest.length = air.length = 0; makeLayer(null); }
@@ -91,8 +102,8 @@ export function createGore() {
     if (!GORE_LEVELS[name]) return;
     const oldGpx = cfg.gpx;
     level = name; cfg = GORE_LEVELS[name];
-    if (!cfg.on) { layer = null; g = null; corpses.length = rest.length = air.length = 0; return; }
-    if (!layer || oldGpx !== cfg.gpx) makeLayer(layer);
+    if (!cfg.on) { layer = null; gctx = null; gBound.clear(); corpses.length = rest.length = air.length = 0; return; }
+    if (layer && oldGpx !== cfg.gpx) makeLayer(layer);
   }
   const getLevel = () => level;
   const enabled = () => cfg.on;
@@ -273,7 +284,7 @@ export function createGore() {
     ctx.drawImage(s.c, px - w / 2, py - w / 2, w, w);
   }
 
-  function bakeCorpse(cp) { if (!g) return; const s = corpseSprite(cp.type, cp.bucket, cp.variant, cp.burnt); g.drawImage(s.c, cp.x - s.tiles / 2, cp.y - s.tiles / 2, s.tiles, s.tiles); }
+  function bakeCorpse(cp) { if (!live()) return; const s = corpseSprite(cp.type, cp.bucket, cp.variant, cp.burnt); g.drawImage(s.c, cp.x - s.tiles / 2, cp.y - s.tiles / 2, s.tiles, s.tiles); }
 
   // ---- gibs ------------------------------------------------------------------------------------
   // look of each part: leg, claw, plate, chunk (flesh)
@@ -336,7 +347,7 @@ export function createGore() {
   }
 
   function stampLanding(gb, big) {
-    if (!g || budget <= 0) return;
+    if (!live() || budget <= 0) return;
     const a = Math.atan2(gb.vy, gb.vx);
     const sp = Math.hypot(gb.vx, gb.vy);
     const r = (big ? 0.12 : 0.07) * gb.size * 1.4;
@@ -353,13 +364,13 @@ export function createGore() {
     rest.push({ ...gb, z: 0 });
     if (rest.length > cfg.restGibs) {
       const old = rest.splice(0, rest.length - cfg.restGibs);
-      if (g) for (const o of old) drawGibShape(g, o, o.x, o.y, 1);
+      if (live()) for (const o of old) drawGibShape(g, o, o.x, o.y, 1);
     }
   }
 
   // ---- events ------------------------------------------------------------------------------------
   function addEvents(events) {
-    if (!cfg.on || !g) return;
+    if (!live()) return;
     // blasts first so their soot lies under the blood
     for (const e of events) if (e.type === 'boom' && e.r > 0.5) scorch(e.x, e.y, e.r * 0.95);
     for (const e of events) {
@@ -434,7 +445,7 @@ export function createGore() {
     }
     if (structure || mangled) {
       // nothing whole left: the ground takes the rest
-      if (g && budget > -200) { const ich = ichorOf(e.enemy); wetBlob(e.x, e.y, u * 1.2, ich, 0.7); for (let i = 0; i < 5; i++) { const a = rnd() * TAU, dd = u * (0.4 + rnd() * 1.1); wetBlob(e.x + Math.cos(a) * dd, e.y + Math.sin(a) * dd, u * 0.3, ich, 0.6); } }
+      if (live() && budget > -200) { const ich = ichorOf(e.enemy); wetBlob(e.x, e.y, u * 1.2, ich, 0.7); for (let i = 0; i < 5; i++) { const a = rnd() * TAU, dd = u * (0.4 + rnd() * 1.1); wetBlob(e.x + Math.cos(a) * dd, e.y + Math.sin(a) * dd, u * 0.3, ich, 0.6); } }
       return;
     }
     // the corpse: pushed along the hit, further the harder it was hit
@@ -445,7 +456,7 @@ export function createGore() {
     let tx = e.x, ty = e.y;
     for (let s = 0.1; s <= slide; s += 0.1) { const nx = e.x + dx * s, ny = e.y + dy * s; if (solidAt(map, nx, ny) || hAt(nx, ny) !== srcH) break; tx = nx; ty = ny; }
     const dist = Math.hypot(tx - e.x, ty - e.y);
-    if (g && dist > 0.2 && budget > -200) wetSmear(e.x, e.y, tx, ty, u * 0.55, u * 0.3, ichorOf(e.enemy));
+    if (live() && dist > 0.2 && budget > -200) wetSmear(e.x, e.y, tx, ty, u * 0.55, u * 0.3, ichorOf(e.enemy));
     const ang = Math.atan2(e.fy, e.fx) + (rnd() - 0.5) * 0.9 + (blast ? (rnd() - 0.5) * 2 : 0);
     const bucket = ((Math.floor(((ang % TAU) + TAU) % TAU / TAU * BUCKETS)) % BUCKETS);
     corpses.push({ type: e.enemy, x: tx, y: ty, x0: e.x, y0: e.y, t: 0, dur: 0.12 + dist * 0.12, bucket, variant: rnd() < 0.5 ? 0 : 1, burnt, spin: 0 });
@@ -471,7 +482,7 @@ export function createGore() {
       if (map && blocked(gb.x, ny)) { gb.vy *= -0.4; ny = gb.y; }
       if (map) { const nh = hAt(nx, ny); if (nh < gb.gh) { gb.z += 0.5 * (gb.gh - nh); gb.gh = nh; } else if (nh > gb.gh) gb.gh = nh; }
       gb.x = nx; gb.y = ny; gb.z += gb.vz * dt; gb.rot += gb.spin * dt;
-      if (cfg.trails && gb.z > 0.1 && g) {
+      if (cfg.trails && gb.z > 0.1 && live()) {
         gb.trail -= dt;
         if (gb.trail <= 0 && budget > 0) { gb.trail = 0.045; const a = Math.atan2(gb.vy, gb.vx); wetDrop(gb.x + gauss() * 0.05, gb.y + gauss() * 0.05, a, 0.05, 0.016 + rnd() * 0.02, gb.ich, false); budget -= 1; }
       }
