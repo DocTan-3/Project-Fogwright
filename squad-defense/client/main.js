@@ -27,6 +27,7 @@ import { gunSpritesReady } from '../art/gun-sprites.js';
 import { renderTreeMap } from './tree.js';
 import { applySnapshot } from '../src/net/shared.js';
 import { createLobby } from './net.js';
+import { createTouch } from './touch.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -411,8 +412,8 @@ function hint(id, text, seconds = 4) {
 }
 function contextHints() {
   const g = human.guns[human.slot], w = WEAPONS[g.id];
-  if (!w.infinite && g.mag === 0 && !g.reloadLeft) hint('reload', 'Press R to reload');
-  if (human.strats.length) hint('calls', 'Support call ready: hold Q, release, click to place');
+  if (!w.infinite && g.mag === 0 && !g.reloadLeft) hint('reload', touch.enabled ? 'Tap Reload' : 'Press R to reload');
+  if (human.strats.length) hint('calls', touch.enabled ? 'Support call ready: hold Calls, drag to one, lift, tap the ground' : 'Support call ready: hold Q, release, click to place');
 }
 function showBanner(text, sub = '', seconds = 3) { banner = { text, sub, until: performance.now() + seconds * 1000 }; }
 
@@ -432,9 +433,15 @@ const needsBeacon = (q) => !q.alive && !q.extracted && (q.gibbed || state.tick >
 const canReinforce = () => state.reinforcements > 0 && human.alive && state.players.some(needsBeacon);
 const ringItems = () => [...human.strats.map((st, i) => ({ st, i })), ...(canReinforce() ? [{ st: null, i: REINFORCE }] : [])];
 const stratOk = (st) => st.readyAt - state.tick <= 0 && st.charges !== 0;
+// the ring sits on the soldier but is pushed inward so no wedge falls off the screen edge
+function ringCenter() {
+  const [x, y] = renderer.toScreen(human.x, human.y);
+  const m = 115;
+  return [Math.max(m, Math.min(innerWidth - m, x)), Math.max(m + 40, Math.min(innerHeight - m - 50, y))];
+}
 function ringSel() {
   const n = ringItems().length;
-  const [cx, cy] = renderer.toScreen(human.x, human.y);
+  const [cx, cy] = ringCenter();
   const dx = mouse.sx - cx, dy = mouse.sy - cy;
   if (!n || dx * dx + dy * dy < 34 * 34) return -1;
   const a = (Math.atan2(dy, dx) + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2);
@@ -452,7 +459,7 @@ addEventListener('keydown', (e) => {
   else if (k === '1') { if (human.slot !== 0) pending.slot = 0; }
   else if (k === '2') { if (human.slot !== 1) pending.slot = 1; }
   else if (k === '3') {
-    if (human.guns[2]) { if (human.slot !== 2) pending.slot = 2; } else showBanner('No support weapon', 'Call one in with Q', 1.5);
+    if (human.guns[2]) { if (human.slot !== 2) pending.slot = 2; } else showBanner('No support weapon', touch.enabled ? 'Call one in with Calls' : 'Call one in with Q', 1.5);
   } else if (k === '4') { if (human.backpack === 'heron') { pending.pack = true; showBanner('Heron drone', human.drone ? 'Recalled' : 'Launched', 1.2); } else showBanner('No pack action', 'Wing Pack boosts with Space', 1.5); }
   else if (e.code === 'Space') { e.preventDefault(); pending.boost = true; }
   else if (k === 'g') { const i = human.items.findIndex((it) => it.id === 'frag'); if (i >= 0) pending.item = i; }
@@ -472,7 +479,7 @@ addEventListener('keyup', (e) => {
     ring.open = false;
     const it = ringItems()[ring.sel];
     if (it && it.i === REINFORCE) { armed = REINFORCE; showBanner('Reinforcement beacon', 'Click to throw it · the pod hits everything in a 2 tile circle', 600); }
-    else if (it && stratOk(it.st)) { const st = it.st; armed = it.i; showBanner(STRATAGEMS[st.id].name, 'Click to call it in · Esc or Q cancels', 600); }
+    else if (it && stratOk(it.st)) { const st = it.st; armed = it.i; showBanner(STRATAGEMS[st.id].name, touch.enabled ? 'Tap the ground to call it in' : 'Click to call it in · Esc or Q cancels', 600); }
   }
 });
 addEventListener('blur', () => { keys.clear(); mouse.down = false; ring.open = false; });
@@ -488,12 +495,15 @@ canvas.addEventListener('mousedown', (e) => {
 addEventListener('mouseup', (e) => { if (e.button === 0) mouse.down = false; });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
+document.querySelectorAll('.touchSeg button').forEach((b) => { b.className = 'ghost small'; b.onclick = () => { if (b.dataset.t === 'auto') localStorage.removeItem('sd.touch'); else localStorage.setItem('sd.touch', b.dataset.t); location.reload(); }; });
+const touch = createTouch({ canvas, hud: $('hud'), playerScreen: () => renderer.toScreen(human.x, human.y), ringCenter, isArmed: () => armed !== null });
+
 function humanInput() {
   const [ax, ay] = ring.open ? [ring.ax, ring.ay] : renderer.toWorld(mouse.sx, mouse.sy);
   const inp = {
-    mx: (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0),
-    my: (keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0),
-    run: keys.has('ShiftLeft') || keys.has('ShiftRight'),
+    mx: touch.mx || (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0),
+    my: touch.my || (keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0),
+    run: touch.run || keys.has('ShiftLeft') || keys.has('ShiftRight'),
     ax, ay, fire: mouse.down && !ring.open,
     ...pending,
   };
@@ -609,25 +619,26 @@ function drawHud() {
   const gunSlot = (i, key) => {
     const g = human.guns[i], w = WEAPONS[g.id];
     const reload = i === human.slot && g.reloadLeft > 0 ? `<div class="meter"><div style="width:${100 - (100 * g.reloadLeft) / (w.roundReload ?? w.reload)}%;background:#ffe58a"></div></div>` : '';
-    return `<div class="slot ${i === human.slot ? 'on' : ''}"><span class="k">${key}</span>${w.name} <span class="n">AP ${w.ap}</span><br><span class="n">${g.mag}/${w.mag} · ${w.infinite ? '∞' : g.reserve}</span>${reload}</div>`;
+    return `<div class="slot ${i === human.slot ? 'on' : ''}" data-key="${key}"><span class="k">${key}</span>${w.name} <span class="n">AP ${w.ap}</span><br><span class="n">${g.mag}/${w.mag} · ${w.infinite ? '∞' : g.reserve}</span>${reload}</div>`;
   };
   slots.push(gunSlot(0, '1'));
   slots.push(gunSlot(1, '2'));
-  slots.push(human.guns[2] ? gunSlot(2, '3') : '<div class="slot off"><span class="k">3</span>Support weapon<br><span class="n">none</span></div>');
+  slots.push(human.guns[2] ? gunSlot(2, '3') : '<div class="slot off" data-key="3"><span class="k">3</span>Support weapon<br><span class="n">none</span></div>');
   slots.push(human.backpack && human.backpack !== 'none'
-    ? `<div class="slot"><span class="k">4</span>${BACKPACKS[human.backpack].name}<br><span class="n">${human.backpack === 'wing' ? 'Space to boost' : human.backpack === 'heron' ? 'press 4 for the drone' : 'worn'}</span></div>`
-    : '<div class="slot off"><span class="k">4</span>Backpack<br><span class="n">call one in</span></div>');
+    ? `<div class="slot" data-key="4"><span class="k">4</span>${BACKPACKS[human.backpack].name}<br><span class="n">${human.backpack === 'wing' ? 'Space to boost' : human.backpack === 'heron' ? 'press 4 for the drone' : 'worn'}</span></div>`
+    : '<div class="slot off" data-key="4"><span class="k">4</span>Backpack<br><span class="n">call one in</span></div>');
   slots.push(`<div class="slot"><span class="k">⇧</span>Stamina<div class="meter"><div style="width:${human.stamina}%;background:${human.exhausted ? '#ff6b5a' : '#7fd0ff'}"></div></div></div>`);
   let extraKey = 0;
-  human.items.forEach((it) => slots.push(`<div class="slot ${it.charges ? '' : 'off'}"><span class="k">${it.id === 'frag' ? 'G' : 'XC'[extraKey++] || 'X'}</span>${ITEMS[it.id].name}<br><span class="n">${it.charges} left</span></div>`));
+  human.items.forEach((it) => slots.push(`<div class="slot ${it.charges ? '' : 'off'}" data-key="${it.id === 'frag' ? 'G' : 'XC'[extraKey] || 'X'}"><span class="k">${it.id === 'frag' ? 'G' : 'XC'[extraKey++] || 'X'}</span>${ITEMS[it.id].name}<br><span class="n">${it.charges} left</span></div>`));
   const ready = human.strats.filter(stratOk).length;
   if (human.strats.length) slots.push(`<div class="slot ${ready ? '' : 'off'}"><span class="k">Q</span>Support calls<br><span class="n">${ready}/${human.strats.length} ready · hold</span></div>`);
   $('bottom').innerHTML = slots.join('');
+  if (touch.enabled) touch.update({ ready: !!s.base && (s.phase === 'prep' || s.phase === 'intermission'), boost: human.backpack === 'wing', strats: human.strats.length > 0, armed: armed !== null });
 
   // support-call ring: one wedge per call around you, chosen by pointing the mouse
   const r = $('ring');
   if (ring.open) {
-    const [cx, cy] = renderer.toScreen(human.x, human.y), items = ringItems(), n = items.length;
+    const [cx, cy] = ringCenter(), items = ringItems(), n = items.length;
     r.classList.remove('hidden');
     r.style.left = `${cx}px`; r.style.top = `${cy}px`;
     r.innerHTML = '<i class="ringbg"></i>' + items.map(({ st, i: id }, i) => {
