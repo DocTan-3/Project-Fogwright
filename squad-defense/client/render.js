@@ -660,6 +660,8 @@ export function createRenderer(canvas, mini) {
       if (f.t > f.life) { fx.splice(i, 1); continue; }
       const k = f.t / f.life;
       const [sx, sy] = toScreen(f.x, f.y);
+      const m = Math.max(f.r || 0, 8) * scale + 20; // effects fully off screen still age, but are not drawn
+      if (sx < -m || sy < -m || sx > W + m || sy > H + m) continue;
       if (f.kind === 'pod') {
         ctx.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3;
         drawStructure(ctx, sx, sy, art(70), { kind: 'droppod', stage: 'open', progress: Math.min(1, k * 2.5), t: now() });
