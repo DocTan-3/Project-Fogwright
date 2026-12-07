@@ -136,6 +136,8 @@ export function drawBug(ctx, x, y, size, opts = {}) {
   const atk = (t / ATTACK_TIME[kind] + ph0) % 1;
   const S = {
     c, P, pal, L, scale, facing, t, pose, kind, elite, seed, hp: clamp(opts.hp ?? 1, 0, 1),
+    // current armor [front, side, rear] after plates have broken off; worn[i] = that plate is cracked (under half left)
+    arm: opts.arm || [(BUG_ARMOR[kind]?.front ?? 0) + (elite ? 1 : 0), BUG_ARMOR[kind]?.side ?? 0, BUG_ARMOR[kind]?.rear ?? 0], worn: opts.worn || [0, 0, 0],
     dead: pose === 'dead', atk, phase: t * TAU * GAIT[kind] + ph0 * TAU,
     breathe: Math.sin(t * TAU / 2.4 + ph0 * TAU),
   };
@@ -350,9 +352,9 @@ function weakSpot(S, x, y, rx, ry) {
 }
 // Thick front armor: a bevelled plate over the front of a segment, wrapping the sides.
 // Elites get a second, heavier layer.
-function armorPlate(S, x, y, rx, ry, cover = 1.25, extra = 0) {
+function armorPlate(S, x, y, rx, ry, cover = 1.25, layersOverride = 0, wornFlag = 0) {
   const { c, P, pal } = S;
-  const layers = (S.elite ? 2 : 1) + extra; // one stacked plate per armor level above 1
+  const layers = layersOverride || (S.elite ? 2 : 1); // one stacked plate per front armor level
   for (let k = layers - 1; k >= 0; k--) {
     const g = k * 1.6;
     const build = () => {
@@ -361,6 +363,18 @@ function armorPlate(S, x, y, rx, ry, cover = 1.25, extra = 0) {
     };
     P.part(build, k ? dark(pal.plate, 0.25) : mix(pal.plate, pal.shell, 0.3), x + rx * 0.5, y, Math.max(rx, ry), { ow: 0.9, gloss: 0.9, rimW: 1.2, rimA: 0.4 });
     if (P.hi) { c.save(); build(); c.clip(); c.beginPath(); c.ellipse(x, y, rx + 0.2 + g, ry + 0.2 + g, 0, -cover * 0.9, cover * 0.9); c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 0.7; c.stroke(); c.restore(); }
+    if (wornFlag && k === 0) crackLines(S, x + rx * 0.55, y, rx * 0.7, ry * 0.8, 31);
+  }
+}
+// jagged cracks across a worn plate
+function crackLines(S, x, y, rx, ry, seed) {
+  const { c } = S, r = rng(seed + (S.seed | 0));
+  c.strokeStyle = 'rgba(8,4,2,0.8)'; c.lineWidth = 0.8; c.lineJoin = 'round';
+  for (let k = 0; k < 2; k++) {
+    let px = x + (r() - 0.5) * rx, py = y + (r() - 0.5) * ry;
+    c.beginPath(); c.moveTo(px, py);
+    for (let j = 0; j < 4; j++) { px += (r() - 0.35) * rx * 0.7; py += (r() - 0.5) * ry * 0.8; c.lineTo(px, py); }
+    c.stroke();
   }
 }
 
@@ -379,6 +393,7 @@ function flankPlates(S, x0, x1, y, rows, o = {}) {
         const build = () => smooth(c, [[px + L * 0.5, py - side * ww * 0.3], [px + L * 0.38, py + side * ww * fl * 1.5], [px - L * 0.45, py + side * ww * fl * 1.65], [px - L * 0.5, py - side * ww * 0.1]]);
         P.part(build, r ? dark(pal.plate, 0.18 + r * 0.06) : mix(pal.plate, pal.shell, i % 2 ? 0.45 : 0.25), px, py, ww, { ow: 0.8, gloss: 0.9, rimW: 1, rimA: 0.35 });
         if (P.hi) P.line([[px + L * 0.3, py + side * ww * 0.05], [px - L * 0.4, py + side * ww * 0.1]], 'rgba(0,0,0,0.4)', 0.7);
+        if (S.worn[1] && (i + (side > 0 ? 1 : 0)) % 2 === 0) crackLines(S, px, py + side * ww * 0.6, L * 0.5, ww * 0.6, 7 + i * 3 + r);
         if (r === rows - 1 && rows >= 2) P.part(() => poly(c, [[px + 0.6, py + side * ww * fl * 1.5], [px - 0.9, py + side * ww * fl * 1.5], [px - 0.2, py + side * (ww * fl * 1.5 + 2.6)]]), pal.claw, px, py + side * ww * fl * 1.7, 2, { ow: 0.6, rim: false });
       }
     }
@@ -445,7 +460,7 @@ BODY.warrior = (S) => {
   seg(S, -13, 0, 13 + b, 9.5 + b, pal.shell, { ridges: 4 });
   weakSpot(S, -24, 0, 4, 5.5);
   seg(S, 5, 0, 9, 7, pal.plate, { ridges: 1 });
-  armorPlate(S, 5, 0, 9, 7, 1.35);
+  if (S.arm[0] > 0) armorPlate(S, 5, 0, 9, 7, 1.35, S.arm[0], S.worn[0]);
   crest(S, -20, 8, 0, 5, 5);
   // scythe arms: raised forward, stabbing in turn when attacking
   for (const side of [1, -1]) {
@@ -564,7 +579,7 @@ BODY.ravager = (S) => {
     }
   }
   if (P.hi) P.line([[14, 0], [-25, 0]], 'rgba(0,0,0,0.55)', 1.2);
-  flankPlates(S, -20, 6, 15.5, 1, { n: 4, w: 5.5 }); // side armor 1
+  flankPlates(S, -20, 6, 15.5, S.arm[1], { n: 4, w: 5.5 }); // side armor level = rows
   crest(S, -18, 8, 0, 6, 5);
   // head with plow horn and tusks
   const hx = 18 + ram;
@@ -582,7 +597,7 @@ BODY.ravager = (S) => {
     c.quadraticCurveTo(hx + 20, 0, hx + 4, 7);
     c.quadraticCurveTo(hx + 10, 0, hx + 4, -7); c.closePath();
   }, pal.claw, hx + 10, 0, 7, { ow: 0.9, gloss: 1 });
-  armorPlate(S, hx - 1, 0, 6, 8, 1.15, 1); // front armor 2: stacked brow plates over the head
+  if (S.arm[0] > 0) armorPlate(S, hx - 1, 0, 6, 8, 1.15, S.arm[0], S.worn[0]); // stacked brow plates over the head, one per front armor level
   eyes(S, hx + 2, 0, 5, 1, 2);
 };
 
@@ -624,9 +639,9 @@ BODY.broodmother = (S) => {
   crest(S, -44, -6, 0, 7, 6);
   // thorax
   seg(S, 8, 0, 13, 12.5, pal.plate, { ridges: 2 });
-  armorPlate(S, 8, 0, 13, 12.5, 1.45, 2); // front armor 3: three stacked plates
-  flankPlates(S, -44, 4, 17, 2, { n: 6, w: 4.4 }); // side armor 2
-  rearBands(S, -43, 17, 1); // rear armor 1
+  if (S.arm[0] > 0) armorPlate(S, 8, 0, 13, 12.5, 1.45, S.arm[0], S.worn[0]);
+  flankPlates(S, -44, 4, 17, S.arm[1], { n: 6, w: 4.4 });
+  rearBands(S, -43, 17, S.arm[2]);
   // crushing claws
   for (const side of [1, -1]) {
     let k = 0;

@@ -45,3 +45,19 @@ test('impact: a slide never leaves the height level or enters solid ground', () 
     }
   }
 });
+
+test('plates wear: hits break armor levels one at a time, heavy weapons faster, stripped sides take full damage', () => {
+  const mk = () => { const s = testMission('plate'); quiet(s); const p = s.players[0]; spawnEnemy(s, 'ravager', { x: p.x + 4, y: p.y }, 1, false); const e = s.enemies[0]; e.hp = e.maxHp = 1e6; e.fx = -1; e.fy = 0; return [s, e, p]; };
+  const hitN = (s, e, p, kind, ap, dmg, n) => { for (let i = 0; i < n; i++) damageEnemy(s, e, dmg, 1, 'gun', false, { ap, x: p.x, y: p.y, kind }); };
+  const [s, e, p] = mk(); // ravager: front armor 2
+  assert.equal(e.lost[0], 0);
+  const events = []; hitN(s, e, p, 'assault_rifle', 2, 15, 60);
+  assert.ok(e.lost[0] >= 1 && e.lost[0] <= 2, 'front plate wore down');
+  assert.ok(s.events.some((ev) => ev.type === 'plate' && ev.side === 0));
+  const [s2, e2, p2] = mk(); hitN(s2, e2, p2, 'hammer', 4, 90, 1);
+  assert.equal(e2.lost[0], 1, 'one level per hit at most');
+  hitN(s2, e2, p2, 'hammer', 4, 90, 1);
+  assert.equal(e2.lost[0], 2);
+  const hp0 = e2.hp; hitN(s2, e2, p2, 'assault_rifle', 1, 10, 1);
+  assert.ok(hp0 - e2.hp > 9, 'stripped front takes full damage from a light round');
+});

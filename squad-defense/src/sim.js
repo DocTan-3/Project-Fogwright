@@ -14,11 +14,11 @@
 //     device: { slot, x, y },  place a device from loadout slot at a world point
 //     strat:  { slot, x, y } } call a stratagem from loadout slot at a world point
 
-import { hitMult } from './armor.js';
+import { hitMult, hitSide, armorOf, SIDE } from './armor.js';
 import { makeRng, rand, randInt, randPick } from './rng.js';
 import {
   BACKPACKS, BACKPACK_IDS, PACK_DIVS, PACKS, packKey, zeroLoot, DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TIERS, DEFENSE_LEVELS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
-  STRATAGEM_IDS, TICK_RATE, WEAPONS, IMPACT, IMPACT_MASS, BIOME_RULES, BIOMES, headcountScale, ATTACHMENTS, PERKS, weaponFor, difficultyLevel, leadOf, JET_STRIKES,
+  STRATAGEM_IDS, TICK_RATE, WEAPONS, IMPACT, IMPACT_MASS, PLATE, BIOME_RULES, BIOMES, headcountScale, ATTACHMENTS, PERKS, weaponFor, difficultyLevel, leadOf, JET_STRIKES,
 } from './config.js';
 import { FLOOR, WALL, generateMap, isRock, heightAt, blocksShotAt, solidAt, fireClear } from './map.js';
 import { generateOpMap } from './opmap.js';
@@ -423,6 +423,8 @@ export function spawnEnemy(state, type, at, hpMult, elite = false) {
     ox: (rand(r) - 0.5) * 0.5, oy: (rand(r) - 0.5) * 0.5,
     hp, maxHp: hp, cd: randInt(r, def.rate), dead: false,
   });
+  const ne = state.enemies[state.enemies.length - 1];
+  if (def.armor && def.role !== 'structure' && def.armor.some((v) => v > 0)) { ne.lost = [0, 0, 0]; ne.armHp = [PLATE.hp, PLATE.hp, PLATE.hp]; }
 }
 
 // ---- Players -------------------------------------------------------------------------
@@ -740,7 +742,7 @@ function meleeSwing(state, p, g, w) {
     const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
     if (d > m.range + e.r) continue;
     if (d > 0.01 && (dx * p.fx + dy * p.fy) / d < m.cos) continue;
-    damageEnemy(state, e, w.dmg, p.id, 'gun', false, { ap: w.ap, x: p.x, y: p.y, kind: 'melee' });
+    damageEnemy(state, e, w.dmg, p.id, 'gun', false, { ap: w.ap, x: p.x, y: p.y, kind: 'melee', breaker: w.tags?.includes('plate-breaker') });
     if (m.stagger && armorFront(e) < 4) e.stunUntil = Math.max(e.stunUntil ?? 0, state.tick + m.stagger);
   }
   state.events.push({ type: 'shot', id: p.id, kind: g.id });
@@ -1125,6 +1127,24 @@ function updateEnemy(state, e) {
 }
 
 
+// ---- Plate wear -----------------------------------------------------------------------------------
+// The plate a hit lands on loses plate points; at zero it breaks off (one armor level, at most one per hit), its
+// plate points reset for the next level, and a 'plate' event lets the client spray debris. Called before the hit's
+// damage is worked out, so the hit that breaks a plate still meets that plate.
+function wearPlate(state, e, dmg, hit, explosive) {
+  const side = explosive || hit.kind === 'blast' ? SIDE : hitSide(e, hit.x, hit.y);
+  const lv = armorOf(e, side);
+  if (lv <= 0) return;
+  let w = hit.ap >= lv ? PLATE.chip : PLATE.bounce;
+  if (explosive || hit.kind === 'blast') w *= PLATE.blast;
+  else if (WEAPONS[hit.kind]?.tags?.includes('plate-breaker') || hit.kind === 'melee' && hit.breaker) w *= PLATE.breaker;
+  e.armHp[side] -= dmg * w;
+  if (e.armHp[side] > 0) return;
+  e.lost[side]++; e.armHp[side] = PLATE.hp;
+  const dx = e.x - hit.x, dy = e.y - hit.y, l = Math.hypot(dx, dy) || 1;
+  state.events.push({ type: 'plate', id: e.id, x: e.x, y: e.y, side, lv: lv - 1, dx: dx / l, dy: dy / l, enemy: e.type });
+}
+
 // ---- Impact: shove and flinch -------------------------------------------------------------------
 // A hit queues a slide (e.kvx/e.kvy, tiles per tick, decaying) and maybe a flinch (stun). Weapon type sets the base,
 // bug weight scales it, armor 3+ ignores it. The slide is applied by slideEnemy and never leaves the bug's height level.
@@ -1408,6 +1428,7 @@ export function damageEnemy(state, e, dmg, ownerId, src, explosive = false, hit 
     }
   }
   if (hit) {
+    if (e.lost && src !== 'bug') wearPlate(state, e, dmg, hit, explosive);
     const m = hitMult(e, hit.ap, hit.x, hit.y, explosive);
     if (m === 0) {
       if (!explosive) state.events.push({ type: 'deflect', x: e.x + (hit.x - e.x) * 0.15, y: e.y + (hit.y - e.y) * 0.15 });
@@ -1623,7 +1644,7 @@ function land(state, s, x, y) {
   state.zones.push({ id: state.nextId++, item: s.land, x, y, owner: s.owner, armed: false, at: state.tick + (def.fuse ?? 0), until: 0, fx: s.vx, fy: s.vy });
   state.events.push({ type: 'land', item: s.land, x, y });
 }
-const armorFront = (e) => (ENEMIES[e.type].armor || [0])[0] + (e.elite ? ELITE.eliteFront : 0);
+const armorFront = (e) => armorOf(e, 0);
 function updateZones(state) {
   const t = state.tick;
   for (const z of state.zones) {

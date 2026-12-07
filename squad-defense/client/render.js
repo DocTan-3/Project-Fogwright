@@ -15,7 +15,7 @@ import { viewCone, visibleEnemyIds } from '../src/vision.js';
 import { buildMiniTerrain, buildTerrain } from './terrain.js';
 import { createGore } from './gore.js';
 import { BIOME_STRUCTS, drawBiomeStructure } from './biomeart.js';
-import { BIOME_RULES } from '../src/config.js';
+import { BIOME_RULES, PLATE } from '../src/config.js';
 import { drawDroppedBomb, drawFallingShell, drawJetFlyby, jetPose } from './shellfall.js';
 import { drawJet } from '../art/props.js';
 const TAU = Math.PI * 2;
@@ -100,7 +100,8 @@ export function createRenderer(canvas, mini) {
     gore.addEvents(state.events);
     for (const e of state.events) {
       if (e.type === 'hit' && e.id != null) flinch.set(e.id, { t: performance.now(), dx: e.dx, dy: e.dy, mag: Math.min(1, 0.35 + e.dmg / 60) });
-      if (e.type === 'deflect') fx.push({ kind: 'spark', x: e.x, y: e.y, t: 0, life: 6, color: '#e8eef5' });
+      if (e.type === 'plate') { const n = 5 + (e.lv === 0 ? 2 : 0); for (let j = 0; j < n; j++) { const a = Math.atan2(-e.dy, -e.dx) + (Math.random() - 0.5) * 1.6, sp = 2 + Math.random() * 3; fx.push({ kind: 'shard', x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rot: Math.random() * 6, spin: (Math.random() - 0.5) * 0.9, sz: 0.12 + Math.random() * 0.14, t: 0, life: 22 + Math.random() * 12, color: j % 2 ? '#8a5a43' : '#b07a5e' }); } fx.push({ kind: 'spark', x: e.x, y: e.y, t: 0, life: 6, color: '#ffe0a0' }); }
+      else if (e.type === 'deflect') fx.push({ kind: 'spark', x: e.x, y: e.y, t: 0, life: 6, color: '#e8eef5' });
       else if (e.type === 'scrap') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.7, t: 0, life: 10, color: LOOT_COLORS[e.res]?.[0] ?? (e.res?.startsWith('pk_') ? '#ffb340' : '#e8c86a') });
       else if (e.type === 'drop') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 1.2, t: 0, life: 14, color: '#ffd27a' });
       else if (e.type === 'boom') fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#ff9a3c' });
@@ -472,6 +473,12 @@ export function createRenderer(canvas, mini) {
   let spriteBytes = 0;
   const FORCE_SPRITES = new URLSearchParams(location.search).get('sprites');
   let useSprites = false;
+  // armor state for the art: [front, side, rear] after breakage, and which plates are cracked
+  function armorState(e) {
+    if (!e.lost) return null;
+    const arm = [0, 1, 2].map((s) => armorOf(e, s)), worn = [0, 1, 2].map((s) => (arm[s] > 0 && e.armHp[s] < PLATE.hp * 0.5 ? 1 : 0));
+    return { arm, worn, key: arm.join('') + worn.join('') };
+  }
   function drawBugCached(sx, sy, size, e, pose, facing) {
     const dpr = effDpr || 1, TWO_PI = Math.PI * 2;
     const sb = Math.pow(1.12, Math.round(Math.log(size) / Math.log(1.12))); // size bucket, so zooming does not flood the cache
@@ -481,11 +488,12 @@ export function createRenderer(canvas, mini) {
     const period = bugCycle(e.type, pose);
     const fr = Math.floor((((now() / period) + e.id * 0.37) % 1) * SP.FRAMES);
     const hpb = e.hp / e.maxHp > 0.5 ? 1 : 0;
-    const key = `${e.type}|${e.elite ? 1 : 0}|${pose}|${fb}|${fr}|${e.id % SP.V}|${hpb}|${Math.round(Math.log(sb) / Math.log(1.12))}|${dpr}`;
+    const as = armorState(e);
+    const key = `${e.type}|${e.elite ? 1 : 0}|${as ? as.key : ''}|${pose}|${fb}|${fr}|${e.id % SP.V}|${hpb}|${Math.round(Math.log(sb) / Math.log(1.12))}|${dpr}`;
     let c = spriteCache.get(key);
     if (!c) {
       c = document.createElement('canvas'); c.width = c.height = side;
-      drawBug(c.getContext('2d'), side / 2, side / 2, sb * dpr, { kind: e.type, pose, facing: fb * step, t: (fr / SP.FRAMES) * period, elite: e.elite, hp: hpb ? 1 : 0.4, seed: e.id % SP.V });
+      drawBug(c.getContext('2d'), side / 2, side / 2, sb * dpr, { kind: e.type, pose, facing: fb * step, t: (fr / SP.FRAMES) * period, elite: e.elite, hp: hpb ? 1 : 0.4, seed: e.id % SP.V, arm: as?.arm, worn: as?.worn });
       spriteCache.set(key, c); spriteBytes += side * side * 4;
       if (spriteBytes > SP.MAX_BYTES) { // drop the oldest quarter
         let n = Math.ceil(spriteCache.size / 4);
@@ -513,26 +521,10 @@ export function createRenderer(canvas, mini) {
     if (e.type === 'nest') drawCreep(ctx, sx, sy, r * 4.5, { seed: e.id, t: now() });
     const size = r * 2 * 2.1, facing = Math.atan2(e.fy || 0, e.fx || 1);
     if (useSprites && e.type !== 'nest') drawBugCached(sx, sy, size, e, pose, facing);
-    else drawBug(ctx, sx, sy, size, { kind: e.type, pose, facing, t: now() + e.id * 0.37, elite: e.elite, hp: e.hp / e.maxHp, seed: e.id });
+    else drawBug(ctx, sx, sy, size, { kind: e.type, pose, facing, t: now() + e.id * 0.37, elite: e.elite, hp: e.hp / e.maxHp, seed: e.id, arm: armorState(e)?.arm, worn: armorState(e)?.worn });
     if (e.elite || e.type === 'broodmother') { ctx.strokeStyle = 'rgba(255,211,77,0.55)'; ctx.lineWidth = 1.5; circle(sx, sy, r * 1.25); ctx.stroke(); }
     if (kick > 0 && e.type !== 'nest') { ctx.globalAlpha = Math.min(0.55, kick * 0.6); ctx.fillStyle = '#fff'; circle(sx, sy, r * (1 + kick * 0.15)); ctx.fill(); ctx.globalAlpha = 1; }
     if (e.hp < e.maxHp) bar(sx - r, sy - r - 5, r * 2, 3, e.hp / e.maxHp, '#ff6b5a');
-  }
-
-  // armor plates: an arc per side, thicker for heavier armor; the bare rear shows as a gap
-  function drawArmor(e, sx, sy, r) {
-    const def = ENEMIES[e.type];
-    if (!def.armor || !def.turn) return;
-    const a = Math.atan2(e.fy, e.fx);
-    const plates = [[armorOf(e, 0), -1.05, 1.05], [armorOf(e, 1), 1.05, 2.1], [armorOf(e, 1), -2.1, -1.05], [armorOf(e, 2), 2.1, 4.18]];
-    ctx.lineCap = 'butt';
-    for (const [lv, a0, a1] of plates) {
-      if (!lv) continue;
-      ctx.strokeStyle = ARMOR_COLORS[Math.min(lv, 4)];
-      ctx.globalAlpha = 0.55; ctx.lineWidth = 0.4 + lv * 0.5;
-      ctx.beginPath(); ctx.arc(sx, sy, r * 1.15 + 1 + lv * 0.6, a + a0 + 0.08, a + a1 - 0.08); ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
   }
 
   function playerPose(p, x, y) {
@@ -679,6 +671,11 @@ export function createRenderer(canvas, mini) {
       else if (f.kind === 'burst') {
         ctx.fillStyle = f.color;
         for (let j = 0; j < 6; j++) { const a = j * 1.047 + f.x; ctx.fillRect(sx + Math.cos(a) * k * scale * 0.8 - 1.5, sy + Math.sin(a) * k * scale * 0.8 - 1.5, 3, 3); }
+      } else if (f.kind === 'shard') {
+        const d = (1 - Math.pow(1 - Math.min(1, k * 1.4), 2)); // fly out fast, then settle
+        const px = sx + f.vx * d * scale * 0.22, py = sy + f.vy * d * scale * 0.22, a = f.rot + f.spin * f.t, s = f.sz * scale;
+        ctx.save(); ctx.translate(px, py); ctx.rotate(a); ctx.fillStyle = f.color; ctx.strokeStyle = 'rgba(10,6,4,0.85)'; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.moveTo(-s, -s * 0.5); ctx.lineTo(s, -s * 0.7); ctx.lineTo(s * 0.7, s * 0.6); ctx.lineTo(-s * 0.6, s * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
       } else if (f.kind === 'spark') {
         ctx.strokeStyle = f.color; ctx.lineWidth = 1.5;
         for (let j = 0; j < 4; j++) { const a = j * 1.571 + f.x * 3; const d0 = k * scale * 0.15, d1 = d0 + scale * 0.22; ctx.beginPath(); ctx.moveTo(sx + Math.cos(a) * d0, sy + Math.sin(a) * d0); ctx.lineTo(sx + Math.cos(a) * d1, sy + Math.sin(a) * d1); ctx.stroke(); }

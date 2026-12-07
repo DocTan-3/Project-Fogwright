@@ -17,8 +17,9 @@ export function hitSide(e, sx, sy) {
 
 export function armorOf(e, side) {
   const a = ENEMIES[e.type].armor ? ENEMIES[e.type].armor[side] : 0;
-  return a + (e.elite && side === FRONT ? ARMOR.eliteFront : 0);
+  return Math.max(0, a + (e.elite && side === FRONT ? ARMOR.eliteFront : 0) - (e.lost ? e.lost[side] : 0)); // e.lost: plates broken off by hits (wearPlate in sim.js)
 }
+
 
 // damage multiplier for penetration ap against armor a
 export function penMult(ap, a) {

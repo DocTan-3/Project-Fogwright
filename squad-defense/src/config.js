@@ -292,6 +292,12 @@ export const ENEMY_IDS = Object.keys(ENEMIES).filter((id) => ENEMIES[id].role !=
 // Blasts compare against the side plate (they wrap around). Elites get +1 front armor.
 export const ARMOR = { equalMult: 0.6, rearBonus: 1.25, frontCos: 0.5, rearCos: -0.5, eliteFront: 1 };
 
+// Plate damage (Doc, 2026-12-07): plates wear down and break off one armor level at a time, front or side or rear
+// by where the hits land. Each level holds `hp` plate points. A hit that penetrates (ap >= plate) chips `chip` of its
+// damage; a bounced hit only `bounce`. Weapons tagged plate-breaker (hammer, Pike, Stub, Longbolt) do `breaker` times
+// that; blasts hit the side plate for `blast` times. One level breaks per hit at most. A stripped side takes full damage.
+export const PLATE = { hp: 60, chip: 0.35, bounce: 0.1, breaker: 3, blast: 1.5 };
+
 // Elite variants: any non-swarm bug can roll elite; tougher, bigger, worth more.
 export const ELITE = { hp: 2.5, dmg: 1.5, radius: 1.2, chancePerWave: 0.025 };
 
