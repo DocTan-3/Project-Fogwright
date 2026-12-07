@@ -1415,14 +1415,14 @@ function updateShots(state) {
 }
 
 // ---- Strike calls: jet runs and Gun Deck fire --------------------------------------------------------
-// Scaled by the caller's Gun Deck (armament) mod: +10% damage and area per Mk above I.
+// Scaled by the caller's Gun Deck (armament) mod: +10% damage per Mk above I (damage only; blast size stays as approved, Doc 2026-12-07).
 function runStrike(state, c, def, caller) {
   const st = def.strike, k = 1 + (caller ? mod(caller, 'armament') : 0);
   const area = 1 + (caller ? mod(caller, 'blast') : 0);
   const hurts = !st.safe;
   state.events.push({ type: 'strike', strat: c.type, x: c.x, y: c.y, noise: def.noise });
   if (st.kind === 'blasts') {
-    for (const b of st.blasts) explode(state, c.x, c.y, b.r * k * area, b.dmg * k, c.owner, 'strat', hurts, st.ap);
+    for (const b of st.blasts) explode(state, c.x, c.y, b.r * area, b.dmg * k, c.owner, 'strat', hurts, st.ap);
   } else if (st.kind === 'barrage') {
     const f = norm(c.fx, c.fy), shells = [];
     for (let i = 0; i < st.shells; i++) {
@@ -1433,7 +1433,7 @@ function runStrike(state, c, def, caller) {
       }
       shells.push({ at: state.tick + Math.round((st.over * i) / Math.max(1, st.shells - 1)), x, y });
     }
-    state.zones.push({ id: state.nextId++, kind: 'barrage', owner: c.owner, shells, splash: st.splash * k * area, dmg: st.dmg * k, ap: st.ap, hurts, until: state.tick + st.over + 1 });
+    state.zones.push({ id: state.nextId++, kind: 'barrage', owner: c.owner, shells, splash: st.splash * area, dmg: st.dmg * k, ap: st.ap, hurts, until: state.tick + st.over + 1 });
   } else if (st.kind === 'bolt') {
     // lightning: hits the nearest bug to the beacon, then chains to the nearest unhit bug within reach
     let at = { x: c.x, y: c.y }, dmg = st.dmg * k;

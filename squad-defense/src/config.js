@@ -156,7 +156,7 @@ export const DEVICES = {
   rocket_sentry: { name: 'Anvil Turret', role: 'antiarmor', ap: 4, hp: 300, range: 18, dmg: 80, rate: sec(1.5), speed: 40, spread: 0.02, splash: 0, prefersArmor: true, blocks: true },
   flame_sentry: { name: 'Burner Turret', role: 'defense', ap: 2, hp: 200, range: 6, dmg: 10, rate: 4, speed: 14, spread: 0.25, blocks: true },
   heavy_sentry: { name: 'Heavy Sentry', ap: 3, hp: 400, range: 9, dmg: 20, rate: 2, speed: 40, spread: 0.06, blocks: true },
-  mine: { name: 'Mine', ap: 3, hp: 30, trigger: 1.0, dmg: 120, splash: 2.0, blocks: false },
+  mine: { name: 'Mine', ap: 3, hp: 30, trigger: 1.0, dmg: 120, splash: 3.0, blocks: false },
   at_mine: { name: 'Plate-Cracker Mine', ap: 4, hp: 60, trigger: 1.0, dmg: 260, splash: 1.0, blocks: false, ignoreSwarm: true },
   barricade: { name: 'Barricade', hp: 260, blocks: true },
   tar: { name: 'Tar Pit', hp: 9999, radius: 1.3, slow: 0.45, blocks: false },
@@ -218,7 +218,7 @@ export const STRATAGEMS = {
   rolling_salvo: { name: 'Rolling Salvo', role: 'strike', ap: 3, kind: 'charge', charges: 2, cooldown: sec(150), delay: sec(6), range: 22, noise: 50, deck: 2, strike: { kind: 'barrage', shape: 'line', length: 24, shells: 12, over: sec(10), splash: 3, dmg: 90, ap: 3 } },
   skybolt: { name: 'Skybolt', role: 'strike', ap: 2, kind: 'charge', charges: 3, cooldown: sec(110), delay: sec(4), range: 22, noise: 40, deck: 3, strike: { kind: 'bolt', dmg: 150, chain: 12, reach: 4, falloff: 0.1, stun: sec(2), ap: 2 } },
   sunsweep: { name: 'Sunsweep', role: 'strike', ap: 4, kind: 'charge', charges: 2, cooldown: sec(150), delay: sec(6), range: 22, noise: 45, deck: 4, strike: { kind: 'barrage', shape: 'line', length: 20, shells: 16, over: sec(8), splash: 1.5, dmg: 35, ap: 4 } }, // 3 tile beam: 70 a second
-  sundering_volley: { name: 'Sundering Volley', role: 'strike', ap: 4, kind: 'charge', charges: 1, cooldown: sec(240), delay: sec(8), range: 22, noise: 80, deck: 5, strike: { kind: 'barrage', shape: 'circle', radius: 5, shells: 5, over: sec(3), splash: 5, dmg: 300, ap: 4 } },
+  sundering_volley: { name: 'Sundering Volley', role: 'strike', ap: 4, kind: 'charge', charges: 1, cooldown: sec(240), delay: sec(8), range: 22, noise: 80, deck: 5, strike: { kind: 'barrage', shape: 'circle', radius: 5, shells: 5, over: sec(3), splash: 3.5, dmg: 300, ap: 4 } },
   care_crate: { name: 'Care Crate', role: 'medical', kind: 'charge', charges: 2, cooldown: sec(130), delay: sec(4), range: 12, noise: 10, crate: { life: sec(60), takes: 3, heal: 30, hp: 200 } },
   sentry_drop: { name: 'Heavy Sentry Drop', role: 'defense', kind: 'charge', charges: 2, cooldown: sec(10), delay: sec(2), range: 16, deploy: { type: 'heavy_sentry', count: 1, life: sec(40) } },
 };

@@ -46,7 +46,7 @@ export const MODULE_PERKS = {
   drop: { text: (t) => `${t * 3}% shorter support call cooldowns` },
   // The Gun Deck (id 'armament'): hull turrets and ship guns. Ship-based support calls (Guard Orbit, Air Wing jet strikes)
   // scale with this deck, not the Hangar (Doc, 2026-12-06): +10% damage and area per Mk above I.
-  armament: { text: (t) => `${t < 2 ? 'Base damage and area' : `+${(t - 1) * 10}% damage and area`} on ship-based support calls, ${[1, 3, 5, 7, 9, 11][t]} of 11 hull turrets online` },
+  armament: { text: (t) => `${t < 2 ? 'Base damage' : `+${(t - 1) * 10}% damage`} on ship-based support calls, ${[1, 3, 5, 7, 9, 11][t]} of 11 hull turrets online` },
 };
 export const shipTier = (profile, deck) => profile.ship?.[deck] ?? 0;
 export function respecCost(profile) { return RESPEC_COST - 3 * shipTier(profile, 'neural'); }

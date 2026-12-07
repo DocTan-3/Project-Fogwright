@@ -344,34 +344,40 @@ function podBody(S, open) {
 }
 
 // -------------------------------------------------------------- barricade ---
-// Long axis along `facing`. Footprint: about 72 x 24 units.
+// A jersey-style concrete barrier seen from above (real K-rail / Jersey barrier: sloped sides, flat top,
+// hazard paint, steel tie plates at the section joints). Long axis along `facing`; the two long sides are
+// identical so it reads the same from either side. About 68 x 22 units, a little over a tile, so a row of
+// them closes into one wall.
 DRAW.barricade = (S) => {
-  const { c, P, hp } = S;
+  const { c, hp } = S;
   c.save(); c.rotate(S.facing);
   const Ls = lightFor(S.facing);
   const Q = painter(c, Ls, S.scale, MIL.outline);
-  c.save(); c.rotate(-S.facing); blob(c, SH[0] + 2, SH[1] + 2, 38, 18, 0.5); c.restore();
-  const segs = [-24, 0, 24];
+  c.save(); c.rotate(-S.facing); blob(c, SH[0] + 2, SH[1] + 2, 38, 17, 0.5); c.restore();
   const R = rng(S.seed * 5 + 1);
-  for (const sx of segs) {
-    const dent = hp < 0.7 ? (R() - 0.5) * (1 - hp) * 6 : 0;
-    // concrete jersey barrier: wide base, narrower top
-    Q.part(() => rr(c, sx - 11.5, -10, 23, 20, 3), MIL.concreteDark, sx, 0, 13, { ow: 1 });
-    Q.part(() => rr(c, sx - 10.5, -5.5 + dent * 0.2, 21, 11, 2.5), MIL.concrete, sx, 0, 11, { gloss: 0.2 });
-    // steel face plates on both long sides, so the barricade reads the same from either side
-    for (const side of [1, -1]) {
-      Q.part(() => rr(c, sx - 11, side > 0 ? 6.5 : -11, 22, 4.5, 1), MIL.steel, sx, side * 8.5, 9, { ow: 0.8, gloss: 0.5 });
-      Q.rivet(sx - 8, side * 8.7); Q.rivet(sx + 8, side * 8.7);
-    }
-    Q.hazard(() => rr(c, sx - 10, -2, 20, 4, 1), sx - 10, -2, 20, 4, 2.6);
-    if (Q.hi) { // concrete pits
-      for (let k = 0; k < 6; k++) { c.fillStyle = 'rgba(0,0,0,0.18)'; ell(c, sx + (R() - 0.5) * 18, (R() - 0.5) * 8, 0.6, 0.5); c.fill(); }
-    }
-    if (hp < 0.6) { // cracks and chips
-      const x0 = sx + (R() - 0.5) * 10;
-      Q.line([[x0, -5], [x0 + 2, -1], [x0 - 1, 2], [x0 + 1.5, 5]], 'rgba(20,18,16,0.8)', 0.9);
-      Q.part(() => poly(c, [[sx + 6, -10], [sx + 10, -10], [sx + 11.5, -6]]), MIL.concreteDark, sx + 9, -9, 3, { ow: 0.6, rim: false });
-    }
+  const dent = hp < 0.7 ? (R() - 0.5) * (1 - hp) * 4 : 0;
+  // footprint with the sloped base on both sides
+  Q.part(() => rr(c, -34, -11 + dent * 0.2, 68, 22, 2.5), MIL.concreteDark, 0, 0, 13, { ow: 1.1 });
+  // sloped faces, one each side, lighter than the footprint
+  Q.part(() => rr(c, -33, -10, 66, 6, 2), MIL.concrete, 0, -7, 11, { gloss: 0.15, ow: 0.6 });
+  Q.part(() => rr(c, -33, 4, 66, 6, 2), MIL.concrete, 0, 7, 11, { gloss: 0.15, ow: 0.6 });
+  // flat top
+  Q.part(() => rr(c, -33, -4.5, 66, 9, 1.5), '#a49e91', 0, 0, 12, { gloss: 0.35, ow: 0.8 });
+  // hazard paint down the top
+  Q.hazard(() => rr(c, -29, -3, 58, 6, 1), -29, -3, 58, 6, 3.2);
+  // steel tie plates over the section joints, spanning both sides
+  for (const sx of [-22, 22]) {
+    Q.part(() => rr(c, sx - 2.2, -11.5, 4.4, 23, 0.8), MIL.steel, sx, 0, 13, { ow: 0.8, gloss: 0.5 });
+    Q.rivet(sx, -8); Q.rivet(sx, 8);
+  }
+  // reflectors at both ends
+  Q.part(() => rr(c, -32, -1.4, 2.6, 2.8, 0.6), MIL.lamp, -31, 0, 12, { ow: 0.4, rim: false });
+  Q.part(() => rr(c, 29.4, -1.4, 2.6, 2.8, 0.6), MIL.lamp, 31, 0, 12, { ow: 0.4, rim: false });
+  if (Q.hi) for (let k = 0; k < 10; k++) { c.fillStyle = 'rgba(0,0,0,0.16)'; ell(c, (R() - 0.5) * 60, (R() - 0.5) * 18, 0.7, 0.5); c.fill(); }
+  if (hp < 0.6) { // cracks and chips
+    const x0 = (R() - 0.5) * 30;
+    Q.line([[x0, -10], [x0 + 2, -4], [x0 - 1.5, 2], [x0 + 1.5, 10]], 'rgba(20,18,16,0.85)', 1);
+    Q.part(() => poly(c, [[x0 + 6, -11], [x0 + 11, -11], [x0 + 12, -7]]), MIL.concreteDark, x0 + 9, -10, 3, { ow: 0.6, rim: false });
   }
   c.restore();
   damage(S, 26);
