@@ -134,6 +134,7 @@ const PACK_TEXT = {
 };
 const stratText = (id) => STRAT_TEXT[id] ?? (STRATAGEMS[id]?.pack ? `Calls in a ${BACKPACKS[STRATAGEMS[id].pack].name}; walk over it to wear it (it replaces your pack). ${PACK_TEXT[STRATAGEMS[id].pack] ?? ''}` : '');
 const STRAT_TEXT = {
+  garrison_drop: 'Throw a beacon: the TC-1 troop carrier lands on the nearest flat pad and puts out cannon-fodder troopers (2 rifles, an SMG and a medic; the Barracks adds more). They follow you, shoot bugs badly, draw fire, and leave after two minutes. The medic heals you and them, weakly. Loud.',
   pike_drop: 'Drops an EX110 Pike and the Reload Rig it needs, side by side. The Pike is yours for 10 s. Pick both up to use it.',
   resupply: 'Pod heals, refills ammo and one charge of each item.',
   repair: 'Patches the base (or devices near the beacon in operations).',
@@ -540,6 +541,7 @@ function snapshot() {
   for (const e of state.enemies) prev.set(e.id, [e.x, e.y]);
   for (const s of state.shots) prev.set(s.id, [s.x, s.y]);
   for (const p of state.players) prev.set(`p${p.id}`, [p.x, p.y]);
+  for (const t of state.troopers || []) prev.set(t.id, [t.x, t.y]);
 }
 
 const PROF = /[?&]prof=1/.test(location.search);

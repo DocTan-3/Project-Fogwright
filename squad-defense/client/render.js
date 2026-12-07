@@ -17,7 +17,9 @@ import { createGore } from './gore.js';
 import { BIOME_STRUCTS, drawBiomeStructure } from './biomeart.js';
 import { BIOME_RULES } from '../src/config.js';
 import { drawDroppedBomb, drawFallingShell, drawJetFlyby, jetPose } from './shellfall.js';
-import { drawJet } from '../art/props.js';
+import { drawJet, drawCarrier } from '../art/props.js';
+import { drawTrooper } from '../art/trooper.js';
+import { carrierPose } from '../src/garrison.js';
 const TAU = Math.PI * 2;
 
 // [body, barrel, half size in tiles, barrel width]
@@ -107,6 +109,9 @@ export function createRenderer(canvas, mini) {
       else if (e.type === 'reinforce') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 1.4, t: 0, life: 16, color: '#7fd0ff' });
       else if (e.type === 'heal' || e.type === 'resupply') fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#7dff9a' });
       else if (e.type === 'ammo') fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#ffe58a' });
+      else if (e.type === 'trooper_out') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.6, t: 0, life: 8, color: '#ff8a1f' });
+      else if (e.type === 'trooper_down') fx.push({ kind: 'burst', x: e.x, y: e.y, t: 0, life: 10, color: '#7b8996' });
+      else if (e.type === 'trooper_leave') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.9, t: 0, life: 10, color: '#ff8a1f' });
       else if (e.type === 'beacon_land') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 1, t: 0, life: 12, color: '#ffffff' });
       else if (e.type === 'revive') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 1.6, t: 0, life: 18, color: '#7dff9a' });
       else if (e.type === 'pod_impact') { fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r * 1.6, t: 0, life: 22, color: '#ffd27a' }); fx.push({ kind: 'ring', x: e.x, y: e.y, r: e.r, t: 0, life: 14, color: '#ffffff' }); fx.push({ kind: 'pod', x: e.x, y: e.y, t: 0, life: 50 }); }
@@ -182,7 +187,9 @@ export function createRenderer(canvas, mini) {
     state0 = state;
     for (const p of state.players) drawPlayer(p, lerpP(p), view);
     if (PROF) lap('players');
+    for (const t of state.troopers || []) if (onScreen(t.x, t.y)) drawGarrisonTrooper(t, lerp(t));
     for (const p of state.players) if (p.drone) drawDrone(p.drone);
+    for (const cr of state.carriers || []) drawCarrierCraft(cr, state);
     gore.drawAir(ctx, V);
     if (PROF) lap('goreAir');
     for (const s of state.shots) if (onScreen(s.x, s.y)) drawShot(s, lerp(s));
@@ -409,13 +416,13 @@ export function createRenderer(canvas, mini) {
       const def = STRATAGEMS[c.type];
       const left = c.at - state.tick;
       const fall = 10;
-      if (def.role !== 'strike' && left <= fall) drawStructure(ctx, sx, sy, art(70), { kind: 'droppod', stage: 'falling', progress: 1 - left / fall, t });
+      if (def.role !== 'strike' && def.role !== 'garrison' && left <= fall) drawStructure(ctx, sx, sy, art(70), { kind: 'droppod', stage: 'falling', progress: 1 - left / fall, t });
       else drawStructure(ctx, sx, sy, art(52), { kind: 'beacon', t, progress: 1 - left / def.delay });
     }
     for (const [id, c] of pendingCalls) {
       if (live.has(id)) continue;
       pendingCalls.delete(id);
-      if (STRATAGEMS[c.type]?.role !== 'strike') fx.push({ kind: 'pod', x: c.x, y: c.y, t: 0, life: 50 });
+      if (STRATAGEMS[c.type]?.role !== 'strike' && STRATAGEMS[c.type]?.role !== 'garrison') fx.push({ kind: 'pod', x: c.x, y: c.y, t: 0, life: 50 });
     }
   }
 
@@ -541,6 +548,35 @@ export function createRenderer(canvas, mini) {
     if (g.cd > 0 && g.cd > w.rate - 3) return ['fire', null];
     if (p.running) return ['run', null];
     return [moving ? 'walk' : 'idle', null];
+  }
+
+  // Garrison troopers: small, generic infantry (art/trooper.js), clearly not one of the squad's big soldiers
+  function drawGarrisonTrooper(t, [x, y]) {
+    const [sx, sy] = toScreen(x, y);
+    const size = RULES.playerRadius * 2 * 2.1 * scale * 0.78;
+    const ph = (state0 ? state0.tick : 0) * 0.5 + t.id;
+    drawTrooper(ctx, sx, sy + (t.pose === 'walk' ? Math.sin(ph) * 0.6 : 0), size, { role: t.kind, facing: Math.atan2(t.fy, t.fx) });
+    if (t.hp < t.maxHp) bar(sx - scale * 0.4, sy - scale * 0.75, scale * 0.8, 2.5, t.hp / t.maxHp, '#ff8a1f');
+    if (t.kind === 'medic' && t.healing && state0) { // thin green line to the patient
+      const tgt = state0.players.find((q) => q.id === t.healing) || (state0.troopers || []).find((q) => q.id === t.healing);
+      if (tgt) { const [tx, ty] = toScreen(tgt.x, tgt.y); ctx.strokeStyle = 'rgba(125,255,154,0.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(tx, ty); ctx.stroke(); }
+    }
+  }
+
+  // The TC-1 troop carrier (art/props.js): flies in along the pad's long axis, lands, drops its ramp, lifts off again
+  function drawCarrierCraft(cr, state) {
+    const P = carrierPose(cr, state.tick + jetFrac);
+    if (P.stage === 'gone') return;
+    const along = P.along, x = cr.x + cr.hx * along, y = cr.y + cr.hy * along;
+    if (!onScreen(x, y, 14)) return;
+    const [sx, sy] = toScreen(x, y);
+    const k = (12.4 * scale) / 540 * (1 + 0.28 * P.lift); // ~12 tiles long on the ground; closer to the lens when high
+    ctx.save();
+    ctx.translate(sx, sy); ctx.rotate(Math.atan2(cr.hy, cr.hx)); ctx.scale(k, k);
+    if (P.lift > 0.02) { ctx.save(); ctx.translate(18 * P.lift * 4, 26 * P.lift * 4); ctx.globalAlpha = 0.34 - 0.12 * P.lift; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.roundRect(-250, -105, 500, 210, 30); ctx.fill(); ctx.restore(); }
+    ctx.translate(-270, -125);
+    drawCarrier(ctx, state.tick / TICK_RATE, { ramp: P.ramp, lift: 0.3 + P.lift * 0.7, spin: 4 + 14 * P.lift + 8 });
+    ctx.restore();
   }
 
   function drawDrone(d) {

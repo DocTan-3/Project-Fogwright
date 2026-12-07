@@ -195,5 +195,14 @@ export function updateGarrison(state) {
     if (t.target && medic) turnTo(t, t.target.x, t.target.y, 0.3);
     t.lx = t.x; t.ly = t.y;
   }
+  // keep them from stacking on one spot
+  const L = state.troopers;
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+    const a = L[i], b = L[j], dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+    if (d2 >= 0.5 * 0.5) continue;
+    const d = Math.sqrt(d2) || 0.001, push = (0.5 - d) * 0.25, ux = d2 ? dx / d : 1, uy = d2 ? dy / d : 0;
+    moveWithCollision(state, a, -ux * push, -uy * push, GARRISON.radius, solidForPlayer);
+    moveWithCollision(state, b, ux * push, uy * push, GARRISON.radius, solidForPlayer);
+  }
   state.troopers = state.troopers.filter((t) => !t.dead);
 }

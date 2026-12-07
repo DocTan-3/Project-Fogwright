@@ -12,8 +12,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = process.argv[2] || join(root, 'dist', 'squad-defense.html');
 const ORDER = [
   'src/rng.js', 'src/config.js', 'src/armor.js', 'src/map.js', 'src/pathing.js', 'src/landing.js', 'src/opmap.js', 'src/waves.js', 'src/vision.js', 'src/guards.js',
-  'src/sim.js', 'src/sides.js', 'src/biomes.js', 'src/ops.js', 'src/bots.js', 'src/mission.js', 'src/progression.js', 'src/ship.js', 'src/net/shared.js',
-  'art/kit.js', 'art/armor-sets.js', 'art/packs.js', 'art/gun-sprite-data.js', 'art/sfx-data.js', 'art/gun-sprites.js', 'art/soldier.js', 'art/bugs.js', 'art/base.js', 'art/props.js', 'art/vehicle.js',
+  'src/sim.js', 'src/garrison.js', 'src/sides.js', 'src/biomes.js', 'src/ops.js', 'src/bots.js', 'src/mission.js', 'src/progression.js', 'src/ship.js', 'src/net/shared.js',
+  'art/kit.js', 'art/armor-sets.js', 'art/packs.js', 'art/gun-sprite-data.js', 'art/sfx-data.js', 'art/gun-sprites.js', 'art/soldier.js', 'art/trooper.js', 'art/bugs.js', 'art/base.js', 'art/props.js', 'art/vehicle.js',
   'client/biomeart.js', 'client/terrain.js', 'client/gore.js', 'client/shellfall.js', 'client/quality.js', 'client/render.js', 'client/profile.js', 'client/ship.js', 'client/tree.js', 'client/hub.js', 'client/gearart.js', 'client/net.js', 'client/touch.js', 'client/audio.js', 'client/main.js',
 ].filter((f) => existsSync(join(root, f)));
 

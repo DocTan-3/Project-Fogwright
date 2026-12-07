@@ -7,6 +7,7 @@
 import { drawSoldier, drawGunIcon } from '../art/soldier.js';
 import { PRIMARIES } from '../src/config.js';
 import { drawTank, drawBuggy, drawMech } from '../art/vehicle.js';
+import { drawTrooper } from '../art/trooper.js';
 import { rbox, led, monitor, crate, hazard, drawJet, drawCarrier, drawBunk, drawPad, drawTurret, BUNK_COLS } from '../art/props.js';
 
 const AMBER = '#f2b84b';
@@ -554,8 +555,7 @@ function drawHullAndVoid(c, t, name, armament = 0) {
   for (const [x, y, col] of [[6380, 600, '#ff4a3a'], [6380, 1420, '#4fe07a'], [130, 330, '#ffffff'], [130, 1700, '#ffffff']]) { c.fillStyle = col; c.globalAlpha = col === '#ffffff' ? (blink ? 1 : 0.15) : 0.9; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.globalAlpha = 0.2; c.beginPath(); c.arc(x, y, 22, 0, 7); c.fill(); c.globalAlpha = 1; }
 }
 
-// Crew: civilians in plain clothes (palette recolors the soldier art), a few marines, and garrison troopers in the barracks.
-const SOLDIER_LOOKS = [{ armor: 'bulwark', helmet: 'bulwark' }, { armor: 'strike', helmet: 'strike' }, { armor: 'breacher', helmet: 'breacher' }];
+// Crew: ship staff in their own colours and garrison troopers, all small (see drawCrew).
 const CIV = {
   technician: { helmet: 'engineer', pal: { fabric: '#c9742a', fabricDark: '#a35c20', armor: '#c9742a', helmet: '#e6e0c8', strap: '#7a4a1c' } },
   engineer: { helmet: 'engineer', pal: { fabric: '#b8892a', fabricDark: '#8f6a20', armor: '#b8892a', helmet: '#e8c64a', strap: '#6a5018' } },
@@ -585,6 +585,38 @@ function makeCrew() {
 }
 
 
+// Ship crew are the small Garrison troopers (art/trooper.js): staff in ship colours, drilling troopers in the barracks. Only the
+// player and other players are the big armored soldiers aboard. Each look is baked once into a sprite so ~40 crew stay cheap.
+const CREW_PAL = {
+  technician: { cloth: '#c9742a', clothD: '#a35c20', helm: '#e6e0c8', helmD: '#b9b39b', pack: '#7a4a1c' },
+  engineer: { cloth: '#b8892a', clothD: '#8f6a20', helm: '#e8c64a', helmD: '#b99a30', pack: '#6a5018' },
+  scientist: { cloth: '#d9dede', clothD: '#b4babe', helm: '#3a2f28', helmD: '#2a221c', pack: '#9aa4aa' },
+  officer: { cloth: '#26405f', clothD: '#1b2f48', helm: '#1a2a40', helmD: '#101c2c', pack: '#4a5a70' },
+  steward: { cloth: '#e4e0d4', clothD: '#bdb9ab', helm: '#4a3a2c', helmD: '#32261c', pack: '#8a8576' },
+  cleaner: { cloth: '#5a6b78', clothD: '#47545f', helm: '#d8c44a', helmD: '#a89a38', pack: '#323b43' },
+  medic: { cloth: '#2f8f8a', clothD: '#236f6b', helm: '#e8f0ee', helmD: '#b8c4c0', pack: '#1c4a47' },
+};
+const crewSprites = new Map();
+function crewSprite(key, role, pal, unarmed) {
+  let s = crewSprites.get(key);
+  if (!s) {
+    s = document.createElement('canvas'); s.width = s.height = 128;
+    drawTrooper(s.getContext('2d'), 64, 64, 72, { role, facing: 0, pal, unarmed, webbing: !unarmed, noShadow: true });
+    crewSprites.set(key, s);
+  }
+  return s;
+}
+const CREW_SIZE = 44; // hub px: clearly smaller than the 54 px armored player
+function drawCrew(c, n, t) {
+  const key = n.civ ? n.type : 'trooper';
+  const sp = n.civ ? crewSprite(key, n.type === 'medic' ? 'medic' : 'ar', CREW_PAL[n.type], true) : crewSprite(key + n.soldier, ['ar', 'smg', 'ar'][n.soldier] ?? 'ar', null, false);
+  const k = CREW_SIZE / 72, bob = n.pose === 'walk' ? Math.sin(t * 9 + n.x * 0.05) * 0.8 : 0;
+  c.save(); c.translate(n.x, n.y + bob);
+  c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(1.5, 3, 12, 10, 0, 0, 7); c.fill();
+  c.rotate(n.face); c.scale(k, k); c.drawImage(sp, -64, -64);
+  c.restore();
+}
+
 // ---- The live hub ------------------------------------------------------------------------------
 export function createHub(canvas, opts) {
   const ctx = canvas.getContext('2d');
@@ -592,6 +624,7 @@ export function createHub(canvas, opts) {
   const me = { x: SPAWN[0], y: SPAWN[1], face: -Math.PI / 2, walk: 0 }; // starts on landing pad 1
   const cam = { x: SPAWN[0], y: SPAWN[1], z: 1.25 };
   const crew = makeCrew();
+  globalThis.SD_HUB = { me, cam, crew }; // debug hook: lets a test teleport the player
   const keys = new Set();
   let path = null, autoOpen = null, near = null, running = false, paused = false, last = 0, clock = 0, zoomWant = 1.25;
 
@@ -697,10 +730,7 @@ export function createHub(canvas, opts) {
     }
     // crew then the player, sorted by y
     const look = opts.getLook();
-    const actors = [...crew.map((n) => ({ y: n.y, draw: () => {
-      if (n.civ) { const k = CIV[n.type]; drawSoldier(c, n.x, n.y, 52, { cls: 'cadet', helmet: k.helmet, armor: 'cadet', backpack: 'none', palette: k.pal, civilian: true, unarmed: true, pose: n.pose, facing: n.face, t: t + n.x * 0.01 }); }
-      else { const l = SOLDIER_LOOKS[n.soldier]; drawSoldier(c, n.x, n.y, 54, { cls: 'cadet', helmet: l.helmet, armor: l.armor, backpack: 'none', unarmed: true, pose: n.pose, facing: n.face, t: t + n.x * 0.01 }); }
-    } })),
+    const actors = [...crew.map((n) => ({ y: n.y, draw: () => drawCrew(c, n, t) })),
       { y: me.y, draw: () => drawSoldier(c, me.x, me.y, 54, { cls: 'cadet', helmet: look.helmet, armor: look.armor, backpack: 'none', unarmed: true, weapon: look.weapon, pose: me.walk ? 'walk' : 'idle', facing: me.face, t, loadout: look.loadout }) }];
     actors.sort((a, b) => a.y - b.y).forEach((a) => a.draw());
     if (path && path.length) { c.strokeStyle = 'rgba(242,184,75,0.55)'; c.lineWidth = 2; c.setLineDash([6, 6]); c.beginPath(); c.moveTo(me.x, me.y); path.forEach(([x, y]) => c.lineTo(x, y)); c.stroke(); c.setLineDash([]); }
