@@ -410,6 +410,31 @@ function rearBands(S, x, ry, bands) {
     P.part(() => { c.beginPath(); c.ellipse(bx, 0, 3.2, ry - k * 1.2, 0, 0, TAU); }, mix(plateCol(S, k + 1), '#000000', k % 2 ? 0.12 : 0), bx, 0, ry, { ow: 0.8, gloss: 1, rimW: 1 });
   }
 }
+
+// One continuous body underlay: a smooth silhouette through [x, half-width] stations from tail to head, in joint
+// tissue colour. The segments (abdomen, thorax, head) are drawn over it, so the pinches between them show soft membrane
+// instead of gaps, and the creature reads as one animal rather than stacked beads (insects have a single cuticle outline
+// broken into sclerites by membranes).
+function bodyHull(S, prof, tone = 0.45) {
+  const { c, P, pal } = S;
+  const top = prof.map(([x, w]) => [x, -w]), bot = prof.slice().reverse().map(([x, w]) => [x, w]);
+  const pts = [...top, ...bot];
+  const cx = (prof[0][0] + prof[prof.length - 1][0]) / 2, mw = Math.max(...prof.map((p) => p[1]));
+  P.part(() => smooth(c, pts), mix(pal.joint, pal.shell, tone), cx, 0, mw, { gloss: 0.5, rimW: 0.9, ow: 0.9 });
+}
+
+// Unifying light over the whole body: clipped to the body silhouette, a soft gradient from the lit side to the shaded
+// side ties the separate sclerites together (one lit animal, not many separately lit beads).
+function bodyShade(S, prof) {
+  const { c, L } = S;
+  const top = prof.map(([x, w]) => [x, -w]), bot = prof.slice().reverse().map(([x, w]) => [x, w]);
+  c.save(); smooth(c, [...top, ...bot]); c.clip();
+  const mw = Math.max(...prof.map((p) => p[1])), cx = (prof[0][0] + prof[prof.length - 1][0]) / 2;
+  const g = c.createLinearGradient(cx + L[0] * mw, L[1] * mw, cx - L[0] * mw, -L[1] * mw);
+  g.addColorStop(0, 'rgba(255,235,210,0.16)'); g.addColorStop(0.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.26)');
+  c.fillStyle = g; c.fillRect(prof[0][0] - 4, -mw - 2, prof[prof.length - 1][0] - prof[0][0] + 10, mw * 2 + 4);
+  c.restore();
+}
 function mandibles(S, x, spread, len, w, open) {
   const { c, P, pal } = S;
   for (const side of [1, -1]) {
@@ -443,6 +468,7 @@ BODY.skitter = (S) => {
   const { c, P, pal, atk, pose, breathe } = S;
   const lunge = pose === 'attack' ? Math.sin(atk * Math.PI) ** 2 * 4 : 0;
   drawLegs(S);
+  const HULL = [[-19, 0.6], [-16, 4.8], [-10, 7], [-3, 5.4], [2, 4.6], [7, 4.2], [11, 4.4], [15, 2.6], [16, 0.5]]; bodyHull(S, HULL);
   const b = breathe * 0.3;
   seg(S, -9, 0, 10 + b, 7 + b, pal.shell, { ridges: 3 });
   weakSpot(S, -17.5, 0, 3, 4);
@@ -450,15 +476,18 @@ BODY.skitter = (S) => {
   if (S.arm[0] > 0) armorPlate(S, 3 + lunge * 0.4, 0, 6, 5, 1.2, S.arm[0], S.worn[0]);
   crest(S, -14, 2, 0, 3.5, 4);
   const hx = 11 + lunge;
+  P.part(() => capsule(c, 6, 0, hx, 0, 3.4, 3.6), mix(pal.joint, pal.shell, 0.5), 8, 0, 4, { ow: 0.8, gloss: 0.6 }); // neck
   mandibles(S, hx + 3, 1.8, 6, 1.4, pose === 'attack' ? Math.abs(Math.sin(atk * TAU * 2)) : 0.15 + Math.sin(S.t * 4) * 0.08);
   seg(S, hx, 0, 5, 4.6, pal.shell, { ridges: 0, veins: false, cracks: false });
   eyes(S, hx + 2.5, 0, 2.1, 0.9);
   antennae(S, hx + 3, 0, 8, 1.5);
+  bodyShade(S, HULL);
 };
 
 BODY.warrior = (S) => {
   const { c, P, pal, atk, pose, breathe, t } = S;
   drawLegs(S);
+  const HULL = [[-26.5, 1], [-23, 6.5], [-14, 9.8], [-8, 6.2], [-4.5, 3.2], [-1.5, 6], [4, 4.6], [10, 4.4], [16, 3.8], [19, 3.5], [21, 0.8]]; bodyHull(S, HULL);
   const b = breathe * 0.4;
   seg(S, -13, 0, 13 + b, 9.5 + b, pal.shell, { ridges: 4 });
   weakSpot(S, -24, 0, 4, 5.5);
@@ -495,6 +524,7 @@ BODY.warrior = (S) => {
   if (S.elite) veins(S, () => smooth(c, [[25, 0], [21, 6.5], [14, 6], [12, 0], [14, -6], [21, -6.5]]), 18, 0, 6, 6);
   if (P.hi) P.line([[13, 0], [23, 0]], 'rgba(0,0,0,0.35)', 0.8);
   eyes(S, 20, 0, 3.2, 1.1, 2);
+  bodyShade(S, HULL);
 };
 
 BODY.spitter = (S) => {
@@ -506,6 +536,7 @@ BODY.spitter = (S) => {
     if (atk >= 0.38 && atk < 0.9) spit = (atk - 0.38) / 0.52;
   }
   drawLegs(S);
+  const HULL = [[-24.5, 1], [-21, 8], [-10, 12.2], [-3, 8.5], [1, 6.3], [7, 6.6], [12, 5.4], [16, 4.6], [19, 2.5], [20, 0.8]]; bodyHull(S, HULL);
   const sx = -10, srx = 14 - squeeze * 3 + breathe * 0.5, sry = 12 - squeeze * 3 + breathe * 0.5;
   // acid sac: glowing core under a cage of shell bands
   const sac = () => ell(c, sx, 0, srx, sry);
@@ -535,6 +566,7 @@ BODY.spitter = (S) => {
   if (S.arm[0] > 0) armorPlate(S, 7, 0, 7.5, 6.5, 1.35, S.arm[0], S.worn[0]);
   crest(S, 2, 12, 0, 3.5, 3);
   const recoil = spit >= 0 ? (1 - spit) * 2.5 : 0;
+  P.part(() => capsule(c, 10, 0, 15 - recoil, 0, 4, 4.2), mix(pal.joint, pal.shell, 0.5), 12, 0, 4, { ow: 0.8, gloss: 0.6 }); // neck
   seg(S, 15 - recoil, 0, 5, 5, pal.plate, { ridges: 0, veins: false });
   // nozzle
   const nx = 19 - recoil;
@@ -542,6 +574,7 @@ BODY.spitter = (S) => {
   if (!S.dead) { P.glow(nx + 7, 0, 4 + squeeze * 4, pal.glow, 0.5 + squeeze * 0.4); c.fillStyle = light(pal.glow, 0.4); ell(c, nx + 7.2, 0, 1.2, 1.2); c.fill(); }
   eyes(S, 15 - recoil, 0, 3, 0.8, 2);
   if (spit >= 0) drawAcidGlobLocal(S, nx + 9 + spit * 40, 0, 3 * (1 - spit * 0.3), spit);
+  bodyShade(S, HULL);
 };
 
 BODY.ravager = (S) => {
@@ -549,6 +582,7 @@ BODY.ravager = (S) => {
   let ram = 0;
   if (pose === 'attack') ram = atk < 0.25 ? -ease(atk / 0.25) * 2 : atk < 0.4 ? -2 + ease((atk - 0.25) / 0.15) * 9 : 7 * (1 - ease((atk - 0.4) / 0.6));
   drawLegs(S);
+  const HULL = [[-33, 1], [-28, 7], [-22, 14], [-8, 20.5], [6, 20], [15, 14], [20, 7], [23, 5], [25, 2]]; bodyHull(S, HULL);
   // abdomen tip under the shell
   seg(S, -25, 0, 9, 11, pal.plate, { ridges: 2, veins: false });
   weakSpot(S, -31, 0, 4.5, 7.5);
@@ -611,11 +645,13 @@ BODY.ravager = (S) => {
   }, pal.claw, hx + 10, 0, 7, { ow: 0.9, gloss: 1 });
   if (S.arm[0] > 0) armorPlate(S, hx - 1, 0, 6, 8, 1.15, S.arm[0], S.worn[0]); // stacked brow plates over the head, one per front armor level
   eyes(S, hx + 2, 0, 5, 1, 2);
+  bodyShade(S, HULL);
 };
 
 BODY.broodmother = (S) => {
   const { c, P, pal, atk, pose, breathe, t } = S;
   drawLegs(S);
+  const HULL = [[-50, 1.5], [-46, 9], [-34, 18.5], [-20, 21], [-6, 17], [2, 12.5], [10, 12.5], [18, 9], [24, 7.5], [30, 6]]; bodyHull(S, HULL);
   const b = breathe * 0.8;
   const birth = pose === 'attack' || S.dead ? 0 : Math.max(0, Math.sin(t * 1.3)) ** 6;
   // ovipositor at the tail
@@ -651,7 +687,7 @@ BODY.broodmother = (S) => {
   crest(S, -44, -6, 0, 7, 6);
   // thorax
   seg(S, 8, 0, 13, 12.5, pal.plate, { ridges: 2 });
-  if (S.arm[0] > 0) armorPlate(S, 8, 0, 13, 12.5, 1.45, S.arm[0], S.worn[0]);
+  if (S.arm[0] > 0) armorPlate(S, 8, 0, 13, 12.5, 1.15, S.arm[0], S.worn[0]);
   flankPlates(S, -44, 4, 17, S.arm[1], { n: 6, w: 4.4 });
   rearBands(S, -43, 17, S.arm[2]);
   // crushing claws
@@ -692,6 +728,9 @@ BODY.broodmother = (S) => {
   if (S.elite) veins(S, crown, 12, 0, 12, 14);
   seg(S, 25, 0, 7.5, 8.5, pal.shell, { ridges: 0, veins: false });
   eyes(S, 28, 0, 3, 1.2, 3);
+  // shoulder sockets where the claw arms leave the thorax, so the arms grow out of the body instead of floating
+  for (const side of [1, -1]) P.part(() => ell(c, 15, 11 * side, 6.2, 5.2, 0.5 * side), mix(pal.plate, pal.shell, 0.3), 15, 11 * side, 6, { ow: 0.9, gloss: 1, rimW: 1 });
+  bodyShade(S, HULL);
 };
 
 BODY.shrieker = (S) => {
