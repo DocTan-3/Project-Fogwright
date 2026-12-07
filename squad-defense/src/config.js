@@ -27,7 +27,12 @@ export const RULES = {
   playerRadius: 0.35,
   auraRadius: 3.5, // healing aura reach (Lifeline notables, nano-heart)
   // death: a downed player waits, then drops back in by spending one squad reinforcement
-  reinforceDelay: sec(5),
+  reinforceDelay: sec(5), // old auto drop-in, no longer used
+  downTime: sec(15), // a downed player can be revived this long
+  gibOverkill: 1.5, // a hit that takes HP below -150% of max HP gibs the player: no body, no revive
+  reviveHold: sec(3), reviveRange: 1.8, reviveHp: 0.3,
+  // reinforcement beacon -> drop pod from orbit
+  pod: { flight: sec(0.8), lock: sec(3), warn: sec(2), radius: 2, dmg: 500, ap: 5, noise: 40, range: 16 },
   reinforcements: (players) => players + 2,
   reinforceWaveBonus: 1, // reinforcements regained per wave cleared
   // extraction: after the last wave, hold the landing zone until the dropship arrives

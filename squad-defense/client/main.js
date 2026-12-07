@@ -4,9 +4,9 @@
 
 import { CROWN_TITLES, testProfile } from '../src/progression.js';
 import {
-  difficultyLevel, ATTACHMENTS, PERKS, BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, STRATAGEMS, TICK_RATE, WEAPONS, ENEMIES, ENEMY_IDS, weaponFor, PRIMARIES, SECONDARIES,
+  difficultyLevel, ATTACHMENTS, PERKS, BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, RULES, STRATAGEMS, TICK_RATE, WEAPONS, ENEMIES, ENEMY_IDS, weaponFor, PRIMARIES, SECONDARIES,
 } from '../src/config.js';
-import { addDevice, createMission, spawnEnemy, step } from '../src/sim.js';
+import { addDevice, createMission, damagePlayer, spawnEnemy, step } from '../src/sim.js';
 import { isRock } from '../src/map.js';
 import { makeInputs } from '../src/bots.js';
 import { buildSquad, missionSummary } from '../src/mission.js';
@@ -426,9 +426,14 @@ let pending = {}; // edge-triggered actions waiting for the next tick
 const ring = { open: false, sel: -1, ax: 0, ay: 0 };
 let armed = null; // support call slot waiting for a click
 const cancelArmed = () => { armed = null; banner = { text: '', sub: '', until: 0 }; };
+// Reinforce: a fixed white wedge in the ring, shown only while a teammate is dead and a pod can still be afforded
+const REINFORCE = 'reinforce';
+const needsBeacon = (q) => !q.alive && !q.extracted && (q.gibbed || state.tick >= q.downAt + RULES.downTime) && !state.beacons.some((bc) => bc.target === q.id);
+const canReinforce = () => state.reinforcements > 0 && human.alive && state.players.some(needsBeacon);
+const ringItems = () => [...human.strats.map((st, i) => ({ st, i })), ...(canReinforce() ? [{ st: null, i: REINFORCE }] : [])];
 const stratOk = (st) => st.readyAt - state.tick <= 0 && st.charges !== 0;
 function ringSel() {
-  const n = human.strats.length;
+  const n = ringItems().length;
   const [cx, cy] = renderer.toScreen(human.x, human.y);
   const dx = mouse.sx - cx, dy = mouse.sy - cy;
   if (!n || dx * dx + dy * dy < 34 * 34) return -1;
@@ -455,7 +460,7 @@ addEventListener('keydown', (e) => {
   else if (k === 'e') pending.interact = true;
   else if (k === 'q') {
     if (armed !== null) { cancelArmed(); }
-    else if (human.strats.length) { ring.open = true; ring.sel = -1; [ring.ax, ring.ay] = renderer.toWorld(mouse.sx, mouse.sy); }
+    else if (ringItems().length) { ring.open = true; ring.sel = -1; [ring.ax, ring.ay] = renderer.toWorld(mouse.sx, mouse.sy); }
   } else if (k === 'enter') pending.ready = true;
   else if (lab) labKey(k);
   else if (sandbox) sbKey(k);
@@ -465,8 +470,9 @@ addEventListener('keyup', (e) => {
   keys.delete(e.code);
   if (e.key.toLowerCase() === 'q' && ring.open) {
     ring.open = false;
-    const st = human.strats[ring.sel];
-    if (st && stratOk(st)) { armed = ring.sel; showBanner(STRATAGEMS[st.id].name, 'Click to call it in · Esc or Q cancels', 600); }
+    const it = ringItems()[ring.sel];
+    if (it && it.i === REINFORCE) { armed = REINFORCE; showBanner('Reinforcement beacon', 'Click to throw it · the pod hits everything in a 2 tile circle', 600); }
+    else if (it && stratOk(it.st)) { const st = it.st; armed = it.i; showBanner(STRATAGEMS[st.id].name, 'Click to call it in · Esc or Q cancels', 600); }
   }
 });
 addEventListener('blur', () => { keys.clear(); mouse.down = false; ring.open = false; });
@@ -474,7 +480,7 @@ canvas.addEventListener('mousemove', (e) => { mouse.sx = e.clientX; mouse.sy = e
 canvas.addEventListener('mousedown', (e) => {
   if (ring.open) return;
   if (armed !== null) {
-    if (e.button === 0) { const [wx, wy] = renderer.toWorld(mouse.sx, mouse.sy); pending.strat = { slot: armed, x: wx, y: wy }; }
+    if (e.button === 0) { const [wx, wy] = renderer.toWorld(mouse.sx, mouse.sy); pending.strat = { slot: armed === REINFORCE ? 7 : armed, x: wx, y: wy }; }
     cancelArmed(); return;
   }
   if (e.button === 0) mouse.down = true;
@@ -566,7 +572,11 @@ function announce(s) {
     else if (e.type === 'objective_found') hint('found', 'Objective found. It is marked on the map (M).', 4);
     else if (e.type === 'man' && e.id === human.id) showBanner('Manning the Picket Gun', 'Aim and fire. E to step away.', 2.5);
     else if (e.type === 'pickup' && e.id === human.id) { if (e.pack) showBanner(`${BACKPACKS[e.pack].name} on`, PACK_TEXT[e.pack] ?? '', 4); else showBanner(`${WEAPONS[e.weapon].name} picked up`, 'Support slot: press 3.', 3); }
-    else if (e.type === 'player_down' && e.id === human.id) showBanner('You are down', s.reinforcements > 0 ? 'Reinforcing in a few seconds...' : 'No reinforcements left.', 3);
+    else if (e.type === 'player_down' && e.id === human.id) showBanner('You are down', 'A teammate has 15 seconds to revive you.', 3);
+    else if (e.type === 'player_gib' && e.id === human.id) showBanner('Killed outright', 'Only a reinforcement beacon can bring you back.', 3);
+    else if (e.type === 'player_down' && e.id !== human.id && human.alive) showBanner('Squadmate down', 'Stand next to them and press E (3 s) to revive.', 3);
+    else if (e.type === 'player_gib' && e.id !== human.id && human.alive) showBanner('Squadmate killed outright', 'Hold Q, pick Reinforce, throw a beacon.', 3);
+    else if (e.type === 'pod_impact') showBanner('Drop pod landed', '', 1);
   }
 }
 
@@ -617,15 +627,16 @@ function drawHud() {
   // support-call ring: one wedge per call around you, chosen by pointing the mouse
   const r = $('ring');
   if (ring.open) {
-    const [cx, cy] = renderer.toScreen(human.x, human.y), n = human.strats.length;
+    const [cx, cy] = renderer.toScreen(human.x, human.y), items = ringItems(), n = items.length;
     r.classList.remove('hidden');
     r.style.left = `${cx}px`; r.style.top = `${cy}px`;
-    r.innerHTML = '<i class="ringbg"></i>' + human.strats.map((st, i) => {
+    r.innerHTML = '<i class="ringbg"></i>' + items.map(({ st, i: id }, i) => {
+      const a = (i / n) * Math.PI * 2 - Math.PI / 2, pos = `left:${Math.cos(a) * 92}px;top:${Math.sin(a) * 92}px`;
+      if (id === REINFORCE) return `<div class="rs rf ${i === ring.sel ? 'sel' : ''}" style="${pos}">Reinforce<br><span class="n">${s.reinforcements} left · throw a beacon</span></div>`;
       const def = STRATAGEMS[st.id], cd = st.readyAt - s.tick;
       let status = cd > 0 ? fmtTime(cd) : 'ready';
       if (st.charges !== null) status = `${st.charges} left${cd > 0 && st.charges ? ` · ${fmtTime(cd)}` : ''}`;
-      const a = (i / n) * Math.PI * 2 - Math.PI / 2;
-      return `<div class="rs ${i === ring.sel ? 'sel' : ''} ${stratOk(st) ? '' : 'off'}" style="left:${Math.cos(a) * 92}px;top:${Math.sin(a) * 92}px">${def.name}<br><span class="n">${status}</span></div>`;
+      return `<div class="rs ${i === ring.sel ? 'sel' : ''} ${stratOk(st) ? '' : 'off'}" style="${pos}">${def.name}<br><span class="n">${status}</span></div>`;
     }).join('');
   } else { r.classList.add('hidden'); }
 
@@ -832,10 +843,12 @@ function sbKey(k) {
 // the sandbox has no waves, patrols or objectives: only bugs from the menu exist, and the mission never ends
 function sbClean() { state.enemies = state.enemies.filter((e) => e.sbx); state.result = null; state.endReason = null; }
 function sbTick() { sbClean(); if (godMode) { human.alive = true; human.hp = human.maxHp; } }
-if (location.hash === '#test') enterTestMode();
+if (location.hash.startsWith('#test')) enterTestMode();
 if (location.hash === '#lab' || globalThis.SD_LAB) {
   deploy('lab', 1, 'op');
   globalThis.SD_DEBUG = () => ({ state, human, spawnEnemy, labSpawn, sfx, addDevice });
   lab = true; labWeapon = 0; labGive();
   $('obj').classList.add('hidden');
 }
+// screenshot/debug hook: open with #test,debug to reach the live state from a script
+if (location.hash.includes('debug')) window.__sd = { get state() { return state; }, get human() { return human; }, step, spawnEnemy, damagePlayer };
