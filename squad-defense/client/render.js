@@ -458,13 +458,15 @@ export function createRenderer(canvas, mini) {
         ctx.fillStyle = `rgba(0,0,0,${0.12 + 0.4 * k})`; circle(sx, sy, (1.9 - 0.9 * k) * scale); ctx.fill();
         // sky: the capsule drops in from up and to the left, big at first, with a re-entry plume behind it
         const hgt = Math.pow(1 - k, 1.6), px = sx - hgt * scale * 7, py = sy - hgt * scale * 11, z = 1 + hgt * 0.9;
-        for (let i = 22; i >= 0; i--) {
-          const f = i / 22, tx = px - (sx - px) * 0 - f * scale * 6.5 * 0.64 * (1 + hgt), ty = py - f * scale * 6.5 * (1 + hgt);
-          ctx.fillStyle = f < 0.35 ? `rgba(255,${200 - f * 300 | 0},90,${0.75 * (1 - f)})` : `rgba(90,80,74,${0.5 * (1 - f)})`;
-          circle(tx, ty, scale * (0.75 - f * 0.45) * z); ctx.fill();
+        { // re-entry plume: a tapered flame streak (white-hot at the capsule) with a smoke tail behind it
+          const dl = Math.hypot(0.64, 1), dx = -0.64 / dl, dy = -1 / dl, nx = -dy, ny = dx, L = scale * 7.5 * (1 + hgt), w0 = scale * 0.85 * z;
+          const tx = px + dx * L, ty = py + dy * L, gr = ctx.createLinearGradient(px, py, tx, ty);
+          gr.addColorStop(0, 'rgba(255,248,215,0.95)'); gr.addColorStop(0.25, 'rgba(255,170,60,0.85)'); gr.addColorStop(0.7, 'rgba(230,80,30,0.4)'); gr.addColorStop(1, 'rgba(120,50,30,0)');
+          ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(px + nx * w0, py + ny * w0); ctx.quadraticCurveTo(px + dx * L * 0.5 + nx * w0 * 0.9, py + dy * L * 0.5 + ny * w0 * 0.9, tx, ty); ctx.quadraticCurveTo(px + dx * L * 0.5 - nx * w0 * 0.9, py + dy * L * 0.5 - ny * w0 * 0.9, px - nx * w0, py - ny * w0); ctx.closePath(); ctx.fill();
+          for (let i = 1; i <= 7; i++) { const f = i / 7; ctx.fillStyle = `rgba(80,72,66,${0.38 * (1 - f)})`; circle(px + dx * L * (0.55 + f * 0.75) + nx * Math.sin(i * 2.1) * scale * 0.3, py + dy * L * (0.55 + f * 0.75) + ny * Math.sin(i * 2.1) * scale * 0.3, scale * (0.3 + f * 0.5)); ctx.fill(); }
         }
         ctx.fillStyle = `rgba(255,200,120,${0.25 + 0.5 * k})`; circle(px, py, scale * 1.05 * z); ctx.fill(); // heat glow
-        drawStructure(ctx, px, py, art(70) * z, { kind: 'droppod', stage: 'landed', t });
+        drawStructure(ctx, px, py, art(70) * z, { kind: 'droppod', stage: 'landed', t, hot: 0.4 + 0.6 * k, burn: k > 0.72 ? Math.min(1, (k - 0.72) / 0.18) : 0 });
         if (k > 0.8) { ctx.fillStyle = `rgba(255,240,200,${(k - 0.8) * 3})`; circle(sx, sy, scale * 0.9); ctx.fill(); } // retro-burn flash at touchdown
         continue;
       }

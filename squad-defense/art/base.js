@@ -323,17 +323,36 @@ function podBody(S, open) {
     c.restore();
   }
   if (open <= 0.05) {
-    // closed capsule: scorched cone with fins, seen from above
-    for (let i = 0; i < 4; i++) {
-      const a = i * Math.PI / 2;
-      P.part(() => poly(c, [[Math.cos(a - 0.2) * 14, Math.sin(a - 0.2) * 14], [Math.cos(a) * 24, Math.sin(a) * 24], [Math.cos(a + 0.2) * 14, Math.sin(a + 0.2) * 14]]), MIL.steelDark, Math.cos(a) * 18, Math.sin(a) * 18, 6, { ow: 0.8 });
+    // closed capsule seen from above (after the Apollo command module and Soyuz descent module): a charred
+    // ablative heat-shield rim, a tiled cone, four swept stabiliser fins, four retro-rocket nozzles round the
+    // top ring and a hatch with its beacon. opts.hot (0..1) glows the rim; opts.burn (0..1) lights the nozzles.
+    const hot = clamp(S.opts.hot ?? 0, 0, 1), burn = clamp(S.opts.burn ?? 0, 0, 1);
+    for (let i = 0; i < 4; i++) { // swept fins on the diagonals, under the body
+      const a = i * Math.PI / 2 + Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a), nx = -sa, ny = ca;
+      P.part(() => poly(c, [[ca * 12 + nx * 3.2, sa * 12 + ny * 3.2], [ca * 32 + nx * 1.4, sa * 32 + ny * 1.4], [ca * 31 - nx * 0.6, sa * 31 - ny * 0.6], [ca * 12 - nx * 3.2, sa * 12 - ny * 3.2]]), MIL.steelDark, ca * 22, sa * 22, 6, { ow: 0.9 });
+      P.line([[ca * 14, sa * 14], [ca * 30, sa * 30]], 'rgba(255,255,255,0.16)', 0.8);
     }
-    P.part(() => ell(c, 0, 0, 16, 16), '#5a5f66', 0, 0, 16, { gloss: 0.7, rimW: 1.3 });
-    const sg = c.createRadialGradient(4, 5, 2, 0, 0, 16); sg.addColorStop(0, 'rgba(20,14,10,0.55)'); sg.addColorStop(1, 'rgba(20,14,10,0)');
-    c.fillStyle = sg; ell(c, 0, 0, 16, 16); c.fill();
-    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; P.line([[0, 0], [Math.cos(a) * 15.5, Math.sin(a) * 15.5]], 'rgba(0,0,0,0.6)', 1); }
-    P.hazard(() => { c.beginPath(); c.arc(0, 0, 16, 0, TAU); c.moveTo(12.5, 0); c.arc(0, 0, 12.5, 0, TAU); }, -16, -16, 32, 32, 2.6);
-    P.part(() => ell(c, 0, 0, 4, 4), MIL.gun, 0, 0, 4, { ow: 0.7, gloss: 1, rim: false });
+    // heat-shield rim: dark char ring cut into ablator tiles, glowing at the edge when hot
+    P.part(() => ell(c, 0, 0, 19, 19), '#2a2420', 0, 0, 19, { gloss: 0.25, rimW: 1.4 });
+    for (let i = 0; i < 24; i++) { const a = i * TAU / 24; P.line([[Math.cos(a) * 15.2, Math.sin(a) * 15.2], [Math.cos(a) * 18.6, Math.sin(a) * 18.6]], 'rgba(0,0,0,0.55)', 0.7); }
+    if (hot > 0) { c.save(); c.shadowColor = `rgba(255,110,30,${hot})`; c.shadowBlur = 7; c.strokeStyle = `rgba(255,${90 + hot * 60 | 0},40,${0.3 + hot * 0.6})`; c.lineWidth = 1.8; c.beginPath(); c.arc(0, 0, 18.4, 0, TAU); c.stroke(); c.restore(); }
+    // tiled cone
+    P.part(() => ell(c, 0, 0, 15, 15), '#5a5f66', 0, 0, 15, { gloss: 0.7, rimW: 1.2 });
+    const sg = c.createRadialGradient(4, 5, 2, 0, 0, 15); sg.addColorStop(0, 'rgba(20,14,10,0.55)'); sg.addColorStop(1, 'rgba(20,14,10,0)');
+    c.fillStyle = sg; ell(c, 0, 0, 15, 15); c.fill();
+    for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + Math.PI / 8; P.line([[Math.cos(a) * 8.5, Math.sin(a) * 8.5], [Math.cos(a) * 14.6, Math.sin(a) * 14.6]], 'rgba(0,0,0,0.5)', 0.8); }
+    P.line([[0, 0]], 'rgba(0,0,0,0)', 0);
+    c.save(); c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 0.9; c.beginPath(); c.arc(0, 0, 8.5, 0, TAU); c.stroke(); c.restore();
+    // four retro nozzles on the top ring, between the fins' roots
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2, x = Math.cos(a) * 11.2, y = Math.sin(a) * 11.2;
+      P.part(() => ell(c, x, y, 3.1, 3.1), '#23272c', x, y, 3, { ow: 0.8, gloss: 0.5 });
+      if (burn > 0) { const g = c.createRadialGradient(x, y, 0.5, x, y, 6.5); g.addColorStop(0, `rgba(255,245,200,${0.95 * burn})`); g.addColorStop(0.45, `rgba(255,150,50,${0.7 * burn})`); g.addColorStop(1, 'rgba(255,90,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, 6.5, 0, TAU); c.fill(); }
+      else { c.fillStyle = 'rgba(0,0,0,0.75)'; ell(c, x, y, 1.7, 1.7); c.fill(); }
+    }
+    // hatch and beacon
+    P.hazard(() => { c.beginPath(); c.arc(0, 0, 7, 0, TAU); c.moveTo(5, 0); c.arc(0, 0, 5, 0, TAU); }, -7, -7, 14, 14, 2.4);
+    P.part(() => ell(c, 0, 0, 3.6, 3.6), MIL.gun, 0, 0, 4, { ow: 0.7, gloss: 1, rim: false });
     lamp(S, 0, 0, MIL.lamp, (t % 0.6) < 0.3, 1.5);
   } else {
     // open floor: the gear sits here (caller draws it on top)
