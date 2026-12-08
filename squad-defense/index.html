@@ -43,6 +43,11 @@
   .wpn .nm { font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; } .wpn .nm small { color: #19e3ff; font-weight: 400; margin-left: 6px; }
   .wpn .ammo { font-size: 36px; line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent); } .wpn .ammo span { font-size: 15px; font-weight: 600; color: var(--dim); margin-left: 6px; }
   .wpn .ammo.empty { color: #ff4a5e; } .wpn .rl { height: 3px; background: rgba(255,255,255,.08); margin-top: 4px; } .wpn .rl > div { height: 100%; background: #ffe58a; }
+  .cell { background: rgba(10,14,18,.86); width: 70px; height: 54px; box-sizing: border-box; padding: 3px 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; border-bottom: 2px solid #3a4651; pointer-events: auto; font-size: 10px; }
+  .cell .k { position: absolute; left: 10px; top: 0; min-width: 14px; text-align: center; background: var(--accent); color: #1a1405; font-size: 9px; font-weight: 800; }
+  .cell .pic { display: block; height: 24px; margin: 3px 0 1px; } .cell .pic.q { font-style: normal; font-size: 20px; line-height: 24px; color: #19e3ff; }
+  .cell .n { color: var(--dim); font-variant-numeric: tabular-nums; } .cell.off { opacity: .45; } .cell.on { border-bottom-color: var(--accent); background: rgba(40,32,12,.9); } .cell.on .n { color: var(--accent); }
+  .chip .pic { display: block; margin: 0 0 2px; opacity: .92; } .chip.off .pic { opacity: .5; } .wpn .gun { display: block; margin: 2px 0 0 auto; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
   body.touch #bottom .zone { display: contents; } body.touch .cut { clip-path: none; }
   .slot { background: var(--panel); border: 1px solid var(--line); border-bottom: 2px solid #3a4651; padding: 5px 9px; min-width: 104px; font-size: 12px; white-space: nowrap; }
   .slot .k { display: inline-block; min-width: 17px; text-align: center; background: var(--accent); color: #1a1405; font-size: 11px; font-weight: 800; padding: 0 3px; margin-right: 6px; }
