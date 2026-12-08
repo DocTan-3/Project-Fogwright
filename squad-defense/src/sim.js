@@ -232,7 +232,16 @@ function updatePods(state, inputs) {
     if (!q || t > q.readyAt) continue;
     if (inputs[p.id]?.skip && t < q.readyAt) { q.fallAt = Math.min(q.fallAt, t - 40); q.dropAt = Math.min(q.dropAt, t - 20); q.openAt = Math.min(q.openAt, t); q.readyAt = t + 1; q.skipped = true; }
     if (t === q.fallAt) state.events.push({ type: 'pod_fall', id: p.id, x: q.x, y: q.y, ticks: q.dropAt - q.fallAt });
-    if (t === q.dropAt) state.events.push({ type: 'pod_land', id: p.id, x: q.x, y: q.y, noise: POD_DROP.noise });
+    if (t === q.dropAt) {
+      state.events.push({ type: 'pod_land', id: p.id, x: q.x, y: q.y, noise: POD_DROP.noise });
+      // crush: the same blow as a reinforcement pod (500 damage, armor pierce 5, 2 tiles) on bugs only; squadmates and deployables are never hit by a start landing
+      const P = RULES.pod, hit = { ap: P.ap, x: q.x, y: q.y, kind: 'blast' };
+      for (const e of state.enemies) {
+        if (e.dead || ENEMIES[e.type]?.role === 'structure') continue;
+        const rr = P.radius + e.r;
+        if ((e.x - q.x) ** 2 + (e.y - q.y) ** 2 <= rr * rr) damageEnemy(state, e, P.dmg, p.id, 'pod', true, hit);
+      }
+    }
     if (t === q.openAt) state.events.push({ type: 'pod_open', id: p.id, x: q.x, y: q.y });
     if (t === q.readyAt) state.events.push({ type: 'pod_out', id: p.id, x: q.x, y: q.y });
   }
