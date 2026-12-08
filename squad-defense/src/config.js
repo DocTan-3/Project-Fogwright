@@ -20,12 +20,12 @@ export const RULES = {
   intermissionTicks: sec(10),
   playerHp: 100,
   botTurn: 0.14, // radians per tick a bot can swing its aim (about 160 degrees a second)
-  playerSpeed: 4.2, // tiles per second
+  playerSpeed: 3.2, // tiles per second (was 4.2; heavy kit, Doc 2026-12-08)
   // stamina: hold run (Shift) to sprint; running and exertion drain it, resting refills it
   stamina: 100,
-  runSpeedMult: 1.6,
-  runDrain: 22, // per second while running
-  staminaRegen: 25, // per second
+  runSpeedMult: 1.4, // sprint 4.5 tiles/s (was 6.7)
+  runDrain: 32, // per second while running
+  staminaRegen: 20, // per second
   staminaRegenDelay: sec(0.8), // rest this long after exertion before it refills
   exhaustedUntil: 30, // after hitting 0, cannot run again until back to this
   exertion: { throw: 15, place: 10 },
