@@ -173,22 +173,6 @@ export const SUPPORT_WEAPONS = slotIds('support');
 export const DEFAULT_MODS = { supportSlots: 4, itemSlots: 2 };
 export const MOD_CAPS = { armor: 0.5, cd: 0.6, spread: 0.8 };
 
-// ---- Difficulty tiers -------------------------------------------------------------
-// Real power growth needs the bugs to grow too. A tier scales the swarm's spawn budgets and
-// health; each recommends a level. Missions without a tier use 1 and 1 (the tuned baseline).
-export const TIERS = [
-  { name: 'Recruit', level: 1, budget: 0.45, hp: 0.8 },
-  { name: 'Skirmish', level: 3, budget: 0.6, hp: 0.9 },
-  { name: 'Patrol', level: 6, budget: 0.75, hp: 0.95 },
-  { name: 'Assault', level: 10, budget: 0.9, hp: 1 },
-  { name: 'Siege', level: 15, budget: 1, hp: 1 },
-  { name: 'Onslaught', level: 20, budget: 1.1, hp: 1.1 },
-  { name: 'Last Stand', level: 28, budget: 1.2, hp: 1.2 },
-  { name: 'Overrun', level: 36, budget: 1.3, hp: 1.3 },
-  { name: 'Cataclysm', level: 45, budget: 1.4, hp: 1.45 },
-  { name: 'Annihilation', level: 55, budget: 1.5, hp: 1.6 },
-];
-
 // ---- Deployables (dropped in by support calls, never built) -----------------
 // triggerRole: an anti-tank mine ignores the swarm and only goes off under bigger bugs.
 export const DEVICES = {
@@ -293,6 +277,12 @@ export const ENEMIES = {
   warrior: { name: 'Warrior Bug', armor: [1, 0, 0], turn: 0.2, role: 'melee', hp: 80, speed: 1.8, radius: 0.42, dmg: 12, rate: 16, cost: 2, firstWave: 1 },
   spitter: { name: 'Acid Spitter', armor: [0, 0, 0], turn: 0.25, role: 'ranged', hp: 60, speed: 1.6, radius: 0.4, dmg: 10, rate: 30, range: 6, shotSpeed: 10, cost: 3, firstWave: 3 },
   ravager: { name: 'Ravager', armor: [2, 1, 0], turn: 0.1, role: 'heavy', hp: 420, speed: 1.1, radius: 0.7, dmg: 40, rate: 30, cost: 8, firstWave: 4, deviceMult: 2 },
+  // New types for higher difficulties (Doc: difficulty adds or swaps bug types, never makes one stronger).
+  // Art is a stand-in for now (see GAME_BUG_ART in art/bugs.js).
+  plated_warrior: { name: 'Plated Warrior', armor: [2, 1, 0], turn: 0.2, role: 'melee', hp: 100, speed: 1.7, radius: 0.44, dmg: 14, rate: 16, cost: 3, firstWave: 5 },
+  stalker: { name: 'Stalker', armor: [0, 0, 0], turn: 0.35, role: 'melee', hp: 55, speed: 2.7, radius: 0.34, dmg: 12, rate: 12, cost: 3, firstWave: 4 },
+  bile_spitter: { name: 'Bile Spitter', armor: [1, 0, 0], turn: 0.22, role: 'ranged', hp: 70, speed: 1.4, radius: 0.42, dmg: 12, rate: 34, range: 8, shotSpeed: 9, cost: 4, firstWave: 5, deviceMult: 2 },
+  bulwark: { name: 'Bulwark Bug', armor: [3, 2, 1], turn: 0.08, role: 'heavy', hp: 600, speed: 0.9, radius: 0.75, dmg: 45, rate: 34, cost: 10, firstWave: 7, deviceMult: 2 },
   // nests are structures: they never move and spawn bugs while the squad is near; explosives hurt double
   nest: { name: 'Bug Nest', armor: [2, 2, 2], turn: 0, role: 'structure', hp: 700, speed: 0, radius: 0.9, dmg: 0, rate: 1, cost: 0, firstWave: 99, explosiveMult: 2, brood: { types: ['skitter', 'warrior', 'warrior', 'spitter'], count: 2, every: sec(7), range: 22 } },
   // biome spawners (structures). A "mouth" shrugs off every bullet: only a blast closes it, and a grenade-sized
@@ -382,6 +372,21 @@ export const OPS = {
   },
 };
 export const DIFFICULTY_COUNT = 5;
+// Which bugs appear on a level: [type, weight]. A level adds types or swaps one for another; stats never change.
+export function levelRoster(level, heat, breach) {
+  const w = [['skitter', breach ? 3 : 5], ['warrior', 4]];
+  if (heat >= 2) w.push(['spitter', 2 + heat * 0.2]);
+  if (level >= 2 && heat >= 3) w.push(['ravager', 0.8 + heat * 0.15]);
+  if (level >= 3 && heat >= 2) w.push(['stalker', 1 + heat * 0.15]);
+  if (level >= 4 && heat >= 3) w.push(['bulwark', 0.4 + heat * 0.12 + (level >= 5 ? 0.8 : 0)]);
+  return w;
+}
+// swaps applied after the pick: [from, to, chance by level 1..5]
+export const LEVEL_SWAPS = [
+  ['warrior', 'plated_warrior', [0, 0, 0.5, 0.7, 0.9]],
+  ['spitter', 'bile_spitter', [0, 0, 0, 1, 1]],
+  ['skitter', 'stalker', [0, 0, 0, 0, 0.25]],
+];
 export const DIFFICULTY_NAMES = Object.fromEntries(Object.entries(OPS.levels).map(([k, v]) => [k, v.name]));
 // Hold the base by level: map size, waves, base toughness, optional side objectives. Boss health is the same everywhere.
 export const DEFENSE_LEVELS = {
@@ -494,3 +499,9 @@ export const BIOME_RULES = {
 };
 // Dustlands side objectives per difficulty on operation maps (outposts, derelict turrets to repair)
 export const SIDES_OP = { 1: { outposts: 1, turrets: 1 }, 2: { outposts: 2, turrets: 2 }, 3: { outposts: 3, turrets: 3 }, 4: { outposts: 4, turrets: 3 }, 5: { outposts: 5, turrets: 3 } };
+
+// pick a swap for a rolled bug type on a level (rnd is a 0..1 roller)
+export function swapForLevel(type, level, rnd) {
+  for (const [from, to, chance] of LEVEL_SWAPS) if (type === from && chance[level - 1] > 0 && rnd() < chance[level - 1]) return to;
+  return type;
+}

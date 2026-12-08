@@ -5,7 +5,7 @@
 // wakes, its pack wakes with it and hunts the squad like any other bug. Quiet play and light armor
 // can slip past; loud play wakes the whole neighbourhood.
 
-import { ENEMIES, OPS, TICK_RATE } from './config.js';
+import { ENEMIES, OPS, TICK_RATE, swapForLevel } from './config.js';
 import { FLOOR, solidAt, walkClear } from './map.js';
 import { makeRng, rand, randInt, randWeighted } from './rng.js';
 
@@ -18,7 +18,7 @@ export const GUARDS = {
   sightNear: 3, // tiles; noticed even without a clear line (footsteps behind a corner)
   patrolSpeed: 0.45, // fraction of the bug's own speed
   hearing: 0.8, // share of a noise's radius a sleeping bug can hear
-  mix: (heatless) => [['skitter', 4], ['warrior', 4], ['spitter', 1.5], ['ravager', 0.5]],
+  mix: (level = 2) => [['skitter', 4], ['warrior', 4], ['spitter', 1.5], ...(level >= 2 ? [['ravager', 0.5]] : []), ...(level >= 3 ? [['stalker', 1]] : []), ...(level >= 4 ? [['bulwark', 0.3 + 0.2 * (level - 4)]] : [])],
 };
 
 export function bfs(map, sx, sy) {
@@ -61,7 +61,7 @@ export function placeGuards(state, spawnFn, scale) {
     const id = nextPack++;
     const pack = { id, x: p.x, y: p.y, size, patrol: !!patrol };
     for (let i = 0; i < size; i++) {
-      const type = randWeighted(r, GUARDS.mix());
+      const type = swapForLevel(randWeighted(r, GUARDS.mix(state.level)), state.level, () => rand(r));
       spawnFn(state, type, p, 1, false);
       const e = state.enemies[state.enemies.length - 1];
       e.ai = { mode: patrol ? 'patrol' : 'idle', pack: id, hx: p.x, hy: p.y, route: patrol ? patrol : null, ri: 0 };
