@@ -52,8 +52,6 @@ const skillUi = { branch: null, view: 'map' };
 const treeUi = {};
 
 function randomSeed() { return Math.random().toString(36).slice(2, 8); }
-$('seed').value = randomSeed();
-$('reroll').onclick = () => { $('seed').value = randomSeed(); };
 
 // ---- Gore setting (off / low / high), kept in the browser ------------------------------
 const GORE_KEY = 'squaddefense.gore';
@@ -353,7 +351,7 @@ function deploy(seed, size, mode, sb = false) {
   requestAnimationFrame(frame);
 }
 
-$('deploy').onclick = () => deploy($('seed').value.trim() || randomSeed(), choice.size, choice.mode);
+$('deploy').onclick = () => deploy(randomSeed(), choice.size, choice.mode);
 $('again').onclick = () => { if (lastOnline) { $('over').classList.add('hidden'); lobby.showRoom(); } else deploy(lastSeed, lastSize, lastMode); };
 
 // ---- Online play -----------------------------------------------------------------
@@ -411,7 +409,7 @@ function connectionLost() {
   $('over').classList.remove('hidden'); $('hud').classList.add('hidden');
 }
 
-$('newMission').onclick = () => { if (lastOnline) { lobby.leave(); lastOnline = false; } $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('seed').value = randomSeed(); renderMenu(); hub.start(); };
+$('newMission').onclick = () => { if (lastOnline) { lobby.leave(); lastOnline = false; } $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); renderMenu(); hub.start(); };
 $('resume').onclick = () => setPaused(false);
 $('quit').onclick = () => { if (online) { lobby.leave(); online = null; } running = false; $('pause').classList.add('hidden'); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); hub.start(); };
 
@@ -735,8 +733,8 @@ function drawObjectives(s) {
 
 function gameOver() {
   running = false;
-  $('again').classList.remove('hidden');
-  $('again').textContent = lastOnline ? 'Back to the room' : 'Replay this seed';
+  $('again').classList.toggle('hidden', !lastOnline);
+  $('again').textContent = 'Back to the room';
   online = null; // the room itself stays open for another mission
   const s = state;
   $('overTitle').textContent = s.result === 'win' ? 'Extracted' : 'Mission failed'; $('overTitle').classList.toggle('fail', s.result !== 'win');
@@ -764,7 +762,7 @@ function gameOver() {
   const kills = s.players.reduce((a, p) => a + p.stats.kills, 0), downs = s.players.reduce((a, p) => a + p.stats.deaths, 0);
   const sq = `Squad: ${kills} bugs killed · ${downs} down${downs === 1 ? '' : 's'} · ${s.reinforcements} reinforcements left · ${s.extracted}/${s.players.length} extracted`;
   $('overObjs').innerHTML = `${objRows}${objRows ? '<br>' : ''}<span style="color:var(--dim)">${sq}</span>`;
-  $('overSub').textContent = `${s.endReason}. ${s.op ? `${DIFFICULTY_NAMES[s.level]} (${s.level}), ` : ''}Seed ${s.seed}, ${s.players.length} players, ${fmtTime(s.tick)} played${s.base ? `, base at ${Math.round((100 * s.base.hp) / s.base.maxHp)}%` : `, ${s.op.objectives.filter((o) => o.done).length}/${s.op.objectives.length} objectives`}.`;
+  $('overSub').textContent = `${s.endReason}. ${s.op ? `${DIFFICULTY_NAMES[s.level]} (${s.level}), ` : ''}${s.players.length} players, ${fmtTime(s.tick)} played${s.base ? `, base at ${Math.round((100 * s.base.hp) / s.base.maxHp)}%` : `, ${s.op.objectives.filter((o) => o.done).length}/${s.op.objectives.length} objectives`}.`;
   const rows = s.players.map((p) => `<tr><td><span class="dot" style="background:${p.id === human.id ? '#58f0a0' : '#9fb0a0'}"></span> ${p.id === human.id ? 'You' : `${p.name}${p.personality ? ` (${PERSONALITIES[p.personality].name})` : ''}`}${p.level ? ` · L${p.level}` : ''}</td><td>${WEAPONS[p.loadout.primary].name}</td><td>${p.stats.kills}</td><td>${Math.round(p.stats.damage + p.stats.deviceDamage)}</td><td>${Math.round(p.stats.teamDamage)}</td><td>${p.stats.deaths}</td><td>${p.extracted ? 'yes' : ''}</td></tr>`);
   $('overStats').innerHTML = `<tr><th>Player</th><th>Main weapon</th><th>Kills</th><th>Damage</th><th>Team damage</th><th>Deaths</th><th>Extracted</th></tr>${rows.join('')}`;
   $('over').classList.remove('hidden');
