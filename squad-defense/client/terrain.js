@@ -16,7 +16,7 @@ const TOP = ['#4a382f', '#6f5846', '#94775c', '#b89a74'];
 const FACE_TOP = ['#8a735f', '#9a7e64', '#a98a6a', '#bb9a76']; // lit top of a cliff face, by the plateau's level
 const FACE_BOT = '#1a120d';
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-const F = 8; // field samples per tile
+const F_FULL = 8, F_BIG = 4, BIG_MAP = 60000; // field samples per tile; very large maps use the coarser grid (a quarter of the memory and build time)
 const CT = 12; // tiles per chunk side
 const TIERS = [16, 24, 32, 48, 64]; // pixels per tile a chunk can be baked at
 export const SOLID_THR = 0.5; // a field above this is drawn as solid (a little under 0.5 so diagonal pinches join up)
@@ -36,10 +36,12 @@ export function buildFields(map) {
   };
   const isCliff = (x, y) => (map.cliff ? map.cliff[y * map.w + x] === 1 : rock(x, y) && !!lowerDir(x, y));
   const isRamp = (x, y) => (map.ramp ? map.ramp[y * map.w + x] === 1 : false);
-  const maxLvl = map.height ? Math.max(...map.height) : 0;
+  const maxLvl = map.height ? map.height.reduce((a, b) => (b > a ? b : a), 0) : 0;
 
+  const F = map.w * map.h > BIG_MAP ? F_BIG : F_FULL;
   const FW = map.w * F, FH = map.h * F;
   const boxBlur = (a, r) => { // separable box blur, run twice for a soft falloff
+    r = Math.max(1, Math.round(r * F / F_FULL)); // radii are tuned for the full grid
     const t = new Float32Array(a.length);
     for (let pass = 0; pass < 2; pass++) {
       for (let y = 0; y < FH; y++) {

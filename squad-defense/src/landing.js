@@ -60,7 +60,7 @@ export function padCandidates(map, size = PAD) {
   const pre = (f) => { const p = new Int32Array(W1 * (h + 1)); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) p[(y + 1) * W1 + x + 1] = f(y * w + x) + p[y * W1 + x + 1] + p[(y + 1) * W1 + x] - p[y * W1 + x]; return p; };
   const sum = (p, x0, y0, x1, y1) => p[y1 * W1 + x1] - p[y0 * W1 + x1] - p[y1 * W1 + x0] + p[y0 * W1 + x0];
   const pBad = pre((k) => bad[k]);
-  const maxL = height ? Math.max(...height) : 0;
+  const maxL = height ? height.reduce((a, b) => (b > a ? b : a), 0) : 0;
   const pL = []; for (let l = 0; l <= maxL; l++) pL.push(pre((k) => ((height ? height[k] : 0) === l ? 1 : 0)));
   const out = [];
   for (const [pw, ph] of [[size.w, size.h], [size.h, size.w]]) {
