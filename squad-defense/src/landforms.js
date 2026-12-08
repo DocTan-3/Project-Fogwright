@@ -20,7 +20,7 @@ import { hashCell } from './map.js';
 export const ZONES = ['field', 'rolling', 'mesa', 'range', 'canyon'];
 export const Z = { field: 0, rolling: 1, mesa: 2, range: 3, canyon: 4 };
 
-function vnoise(sd, x, y, cell) { // smooth value noise, 0..1
+export function vnoise(sd, x, y, cell) { // smooth value noise, 0..1
   const gx = Math.floor(x / cell), gy = Math.floor(y / cell);
   const fx = x / cell - gx, fy = y / cell - gy;
   const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);

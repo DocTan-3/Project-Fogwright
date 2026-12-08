@@ -104,33 +104,33 @@ export function drawBiomeTile(g, map, x, y, biome, jit) {
     return;
   }
   if (biome === 'hive') {
-    if (jit(210, x, y) < 0.3) { // a resin ridge: dark groove with a lit lip on the north side
+    if (jit(210, x, y) < 0.09) { // a resin ridge: dark groove with a lit lip on the north side
       const qx = x + jit(211, x, y), qy = y + jit(212, x, y), a = jit(213, x, y) * 3.14, l = 0.7 + 0.8 * jit(214, x, y);
       const ex = qx + Math.cos(a) * l, ey = qy + Math.sin(a) * l, mx = (qx + ex) / 2 + Math.sin(a) * 0.25, my = (qy + ey) / 2 - Math.cos(a) * 0.25;
       g.lineCap = 'round'; g.strokeStyle = 'rgba(25,8,10,0.55)'; g.lineWidth = 0.2; g.beginPath(); g.moveTo(qx, qy); g.quadraticCurveTo(mx, my, ex, ey); g.stroke();
       g.strokeStyle = 'rgba(190,120,105,0.45)'; g.lineWidth = 0.05; g.beginPath(); g.moveTo(qx, qy - 0.1); g.quadraticCurveTo(mx, my - 0.1, ex, ey - 0.1); g.stroke();
     }
-    if (jit(215, x, y) < 0.05) { // an egg cluster
+    if (jit(215, x, y) < 0.02) { // an egg cluster
       const qx = x + jit(216, x, y), qy = y + jit(217, x, y);
       for (let i = 0; i < 4; i++) { const ex = qx + (jit(218 + i, x, y) - 0.5) * 0.45, ey = qy + (jit(222 + i, x, y) - 0.5) * 0.4; g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(ex + 0.04, ey + 0.05, 0.11, 0.09, 0, 0, 7); g.fill(); g.fillStyle = '#c9b89a'; g.beginPath(); g.ellipse(ex, ey, 0.1, 0.085, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,250,235,0.55)'; g.beginPath(); g.arc(ex - 0.03, ey - 0.03, 0.03, 0, 7); g.fill(); }
     }
   } else if (biome === 'marsh') {
-    if (jit(230, x, y) < 0.16) { // small caps and moss
+    if (jit(230, x, y) < 0.06) { // small caps and moss
       const qx = x + jit(231, x, y), qy = y + jit(232, x, y), r = 0.09 + 0.08 * jit(233, x, y);
       g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(qx + 0.04, qy + 0.05, r, r * 0.8, 0, 0, 7); g.fill();
       g.fillStyle = jit(234, x, y) < 0.5 ? '#7a4a80' : '#c9d27a'; g.beginPath(); g.ellipse(qx, qy, r, r * 0.85, 0, 0, 7); g.fill();
       g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.arc(qx - r * 0.3, qy - r * 0.3, r * 0.3, 0, 7); g.fill();
     }
   } else if (biome === 'ash') {
-    if (jit(240, x, y) < 0.3) { // crust cracks (polygon ground) and wind streaks
+    if (jit(240, x, y) < 0.09) { // crust cracks (polygon ground) and wind streaks
       g.strokeStyle = 'rgba(50,48,42,0.38)'; g.lineWidth = 0.03; g.lineCap = 'round'; g.beginPath();
       let px = x + jit(241, x, y), py = y + jit(242, x, y); g.moveTo(px, py);
       for (let i = 0; i < 3; i++) { px += (jit(243 + i, x, y) - 0.35) * 0.6; py += (jit(247 + i, x, y) - 0.5) * 0.6; g.lineTo(px, py); }
       g.stroke();
     }
-    if (jit(250, x, y) < 0.12) { const qx = x + jit(251, x, y), qy = y + jit(252, x, y); g.strokeStyle = 'rgba(235,232,222,0.2)'; g.lineWidth = 0.05; g.beginPath(); g.moveTo(qx, qy); g.lineTo(qx + 0.9, qy + 0.1); g.stroke(); }
+    if (jit(250, x, y) < 0.04) { const qx = x + jit(251, x, y), qy = y + jit(252, x, y); g.strokeStyle = 'rgba(235,232,222,0.2)'; g.lineWidth = 0.05; g.beginPath(); g.moveTo(qx, qy); g.lineTo(qx + 0.9, qy + 0.1); g.stroke(); }
   } else if (biome === 'rift') {
-    if (jit(260, x, y) < 0.035) { // a glowing crack (light only): a long wandering line, sometimes forked
+    if (jit(260, x, y) < 0.018) { // a glowing crack (light only): a long wandering line, sometimes forked
       let px = x + jit(261, x, y), py = y + jit(262, x, y), a = jit(269, x, y) * 6.28; const pts = [[px, py]];
       for (let i = 0; i < 7; i++) { a += (jit(263 + (i % 4), x + i, y) - 0.5) * 0.9; px += Math.cos(a) * 0.55; py += Math.sin(a) * 0.55; pts.push([px, py]); }
       const path = (arr) => { g.beginPath(); arr.forEach(([qx, qy], i) => (i ? g.lineTo(qx, qy) : g.moveTo(qx, qy))); g.stroke(); };

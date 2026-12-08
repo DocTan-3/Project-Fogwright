@@ -272,14 +272,14 @@ export function buildTerrain(map) {
       if (biomed) { const bid = map.biome[y * map.w + x]; if (bid || map.mud[y * map.w + x]) drawBiomeTile(g, map, x, y, BIOME_IDS[bid], jit); }
       // ground detail: pebbles with a little shadow, hairline cracks, dust, tufts
       for (let i = 0; i < 2; i++) {
-        if (jit(140 + i, x, y) > 0.55) continue;
+        if (i > 0 || jit(140, x, y) > 0.2) continue; // calm ground: a few pebbles, not a carpet
         const bx = x + jit(143 + i, x, y), by = y + jit(146 + i, x, y), rr = 0.04 + 0.13 * jit(149 + i, x, y) ** 2;
         g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(bx + rr * 0.4, by + rr * 0.5, rr, rr * 0.8, 0, 0, 6.3); g.fill();
         { let pr = 150 + lv * 20, pg = 125 + lv * 15, pb = 100 + lv * 10;
           if (biomed) { const kk = y * map.w + x, st = ts[kk] * 0.9; pr = mix(pr, tr[kk] * 1.4, st); pg = mix(pg, tg[kk] * 1.4, st); pb = mix(pb, tb[kk] * 1.4, st); }
           g.fillStyle = `rgba(${pr | 0},${pg | 0},${pb | 0},0.55)`; } g.beginPath(); g.ellipse(bx, by, rr, rr * 0.8, jit(152, x, y) * 3, 0, 6.3); g.fill();
       }
-      if (jit(160, x, y) < 0.22) {
+      if (jit(160, x, y) < 0.06) {
         g.strokeStyle = 'rgba(20,10,5,0.28)'; g.lineWidth = 0.035; g.lineCap = 'round';
         let px0 = x + jit(161, x, y), py0 = y + jit(162, x, y), a = jit(163, x, y) * 6.3;
         g.beginPath(); g.moveTo(px0, py0);
@@ -287,7 +287,7 @@ export function buildTerrain(map) {
         g.stroke();
       }
       const t = jit(11, x, y);
-      if (t > 0.82) {
+      if (t > 0.95) {
         g.fillStyle = t > 0.94 ? 'rgba(150,200,90,0.16)' : 'rgba(0,0,0,0.18)';
         g.beginPath(); g.arc(x + jit(3, x, y), y + jit(5, x, y), 0.08 + 0.1 * t, 0, 6.3); g.fill();
       }
@@ -297,15 +297,15 @@ export function buildTerrain(map) {
       for (const [dx, dy] of DIRS) if (!inMap(x + dx, y + dy) || H(x + dx, y + dy) < lv || map.tiles[(y + dy) * map.w + x + dx] === ROCK) inner = false;
       if (!inner) continue;
       if (lv === 1) {
-        g.fillStyle = 'rgba(255,235,200,0.12)';
-        for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(x + jit(21 + i, x, y), y + jit(31 + i, x, y), 0.04 + 0.05 * jit(51 + i, x, y), 0, 6.3); g.fill(); }
+        g.fillStyle = 'rgba(255,235,200,0.07)';
+        for (let i = 0; i < 2; i++) { g.beginPath(); g.arc(x + jit(21 + i, x, y), y + jit(31 + i, x, y), 0.04 + 0.05 * jit(51 + i, x, y), 0, 6.3); g.fill(); }
       } else if (lv === 2) {
-        if (jit(61, x, y) < 0.55) {
+        if (jit(61, x, y) < 0.2) {
           g.strokeStyle = 'rgba(25,12,6,0.22)'; g.lineWidth = 0.05; g.lineCap = 'round';
           const qx = x + jit(62, x, y), qy = y + jit(63, x, y), a = jit(64, x, y) * 6.3, l = 0.4 + 0.5 * jit(65, x, y);
           g.beginPath(); g.moveTo(qx, qy); g.quadraticCurveTo(qx + Math.cos(a) * l * 0.6 - Math.sin(a) * 0.15, qy + Math.sin(a) * l * 0.6 + Math.cos(a) * 0.15, qx + Math.cos(a) * l, qy + Math.sin(a) * l); g.stroke();
         }
-      } else if (jit(71, x, y) < 0.7) {
+      } else if (jit(71, x, y) < 0.25) {
         for (let i = 0; i < 3; i++) {
           const qx = x + jit(72 + i, x, y), qy = y + jit(75 + i, x, y), rr = 0.07 + 0.11 * jit(78 + i, x, y);
           g.fillStyle = 'rgba(255,240,215,0.13)'; g.beginPath(); g.arc(qx, qy, rr, 0, 6.3); g.fill();

@@ -51,7 +51,7 @@ const ART = {
     g.closePath(); g.fill();
     g.fillStyle = lit(g, x, y, 0.05, R, '#d2a878', '#a47a52', '#4e3828'); g.beginPath(); g.arc(x, y, R * 0.9, 0, 7); g.fill();
     // fluted ridges: curved ribs running from the crown to the foot
-    const ribs = 10 + Math.round(fw * 3);
+    const ribs = 7 + Math.round(fw * 2);
     for (let i = 0; i < ribs; i++) {
       const a = (i / ribs) * 6.283 + J(p, 20 + i) * 0.2, sw = 0.22;
       g.strokeStyle = 'rgba(40,24,14,0.55)'; g.lineWidth = R * 0.05; g.lineCap = 'round'; g.beginPath();

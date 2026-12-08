@@ -20,7 +20,8 @@
 import { makeRng, rand, randInt } from './rng.js';
 import { FLOOR, ROCK } from './map.js';
 import { BIOME_IDS } from './config.js';
-import { Z } from './landforms.js';
+import { Z, vnoise } from './landforms.js';
+import { hashSeed } from './rng.js';
 
 const TAU = Math.PI * 2;
 const range = (r, a, b) => a + rand(r) * (b - a);
@@ -48,8 +49,8 @@ registerFaction('bugs', {
   name: 'Bugs',
   decor: [
     { kind: 'bones', per: 2.2, zones: ['field', 'rolling', 'canyon'], biomes: ['dust', 'ash', 'marsh', 'rift'], cluster: [1, 3], spread: 5, size: [0.8, 1.3] },
-    { kind: 'husk', per: 2.4, zones: ['field', 'rolling', 'mesa'], biomes: ['dust', 'hive', 'ash'], cluster: [4, 12], spread: 7, size: [0.8, 1.2] },
-    { kind: 'burrow', per: 3, zones: ['field', 'rolling', 'mesa'], biomes: ['dust', 'hive', 'ash', 'marsh'], cluster: [3, 7], spread: 6, size: [0.8, 1.2] },
+    { kind: 'husk', per: 1.6, zones: ['field', 'rolling', 'mesa'], biomes: ['dust', 'hive', 'ash'], cluster: [4, 12], spread: 7, size: [0.8, 1.2] },
+    { kind: 'burrow', per: 2, zones: ['field', 'rolling', 'mesa'], biomes: ['dust', 'hive', 'ash', 'marsh'], cluster: [3, 7], spread: 6, size: [0.8, 1.2] },
     { kind: 'pit', per: 2.5, zones: ['field', 'rolling'], biomes: ['dust', 'ash'], cluster: [1, 4], spread: 7, size: [0.9, 1.5] },
     { kind: 'trail', per: 3.5, zones: ['field', 'rolling', 'canyon'], cluster: [1, 1], spread: 0, size: [14, 34] },
     { kind: 'eggs', per: 5, zones: ['rolling', 'mesa', 'field'], biomes: ['hive'], cluster: [3, 8], spread: 5, size: [0.8, 1.2] },
@@ -106,6 +107,8 @@ export function placeProps(map, seed, { faction = 'bugs', padSites = [], places 
     }
   }
   }
+  const patchSeed = hashSeed(`patch:${seed}`);
+  const patchy = (x, y, min) => vnoise(patchSeed, x, y, 16) > min; // decor gathers in patches and leaves bare ground between
   const zoneId = (name) => Z[name];
   const zk = (k) => map.zone ? map.zone[k] : Z.rolling;
   const inPad = (x, y, m) => padSites.some((q) => Math.abs(x - q.x) <= q.rect.hw + m && Math.abs(y - q.y) <= q.rect.hh + m);
@@ -168,9 +171,9 @@ export function placeProps(map, seed, { faction = 'bugs', padSites = [], places 
   for (const def of set.decor || []) {
     const want = Math.round((def.per * N) / 10000);
     let made = 0;
-    for (let t = 0; t < want * 40 && made < want; t++) {
+    for (let t = 0; t < want * 120 && made < want; t++) {
       const x = 3 + randInt(r, w - 6), y = 3 + randInt(r, h - 6), k = y * w + x;
-      if (!ok1(x, y) || solidGrid[k] || !zoneOk(def, k) || !biomeOk(def, k)) continue;
+      if (!ok1(x, y) || solidGrid[k] || !zoneOk(def, k) || !biomeOk(def, k) || (def.kind !== 'trail' && !patchy(x, y, def.patch ?? 0.5))) continue;
       const n = def.cluster[0] + randInt(r, def.cluster[1] - def.cluster[0] + 1);
       if (def.kind === 'trail') { // a long gouge trail: a wandering line of points (the art connects them)
         const len = range(r, def.size[0], def.size[1]); let a = rand(r) * TAU, px = x + 0.5, py = y + 0.5;
