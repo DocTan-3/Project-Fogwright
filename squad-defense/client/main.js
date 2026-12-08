@@ -4,7 +4,7 @@
 
 import { CROWN_TITLES, testProfile } from '../src/progression.js';
 import {
-  difficultyLevel, ATTACHMENTS, PERKS, BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, RULES, STRATAGEMS, TICK_RATE, WEAPONS, ENEMIES, ENEMY_IDS, weaponFor, PRIMARIES, SECONDARIES,
+  difficultyLevel, DIFFICULTY_NAMES, ATTACHMENTS, PERKS, BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, RULES, STRATAGEMS, TICK_RATE, WEAPONS, ENEMIES, ENEMY_IDS, weaponFor, PRIMARIES, SECONDARIES,
 } from '../src/config.js';
 import { addDevice, createMission, damagePlayer, explode, spawnEnemy, step } from '../src/sim.js';
 import { isRock } from '../src/map.js';
@@ -52,8 +52,6 @@ const skillUi = { branch: null, view: 'map' };
 const treeUi = {};
 
 function randomSeed() { return Math.random().toString(36).slice(2, 8); }
-$('seed').value = randomSeed();
-$('reroll').onclick = () => { $('seed').value = randomSeed(); };
 
 // ---- Gore setting (off / low / high), kept in the browser ------------------------------
 const GORE_KEY = 'squaddefense.gore';
@@ -250,7 +248,7 @@ function renderMenuMore() {
   optionGrid($('modes'), Object.keys(MODES), (id) => MODES[id].name, (id) => MODES[id].desc, (id) => id === choice.mode, (id) => { choice.mode = id; });
   for (const b of $('sizes').querySelectorAll('button')) b.classList.toggle('on', Number(b.dataset.size) === choice.size);
   choice.difficulty = difficultyLevel(choice.difficulty);
-  for (const b of $('diffs').querySelectorAll('button')) b.classList.toggle('on', Number(b.dataset.d) === choice.difficulty);
+  for (const b of $('diffs').querySelectorAll('button')) { b.classList.toggle('on', Number(b.dataset.d) === choice.difficulty); b.textContent = `${b.dataset.d} ${DIFFICULTY_NAMES[b.dataset.d]}`; }
   const slots = statsFor(profile);
   $('cntSupport').textContent = `${choice.stratagems.length}/${slots.supportSlots}`;
   $('cntItems').textContent = `${choice.items.length}/${slots.itemSlots}`;
@@ -326,6 +324,7 @@ let banner = { text: '', sub: '', until: 0 };
 let lastSeed = '', lastSize = 4, lastMode = 'op';
 let breachShownUntil = 0;
 // online play: the host server runs the mission; this page sends inputs and draws snapshots
+let missionBanner = () => {}; // shown once your own pod lets you out
 let online = null; // { net, you, snapMs, snapAt, inputAcc }
 
 function deploy(seed, size, mode, sb = false) {
@@ -345,12 +344,14 @@ function deploy(seed, size, mode, sb = false) {
   hub.stop(); closePanel();
   $('menu').classList.add('hidden'); $('over').classList.add('hidden'); $('pause').classList.add('hidden');
   $('hud').classList.remove('hidden');
-  if (mode === 'op') showBanner('Boots on the ground', 'Finish the objectives, then reach the landing zone. Only scrap you carry out counts.', 4);
-  else showBanner('Dig in', 'Call in mines, barricades and sentries (number keys) before the wave. Bugs come from the pulsing hives. Enter starts the wave early.', 6);
+  if (sb || lab) { for (const p of state.players) delete p.pod; } // sandbox and lab start on foot
+  missionBanner = () => (mode === 'op' ? showBanner('Boots on the ground', 'Finish the objectives, then reach the landing zone. Only scrap you carry out counts.', 4)
+    : showBanner('Dig in', 'Call in mines, barricades and sentries (number keys) before the wave. Bugs come from the pulsing hives. Enter starts the wave early.', 6));
+  if (!human.pod) missionBanner();
   requestAnimationFrame(frame);
 }
 
-$('deploy').onclick = () => deploy($('seed').value.trim() || randomSeed(), choice.size, choice.mode);
+$('deploy').onclick = () => deploy(randomSeed(), choice.size, choice.mode);
 $('again').onclick = () => { if (lastOnline) { $('over').classList.add('hidden'); lobby.showRoom(); } else deploy(lastSeed, lastSize, lastMode); };
 
 // ---- Online play -----------------------------------------------------------------
@@ -382,7 +383,8 @@ function startOnline(m, net) {
   hub.stop(); closePanel(); lobby.hide();
   $('menu').classList.add('hidden'); $('over').classList.add('hidden'); $('pause').classList.add('hidden');
   $('hud').classList.remove('hidden');
-  showBanner('Boots on the ground', 'Finish every objective (under the map), then reach the landing zone. Your squad is in the same mission.', 7);
+  missionBanner = () => showBanner('Boots on the ground', 'Finish every objective (under the map), then reach the landing zone. Your squad is in the same mission.', 7);
+  if (!human.pod) missionBanner();
   requestAnimationFrame(frame);
 }
 
@@ -399,7 +401,7 @@ function onSnap(m) {
 function connectionLost() {
   if (!running) { online = null; return; }
   running = false; online = null;
-  $('overTitle').textContent = 'Connection lost';
+  $('overTitle').textContent = 'Connection lost'; $('overTitle').classList.add('fail');
   $('overGain').innerHTML = 'The host closed the game or the network dropped. Nothing from this mission was saved.';
   $('overSub').textContent = '';
   $('overStats').innerHTML = ''; $('overObjs').innerHTML = '';
@@ -407,7 +409,7 @@ function connectionLost() {
   $('over').classList.remove('hidden'); $('hud').classList.add('hidden');
 }
 
-$('newMission').onclick = () => { if (lastOnline) { lobby.leave(); lastOnline = false; } $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('seed').value = randomSeed(); renderMenu(); hub.start(); };
+$('newMission').onclick = () => { if (lastOnline) { lobby.leave(); lastOnline = false; } $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); renderMenu(); hub.start(); };
 $('resume').onclick = () => setPaused(false);
 $('quit').onclick = () => { if (online) { lobby.leave(); online = null; } running = false; $('pause').classList.add('hidden'); $('hud').classList.add('hidden'); $('menu').classList.remove('hidden'); renderMenu(); hub.start(); };
 
@@ -529,6 +531,7 @@ function humanInput() {
     ax, ay, fire: mouse.down && !ring.open,
     ...pending,
   };
+  if (human.pod && state.tick < human.pod.readyAt && (mouse.down || keys.has('Space') || keys.has('Enter') || pending.interact)) inp.skip = true; // skip your own landing
   pending = {};
   return inp;
 }
@@ -617,6 +620,8 @@ function announce(s) {
     else if (e.type === 'player_down' && e.id !== human.id && human.alive) showBanner('Squadmate down', 'Stand next to them and press E (3 s) to revive.', 3);
     else if (e.type === 'player_gib' && e.id !== human.id && human.alive) showBanner('Squadmate killed outright', 'Hold Q, pick Reinforce, throw a beacon.', 3);
     else if (e.type === 'pod_impact') showBanner('Drop pod landed', '', 1);
+    else if (e.type === 'pod_fall' && e.id === human.id) showBanner('Dropping in', 'Space or click skips the landing', 2.4);
+    else if (e.type === 'pod_out' && e.id === human.id) missionBanner();
   }
 }
 
@@ -645,24 +650,40 @@ function drawHud() {
     return `<div class="row${talk ? ' talk' : ''}"><span><span class="dot" style="background:${p.id === human.id ? '#58f0a0' : '#9fb0a0'}"></span> ${who}${talk ? '<span class="tx"><i></i><i></i><i></i></span>' : ''}</span><span>${p.carrying ? '◆ ' : ''}${st}</span></div>`;
   }).join('');
 
-  const slots = [];
-  const gunSlot = (i, key) => {
-    const g = human.guns[i], w = WEAPONS[g.id];
-    const reload = i === human.slot && g.reloadLeft > 0 ? `<div class="meter"><div style="width:${100 - (100 * g.reloadLeft) / (w.roundReload ?? w.reload)}%;background:#ffe58a"></div></div>` : '';
-    return `<div class="slot ${i === human.slot ? 'on' : ''}" data-key="${key}"><span class="k">${key}</span>${w.name} <span class="n">AP ${w.ap}</span><br><span class="n">${g.mag}/${w.mag} · ${w.infinite ? '∞' : g.reserve}</span>${reload}</div>`;
-  };
-  slots.push(gunSlot(0, '1'));
-  slots.push(gunSlot(1, '2'));
-  slots.push(human.guns[2] ? gunSlot(2, '3') : '<div class="slot off" data-key="3"><span class="k">3</span>Support weapon<br><span class="n">none</span></div>');
-  slots.push(human.backpack && human.backpack !== 'none'
-    ? `<div class="slot" data-key="4"><span class="k">4</span>${BACKPACKS[human.backpack].name}<br><span class="n">${human.backpack === 'wing' ? 'Space to boost' : human.backpack === 'heron' ? 'press 4 for the drone' : 'worn'}</span></div>`
-    : '<div class="slot off" data-key="4"><span class="k">4</span>Backpack<br><span class="n">call one in</span></div>');
-  slots.push(`<div class="slot"><span class="k">⇧</span>Stamina<div class="meter"><div style="width:${human.stamina}%;background:${human.exhausted ? '#ff6b5a' : '#7fd0ff'}"></div></div></div>`);
+  // HUD pictures: each gear drawing is rendered once to a data URL (the HUD markup is rebuilt every frame)
+const picCache = new Map();
+function pic(kind, id, w, h, cls = 'pic') {
+  const key = `${kind}:${id}:${w}x${h}`;
+  let u = picCache.get(key);
+  if (!u) { const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2; const c = cv.getContext('2d'); c.scale(2, 2); try { drawGear(c, kind, id, w, h); } catch { /* no art for this one */ } u = cv.toDataURL(); picCache.set(key, u); }
+  return `<img class="${cls}" src="${u}" width="${w}" height="${h}" alt="">`;
+}
+// bottom HUD: vitals (left), loadout chips (centre), active weapon with the big ammo count (right)
+  const hpK = Math.max(0, human.hp) / human.maxHp, segs = 10;
+  const vitals = `<div class="vit cut ${hpK < 0.3 ? 'low' : ''}"><div class="lab">Vitals</div><div class="hp"><b>${Math.max(0, Math.ceil(human.hp))}</b><i>/ ${human.maxHp}</i></div>`
+    + `<div class="bar">${Array.from({ length: segs }, (_, i) => `<u><s style="width:${Math.max(0, Math.min(1, hpK * segs - i)) * 100}%"></s></u>`).join('')}</div>`
+    + `<div class="sta"><div style="width:${human.stamina}%;background:${human.exhausted ? '#ff6b5a' : '#7fd0ff'}"></div></div></div>`;
+  // compact loadout row in key order: 1 2 3 weapons, 4 backpack, G / X / C items, Q calls
+  const cell = (key, title, sub, cls = '', img = '') => `<div class="cell cut ${cls}" data-key="${key}" title="${title}"><span class="k">${key}</span>${img || '<i class="pic"></i>'}<span class="n">${sub}</span></div>`;
+  const mid = [];
+  [0, 1, 2].forEach((i) => {
+    const g = human.guns[i];
+    if (!g) { mid.push(cell('3', 'No support weapon', 'none', 'off')); return; }
+    const w = WEAPONS[g.id];
+    mid.push(cell(i + 1, w.name, `${g.mag}/${w.infinite ? '∞' : g.reserve}`, i === human.slot ? 'on' : '', pic('weapon', g.id, 62, 20)));
+  });
+  mid.push(human.backpack && human.backpack !== 'none'
+    ? cell('4', `${BACKPACKS[human.backpack].name}: ${human.backpack === 'wing' ? 'Space to boost' : human.backpack === 'heron' ? 'press 4 for the drone' : 'worn'}`, human.backpack === 'wing' ? 'Space' : human.backpack === 'heron' ? 'drone' : 'worn', '', pic('backpack', human.backpack, 36, 24))
+    : cell('4', 'No backpack', 'none', 'off'));
   let extraKey = 0;
-  human.items.forEach((it) => slots.push(`<div class="slot ${it.charges ? '' : 'off'}" data-key="${it.id === 'frag' ? 'G' : 'XC'[extraKey] || 'X'}"><span class="k">${it.id === 'frag' ? 'G' : 'XC'[extraKey++] || 'X'}</span>${ITEMS[it.id].name}<br><span class="n">${it.charges} left</span></div>`));
+  human.items.forEach((it) => { const k = it.id === 'frag' ? 'G' : 'XC'[extraKey++] || 'X'; mid.push(cell(k, ITEMS[it.id].name, `×${it.charges}`, it.charges ? '' : 'off', pic('item', it.id, 30, 24))); });
   const ready = human.strats.filter(stratOk).length;
-  if (human.strats.length) slots.push(`<div class="slot ${ready ? '' : 'off'}"><span class="k">Q</span>Support calls<br><span class="n">${ready}/${human.strats.length} ready · hold</span></div>`);
-  $('bottom').innerHTML = slots.join('');
+  if (human.strats.length) mid.push(cell('Q', 'Support calls (hold Q)', `${ready}/${human.strats.length}`, ready ? '' : 'off', '<i class="pic q">≡</i>'));
+  const gi = human.slot, ag = human.guns[gi], aw = WEAPONS[ag.id];
+  const rl = ag.reloadLeft > 0 ? `<div class="rl"><div style="width:${100 - (100 * ag.reloadLeft) / (aw.roundReload ?? aw.reload)}%"></div></div>` : '<div class="rl"></div>';
+  const weapon = `<div class="wpn cut"><div class="lab">${gi === 0 ? 'Primary' : gi === 1 ? 'Secondary' : 'Support'} · ${gi + 1}</div><div class="nm">${aw.name}<small>AP ${aw.ap}</small></div>${pic('weapon', ag.id, 200, 54, 'gun')}`
+    + `<div class="ammo ${ag.mag === 0 ? 'empty' : ''}">${ag.mag}<span>/ ${aw.infinite ? '∞' : ag.reserve}</span></div>${rl}</div>`;
+  $('bottom').innerHTML = `<div class="zone">${vitals}</div><div class="zone">${mid.join('')}</div><div class="zone">${weapon}</div>`;
   if (touch.enabled) touch.update({ ready: !!s.base && (s.phase === 'prep' || s.phase === 'intermission'), boost: human.backpack === 'wing', strats: human.strats.length > 0, armed: armed !== null });
 
   // support-call ring: one wedge per call around you, chosen by pointing the mouse
@@ -712,11 +733,11 @@ function drawObjectives(s) {
 
 function gameOver() {
   running = false;
-  $('again').classList.remove('hidden');
-  $('again').textContent = lastOnline ? 'Back to the room' : 'Replay this seed';
+  $('again').classList.toggle('hidden', !lastOnline);
+  $('again').textContent = 'Back to the room';
   online = null; // the room itself stays open for another mission
   const s = state;
-  $('overTitle').textContent = s.result === 'win' ? 'Extracted' : 'Mission failed';
+  $('overTitle').textContent = s.result === 'win' ? 'Extracted' : 'Mission failed'; $('overTitle').classList.toggle('fail', s.result !== 'win');
   const sum = missionSummary(s, human);
   const was = rankFor(profile.level);
   const res = applyMission(profile, sum);
@@ -741,7 +762,7 @@ function gameOver() {
   const kills = s.players.reduce((a, p) => a + p.stats.kills, 0), downs = s.players.reduce((a, p) => a + p.stats.deaths, 0);
   const sq = `Squad: ${kills} bugs killed · ${downs} down${downs === 1 ? '' : 's'} · ${s.reinforcements} reinforcements left · ${s.extracted}/${s.players.length} extracted`;
   $('overObjs').innerHTML = `${objRows}${objRows ? '<br>' : ''}<span style="color:var(--dim)">${sq}</span>`;
-  $('overSub').textContent = `${s.endReason}. ${s.op ? `difficulty ${s.level}, ` : ''}Seed ${s.seed}, ${s.players.length} players, ${fmtTime(s.tick)} played${s.base ? `, base at ${Math.round((100 * s.base.hp) / s.base.maxHp)}%` : `, ${s.op.objectives.filter((o) => o.done).length}/${s.op.objectives.length} objectives`}.`;
+  $('overSub').textContent = `${s.endReason}. ${s.op ? `${DIFFICULTY_NAMES[s.level]} (${s.level}), ` : ''}${s.players.length} players, ${fmtTime(s.tick)} played${s.base ? `, base at ${Math.round((100 * s.base.hp) / s.base.maxHp)}%` : `, ${s.op.objectives.filter((o) => o.done).length}/${s.op.objectives.length} objectives`}.`;
   const rows = s.players.map((p) => `<tr><td><span class="dot" style="background:${p.id === human.id ? '#58f0a0' : '#9fb0a0'}"></span> ${p.id === human.id ? 'You' : `${p.name}${p.personality ? ` (${PERSONALITIES[p.personality].name})` : ''}`}${p.level ? ` · L${p.level}` : ''}</td><td>${WEAPONS[p.loadout.primary].name}</td><td>${p.stats.kills}</td><td>${Math.round(p.stats.damage + p.stats.deviceDamage)}</td><td>${Math.round(p.stats.teamDamage)}</td><td>${p.stats.deaths}</td><td>${p.extracted ? 'yes' : ''}</td></tr>`);
   $('overStats').innerHTML = `<tr><th>Player</th><th>Main weapon</th><th>Kills</th><th>Damage</th><th>Team damage</th><th>Deaths</th><th>Extracted</th></tr>${rows.join('')}`;
   $('over').classList.remove('hidden');

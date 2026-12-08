@@ -8,7 +8,7 @@ import { squadFor, carrierPose, carrierGroundTicks } from '../src/garrison.js';
 
 function make(tier = 1, seed = 'gd1') {
   const lo = { primary: 'assault_rifle', secondary: 'sidearm', support: null, backpack: 'none', items: [], stratagems: ['garrison_drop'] };
-  const s = createMission({ seed, mode: 'op', players: buildSquad(seed, 2, { loadout: lo, mods: { ...DEFAULT_MODS, barracks: tier }, level: 15 }, 1) });
+  const s = createMission({ pods: false, seed, mode: 'op', players: buildSquad(seed, 2, { loadout: lo, mods: { ...DEFAULT_MODS, barracks: tier }, level: 15 }, 1) });
   s.enemies = [];
   return s;
 }

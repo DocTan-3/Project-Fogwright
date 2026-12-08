@@ -12,7 +12,7 @@ function client(port) {
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
     c.msgs.push(m);
-    if (m.t === 'start') { c.you = m.you; c.state = createMission({ seed: m.seed, mode: m.mode, players: m.players }); }
+    if (m.t === 'start') { c.you = m.you; c.state = createMission({ pods: false, seed: m.seed, mode: m.mode, players: m.players }); }
     if (m.t === 'snap' && c.state) { applySnapshot(c.state, m); c.snaps = (c.snaps || 0) + 1; }
     c.waiters = c.waiters.filter((w) => !w(m));
   };

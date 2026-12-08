@@ -24,7 +24,7 @@ export function setupOperation(state, opts) {
   const scale = opScale(n) * (state.tierBudget ?? 1) * OPS.levels[state.level].scale;
   state.op = {
     heat: 1,
-    nextHeatAt: OPS.heatEvery,
+    nextHeatAt: OPS.levels[state.level].heatEvery,
     nextAmbient: TICK_RATE * 15, // a short quiet moment after the drop
     nextBreach: TICK_RATE * 50,
     breaches: [],
@@ -89,7 +89,7 @@ export function updateOperation(state) {
   const op = state.op;
   const alive = state.players.filter((p) => p.alive);
   updateSides(state); updateBiomes(state);
-  if (t >= op.nextHeatAt) { op.nextHeatAt += OPS.heatEvery; heatUp(state, 1, 'time'); }
+  if (t >= op.nextHeatAt) { op.nextHeatAt += OPS.levels[state.level].heatEvery; heatUp(state, 1, 'time'); }
 
   for (const o of op.objectives) {
     if (o.done) continue;
@@ -126,7 +126,7 @@ export function updateOperation(state) {
   // extraction: once every objective is done, step into the zone to call the dropship
   const ex = state.extract;
   if (!ex.calledAt && allObjectivesDone(state) && alive.some((p) => d2(p, ex) <= ex.r * ex.r)) {
-    ex.calledAt = t; ex.arriveAt = t + OPS.extract.ticks;
+    ex.calledAt = t; ex.arriveAt = t + OPS.levels[state.level].extractTicks;
     state.phase = 'extract';
     heatUp(state, 1, 'extract');
     state.events.push({ type: 'extract_called', at: ex.arriveAt });

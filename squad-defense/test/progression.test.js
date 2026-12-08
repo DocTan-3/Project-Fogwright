@@ -19,7 +19,7 @@ test('a level 1 cadet has basic issue only and no support slots', () => {
   const b = buildFor(p, { stratagems: ['napalm'] });
   assert.equal(b.mods.supportSlots, 0);
   assert.deepEqual(b.loadout.stratagems, []);
-  createMission({ seed: 'l1', players: [b] }); // the sim accepts it
+  createMission({ pods: false, seed: 'l1', players: [b] }); // the sim accepts it
 });
 
 test('support slots open at levels 2, 5, 10, 15 and 20 only', () => {
@@ -143,7 +143,7 @@ test('nothing is carried at the start; backpack and support weapon calls drop pi
   assert.equal(b.loadout.support, null); assert.equal(b.loadout.backpack, 'none');
   const av = available(p).stratagems;
   assert.ok(av.includes('pack_wing') && av.includes('pike_drop'));
-  const st = createMission({ seed: 7, players: [{ loadout: { ...b.loadout, stratagems: ['pack_wing', 'pike_drop'] }, mods: b.mods, look: b.look }] });
+  const st = createMission({ pods: false, seed: 7, players: [{ loadout: { ...b.loadout, stratagems: ['pack_wing', 'pike_drop'] }, mods: b.mods, look: b.look }] });
   const h = st.players[0];
   assert.equal(h.backpack, 'none'); assert.equal(h.guns[2], null);
   step(st, { [h.id]: { strat: { slot: 0, x: h.x + 2, y: h.y } } });
@@ -157,7 +157,7 @@ test('nothing is carried at the start; backpack and support weapon calls drop pi
 
 test('missions scatter data packs for every division type and they bank on extraction', async () => {
   const { createMission } = await import('../src/sim.js');
-  const st = createMission({ seed: 3, players: [{}] });
+  const st = createMission({ pods: false, seed: 3, players: [{}] });
   const packs = st.pickups.filter((k) => k.kind === 'loot' && k.res.startsWith('pk_'));
   assert.ok(packs.length >= 2, 'some packs on the map');
   const pr = newProfile(); pr.level = 5;

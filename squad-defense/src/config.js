@@ -9,6 +9,14 @@ export const JET_LEAD = 30; // ticks from the jet entering the view to the first
 export const leadOf = (id) => (JET_STRIKES.includes(id) ? JET_LEAD : STRIKE_LEAD);
 export const sec = (s) => Math.round(s * TICK_RATE);
 
+// Mission-start landing: every soldier (bots too) drops in a personal pod. All times in ticks; the sim holds
+// the soldier (no input, untargetable) until readyAt, so every client sees the same thing from the state alone.
+export const POD_DROP = {
+  lead: sec(0.5), fall: sec(1.4), hatch: sec(0.8), step: sec(0.7), // first pod starts after lead; falls; hatch opens; soldier steps out
+  gap: sec(0.25), maxSpread: sec(1.5), // pods come down one after another, never more than maxSpread apart in total
+  spacing: 3.4, reach: 10, noise: 14, // min tile distance between pods, search radius, tiles bugs hear a landing from
+};
+
 export const RULES = {
   mapW: 48,
   mapH: 36,
@@ -60,7 +68,7 @@ export const PACK_DIVS = ['medical', 'engineers', 'shock', 'marksman', 'explosiv
 export const packKey = (div) => `pk_${div}`;
 export const LOOT_TYPES = ['scrap', 'bio', 'alloy', 'data', ...PACK_DIVS.map(packKey)];
 export const zeroLoot = () => Object.fromEntries(LOOT_TYPES.map((k) => [k, 0]));
-export const PACKS = { perMission: [2, 3, 4], opPerMission: [3, 4, 5], pickupAmount: 1 }; // by difficulty 1 to 3
+export const PACKS = { perMission: [2, 3, 4, 5, 6], opPerMission: [3, 4, 5, 6, 7], pickupAmount: 1 }; // by difficulty 1 to 5
 export const LOOT = {
   alloyCacheShare: 0.25, // share of map caches that hold alloy instead of scrap (half the amount)
   nest: { bio: 8 }, boss: { bio: 20 }, // on top of SCRAP.dropOnKill
@@ -362,23 +370,31 @@ export const OPS = {
   reinforcePerObjective: 1,
   reinforcements: 20, // for the whole squad, per mission
   blob: { from: 6, perExtra: 0.05, radius: 12 }, // +5% bugs per player past 6 bunched together
-  // difficulty 1, 2, 3 (demo): bigger map, more places, more bugs, more time
+  // Five difficulties (Doc, 2026-12-08). Rule: a bug type is NEVER stronger on a higher level. A level changes
+  // how many bugs and spawners there are, which bug types appear, objectives, and the squad's resources
+  // (reinforcements, ammo, time, extraction hold). Map sizes are placeholders until the map generator is reworked.
   levels: {
-    1: { name: 'Difficulty 1', w: 144, h: 108, objectives: 2, time: sec(15 * 60), packs: 12, patrols: 4, scale: 0.8, biomes: 2 },
-    2: { name: 'Difficulty 2', w: 192, h: 144, objectives: 3, time: sec(25 * 60), packs: 20, patrols: 6, scale: 0.92, biomes: 3 },
-    3: { name: 'Difficulty 3', w: 240, h: 180, objectives: 4, time: sec(35 * 60), packs: 26, patrols: 8, scale: 0.8, biomes: 4 },
+    1: { name: 'Frontier', w: 144, h: 108, objectives: 2, time: sec(20 * 60), packs: 12, patrols: 4, scale: 0.8, biomes: 2, reinforcements: 24, heatEvery: sec(180), extractTicks: sec(40) },
+    2: { name: 'Contested', w: 192, h: 144, objectives: 3, time: sec(25 * 60), packs: 20, patrols: 6, scale: 1.0, biomes: 3, reinforcements: 20, heatEvery: sec(162), extractTicks: sec(50) },
+    3: { name: 'Overrun', w: 240, h: 180, objectives: 3, time: sec(30 * 60), packs: 26, patrols: 8, scale: 1.2, biomes: 4, reinforcements: 14, heatEvery: sec(138), extractTicks: sec(60) },
+    4: { name: 'Scorched', w: 264, h: 198, objectives: 4, time: sec(32 * 60), packs: 30, patrols: 11, scale: 1.4, biomes: 4, reinforcements: 10, heatEvery: sec(120), extractTicks: sec(75) },
+    5: { name: 'Last Light', w: 288, h: 216, objectives: 5, time: sec(34 * 60), packs: 34, patrols: 15, scale: 1.7, biomes: 4, reinforcements: 6, heatEvery: sec(96), extractTicks: sec(90) },
   },
 };
-// Hold the base by difficulty: map size, waves, base toughness, optional side objectives
+export const DIFFICULTY_COUNT = 5;
+export const DIFFICULTY_NAMES = Object.fromEntries(Object.entries(OPS.levels).map(([k, v]) => [k, v.name]));
+// Hold the base by level: map size, waves, base toughness, optional side objectives. Boss health is the same everywhere.
 export const DEFENSE_LEVELS = {
-  1: { w: 48, h: 36, waves: 8, budget: 0.65, ready: 3, boss: 0.28, baseHp: 1.6, outposts: 0, turrets: 0 },
-  2: { w: 72, h: 54, waves: 9, budget: 0.95, ready: 2, boss: 0.45, baseHp: 1.9, outposts: 2, turrets: 3 },
-  3: { w: 96, h: 72, waves: 10, budget: 0.95, ready: 1, boss: 0.7, baseHp: 2.3, outposts: 3, turrets: 5 },
+  1: { w: 48, h: 36, waves: 8, budget: 0.65, ready: 3, boss: 1, baseHp: 1.6, outposts: 0, turrets: 0 },
+  2: { w: 72, h: 54, waves: 9, budget: 0.95, ready: 2, boss: 1, baseHp: 1.9, outposts: 2, turrets: 3 },
+  3: { w: 96, h: 72, waves: 10, budget: 1.1, ready: 1, boss: 1, baseHp: 2.3, outposts: 3, turrets: 5 },
+  4: { w: 108, h: 80, waves: 11, budget: 1.3, ready: 1, boss: 1, baseHp: 2.3, outposts: 4, turrets: 5 },
+  5: { w: 120, h: 90, waves: 12, budget: 1.5, ready: 0, boss: 1, baseHp: 2.3, outposts: 5, turrets: 5 },
 };
-// old saved settings used words; 1, 2, 3 are the real values now
+// old saved settings used words; 1 to 5 are the real values now
 export function difficultyLevel(d) {
   const n = { easy: 1, normal: 2, hard: 3 }[d] ?? Number(d);
-  return n >= 1 && n <= 3 ? Math.round(n) : 2;
+  return n >= 1 && n <= 5 ? Math.round(n) : 2;
 }
 // Largest map sizes (Doc, 2026-12-08): everyday missions top out at 400 x 300; only a ground invasion mission gets 512 x 384.
 export const MAP_SIZES = { max: { w: 400, h: 300 }, invasion: { w: 512, h: 384 } };
@@ -477,4 +493,4 @@ export const BIOME_RULES = {
   mouthBlastMin: 3, mouthMinDmg: 40, // blasts smaller than this must land inside a mouth
 };
 // Dustlands side objectives per difficulty on operation maps (outposts, derelict turrets to repair)
-export const SIDES_OP = { 1: { outposts: 1, turrets: 1 }, 2: { outposts: 2, turrets: 2 }, 3: { outposts: 3, turrets: 3 } };
+export const SIDES_OP = { 1: { outposts: 1, turrets: 1 }, 2: { outposts: 2, turrets: 2 }, 3: { outposts: 3, turrets: 3 }, 4: { outposts: 4, turrets: 3 }, 5: { outposts: 5, turrets: 3 } };

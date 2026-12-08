@@ -5,7 +5,7 @@ import { generateOpMap } from '../src/opmap.js';
 import { bfs } from '../src/guards.js';
 import { BIOME_RULES, BIOMES, OPS } from '../src/config.js';
 
-const mission = (seed, difficulty = 3) => createMission({ seed, mode: 'op', difficulty, players: [{ loadout: {} }] });
+const mission = (seed, difficulty = 3) => createMission({ pods: false, seed, mode: 'op', difficulty, players: [{ loadout: {} }] });
 const SEEDS = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6'];
 
 test('difficulty sets how many biomes a map holds, and each extra biome gets a set piece', () => {

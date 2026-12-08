@@ -5,7 +5,7 @@ import { createMission, step } from '../src/sim.js';
 import { blobMult } from '../src/ops.js';
 import { OPS } from '../src/config.js';
 
-const make = (seed = 'g1', n = 4, difficulty) => createMission({ seed, mode: 'op', difficulty, players: buildSquad(seed, n, null, 1) });
+const make = (seed = 'g1', n = 4, difficulty) => createMission({ pods: false, seed, mode: 'op', difficulty, players: buildSquad(seed, n, null, 1) });
 const noInput = (s) => s.players.map(() => ({}));
 
 test('operations place static packs and patrols from the seed', () => {
@@ -41,12 +41,17 @@ test('patrols walk their route while unaware', () => {
   if (e.ai.mode === 'patrol') assert.ok(Math.hypot(e.x - x0, e.y - y0) > 0.5);
 });
 
-test('an operation gives 20 reinforcements and difficulty scales the bug budget', () => {
-  assert.equal(make().reinforcements, OPS.reinforcements);
-  const a = make('g3', 4, 1), b = make('g3', 4, 2), c = make('g3', 4, 3);
-  assert.ok(a.map.w < b.map.w && b.map.w < c.map.w);
-  assert.ok(a.op.objectives.length < b.op.objectives.length && b.op.objectives.length < c.op.objectives.length);
-  assert.ok(a.timeLimit < b.timeLimit && b.timeLimit < c.timeLimit);
+test('five difficulties: reinforcements shrink, maps and bug counts grow, bug types never get stronger', () => {
+  assert.equal(OPS.levels[2].reinforcements, 20);
+  const m = [1, 2, 3, 4, 5].map((d) => make('g3', 4, d));
+  assert.deepEqual(m.map((s) => s.reinforcements), [24, 20, 14, 10, 6]);
+  for (let i = 1; i < 5; i++) {
+    assert.ok(m[i - 1].map.w < m[i].map.w);
+    assert.ok(m[i - 1].op.objectives.length <= m[i].op.objectives.length);
+    assert.ok(m[i - 1].op.scale < m[i].op.scale);
+  }
+  assert.ok(m[0].op.objectives.length < m[4].op.objectives.length);
+  assert.deepEqual([...new Set(m.map((s) => s.op.hpMult))], [m[0].op.hpMult]);
 });
 
 test('bunched squads past 6 draw +5% bugs per extra player', () => {
@@ -57,7 +62,7 @@ test('bunched squads past 6 draw +5% bugs per extra player', () => {
 });
 
 test('Hold the base grows with difficulty and adds optional outposts and derelict turrets', async () => {
-  const mk = (d) => createMission({ seed: 'd1', mode: 'defense', difficulty: d, players: buildSquad('d1', 4, null, 1) });
+  const mk = (d) => createMission({ pods: false, seed: 'd1', mode: 'defense', difficulty: d, players: buildSquad('d1', 4, null, 1) });
   const a = mk(1), b = mk(2), c = mk(3);
   assert.ok(a.map.w < b.map.w && b.map.w < c.map.w);
   assert.equal(a.sides.outposts.length + a.sides.turrets.length, 0);
@@ -84,14 +89,14 @@ test('Hold the base grows with difficulty and adds optional outposts and derelic
 test('Hold the base: every spawn can path to the base, on every difficulty', async () => {
   const { flowField } = await import('../src/sim.js');
   for (const d of [1, 2, 3]) for (const seed of ['e1', 'e2', 'e3', 'e4']) {
-    const s = createMission({ seed, mode: 'defense', difficulty: d, players: buildSquad(seed, 4, null, 1) });
+    const s = createMission({ pods: false, seed, mode: 'defense', difficulty: d, players: buildSquad(seed, 4, null, 1) });
     const flow = flowField(s);
     for (const sp of s.map.spawns) assert.ok(flow[Math.floor(sp.y) * s.map.w + Math.floor(sp.x)] < Infinity, `${seed} d${d} spawn ${sp.x},${sp.y}`);
   }
 });
 
 test('taking an outpost drops a working turret there that shoots bugs', () => {
-  const s = createMission({ seed: 'd1', mode: 'defense', difficulty: 2, players: buildSquad('d1', 4, null, 1) });
+  const s = createMission({ pods: false, seed: 'd1', mode: 'defense', difficulty: 2, players: buildSquad('d1', 4, null, 1) });
   s.phaseEndsAt = 1e9; s.enemies = [];
   const o = s.sides.outposts[0];
   s.players.forEach((p) => { p.x = o.x; p.y = o.y; });

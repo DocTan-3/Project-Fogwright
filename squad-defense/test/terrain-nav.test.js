@@ -39,7 +39,7 @@ test('every open tile is connected to the drop, in the tiles and in the fine mas
 test('no bug gets stuck in simulated missions', () => {
   const stuck = [];
   for (const seed of ['a1', 'b2', 'c3', 'd4']) {
-    const s = createMission({ seed, mode: 'op', players: buildSquad(seed, 4) });
+    const s = createMission({ pods: false, seed, mode: 'op', players: buildSquad(seed, 4) });
     const hist = new Map();
     for (let t = 0; t < 2400; t++) {
       step(s, {});
@@ -62,7 +62,7 @@ test('no bug gets stuck in simulated missions', () => {
 
 test('missions take a map size, and everything works on bigger maps', () => {
   for (const [w, h] of [[96, 72], [192, 144]]) {
-    const s = createMission({ seed: 'size', mode: 'op', mapW: w, mapH: h, players: buildSquad('size', 4) });
+    const s = createMission({ pods: false, seed: 'size', mode: 'op', mapW: w, mapH: h, players: buildSquad('size', 4) });
     assert.equal(s.map.w, w); assert.equal(s.map.h, h);
     for (let t = 0; t < 200; t++) step(s, {});
     assert.ok(s.players.every((p) => p.x > 0 && p.x < w && p.y > 0 && p.y < h));

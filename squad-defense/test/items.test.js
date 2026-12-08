@@ -75,7 +75,7 @@ test('a support weapon loads into the third slot and swaps with the slot key', (
 });
 
 test('a loadout can name a support weapon only from the support list', () => {
-  assert.throws(() => createMission({ seed: 'x', players: [{ loadout: { primary: 'assault_rifle', secondary: 'sidearm', support: 'smg' } }] }));
+  assert.throws(() => createMission({ pods: false, seed: 'x', players: [{ loadout: { primary: 'assault_rifle', secondary: 'sidearm', support: 'smg' } }] }));
   const b = buildFor(newProfile(), { support: 'rocket' });
   assert.equal(b.loadout.support, null, 'not owned, so not allowed');
 });
@@ -263,7 +263,7 @@ import { weaponFor, ATTACHMENTS, PERKS } from '../src/config.js';
 import { buildSquad } from '../src/mission.js';
 import { DEFAULT_MODS } from '../src/config.js';
 
-const opMission = (seed, loadout, size = 2) => createMission({ seed, mode: 'op', players: buildSquad(seed, size, { loadout, mods: { ...DEFAULT_MODS, footstep: 8 }, level: 15 }) });
+const opMission = (seed, loadout, size = 2) => createMission({ pods: false, seed, mode: 'op', players: buildSquad(seed, size, { loadout, mods: { ...DEFAULT_MODS, footstep: 8 }, level: 15 }) });
 
 test('attachments fold into the gun and reject bad fits', () => {
   const w = weaponFor('assault_rifle', ['hushcap']);
