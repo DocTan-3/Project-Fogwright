@@ -7,6 +7,8 @@ import { makeRng, rand, randInt, shuffled } from './rng.js';
 import { OBJECTIVE_TYPES, OPS, BIOME_IDS } from './config.js';
 import { FLOOR, ROCK, WALL, FS, carve, hashCell, buildFine } from './map.js';
 import { choosePads, PAD } from './landing.js';
+import { applyLandforms } from './landforms.js';
+import { placeProps } from './props.js';
 
 // smooth value noise on a lattice (no trig), seeded
 function valueNoise(seedHash, x, y, cell) {
@@ -36,6 +38,8 @@ export function generateOpMap(seed, opts = {}) {
     const x = (cx + 0.5) / FS, y = (cy + 0.5) / FS;
     noiseF[cy * FW + cx] = 0.65 * valueNoise(sh, x, y, 19) + 0.35 * valueNoise(sh ^ 0x5bd1e995, x, y, 7);
   }
+  // 1b. landforms: open fields, mesas, mountain ranges and canyons on top of the rolling noise (src/landforms.js)
+  const land = opts.landforms === false ? null : applyLandforms(seed, w, h, FS, noiseF, FW, FH, { strength: opts.landStrength ?? 1 });
   const quant = (n) => (n < 0.4 ? 0 : n < 0.58 ? 1 : n < 0.74 ? 2 : 3);
   const LEVEL_MID = [0.2, 0.49, 0.66, 0.85];
 
@@ -158,6 +162,7 @@ export function generateOpMap(seed, opts = {}) {
   const Lf = new Uint8Array(FW * FH);
   for (let i = 0; i < Lf.length; i++) Lf[i] = quant(noiseF[i]);
   cleanLedges(Lf, FW, FH, LEDGE.minWidth * FS / 2);
+  if (land) for (let pass = 0; pass < 3; pass++) { cleanBands(Lf, FW, FH, LEDGE.minWidth * FS / 2); cleanLedges(Lf, FW, FH, LEDGE.minWidth * FS / 2); } // sharp landforms can leave a thin step between two ledges
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) height[y * w + x] = Lf[(y * FS + FS / 2) * FW + x * FS + FS / 2];
 
   // 4. cliffs: a tile next to lower ground is a cliff face (stops walking, not fire from above).
@@ -257,8 +262,17 @@ export function generateOpMap(seed, opts = {}) {
     }
   }
 
+  let massifTiles = null;
+  // 5b. mountain massifs: the tallest crests of a range are impassable rock (not near a place, a pad or a ramp)
+  if (land) for (let k = 0; k < N; k++) {
+    if (!land.massif[k]) continue;
+    const x = k % w, y = (k - x) / w;
+    if (x < 2 || y < 2 || x >= w - 2 || y >= h - 2 || !far(x, y, 9) || onRamp(x, y) || inPad(x, y, 4)) continue;
+    if (tiles[k] === FLOOR) { tiles[k] = ROCK; (massifTiles ??= []).push(k); }
+  }
+
   // 6. ruins: rectangles of destructible wall with gaps
-  const ruins = 10 + randInt(r, 6);
+  const ruins = Math.round((10 + randInt(r, 6)) * Math.max(1, N / 15552));
   let built = 0;
   for (let c = 0; c < 300 && built < ruins; c++) {
     const rw = 5 + randInt(r, 6), rh = 4 + randInt(r, 5);
@@ -430,7 +444,8 @@ export function generateOpMap(seed, opts = {}) {
 
   // 10. fuel tanks on open ground
   const tanks = [];
-  for (let t = 0; t < 800 && tanks.length < OPS.tank.count; t++) {
+  const tankCount = Math.max(OPS.tank.count, Math.round(N / 700));
+  for (let t = 0; t < 800 + tankCount * 20 && tanks.length < tankCount; t++) {
     const x = 2 + randInt(r, w - 4), y = 2 + randInt(r, h - 4);
     if (tiles[y * w + x] !== FLOOR || !reach[y * w + x] || !far(x, y, 8) || inPad(x, y, 2) || tanks.some((q) => Math.hypot(q.x - x, q.y - y) < 4)) continue;
     tanks.push({ x: x + 0.5, y: y + 0.5 });
@@ -452,11 +467,16 @@ export function generateOpMap(seed, opts = {}) {
 
   map.biome = biome; map.biomeNames = centres.map((c) => BIOME_IDS[c.id]); map.setPieces = setPieces; map.spawners = spawners; map.salvage = salvage; map.mud = mud; map.caps = caps;
   map.drop = { x: drop.x + 0.5, y: drop.y + 0.5 };
+  map.zone = land ? land.zone : new Uint8Array(N).fill(1);
+  map.faction = opts.faction ?? 'bugs';
+  map.massifTiles = massifTiles;
   map.band = band; map.fineLvl = Lf; map.corners = findCorners(Lf, FW, FH);
-  buildFine(map);
   map.extract = { x: extract.x + 0.5, y: extract.y + 0.5 };
   map.objectives = objectives;
   map.tanks = tanks;
+  if (opts.props !== false) placeProps(map, seed, { faction: map.faction, padSites, places });
+  else map.props = [];
+  buildFine(map);
   choosePads(map);
   return map;
 }
@@ -563,6 +583,19 @@ export function openMask(m, FW, FH, r) {
   const out = new Uint8Array(m.length);
   for (let i = 0; i < m.length; i++) out[i] = d1[i] <= r ? 1 : 0;
   return out;
+}
+// A strip of one level between two ledges (level 1 between the 0|1 and 1|2 ledges, level 2 between 1|2 and 2|3) is
+// widened or dropped when it is narrower than the minimum: its thin parts join whichever neighbour level is nearer.
+export function cleanBands(Lf, FW, FH, r) {
+  for (let l = 1; l <= 2; l++) {
+    const band = new Uint8Array(Lf.length);
+    for (let i = 0; i < band.length; i++) band[i] = Lf[i] === l ? 1 : 0;
+    const open = openMask(band, FW, FH, r);
+    const up = new Uint8Array(Lf.length), dn = new Uint8Array(Lf.length);
+    for (let i = 0; i < up.length; i++) { up[i] = Lf[i] > l ? 1 : 0; dn[i] = Lf[i] < l ? 1 : 0; }
+    const du = distFrom(up, FW, FH), dd = distFrom(dn, FW, FH);
+    for (let i = 0; i < band.length; i++) if (band[i] && !open[i]) Lf[i] = du[i] <= dd[i] ? l + 1 : l - 1;
+  }
 }
 export function cleanLedges(Lf, FW, FH, r) {
   let prev = null;

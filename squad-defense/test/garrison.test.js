@@ -95,6 +95,8 @@ test('the roster is capped and a full roster refuses the call without spending i
 
 test('troopers leave after their tour', () => {
   const s = make(1);
+  s.op.nextAmbient = 1e9; s.op.nextBreach = 1e9; // an idle squad must survive the whole tour, whatever the map
+
   const pad = s.map.pads[0];
   call(s, pad.x, pad.y);
   idle(s, 400);
