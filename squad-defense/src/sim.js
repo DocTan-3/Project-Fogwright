@@ -17,10 +17,10 @@
 import { hitMult, hitSide, armorOf, SIDE } from './armor.js';
 import { makeRng, rand, randInt, randPick } from './rng.js';
 import {
-  BACKPACKS, BACKPACK_IDS, PACK_DIVS, PACKS, packKey, zeroLoot, DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TIERS, DEFENSE_LEVELS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
+  BACKPACKS, BACKPACK_IDS, PACK_DIVS, PACKS, packKey, zeroLoot, DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TIERS, DEFENSE_LEVELS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, POD_DROP, RULES, SCRAP, STRATAGEMS,
   STRATAGEM_IDS, TICK_RATE, WEAPONS, IMPACT, IMPACT_MASS, PLATE, BIOME_RULES, BIOMES, headcountScale, ATTACHMENTS, PERKS, weaponFor, difficultyLevel, leadOf, JET_STRIKES,
 } from './config.js';
-import { FLOOR, WALL, generateMap, isRock, heightAt, blocksShotAt, solidAt, fireClear } from './map.js';
+import { FLOOR, WALL, generateMap, isRock, heightAt, blocksShotAt, solidAt, fireClear, walkClear } from './map.js';
 import { generateOpMap } from './opmap.js';
 import { choosePads } from './landing.js';
 import { generateWaves } from './waves.js';
@@ -182,8 +182,60 @@ export function createMission(opts) {
     });
   });
   for (const p of state.players) rigGun(p, p.guns[2]);
+  if (opts.pods !== false) planPods(state);
   if (state.players.some((q) => q.teamPerk === 'aerial_survey')) { const q = state.players[0]; state.survey = { x: Math.round(q.x), y: Math.round(q.y), r: 45 }; }
   return state;
+}
+
+// ---- Mission-start drop pods -----------------------------------------------------------------
+// Each soldier gets a landing spot near the start: open ground on the same height level, reachable from
+// the start, clear of ramps, mud, cliffs and the base, and at least POD_DROP.spacing from the other pods.
+// Chosen without the rng, so it never shifts the mission's random stream.
+function podSpot(state, from, placed) {
+  const m = state.map, D = POD_DROP, lvl = heightAt(m, from.x, from.y), R = Math.ceil(D.reach);
+  const cand = [];
+  for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) if (dx * dx + dy * dy <= D.reach * D.reach) cand.push([dx, dy]);
+  cand.sort((a, b) => a[0] * a[0] + a[1] * a[1] - (b[0] * b[0] + b[1] * b[1]) || a[1] - b[1] || a[0] - b[0]);
+  for (const [dx, dy] of cand) {
+    const x = from.x + dx, y = from.y + dy, tx = Math.floor(x), ty = Math.floor(y), k = ty * m.w + tx;
+    if (tx < 1 || ty < 1 || tx >= m.w - 1 || ty >= m.h - 1) continue;
+    if (heightAt(m, x, y) !== lvl) continue;
+    if ((m.ramp && m.ramp[k]) || (m.mud && m.mud[k]) || (m.cliff && m.cliff[k])) continue;
+    if (inBase(state, x, y, 1.2)) continue;
+    let bad = false;
+    for (const [ox, oy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) if (solidAt(m, x + ox, y + oy) || heightAt(m, x + ox, y + oy) !== lvl) { bad = true; break; }
+    if (bad || placed.some((q) => (q.x - x) ** 2 + (q.y - y) ** 2 < D.spacing * D.spacing)) continue;
+    if (!walkClear(m, from.x, from.y, x, y, 0.4)) continue;
+    return { x, y };
+  }
+  return { x: from.x, y: from.y };
+}
+
+function planPods(state) {
+  const D = POD_DROP, n = state.players.length, gap = n > 1 ? Math.min(D.gap, Math.floor(D.maxSpread / (n - 1))) : 0, placed = [];
+  state.players.forEach((p, i) => {
+    const spot = podSpot(state, { x: p.x, y: p.y }, placed);
+    placed.push(spot); p.x = spot.x; p.y = spot.y;
+    const fallAt = D.lead + i * gap, dropAt = fallAt + D.fall, openAt = dropAt + D.hatch;
+    p.pod = { fallAt, dropAt, openAt, readyAt: openAt + D.step, x: spot.x, y: spot.y };
+  });
+}
+
+export const inPod = (state, p) => !!p.pod && state.tick < p.pod.readyAt;
+
+// Events for the three beats (the client draws from the state; these are for sound), and the skip: a
+// player who skips has their own pod land at once. The others carry on.
+function updatePods(state, inputs) {
+  const t = state.tick;
+  for (const p of state.players) {
+    const q = p.pod;
+    if (!q || t > q.readyAt) continue;
+    if (inputs[p.id]?.skip && t < q.readyAt) { q.fallAt = Math.min(q.fallAt, t - 40); q.dropAt = Math.min(q.dropAt, t - 20); q.openAt = Math.min(q.openAt, t); q.readyAt = t + 1; q.skipped = true; }
+    if (t === q.fallAt) state.events.push({ type: 'pod_fall', id: p.id, x: q.x, y: q.y, ticks: q.dropAt - q.fallAt });
+    if (t === q.dropAt) state.events.push({ type: 'pod_land', id: p.id, x: q.x, y: q.y, noise: POD_DROP.noise });
+    if (t === q.openAt) state.events.push({ type: 'pod_open', id: p.id, x: q.x, y: q.y });
+    if (t === q.readyAt) state.events.push({ type: 'pod_out', id: p.id, x: q.x, y: q.y });
+  }
 }
 
 // Start and respawn spots: the 16 tiles in the ring two tiles out from the base edge (no trig).
@@ -319,7 +371,8 @@ export function step(state, inputs = {}) {
   state.tick++;
   refreshCaches(state);
   updateWaves(state);
-  for (const p of state.players) updatePlayer(state, p, inputs[p.id] || {});
+  updatePods(state, inputs);
+  for (const p of state.players) if (!inPod(state, p)) updatePlayer(state, p, inputs[p.id] || {});
   if (state.tick % TICK_RATE === 0) medicAura(state);
   updateDrones(state);
   updateCalls(state);
@@ -1241,7 +1294,7 @@ function actEnemy(state, e) {
   const focused = !(e.calmUntil > state.tick); // stuck enemies ignore targets for a while and just walk
   if (!focused) { /* follow the flow field below */ } else if (def.role === 'ranged') {
     let bd = def.range ** 2;
-    for (const p of state.players) if (p.alive) { const d = dist2(p, e); if (d < bd && lineOfSight(state, e, p, true)) { bd = d; target = { kind: 'player', ref: p }; } }
+    for (const p of state.players) if (p.alive && !inPod(state, p)) { const d = dist2(p, e); if (d < bd && lineOfSight(state, e, p, true)) { bd = d; target = { kind: 'player', ref: p }; } }
     for (const q of state.troopers) if (!q.dead) { const d = dist2(q, e); if (d < bd && lineOfSight(state, e, q, true)) { bd = d; target = { kind: 'trooper', ref: q }; } }
     for (const d of state.devices) if (!d.dead && d.type !== 'tar' && d.type !== 'mine') { const dd = dist2(d, e); if (dd < bd && lineOfSight(state, e, d, true)) { bd = dd; target = { kind: 'device', ref: d }; } }
     const toBase = baseDist(state, e.x, e.y);
@@ -1257,7 +1310,7 @@ function actEnemy(state, e) {
   } else {
     const aggro = def.role === 'melee' ? 3 : 1.4;
     let bd = aggro * aggro;
-    for (const p of state.players) if (p.alive) { const d = dist2(p, e); if (d < bd && lineOfSight(state, e, p)) { bd = d; target = { kind: 'player', ref: p }; } }
+    for (const p of state.players) if (p.alive && !inPod(state, p)) { const d = dist2(p, e); if (d < bd && lineOfSight(state, e, p)) { bd = d; target = { kind: 'player', ref: p }; } }
     for (const q of state.troopers) if (!q.dead) { const d = dist2(q, e); if (d < bd && lineOfSight(state, e, q)) { bd = d; target = { kind: 'trooper', ref: q }; } }
   }
 
@@ -1398,7 +1451,7 @@ function friendlyHit(state, p, dmg, ownerId) {
 const shieldUp = (state, p) => p.shield && p.shield.hp > 0;
 // A raised shield soaks hits that come from the front 120 degrees; sides, rear, blasts and friendly fire go through.
 export function damagePlayer(state, p, dmg, src = null) {
-  if (!p.alive) return;
+  if (!p.alive || inPod(state, p)) return;
   if (src && p.shield && shieldUp(state, p)) {
     const d = norm(src.x - p.x, src.y - p.y);
     if (d.l > 0 && d.x * p.fx + d.y * p.fy >= WEAPONS.shield.shieldDef.arc) {

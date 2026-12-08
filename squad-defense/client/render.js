@@ -15,7 +15,7 @@ import { viewCone, visibleEnemyIds } from '../src/vision.js';
 import { buildMiniTerrain, buildTerrain } from './terrain.js';
 import { createGore } from './gore.js';
 import { BIOME_STRUCTS, drawBiomeStructure } from './biomeart.js';
-import { BIOME_RULES, PLATE } from '../src/config.js';
+import { BIOME_RULES, PLATE, POD_DROP } from '../src/config.js';
 import { drawDroppedBomb, drawFallingShell, drawJetFlyby, jetPose } from './shellfall.js';
 import { drawJet, drawCarrier } from '../art/props.js';
 import { drawTrooper } from '../art/trooper.js';
@@ -57,6 +57,7 @@ export function createRenderer(canvas, mini) {
   // Add ?fixedzoom to the URL to get the old constant zoom back.
   const ZOOM = { enabled: !/fixedzoom/.test(location.search), fill: 0.75, minHalf: 9, maxHalf: 20, ease: 0.06 };
   let zoomHalf = 12; // visible half-height in tiles, eased
+  let shake = null;
   const pendingCalls = new Map(); // call id -> call, to open a pod when it lands
   const lastPos = new Map(); // player id -> [x, y] at the last tick, for walk poses
   const now = () => performance.now() / 1000;
@@ -92,6 +93,7 @@ export function createRenderer(canvas, mini) {
     }
   }
 
+  if (shake && performance.now() < shake.until) { const m = shake.mag * (shake.until - performance.now()) / 260; ox += (Math.random() - 0.5) * 2 * m; oy += (Math.random() - 0.5) * 2 * m; }
   const toScreen = (x, y) => [ox + x * scale, oy + y * scale];
   const toWorld = (sx, sy) => [(sx - ox) / scale, (sy - oy) / scale];
   const onScreen = (x, y, pad = 2) => { const [sx, sy] = toScreen(x, y); return sx > -pad * scale && sy > -pad * scale && sx < W + pad * scale && sy < H + pad * scale; };
@@ -102,6 +104,11 @@ export function createRenderer(canvas, mini) {
     gore.addEvents(state.events);
     for (const e of state.events) {
       if (e.type === 'hit' && e.id != null) flinch.set(e.id, { t: performance.now(), dx: e.dx, dy: e.dy, mag: Math.min(1, 0.35 + e.dmg / 60) });
+      if (e.type === 'pod_land') { // dust ring, flash and a short shake scaled by distance from the camera
+        fx.push({ kind: 'ring', x: e.x, y: e.y, r: 3.2, t: 0, life: 18, color: '#d9c7a0' }); fx.push({ kind: 'ring', x: e.x, y: e.y, r: 1.6, t: 0, life: 10, color: '#fff2c8' });
+        for (let j = 0; j < 10; j++) { const a = j * 0.628 + (e.x % 1); fx.push({ kind: 'dust', x: e.x, y: e.y, vx: Math.cos(a), vy: Math.sin(a), t: 0, life: 26 + (j % 3) * 6 }); }
+        const d = Math.hypot(e.x - cam.x, e.y - cam.y); if (d < 16) shake = { mag: (1 - d / 16) * 7, until: performance.now() + 260 };
+      }
       if (e.type === 'plate') { const n = 5 + (e.lv === 0 ? 2 : 0); for (let j = 0; j < n; j++) { const a = Math.atan2(-e.dy, -e.dx) + (Math.random() - 0.5) * 1.6, sp = 2 + Math.random() * 3; fx.push({ kind: 'shard', x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rot: Math.random() * 6, spin: (Math.random() - 0.5) * 0.9, sz: 0.12 + Math.random() * 0.14, t: 0, life: 22 + Math.random() * 12, color: j % 2 ? '#8a5a43' : '#b07a5e' }); } fx.push({ kind: 'spark', x: e.x, y: e.y, t: 0, life: 6, color: '#ffe0a0' }); }
       else if (e.type === 'deflect') fx.push({ kind: 'spark', x: e.x, y: e.y, t: 0, life: 6, color: '#e8eef5' });
       else if (e.type === 'scrap') fx.push({ kind: 'ring', x: e.x, y: e.y, r: 0.7, t: 0, life: 10, color: LOOT_COLORS[e.res]?.[0] ?? (e.res?.startsWith('pk_') ? '#ffb340' : '#e8c86a') });
@@ -189,6 +196,7 @@ export function createRenderer(canvas, mini) {
     for (const e of state.enemies) if (seen.has(e.id) && onScreen(e.x, e.y)) drawEnemy(e, lerp(e));
     if (PROF) lap('enemies');
     state0 = state;
+    drawPods(state, view);
     for (const p of state.players) drawPlayer(p, lerpP(p), view);
     if (PROF) lap('players');
     for (const t of state.troopers || []) if (onScreen(t.x, t.y)) drawGarrisonTrooper(t, lerp(t));
@@ -430,6 +438,50 @@ export function createRenderer(canvas, mini) {
     }
   }
 
+  // Mission-start drop pods, drawn from the state alone (so every client sees the same thing): a pulsing
+  // landing ring, the capsule falling with a fire trail, the impact, hiss, hatch petals, and the empty pod
+  // left on the ground for a while. The soldier is drawn by drawPlayer once the petals are open.
+  function drawPods(state, view) {
+    const t = now(), tk = state.tick, D = POD_DROP;
+    for (const p of state.players) {
+      const q = p.pod;
+      if (!q || tk > q.readyAt + 420 || !onScreen(q.x, q.y, 6)) continue;
+      const [sx, sy] = toScreen(q.x, q.y);
+      if (tk < q.fallAt) { // landing mark
+        ctx.strokeStyle = 'rgba(255,190,80,0.55)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); circle(sx, sy, 1.5 * scale); ctx.stroke(); ctx.setLineDash([]);
+        continue;
+      }
+      if (tk < q.dropAt) {
+        const k = (tk - q.fallAt) / (q.dropAt - q.fallAt);
+        // ground: the pod's shadow tightens and darkens as it comes in, with the warning ring
+        ctx.strokeStyle = `rgba(255,170,60,${0.35 + 0.4 * k})`; ctx.lineWidth = 2; circle(sx, sy, (1.9 - 0.5 * k) * scale); ctx.stroke();
+        ctx.fillStyle = `rgba(0,0,0,${0.12 + 0.4 * k})`; circle(sx, sy, (1.9 - 0.9 * k) * scale); ctx.fill();
+        // sky: the capsule drops in from up and to the left, big at first, with a re-entry plume behind it
+        const hgt = Math.pow(1 - k, 1.6), px = sx - hgt * scale * 7, py = sy - hgt * scale * 11, z = 1 + hgt * 0.9;
+        for (let i = 22; i >= 0; i--) {
+          const f = i / 22, tx = px - (sx - px) * 0 - f * scale * 6.5 * 0.64 * (1 + hgt), ty = py - f * scale * 6.5 * (1 + hgt);
+          ctx.fillStyle = f < 0.35 ? `rgba(255,${200 - f * 300 | 0},90,${0.75 * (1 - f)})` : `rgba(90,80,74,${0.5 * (1 - f)})`;
+          circle(tx, ty, scale * (0.75 - f * 0.45) * z); ctx.fill();
+        }
+        ctx.fillStyle = `rgba(255,200,120,${0.25 + 0.5 * k})`; circle(px, py, scale * 1.05 * z); ctx.fill(); // heat glow
+        drawStructure(ctx, px, py, art(70) * z, { kind: 'droppod', stage: 'landed', t });
+        if (k > 0.8) { ctx.fillStyle = `rgba(255,240,200,${(k - 0.8) * 3})`; circle(sx, sy, scale * 0.9); ctx.fill(); } // retro-burn flash at touchdown
+        continue;
+      }
+      const age = tk - q.dropAt;
+      const fade = tk > q.readyAt + 360 ? 1 - (tk - q.readyAt - 360) / 60 : 1;
+      ctx.globalAlpha = Math.max(0, fade);
+      if (tk < q.openAt) drawStructure(ctx, sx, sy, art(70), { kind: 'droppod', stage: 'landed', t });
+      else drawStructure(ctx, sx, sy, art(70), { kind: 'droppod', stage: 'open', progress: Math.min(1, (tk - q.openAt) / (D.step * 0.8)), t });
+      // steam from the vents while the capsule cools, before the hatch goes
+      if (tk < q.openAt + 6) for (let i = 0; i < 6; i++) {
+        const a = i * 1.047 + 0.4, r0 = 0.5 + ((t * 0.9 + i * 0.37) % 1) * 1.5, al = 0.4 * (1 - ((t * 0.9 + i * 0.37) % 1)) * Math.min(1, age / 4);
+        ctx.fillStyle = `rgba(235,240,240,${al})`; circle(sx + Math.cos(a) * r0 * scale, sy + Math.sin(a) * r0 * scale - ((t * 0.9 + i * 0.37) % 1) * scale * 0.6, scale * (0.16 + 0.2 * ((t * 0.9 + i * 0.37) % 1))); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
   // reinforcement beacons: a white beacon where it landed, then a red warning circle and the falling pod
   function drawBeacons(state) {
     const t = now(), P = RULES.pod;
@@ -603,6 +655,7 @@ export function createRenderer(canvas, mini) {
     const r = RULES.playerRadius * scale;
     const [pose, progress] = playerPose(p, x, y);
     if (p.extracted) return;
+    if (p.pod && state0 && state0.tick < p.pod.openAt + POD_DROP.step * 0.35) return; // still inside the capsule
     if (!p.alive && p.gibbed) return; // nothing whole left: the gore layer drew the pieces
     const downed = !p.alive && state0 && state0.tick < p.downAt + RULES.downTime;
     if (downed) { // 15 s revive window: a ring that drains amber to red, and the reviver's progress in green
@@ -695,6 +748,10 @@ export function createRenderer(canvas, mini) {
       const [sx, sy] = toScreen(f.x, f.y);
       const m = Math.max(f.r || 0, 8) * scale + 20; // effects fully off screen still age, but are not drawn
       if (sx < -m || sy < -m || sx > W + m || sy > H + m) continue;
+      if (f.kind === 'dust') { // soft ground dust pushed out by the landing
+        ctx.globalAlpha = 0.5 * (1 - k); ctx.fillStyle = '#b8a888';
+        circle(sx + f.vx * k * scale * 2.4, sy + f.vy * k * scale * 2.4, scale * (0.35 + 0.7 * k)); ctx.fill(); ctx.globalAlpha = 1; continue;
+      }
       if (f.kind === 'pod') {
         ctx.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3;
         drawStructure(ctx, sx, sy, art(70), { kind: 'droppod', stage: 'open', progress: Math.min(1, k * 2.5), t: now() });

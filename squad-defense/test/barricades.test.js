@@ -5,7 +5,7 @@ import { BOT_BARRICADES, botBarricadeOk } from '../src/bots.js';
 import { deploySpots, createMission } from '../src/sim.js';
 import { buildSquad } from '../src/mission.js';
 
-const defense = (seed = 'bar') => createMission({ seed, mode: 'defense', difficulty: 2, players: buildSquad(seed, 4, { level: 20 }) });
+const defense = (seed = 'bar') => createMission({ pods: false, seed, mode: 'defense', difficulty: 2, players: buildSquad(seed, 4, { level: 20 }) });
 const dep = STRATAGEMS.barricades.deploy;
 
 test('a barricade line runs across the direction it was thrown, whichever way that is', () => {

@@ -9,6 +9,14 @@ export const JET_LEAD = 30; // ticks from the jet entering the view to the first
 export const leadOf = (id) => (JET_STRIKES.includes(id) ? JET_LEAD : STRIKE_LEAD);
 export const sec = (s) => Math.round(s * TICK_RATE);
 
+// Mission-start landing: every soldier (bots too) drops in a personal pod. All times in ticks; the sim holds
+// the soldier (no input, untargetable) until readyAt, so every client sees the same thing from the state alone.
+export const POD_DROP = {
+  lead: sec(0.5), fall: sec(1.4), hatch: sec(0.8), step: sec(0.7), // first pod starts after lead; falls; hatch opens; soldier steps out
+  gap: sec(0.25), maxSpread: sec(1.5), // pods come down one after another, never more than maxSpread apart in total
+  spacing: 3.4, reach: 10, noise: 14, // min tile distance between pods, search radius, tiles bugs hear a landing from
+};
+
 export const RULES = {
   mapW: 48,
   mapH: 36,

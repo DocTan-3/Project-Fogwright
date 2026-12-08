@@ -8,7 +8,7 @@ import { solidAt, heightAt, FS } from '../src/map.js';
 // inside rock or a cliff, and nobody may change height level except on a ramp tile (what the art shows as a slope).
 test('movers never end up inside rock and only change level on ramps', () => {
   for (const seed of ['m1', 'm2', 'm3']) {
-    const s = createMission({ seed, mode: 'op', players: buildSquad(seed, 4) });
+    const s = createMission({ pods: false, seed, mode: 'op', players: buildSquad(seed, 4) });
     const m = s.map;
     const last = new Map();
     let moved = 0;

@@ -38,6 +38,7 @@ export function cleanInput(m) {
   if (m.reload) edges.reload = true;
   if (m.interact) edges.interact = true;
   if (m.ready) edges.ready = true;
+  if (m.skip) edges.skip = true; // skip your own drop-pod landing
   if (m.boost) edges.boost = true; // Wing Pack
   if (m.pack) edges.pack = true; // Heron drone
   if (Number.isInteger(m.slot) && m.slot >= 0 && m.slot < 3) edges.slot = m.slot; // 1 primary, 2 secondary, 3 support weapon

@@ -8,7 +8,7 @@ import { makeInputs, traits } from '../src/bots.js';
 import { buildSquad } from '../src/mission.js';
 import { playerSees, visibleEnemyIds } from '../src/vision.js';
 
-const op = (seed, size = 4, human = null) => createMission({ seed, mode: 'op', players: buildSquad(seed, size, human) });
+const op = (seed, size = 4, human = null) => createMission({ pods: false, seed, mode: 'op', players: buildSquad(seed, size, human) });
 function run(state, ticks, human = null) {
   for (let i = 0; i < ticks && !state.result; i++) step(state, makeInputs(state, human ? { 1: human(state) } : {}));
   return state;
@@ -145,7 +145,7 @@ test('personalities are data, and they change how a squad plays', () => {
   }
   const make = (pers) => {
     const players = buildSquad('pers', 4).map((p) => ({ ...p, personality: pers }));
-    return createMission({ seed: 'pers', mode: 'op', players });
+    return createMission({ pods: false, seed: 'pers', mode: 'op', players });
   };
   const a = run(make('hothead'), 1200);
   const b = run(make('careful'), 1200);

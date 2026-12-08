@@ -326,6 +326,7 @@ let banner = { text: '', sub: '', until: 0 };
 let lastSeed = '', lastSize = 4, lastMode = 'op';
 let breachShownUntil = 0;
 // online play: the host server runs the mission; this page sends inputs and draws snapshots
+let missionBanner = () => {}; // shown once your own pod lets you out
 let online = null; // { net, you, snapMs, snapAt, inputAcc }
 
 function deploy(seed, size, mode, sb = false) {
@@ -345,8 +346,10 @@ function deploy(seed, size, mode, sb = false) {
   hub.stop(); closePanel();
   $('menu').classList.add('hidden'); $('over').classList.add('hidden'); $('pause').classList.add('hidden');
   $('hud').classList.remove('hidden');
-  if (mode === 'op') showBanner('Boots on the ground', 'Finish the objectives, then reach the landing zone. Only scrap you carry out counts.', 4);
-  else showBanner('Dig in', 'Call in mines, barricades and sentries (number keys) before the wave. Bugs come from the pulsing hives. Enter starts the wave early.', 6);
+  if (sb || lab) { for (const p of state.players) delete p.pod; } // sandbox and lab start on foot
+  missionBanner = () => (mode === 'op' ? showBanner('Boots on the ground', 'Finish the objectives, then reach the landing zone. Only scrap you carry out counts.', 4)
+    : showBanner('Dig in', 'Call in mines, barricades and sentries (number keys) before the wave. Bugs come from the pulsing hives. Enter starts the wave early.', 6));
+  if (!human.pod) missionBanner();
   requestAnimationFrame(frame);
 }
 
@@ -382,7 +385,8 @@ function startOnline(m, net) {
   hub.stop(); closePanel(); lobby.hide();
   $('menu').classList.add('hidden'); $('over').classList.add('hidden'); $('pause').classList.add('hidden');
   $('hud').classList.remove('hidden');
-  showBanner('Boots on the ground', 'Finish every objective (under the map), then reach the landing zone. Your squad is in the same mission.', 7);
+  missionBanner = () => showBanner('Boots on the ground', 'Finish every objective (under the map), then reach the landing zone. Your squad is in the same mission.', 7);
+  if (!human.pod) missionBanner();
   requestAnimationFrame(frame);
 }
 
@@ -529,6 +533,7 @@ function humanInput() {
     ax, ay, fire: mouse.down && !ring.open,
     ...pending,
   };
+  if (human.pod && state.tick < human.pod.readyAt && (mouse.down || keys.has('Space') || keys.has('Enter') || pending.interact)) inp.skip = true; // skip your own landing
   pending = {};
   return inp;
 }
@@ -617,6 +622,8 @@ function announce(s) {
     else if (e.type === 'player_down' && e.id !== human.id && human.alive) showBanner('Squadmate down', 'Stand next to them and press E (3 s) to revive.', 3);
     else if (e.type === 'player_gib' && e.id !== human.id && human.alive) showBanner('Squadmate killed outright', 'Hold Q, pick Reinforce, throw a beacon.', 3);
     else if (e.type === 'pod_impact') showBanner('Drop pod landed', '', 1);
+    else if (e.type === 'pod_fall' && e.id === human.id) showBanner('Dropping in', 'Space or click skips the landing', 2.4);
+    else if (e.type === 'pod_out' && e.id === human.id) missionBanner();
   }
 }
 

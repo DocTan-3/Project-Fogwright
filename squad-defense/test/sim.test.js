@@ -12,15 +12,15 @@ function run(state, ticks) {
 }
 
 test('same seed and inputs give the same mission, tick for tick', () => {
-  const a = run(createMission({ seed: 'det', players: buildSquad('det', 4) }), 3000);
-  const b = run(createMission({ seed: 'det', players: buildSquad('det', 4) }), 3000);
+  const a = run(createMission({ pods: false, seed: 'det', players: buildSquad('det', 4) }), 3000);
+  const b = run(createMission({ pods: false, seed: 'det', players: buildSquad('det', 4) }), 3000);
   assert.equal(stateHash(a), stateHash(b));
-  const c = run(createMission({ seed: 'det2', players: buildSquad('det2', 4) }), 3000);
+  const c = run(createMission({ pods: false, seed: 'det2', players: buildSquad('det2', 4) }), 3000);
   assert.notEqual(stateHash(a), stateHash(c));
 });
 
 test('a serialized state resumes identically (what a server would send or store)', () => {
-  const a = run(createMission({ seed: 'snap', players: buildSquad('snap', 4) }), 1500);
+  const a = run(createMission({ pods: false, seed: 'snap', players: buildSquad('snap', 4) }), 1500);
   const b = JSON.parse(serialize(a));
   b._dirty = true;
   run(a, 1500); run(b, 1500);
@@ -43,7 +43,7 @@ test('modifiers apply: health, frags, cooldowns, healing aura', () => {
     { mods: { ...DEFAULT_MODS } },
     { mods: { ...DEFAULT_MODS, aura: 3 } },
   ];
-  const s = createMission({ seed: 'mods', players });
+  const s = createMission({ pods: false, seed: 'mods', players });
   const [a, eng, c, med] = s.players;
   assert.equal(a.maxHp, RULES.playerHp + 20);
   assert.equal(a.items.find((i) => i.id === 'frag').charges, 5);

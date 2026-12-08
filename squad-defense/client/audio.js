@@ -117,6 +117,37 @@ export function createSfx() {
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.35 * loud, t0 + dur * 0.8); g.gain.linearRampToValueAtTime(0, t0 + dur);
     o.connect(f); f.connect(g); g.connect(cats.explosions); o.start(t0); o.stop(t0 + dur + 0.02);
   }
+  // ---- drop pod landing: synthesized (no recordings yet) ----
+  let noiseBuf = null;
+  const noiseSrc = (dur) => {
+    if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.start(ctx.currentTime); s.stop(ctx.currentTime + dur + 0.05); return s;
+  };
+  const podLoud = (e, me) => (me ? Math.max(0.12, 1 - Math.hypot(e.x - me.x, e.y - me.y) / 38) ** 1.4 : 0.6);
+  function podSound(e, me) {
+    if (!ctx || ctx.state !== 'running') return;
+    const loud = e.id === me?.id ? 1 : podLoud(e, me), t0 = ctx.currentTime, out = cats.explosions;
+    const env = (g, peak, a, dur) => { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + a); g.gain.exponentialRampToValueAtTime(0.0002, t0 + dur); };
+    if (e.type === 'pod_fall') { // roaring descent: band-passed noise rising in pitch and level
+      const dur = Math.max(0.5, e.ticks / TICK_RATE), n = noiseSrc(dur), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(260, t0); f.frequency.exponentialRampToValueAtTime(1500, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.5 * loud, t0 + dur * 0.92); g.gain.linearRampToValueAtTime(0, t0 + dur);
+      n.connect(f); f.connect(g); g.connect(out);
+    } else if (e.type === 'pod_land') { // thump: falling sine plus a short burst of low-passed noise
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(95, t0); o.frequency.exponentialRampToValueAtTime(34, t0 + 0.4);
+      env(g, 0.9 * loud, 0.01, 0.55); o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + 0.6);
+      const n = noiseSrc(0.5), f = ctx.createBiquadFilter(), g2 = ctx.createGain(); f.type = 'lowpass'; f.frequency.setValueAtTime(1800, t0); f.frequency.exponentialRampToValueAtTime(220, t0 + 0.45);
+      env(g2, 0.7 * loud, 0.008, 0.5); n.connect(f); f.connect(g2); g2.connect(out);
+    } else if (e.type === 'pod_open') { // pressure hiss, then the hatch clank
+      const n = noiseSrc(0.9), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'highpass'; f.frequency.value = 3200;
+      env(g, 0.28 * loud, 0.05, 0.85); n.connect(f); f.connect(g); g.connect(out);
+      for (const [dt, fr] of [[0.05, 420], [0.17, 310]]) { // two hard metallic knocks
+        const o = ctx.createOscillator(), og = ctx.createGain(), bp = ctx.createBiquadFilter(); o.type = 'square'; o.frequency.value = fr; bp.type = 'bandpass'; bp.frequency.value = fr * 2.1; bp.Q.value = 4;
+        og.gain.setValueAtTime(0.0001, t0 + dt); og.gain.exponentialRampToValueAtTime(0.35 * loud, t0 + dt + 0.005); og.gain.exponentialRampToValueAtTime(0.0002, t0 + dt + 0.16);
+        o.connect(bp); bp.connect(og); og.connect(out); o.start(t0 + dt); o.stop(t0 + dt + 0.2);
+      }
+    }
+  }
   // how loud a sound at (x, y) is for the listener
   const loudness = (me, who, range) => {
     if (!me || !who || who === me) return 1;
@@ -363,6 +394,7 @@ export function createSfx() {
       if (!ctx) return;
       cur.me = me;
       if (e.type === 'shell_fall') { whistle(e, me); return; }
+      if (e.type === 'pod_fall' || e.type === 'pod_land' || e.type === 'pod_open') { podSound(e, me); return; }
       if (e.type === 'item_used') { say('grenade_out', players.find((p) => p.id === e.id)); return; }
       if (e.type === 'player_down') { say('medic', players.find((p) => p.id === e.id), (st) => !st.players.find((p) => p.id === e.id)?.alive); return; } // dropped if they were revived already
       if (e.type === 'bug_attack') { if (ok('atk', 90)) { const big = ['heavy', 'boss'].includes(ENEMIES[e.bug]?.role); play(big ? ['bug_low', 0.6, 1] : [Math.random() < 0.4 ? 'bug_alien1' : 'bug_attack', 0.55, bugRate(e.bug)], bugLoud(me, e)); } return; }
