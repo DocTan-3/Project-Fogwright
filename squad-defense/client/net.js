@@ -20,7 +20,7 @@ export function playUrl(address) {
     return `${secure ? 'wss' : 'ws'}://${host}/play`;
   }
   const l = globalThis.location;
-  if (l && /^https?:$/.test(l.protocol)) return `${l.protocol === 'https:' ? 'wss' : 'ws'}://${l.host}/play`;
+  if (l && /^https?:$/.test(l.protocol)) return `${l.protocol === 'https:' ? 'wss' : 'ws'}://${l.host}${l.pathname.replace(/[^/]*$/, '')}play`; // pathname: the relay serves the game under /h/<id>/
   return null;
 }
 
@@ -48,7 +48,9 @@ export function connect(url, handlers) {
 // The lobby card: name, host or join with a code, the room with ready marks, and Start for the host.
 // hooks: { getBuild(), onStart(m), onSnap(m), onClose(), onBack() }
 export function createLobby(el, hooks) {
-  let net = null, lobby = null, myId = null, err = '', busy = false;
+  let net = null, lobby = null, myId = null, err = '', busy = false, friendLink = '';
+  // On the host's own PC the exe knows the internet link; anywhere else this simply fails and nothing shows.
+  fetch('/info').then((r) => (r.ok ? r.json() : {})).then((i) => { if (i.link) { friendLink = i.link; if (lobby) view(); } }).catch(() => {});
   const q = (s) => el.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const defaultAddress = () => (playUrl('') ? '' : 'localhost:8080');
@@ -74,10 +76,12 @@ export function createLobby(el, hooks) {
     const lead = lobby.leader === myId;
     const sizes = [4, 8, 12];
     const all = lobby.members.every((m) => m.ready);
-    const link = `${location.origin?.startsWith('http') ? location.origin : ''}/#join=${lobby.code}`;
+    const link = `${location.origin?.startsWith('http') ? location.origin + location.pathname.replace(/[^/]*$/, '') : ''}#join=${lobby.code}`;
+    const flink = lead && friendLink ? `${friendLink}#join=${lobby.code}` : '';
     el.innerHTML = `<div class="card lobbycard">
       <h1>Room <span class="roomcode">${lobby.code}</span></h1>
-      <p class="sub">Friends open the same page address, press Join and type <b>${lobby.code}</b>${link.startsWith('/') ? '' : ` (or open <span class="dim">${esc(link)}</span>)`}.</p>
+      ${flink ? `<p class="sub">Send friends this link. It works from anywhere, they just open it${' '}(code <b>${lobby.code}</b>):</p><p><input id="lbFriend" readonly size="44" value="${esc(flink)}"> <button id="lbCopy" type="button" class="ghost">Copy</button></p>`
+        : `<p class="sub">Friends open the same page address, press Join and type <b>${lobby.code}</b>${link.startsWith('/') ? '' : ` (or open <span class="dim">${esc(link)}</span>)`}.</p>`}
       <table><tr><th>Player</th><th>Level</th><th></th></tr>
         ${lobby.members.map((m) => `<tr><td>${esc(m.name)}${m.id === lobby.leader ? ' <span class="mk">host</span>' : ''}${m.id === myId ? ' <span class="dim">(you)</span>' : ''}</td><td>L${m.level}</td><td>${m.ready ? '<b style="color:#58f0a0">Ready</b>' : '<span class="dim">not ready</span>'}</td></tr>`).join('')}
         ${Array.from({ length: Math.max(0, lobby.maxHumans - lobby.members.length) }, () => '<tr><td class="dim">open seat</td><td></td><td></td></tr>').join('')}
@@ -94,6 +98,7 @@ export function createLobby(el, hooks) {
       for (const b of el.querySelectorAll('#lbSize button')) b.onclick = () => net.send({ t: 'settings', settings: { size: Number(b.dataset.n) } });
     } else q('#lbReady').onclick = () => { net.send({ t: 'build', build: hooks.getBuild() }); net.send({ t: 'ready', ready: !me?.ready }); };
     q('#lbLeave').onclick = () => { leave(); view(); };
+    if (q('#lbCopy')) q('#lbCopy').onclick = () => { const i = q('#lbFriend'); i.select(); try { navigator.clipboard.writeText(i.value); q('#lbCopy').textContent = 'Copied'; } catch { document.execCommand?.('copy'); } };
   }
 
   async function go(first) {

@@ -2,16 +2,16 @@
 // host's browser, and an optional free internet tunnel (Cloudflare quick tunnel, if installed).
 import { spawn } from 'node:child_process';
 
-export function banner({ port, lan, tunnelUrl, tunnelWanted }) {
+export function banner({ port, lan, tunnelUrl, tunnelWanted, relay }) {
   const L = [
     '',
     '  SQUAD DEFENSE host',
     '  ------------------------------------------------------------',
     `  You (this PC):          http://localhost:${port}`,
     ...(lan.length ? lan.map((u) => `  Friends on your Wi-Fi:  ${u}`) : ['  Friends on your Wi-Fi:  (no network found)']),
-    tunnelUrl ? `  Friends over internet:  ${tunnelUrl}` : tunnelWanted ? '  Internet tunnel:        could not start (see above)' : '  Internet tunnel:        not started (run with --tunnel, needs cloudflared)',
+    relay ? '  Friends over internet:  link is printed above once connected' : tunnelUrl ? `  Friends over internet:  ${tunnelUrl}` : tunnelWanted ? '  Internet tunnel:        could not start (see above)' : '  Internet tunnel:        not started (run with --tunnel, needs cloudflared)',
     '  ------------------------------------------------------------',
-    '  Open your address, press Host a game, and send friends the address plus the 4-letter room code.',
+    relay ? '  Press Host a game. The room screen shows the link to send your friends.' : '  Open your address, press Host a game, and send friends the address plus the 4-letter room code.',
     '  Keep this window open while you play. Close it to stop the game.',
     '',
   ];

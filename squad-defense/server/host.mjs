@@ -19,7 +19,7 @@ export function lanAddresses() {
 }
 
 // getHtml(): the game page as a string. port 0 picks a free port (tests). Returns { port, close, rooms }.
-export function startHost({ port = 8080, getHtml, log = () => {}, snapEvery = 2, bind = '0.0.0.0' }) {
+export function startHost({ port = 8080, getHtml, log = () => {}, snapEvery = 2, bind = '0.0.0.0', info = () => ({}) }) {
   const rooms = new Map();
   const conns = new Map(); // id -> { ws, room, name }
   let nextId = 1;
@@ -34,6 +34,10 @@ export function startHost({ port = 8080, getHtml, log = () => {}, snapEvery = 2,
     } else if (url === '/health') {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ ok: true, protocol: PROTOCOL, rooms: rooms.size }));
+    } else if (url === '/info') { // only the host's own browser may read it (it holds the friend link)
+      const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) && !req.headers['x-forwarded-for'];
+      res.writeHead(local ? 200 : 403, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      res.end(JSON.stringify(local ? info() : {}));
     } else { res.writeHead(404); res.end('Not found'); }
   });
 

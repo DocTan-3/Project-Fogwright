@@ -12,6 +12,11 @@ Keep the window open while you play; close it to stop the game.
 Progress and loadouts stay in each player's own browser.
 
 PLAYING OVER THE INTERNET (friend is not on your Wi-Fi)
+Easiest, no setup: if the window shows "Friends over internet: https://..." you are connected to the relay.
+  Press Host a game: the room screen shows a link with a Copy button. Send that link to your friend.
+  They open it, type a name, press Ready. The link is the same every time you host.
+  If the window says it cannot connect, check your internet and use one of the options below.
+Older options if the relay is down:
 Option 1, the window's "Y" question: type Y and press Enter. It downloads a free Cloudflare tunnel tool once
   and prints a link like https://something.trycloudflare.com . Send friends that link. If it fails, the
   window now says why (blocked by antivirus, no internet, etc).
