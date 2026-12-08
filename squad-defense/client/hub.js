@@ -70,7 +70,7 @@ const OLD_STATIONS = [
   { id: 'armory', room: 'armory', name: 'Armory', hint: 'Weapons and items', x: 1350, y: 1110, go: 'loadout:weapons', deck: 'armory', hit: [1230, 1000, 240, 70] },
   { id: 'support', room: 'support', name: 'Support Console', hint: 'Support calls', x: 1930, y: 1138, go: 'loadout:support', deck: 'drop', hit: [1860, 990, 140, 100] },
   { id: 'quarters', room: 'quarters', name: 'Quarters', hint: 'Armor and implants', x: 2470, y: 1140, go: 'loadout:gear', hit: [2260, 1176, 420, 40] },
-  { id: 'bridge', room: 'bridge', name: 'Mission Table', hint: 'Choose a mission', x: 3050, y: 862, go: 'mission', deck: 'bridge', hit: [3000, 720, 120, 80] },
+  { id: 'bridge', room: 'bridge', name: 'Mission Table', hint: 'Pick a galaxy and planet', x: 3050, y: 862, go: 'map', deck: 'bridge', hit: [3000, 720, 120, 80] },
 ];
 export const STATIONS = OLD_STATIONS.map((s) => { const [x, y] = tfPt(s.room, s.x, s.y); return { ...s, x, y, hit: tfRect(s.room, s.hit) }; });
 // Furniture you cannot walk through (rects). Old ones are carried into the new rooms; new rooms list their own below.

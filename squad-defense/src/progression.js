@@ -474,14 +474,14 @@ export function missionXp(summary) {
   if (summary.extracted) xp += XP.extracted;
   return xp;
 }
-export function applyMission(profile, summary) {
-  const xp = Math.round(missionXp(summary) * (1 + xpBonus(profile)));
+export function applyMission(profile, summary, rewardMult = 1) {
+  const xp = Math.round(missionXp(summary) * (1 + xpBonus(profile)) * rewardMult);
   const before = profile.level;
   profile.xp += xp;
   while (profile.level < MAX_LEVEL && profile.xp >= xpToNext(profile.level)) { profile.xp -= xpToNext(profile.level); profile.level++; }
   if (profile.level >= MAX_LEVEL) profile.xp = 0;
   const banked = {};
-  if (summary.extracted) for (const r of RESOURCE_IDS) { const v = summary.loot?.[r] ?? 0; if (v) { profile.bank[r] += v; banked[r] = v; } }
+  if (summary.extracted) for (const r of RESOURCE_IDS) { const v = Math.round((summary.loot?.[r] ?? 0) * rewardMult); if (v) { profile.bank[r] += v; banked[r] = v; } }
   profile.missions++;
   if (summary.result === 'win') profile.wins++;
   return { xp, levelsGained: profile.level - before, banked, newSlots: supportSlotsFor(profile.level) - supportSlotsFor(before) };

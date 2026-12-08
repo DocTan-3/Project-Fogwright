@@ -28,6 +28,8 @@ import { renderTreeMap } from './tree.js';
 import { applySnapshot } from '../src/net/shared.js';
 import { createLobby } from './net.js';
 import { createTouch } from './touch.js';
+import { createDeploy } from './deploy.js';
+import { rewardMult } from '../src/galaxy.js';
 import { autoStart, createGovernor, saveQuality, savedQuality } from './quality.js';
 
 const $ = (id) => document.getElementById(id);
@@ -266,6 +268,7 @@ function renderMenuMore() {
 const TITLES = { home: 'Drop pods', loadout: 'Loadout', mission: 'Mission planning', ship: 'Ship', help: 'Controls' };
 const SUB_TITLES = { 'ship:skills': 'Neural Core', 'ship:rnd': 'R&D Lab', 'ship:decks': 'Engineering', 'loadout:weapons': 'Armory', 'loadout:support': 'Support console', 'loadout:gear': 'Quarters' };
 function go(target) {
+  if (target === 'map') { closePanel(); deployUI.open(); hub.pause(true); return; }
   const [name, sub] = target === 'deploy' ? ['home'] : target.split(':');
   $('panelTitle').textContent = SUB_TITLES[target] ?? TITLES[name] ?? name;
   for (const sec of document.querySelectorAll('#panel .tab')) sec.classList.toggle('hidden', sec.id !== `tab-${name}`);
@@ -305,6 +308,14 @@ const hub = createHub($('hub'), {
     if (s) { b.textContent = `E · ${s.name}: ${s.hint}`; b.onclick = () => go(s.go); }
   },
 });
+let currentRun = null;
+const deployUI = createDeploy($('deployMap'), {
+  getProfile: () => profile,
+  getDifficulty: () => choice.difficulty,
+  onClose: () => { hub.pause(false); },
+  onLaunch: (run, o) => { currentRun = run; choice.mode = o.mode; choice.difficulty = o.difficulty; deploy(o.seed, choice.size, o.mode, false, { biomeOnly: o.biomeOnly, keepRun: true }); },
+});
+globalThis.SD_DEPLOY = deployUI; // browser tests
 $('resetProfile').onclick = () => {
   if (!confirm('Reset your profile? Level, skills, research and resources go back to a new cadet.')) return;
   profile = newProfile(); saveProfile(profile); choice.primary = choice.secondary = null; choice.items = ['frag']; choice.stratagems = []; renderMenu();
@@ -321,19 +332,20 @@ let human = null;
 let prev = new Map();
 let acc = 0, last = 0, paused = false, running = false;
 let banner = { text: '', sub: '', until: 0 };
-let lastSeed = '', lastSize = 4, lastMode = 'op';
+let lastSeed = '', lastSize = 4, lastMode = 'op', lastExtra = {};
 let breachShownUntil = 0;
 // online play: the host server runs the mission; this page sends inputs and draws snapshots
 let missionBanner = () => {}; // shown once your own pod lets you out
 let online = null; // { net, you, snapMs, snapAt, inputAcc }
 
-function deploy(seed, size, mode, sb = false) {
+function deploy(seed, size, mode, sb = false, extra = {}) {
+  lastExtra = extra; if (!extra.keepRun) currentRun = null;
   lastOnline = false; sandbox = sb; $('sbx').classList.toggle('hidden', !sb);
   const build = fitChoice();
   saveChoice(choice);
   lastSeed = seed; lastSize = size; lastMode = mode;
   const players = buildSquad(seed, size, { ...build, name: 'You' });
-  state = createMission({ seed, mode, difficulty: choice.difficulty, players });
+  state = createMission({ seed, mode, difficulty: choice.difficulty, players, biomeOnly: extra.biomeOnly });
   renderer.reset(); hintsSeen.clear(); $('hint').classList.add('faded');
   $('obj').classList.toggle('hidden', mode !== 'op' && !(state.sides && (state.sides.outposts.length || state.sides.turrets.length)));
   $('mini').classList.remove('hidden');
@@ -352,7 +364,7 @@ function deploy(seed, size, mode, sb = false) {
 }
 
 $('deploy').onclick = () => deploy(randomSeed(), choice.size, choice.mode);
-$('again').onclick = () => { if (lastOnline) { $('over').classList.add('hidden'); lobby.showRoom(); } else deploy(lastSeed, lastSize, lastMode); };
+$('again').onclick = () => { if (lastOnline) { $('over').classList.add('hidden'); lobby.showRoom(); } else deploy(lastSeed, lastSize, lastMode, false, { ...lastExtra, keepRun: true }); };
 
 // ---- Online play -----------------------------------------------------------------
 let lastOnline = false;
@@ -740,12 +752,19 @@ function gameOver() {
   $('overTitle').textContent = s.result === 'win' ? 'Extracted' : 'Mission failed'; $('overTitle').classList.toggle('fail', s.result !== 'win');
   const sum = missionSummary(s, human);
   const was = rankFor(profile.level);
-  const res = applyMission(profile, sum);
+  let fin = null, rmult = 1;
+  if (currentRun && !lastOnline) { fin = deployUI.finish(currentRun, s.result === 'win'); rmult = rewardMult(currentRun.difficulty, currentRun.last, fin.chainDone); }
+  const res = applyMission(profile, sum, rmult);
   saveProfile(profile);
   const lost = !sum.extracted ? fmtRes(sum.loot) : '';
   const lines = [`+${res.xp} XP${res.levelsGained ? ` · <span class="up">Level ${profile.level}!</span> ${res.levelsGained} new skill point${res.levelsGained === 1 ? '' : 's'}` : ''}`];
   if (rankFor(profile.level) !== was) lines.push(`<span class="up">Promoted to ${rankFor(profile.level)}</span>`);
   if (res.newSlots) lines.push(`<span class="up">New support slot opened</span>`);
+  if (fin && rmult > 1) lines.push(`Rewards x${rmult.toFixed(2)} (${DIFFICULTY_NAMES[currentRun.difficulty]}${fin.chainDone ? ', chain cleared' : ''})`);
+  if (fin && s.result === 'win') {
+    const pl = currentRun.planet;
+    lines.push(fin.chainDone ? `<span class="up">${pl.kind === 'campaign' ? `Order complete: ${pl.orderName}.` : `${pl.name} cleared.`}${fin.galaxyOpened ? ` ${fin.galaxyOpened.name} is open.` : ''}</span>` : `Chain: mission ${currentRun.index + 1} of ${pl.chain.length} cleared. Next drop is ready at the Mission Table.`);
+  } else if (fin) lines.push('The chain does not advance on a loss. Launch again from the Mission Table.');
   const got = fmtRes(res.banked);
   lines.push(got ? `Banked on the ship: ${got}` : 'Nothing banked.');
   if (lost) lines.push(`Lost with you: ${lost} (loot only counts if you extract)`);
