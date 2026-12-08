@@ -14,7 +14,7 @@
 // Levels: off (nothing, the old puff only), low (kills only, small caps), high (hits, kills, gibs, trails).
 
 import { ENEMIES } from '../src/config.js';
-import { SCHEMES, drawBug } from '../art/bugs.js';
+import { SCHEMES, drawBug, GAME_BUG_ART } from '../art/bugs.js';
 import { heightAt, solidAt } from '../src/map.js';
 
 const TAU = Math.PI * 2;
@@ -34,6 +34,10 @@ const ICHOR = {
   warrior: ['#5a8a28', '#253f11', '#9ccb5c'],
   spitter: ['#93a826', '#434c10', '#c6d462'],
   ravager: ['#476b22', '#1f3510', '#7fae46'],
+  plated_warrior: ['#5a8a28', '#253f11', '#9ccb5c'],
+  stalker: ['#6f9a32', '#2f4a17', '#a9cf6c'],
+  bile_spitter: ['#93a826', '#434c10', '#c6d462'],
+  bulwark: ['#476b22', '#1f3510', '#7fae46'],
   broodmother: ['#a35fd6', '#4a2468', '#e0b0ff'],
   nest: ['#b0507f', '#5a2040', '#ffb0d6'],
 };
@@ -267,7 +271,7 @@ export function createGore() {
     const dim = Math.ceil(size * 1.9);
     const c = document.createElement('canvas'); c.width = c.height = dim;
     const x = c.getContext('2d');
-    drawBug(x, dim / 2, dim / 2, size, { kind: type, pose: 'dead', facing: ((bucket + 0.5) / BUCKETS) * TAU, t: 0, seed: variant * 7 + 3, hp: 0 });
+    drawBug(x, dim / 2, dim / 2, size, { kind: GAME_BUG_ART[type] ?? type, pose: 'dead', facing: ((bucket + 0.5) / BUCKETS) * TAU, t: 0, seed: variant * 7 + 3, hp: 0 });
     // a dead bug is duller and flatter than a live one
     x.globalCompositeOperation = 'source-atop';
     x.fillStyle = burnt ? 'rgba(14,9,6,0.62)' : 'rgba(20,12,6,0.26)';

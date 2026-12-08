@@ -5,7 +5,7 @@
 // out of the ground near the squad every so often (with a short warning), and everything escalates
 // with "heat", which rises over time and with every objective the squad touches or completes.
 
-import { ELITE, ENEMIES, LOOT, OPS, SCRAP, TICK_RATE, headcountScale } from './config.js';
+import { ELITE, ENEMIES, LOOT, OPS, SCRAP, TICK_RATE, headcountScale, levelRoster, swapForLevel } from './config.js';
 import { rand, randInt, randWeighted } from './rng.js';
 import { FLOOR } from './map.js';
 import { setupBiomes, updateBiomes, onBiomeKill } from './biomes.js';
@@ -256,11 +256,8 @@ function eliteRoll(state) {
 }
 
 function pickType(state, breach) {
-  const h = state.op.heat;
-  const w = [['skitter', breach ? 3 : 5], ['warrior', 4]];
-  if (h >= 2) w.push(['spitter', 2 + h * 0.2]);
-  if (h >= 3) w.push(['ravager', 0.8 + h * 0.15]);
-  return randWeighted(state.rng, w);
+  const level = state.level;
+  return swapForLevel(randWeighted(state.rng, levelRoster(level, state.op.heat, breach)), level, () => rand(state.rng));
 }
 
 // open ground between dMin and dMax tiles from `from`, reachable by bugs, not right next to a player

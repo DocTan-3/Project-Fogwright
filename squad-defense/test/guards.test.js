@@ -107,3 +107,16 @@ test('taking an outpost drops a working turret there that shoots bugs', () => {
   assert.ok(Math.hypot(t.x - o.x, t.y - o.y) < 2);
   assert.equal(s.sides.dropIns.length, 1);
 });
+
+test('difficulty adds and swaps bug types but never changes a type', async () => {
+  const { levelRoster, swapForLevel, ENEMIES } = await import('../src/config.js');
+  const types = (lv) => new Set(levelRoster(lv, 8, false).map(([t]) => t));
+  assert.deepEqual([...types(1)].sort(), ['skitter', 'spitter', 'warrior']);
+  assert.ok(types(2).has('ravager') && !types(2).has('stalker'));
+  assert.ok(types(3).has('stalker') && !types(3).has('bulwark'));
+  assert.ok(types(4).has('bulwark') && types(5).has('bulwark'));
+  assert.equal(swapForLevel('warrior', 1, () => 0), 'warrior');
+  assert.equal(swapForLevel('spitter', 4, () => 0), 'bile_spitter');
+  // one definition per type: no per-level stat tables
+  assert.ok(ENEMIES.warrior.hp === 80 && ENEMIES.plated_warrior.hp === 100);
+});

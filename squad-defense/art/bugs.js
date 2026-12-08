@@ -65,6 +65,7 @@ export const BUG_ARMOR = {
   // Game bugs match ENEMIES[*].armor in src/config.js (front, side, rear); keep them in step.
   skitter: { front: 0, side: 0, rear: 0 }, warrior: { front: 1, side: 0, rear: 0 },
   spitter: { front: 0, side: 0, rear: 0 }, ravager: { front: 2, side: 1, rear: 0 },
+  plated_warrior: { front: 2, side: 1, rear: 0 }, stalker: { front: 0, side: 0, rear: 0 }, bile_spitter: { front: 1, side: 0, rear: 0 }, bulwark: { front: 3, side: 2, rear: 1 },
   broodmother: { front: 3, side: 2, rear: 1 }, nest: { front: 2, side: 2, rear: 2 },
   // biome structures (drawn in client/biomeart.js, not as bugs)
   brood_mouth: { front: 0, side: 0, rear: 0 }, brood_pod: { front: 1, side: 1, rear: 1 }, hard_pod: { front: 2, side: 2, rear: 2 },
@@ -891,4 +892,6 @@ export function drawAcidPool(ctx, x, y, size, opts = {}) {
 }
 
 // The game's enemy ids mapped to art kinds (all match today).
-export const GAME_BUG_ART = { skitter: 'skitter', warrior: 'warrior', spitter: 'spitter', ravager: 'ravager', nest: 'nest', broodmother: 'broodmother' };
+export const GAME_BUG_ART = { skitter: 'skitter', warrior: 'warrior', spitter: 'spitter', ravager: 'ravager', nest: 'nest', broodmother: 'broodmother',
+  // stand-ins until the new bugs are drawn
+  plated_warrior: 'warrior', stalker: 'skitter', bile_spitter: 'spitter', bulwark: 'ravager' };

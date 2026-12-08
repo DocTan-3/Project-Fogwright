@@ -6,7 +6,7 @@
 
 import { BACKPACKS, DEVICES, ENEMIES, ITEMS, OPS, RULES, STRATAGEMS, STRIKE_LEAD, JET_DROP, TICK_RATE, VISION, WEAPONS } from '../src/config.js';
 import { drawSoldier, GAME_WEAPON_ART } from '../art/soldier.js';
-import { drawBug, bugCycle } from '../art/bugs.js';
+import { drawBug, bugCycle, GAME_BUG_ART } from '../art/bugs.js';
 import { LEVELS } from './quality.js';
 import { drawCreep, drawStructure } from '../art/base.js';
 import { armorOf } from '../src/armor.js';
@@ -32,7 +32,7 @@ const LOOT_COLORS = { scrap: ['#e8c86a', '#c9a24a'], bio: ['#9cff57', '#6fc23a']
 const ARMOR_COLORS = [null, '#8a9399', '#b4bcc2', '#dfe5ea', '#ffffff'];
 const COLORS = {
   shot: '#ffe58a', spit: '#9cff57', extract: '#58f0a0',
-  skitter: '#d8b36a', warrior: '#e0524f', spitter: '#7bd64a', ravager: '#a8683a', broodmother: '#b04fd8', nest: '#8a3f6e',
+  skitter: '#d8b36a', warrior: '#e0524f', spitter: '#7bd64a', ravager: '#a8683a', plated_warrior: '#c0624a', stalker: '#e8d890', bile_spitter: '#a8c84a', bulwark: '#7a5a3a', broodmother: '#b04fd8', nest: '#8a3f6e',
   elite: '#ffd34d', base: '#2f6f8f', baseInner: '#8fd3ff', hive: '#6e2a2a',
 };
 
@@ -482,7 +482,7 @@ export function createRenderer(canvas, mini) {
     let c = spriteCache.get(key);
     if (!c) {
       c = document.createElement('canvas'); c.width = c.height = side;
-      drawBug(c.getContext('2d'), side / 2, side / 2, sb * dpr, { kind: e.type, pose, facing: fb * step, t: (fr / SP.FRAMES) * period, elite: e.elite, hp: hpb ? 1 : 0.4, seed: e.id % SP.V });
+      drawBug(c.getContext('2d'), side / 2, side / 2, sb * dpr, { kind: GAME_BUG_ART[e.type] ?? e.type, pose, facing: fb * step, t: (fr / SP.FRAMES) * period, elite: e.elite, hp: hpb ? 1 : 0.4, seed: e.id % SP.V });
       spriteCache.set(key, c); spriteBytes += side * side * 4;
       if (spriteBytes > SP.MAX_BYTES) { // drop the oldest quarter
         let n = Math.ceil(spriteCache.size / 4);
@@ -508,7 +508,7 @@ export function createRenderer(canvas, mini) {
     if (e.type === 'nest') drawCreep(ctx, sx, sy, r * 4.5, { seed: e.id, t: now() });
     const size = r * 2 * 2.1, facing = Math.atan2(e.fy || 0, e.fx || 1);
     if (useSprites && e.type !== 'nest') drawBugCached(sx, sy, size, e, pose, facing);
-    else drawBug(ctx, sx, sy, size, { kind: e.type, pose, facing, t: now() + e.id * 0.37, elite: e.elite, hp: e.hp / e.maxHp, seed: e.id });
+    else drawBug(ctx, sx, sy, size, { kind: GAME_BUG_ART[e.type] ?? e.type, pose, facing, t: now() + e.id * 0.37, elite: e.elite, hp: e.hp / e.maxHp, seed: e.id });
     if (e.elite || e.type === 'broodmother') { ctx.strokeStyle = 'rgba(255,211,77,0.55)'; ctx.lineWidth = 1.5; circle(sx, sy, r * 1.25); ctx.stroke(); }
     drawArmor(e, sx, sy, r);
     if (e.hp < e.maxHp) bar(sx - r, sy - r - 5, r * 2, 3, e.hp / e.maxHp, '#ff6b5a');
