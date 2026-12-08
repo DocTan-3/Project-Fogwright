@@ -380,6 +380,8 @@ export function difficultyLevel(d) {
   const n = { easy: 1, normal: 2, hard: 3 }[d] ?? Number(d);
   return n >= 1 && n <= 3 ? Math.round(n) : 2;
 }
+// Largest map sizes (Doc, 2026-12-08): everyday missions top out at 400 x 300; only a ground invasion mission gets 512 x 384.
+export const MAP_SIZES = { max: { w: 400, h: 300 }, invasion: { w: 512, h: 384 } };
 export const OBJECTIVE_TYPES = ['nests', 'uplink', 'terminal', 'sample'];
 export const OBJECTIVE_NAMES = { nests: 'Destroy the bug nests', uplink: 'Hold the uplink', terminal: 'Upload from the terminal', sample: 'Retrieve the sample', extract: 'Extract' };
 
