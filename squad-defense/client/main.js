@@ -652,24 +652,27 @@ function drawHud() {
     return `<div class="row${talk ? ' talk' : ''}"><span><span class="dot" style="background:${p.id === human.id ? '#58f0a0' : '#9fb0a0'}"></span> ${who}${talk ? '<span class="tx"><i></i><i></i><i></i></span>' : ''}</span><span>${p.carrying ? '◆ ' : ''}${st}</span></div>`;
   }).join('');
 
-  const slots = [];
-  const gunSlot = (i, key) => {
-    const g = human.guns[i], w = WEAPONS[g.id];
-    const reload = i === human.slot && g.reloadLeft > 0 ? `<div class="meter"><div style="width:${100 - (100 * g.reloadLeft) / (w.roundReload ?? w.reload)}%;background:#ffe58a"></div></div>` : '';
-    return `<div class="slot ${i === human.slot ? 'on' : ''}" data-key="${key}"><span class="k">${key}</span>${w.name} <span class="n">AP ${w.ap}</span><br><span class="n">${g.mag}/${w.mag} · ${w.infinite ? '∞' : g.reserve}</span>${reload}</div>`;
-  };
-  slots.push(gunSlot(0, '1'));
-  slots.push(gunSlot(1, '2'));
-  slots.push(human.guns[2] ? gunSlot(2, '3') : '<div class="slot off" data-key="3"><span class="k">3</span>Support weapon<br><span class="n">none</span></div>');
-  slots.push(human.backpack && human.backpack !== 'none'
-    ? `<div class="slot" data-key="4"><span class="k">4</span>${BACKPACKS[human.backpack].name}<br><span class="n">${human.backpack === 'wing' ? 'Space to boost' : human.backpack === 'heron' ? 'press 4 for the drone' : 'worn'}</span></div>`
-    : '<div class="slot off" data-key="4"><span class="k">4</span>Backpack<br><span class="n">call one in</span></div>');
-  slots.push(`<div class="slot"><span class="k">⇧</span>Stamina<div class="meter"><div style="width:${human.stamina}%;background:${human.exhausted ? '#ff6b5a' : '#7fd0ff'}"></div></div></div>`);
+  // bottom HUD: vitals (left), loadout chips (centre), active weapon with the big ammo count (right)
+  const chip = (key, name, sub, cls = '') => `<div class="chip cut ${cls}" data-key="${key}"><span class="k">${key}</span>${name}<br><span class="n">${sub}</span></div>`;
+  const hpK = Math.max(0, human.hp) / human.maxHp, segs = 10;
+  const vitals = `<div class="vit cut ${hpK < 0.3 ? 'low' : ''}"><div class="lab">Vitals</div><div class="hp"><b>${Math.max(0, Math.ceil(human.hp))}</b><i>/ ${human.maxHp}</i></div>`
+    + `<div class="bar">${Array.from({ length: segs }, (_, i) => `<u><s style="width:${Math.max(0, Math.min(1, hpK * segs - i)) * 100}%"></s></u>`).join('')}</div>`
+    + `<div class="sta"><div style="width:${human.stamina}%;background:${human.exhausted ? '#ff6b5a' : '#7fd0ff'}"></div></div></div>`;
+  const mid = [];
+  mid.push(human.guns[2] ? '' : chip('3', 'Support weapon', 'none', 'off'));
+  mid.push(human.backpack && human.backpack !== 'none'
+    ? chip('4', BACKPACKS[human.backpack].name, human.backpack === 'wing' ? 'Space to boost' : human.backpack === 'heron' ? 'press 4 for the drone' : 'worn')
+    : chip('4', 'Backpack', 'call one in', 'off'));
   let extraKey = 0;
-  human.items.forEach((it) => slots.push(`<div class="slot ${it.charges ? '' : 'off'}" data-key="${it.id === 'frag' ? 'G' : 'XC'[extraKey] || 'X'}"><span class="k">${it.id === 'frag' ? 'G' : 'XC'[extraKey++] || 'X'}</span>${ITEMS[it.id].name}<br><span class="n">${it.charges} left</span></div>`));
+  human.items.forEach((it) => { const k = it.id === 'frag' ? 'G' : 'XC'[extraKey++] || 'X'; mid.push(chip(k, ITEMS[it.id].name, `${it.charges} left`, it.charges ? '' : 'off')); });
   const ready = human.strats.filter(stratOk).length;
-  if (human.strats.length) slots.push(`<div class="slot ${ready ? '' : 'off'}"><span class="k">Q</span>Support calls<br><span class="n">${ready}/${human.strats.length} ready · hold</span></div>`);
-  $('bottom').innerHTML = slots.join('');
+  if (human.strats.length) mid.push(chip('Q', 'Support calls', `${ready}/${human.strats.length} ready · hold`, ready ? '' : 'off'));
+  const gi = human.slot, ag = human.guns[gi], aw = WEAPONS[ag.id];
+  const rl = ag.reloadLeft > 0 ? `<div class="rl"><div style="width:${100 - (100 * ag.reloadLeft) / (aw.roundReload ?? aw.reload)}%"></div></div>` : '<div class="rl"></div>';
+  const weapon = `<div class="wpn cut"><div class="lab">${gi === 0 ? 'Primary' : gi === 1 ? 'Secondary' : 'Support'} · ${gi + 1}</div><div class="nm">${aw.name}<small>AP ${aw.ap}</small></div>`
+    + `<div class="ammo ${ag.mag === 0 ? 'empty' : ''}">${ag.mag}<span>/ ${aw.infinite ? '∞' : ag.reserve}</span></div>${rl}</div>`;
+  const others = [0, 1, 2].filter((i) => i !== gi && human.guns[i]).map((i) => { const g = human.guns[i], w = WEAPONS[g.id]; return chip(i + 1, w.name, `${g.mag}/${w.mag} · ${w.infinite ? '∞' : g.reserve}`); }).join('');
+  $('bottom').innerHTML = `<div class="zone">${vitals}</div><div class="zone">${mid.join('')}${others}</div><div class="zone">${weapon}</div>`;
   if (touch.enabled) touch.update({ ready: !!s.base && (s.phase === 'prep' || s.phase === 'intermission'), boost: human.backpack === 'wing', strats: human.strats.length > 0, armed: armed !== null });
 
   // support-call ring: one wedge per call around you, chosen by pointing the mouse
