@@ -4,7 +4,7 @@
 
 import { CROWN_TITLES, testProfile } from '../src/progression.js';
 import {
-  difficultyLevel, ATTACHMENTS, PERKS, BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, RULES, STRATAGEMS, TICK_RATE, WEAPONS, ENEMIES, ENEMY_IDS, weaponFor, PRIMARIES, SECONDARIES,
+  difficultyLevel, DIFFICULTY_NAMES, ATTACHMENTS, PERKS, BACKPACKS, ITEMS, OBJECTIVE_NAMES, OPS, PERSONALITIES, RULES, STRATAGEMS, TICK_RATE, WEAPONS, ENEMIES, ENEMY_IDS, weaponFor, PRIMARIES, SECONDARIES,
 } from '../src/config.js';
 import { addDevice, createMission, damagePlayer, explode, spawnEnemy, step } from '../src/sim.js';
 import { isRock } from '../src/map.js';
@@ -250,7 +250,7 @@ function renderMenuMore() {
   optionGrid($('modes'), Object.keys(MODES), (id) => MODES[id].name, (id) => MODES[id].desc, (id) => id === choice.mode, (id) => { choice.mode = id; });
   for (const b of $('sizes').querySelectorAll('button')) b.classList.toggle('on', Number(b.dataset.size) === choice.size);
   choice.difficulty = difficultyLevel(choice.difficulty);
-  for (const b of $('diffs').querySelectorAll('button')) b.classList.toggle('on', Number(b.dataset.d) === choice.difficulty);
+  for (const b of $('diffs').querySelectorAll('button')) { b.classList.toggle('on', Number(b.dataset.d) === choice.difficulty); b.textContent = `${b.dataset.d} ${DIFFICULTY_NAMES[b.dataset.d]}`; }
   const slots = statsFor(profile);
   $('cntSupport').textContent = `${choice.stratagems.length}/${slots.supportSlots}`;
   $('cntItems').textContent = `${choice.items.length}/${slots.itemSlots}`;
@@ -764,7 +764,7 @@ function gameOver() {
   const kills = s.players.reduce((a, p) => a + p.stats.kills, 0), downs = s.players.reduce((a, p) => a + p.stats.deaths, 0);
   const sq = `Squad: ${kills} bugs killed · ${downs} down${downs === 1 ? '' : 's'} · ${s.reinforcements} reinforcements left · ${s.extracted}/${s.players.length} extracted`;
   $('overObjs').innerHTML = `${objRows}${objRows ? '<br>' : ''}<span style="color:var(--dim)">${sq}</span>`;
-  $('overSub').textContent = `${s.endReason}. ${s.op ? `difficulty ${s.level}, ` : ''}Seed ${s.seed}, ${s.players.length} players, ${fmtTime(s.tick)} played${s.base ? `, base at ${Math.round((100 * s.base.hp) / s.base.maxHp)}%` : `, ${s.op.objectives.filter((o) => o.done).length}/${s.op.objectives.length} objectives`}.`;
+  $('overSub').textContent = `${s.endReason}. ${s.op ? `${DIFFICULTY_NAMES[s.level]} (${s.level}), ` : ''}Seed ${s.seed}, ${s.players.length} players, ${fmtTime(s.tick)} played${s.base ? `, base at ${Math.round((100 * s.base.hp) / s.base.maxHp)}%` : `, ${s.op.objectives.filter((o) => o.done).length}/${s.op.objectives.length} objectives`}.`;
   const rows = s.players.map((p) => `<tr><td><span class="dot" style="background:${p.id === human.id ? '#58f0a0' : '#9fb0a0'}"></span> ${p.id === human.id ? 'You' : `${p.name}${p.personality ? ` (${PERSONALITIES[p.personality].name})` : ''}`}${p.level ? ` · L${p.level}` : ''}</td><td>${WEAPONS[p.loadout.primary].name}</td><td>${p.stats.kills}</td><td>${Math.round(p.stats.damage + p.stats.deviceDamage)}</td><td>${Math.round(p.stats.teamDamage)}</td><td>${p.stats.deaths}</td><td>${p.extracted ? 'yes' : ''}</td></tr>`);
   $('overStats').innerHTML = `<tr><th>Player</th><th>Main weapon</th><th>Kills</th><th>Damage</th><th>Team damage</th><th>Deaths</th><th>Extracted</th></tr>${rows.join('')}`;
   $('over').classList.remove('hidden');

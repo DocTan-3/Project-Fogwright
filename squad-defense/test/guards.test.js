@@ -41,12 +41,17 @@ test('patrols walk their route while unaware', () => {
   if (e.ai.mode === 'patrol') assert.ok(Math.hypot(e.x - x0, e.y - y0) > 0.5);
 });
 
-test('an operation gives 20 reinforcements and difficulty scales the bug budget', () => {
-  assert.equal(make().reinforcements, OPS.reinforcements);
-  const a = make('g3', 4, 1), b = make('g3', 4, 2), c = make('g3', 4, 3);
-  assert.ok(a.map.w < b.map.w && b.map.w < c.map.w);
-  assert.ok(a.op.objectives.length < b.op.objectives.length && b.op.objectives.length < c.op.objectives.length);
-  assert.ok(a.timeLimit < b.timeLimit && b.timeLimit < c.timeLimit);
+test('five difficulties: reinforcements shrink, maps and bug counts grow, bug types never get stronger', () => {
+  assert.equal(OPS.levels[2].reinforcements, 20);
+  const m = [1, 2, 3, 4, 5].map((d) => make('g3', 4, d));
+  assert.deepEqual(m.map((s) => s.reinforcements), [24, 20, 14, 10, 6]);
+  for (let i = 1; i < 5; i++) {
+    assert.ok(m[i - 1].map.w < m[i].map.w);
+    assert.ok(m[i - 1].op.objectives.length <= m[i].op.objectives.length);
+    assert.ok(m[i - 1].op.scale < m[i].op.scale);
+  }
+  assert.ok(m[0].op.objectives.length < m[4].op.objectives.length);
+  assert.deepEqual([...new Set(m.map((s) => s.op.hpMult))], [m[0].op.hpMult]);
 });
 
 test('bunched squads past 6 draw +5% bugs per extra player', () => {

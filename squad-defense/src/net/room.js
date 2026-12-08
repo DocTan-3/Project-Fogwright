@@ -95,7 +95,7 @@ export class Room {
   setSettings(conn, s) {
     if (conn !== this.leader || this.phase !== 'lobby') return;
     if (SIZES.includes(s?.size)) this.settings.size = s.size;
-    if ([1, 2, 3].includes(s?.difficulty)) this.settings.difficulty = s.difficulty;
+    if ([1, 2, 3, 4, 5].includes(s?.difficulty)) this.settings.difficulty = s.difficulty;
     this.pushLobby();
   }
 

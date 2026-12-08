@@ -132,7 +132,7 @@ export function createMission(opts) {
     events: [],
     phase: op ? 'op' : 'prep', // defense: prep -> wave -> intermission -> ... -> extract; op: op -> extract
     phaseEndsAt: op ? 0 : RULES.prepTicks,
-    reinforcements: op ? OPS.reinforcements : RULES.reinforcements(n),
+    reinforcements: op ? lv.reinforcements : RULES.reinforcements(n),
     beacons: [],
     troopers: [], // Garrison Drop: cannon-fodder allies
     carriers: [], // TC-1 troop carriers, from the call until they fly off
@@ -1026,7 +1026,7 @@ function scatterPacks(state, op, level) {
   const { map } = state;
   const from = op ? map.drop : map.base;
   const reach = distanceTo(map, Math.floor(from.x), Math.floor(from.y), () => false);
-  const n = (op ? PACKS.opPerMission : PACKS.perMission)[Math.max(0, Math.min(2, level - 1))];
+  const n = (op ? PACKS.opPerMission : PACKS.perMission)[Math.max(0, Math.min(4, level - 1))];
   for (let tries = 0, placed = 0; placed < n && tries < 600; tries++) {
     const tx = randInt(state.rng, map.w), ty = randInt(state.rng, map.h);
     const k = ty * map.w + tx;
