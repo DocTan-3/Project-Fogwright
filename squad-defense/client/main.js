@@ -403,7 +403,7 @@ function onSnap(m) {
 function connectionLost() {
   if (!running) { online = null; return; }
   running = false; online = null;
-  $('overTitle').textContent = 'Connection lost';
+  $('overTitle').textContent = 'Connection lost'; $('overTitle').classList.add('fail');
   $('overGain').innerHTML = 'The host closed the game or the network dropped. Nothing from this mission was saved.';
   $('overSub').textContent = '';
   $('overStats').innerHTML = ''; $('overObjs').innerHTML = '';
@@ -739,7 +739,7 @@ function gameOver() {
   $('again').textContent = lastOnline ? 'Back to the room' : 'Replay this seed';
   online = null; // the room itself stays open for another mission
   const s = state;
-  $('overTitle').textContent = s.result === 'win' ? 'Extracted' : 'Mission failed';
+  $('overTitle').textContent = s.result === 'win' ? 'Extracted' : 'Mission failed'; $('overTitle').classList.toggle('fail', s.result !== 'win');
   const sum = missionSummary(s, human);
   const was = rankFor(profile.level);
   const res = applyMission(profile, sum);
