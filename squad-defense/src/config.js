@@ -148,22 +148,6 @@ export const SUPPORT_WEAPONS = slotIds('support');
 export const DEFAULT_MODS = { supportSlots: 4, itemSlots: 2 };
 export const MOD_CAPS = { armor: 0.5, cd: 0.6, spread: 0.8 };
 
-// ---- Difficulty tiers -------------------------------------------------------------
-// Real power growth needs the bugs to grow too. A tier scales the swarm's spawn budgets and
-// health; each recommends a level. Missions without a tier use 1 and 1 (the tuned baseline).
-export const TIERS = [
-  { name: 'Recruit', level: 1, budget: 0.45, hp: 0.8 },
-  { name: 'Skirmish', level: 3, budget: 0.6, hp: 0.9 },
-  { name: 'Patrol', level: 6, budget: 0.75, hp: 0.95 },
-  { name: 'Assault', level: 10, budget: 0.9, hp: 1 },
-  { name: 'Siege', level: 15, budget: 1, hp: 1 },
-  { name: 'Onslaught', level: 20, budget: 1.1, hp: 1.1 },
-  { name: 'Last Stand', level: 28, budget: 1.2, hp: 1.2 },
-  { name: 'Overrun', level: 36, budget: 1.3, hp: 1.3 },
-  { name: 'Cataclysm', level: 45, budget: 1.4, hp: 1.45 },
-  { name: 'Annihilation', level: 55, budget: 1.5, hp: 1.6 },
-];
-
 // ---- Deployables (dropped in by support calls, never built) -----------------
 // triggerRole: an anti-tank mine ignores the swarm and only goes off under bigger bugs.
 export const DEVICES = {

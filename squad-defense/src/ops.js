@@ -21,7 +21,7 @@ export function opScale(n) {
 
 export function setupOperation(state, opts) {
   const n = opts.players.length;
-  const scale = opScale(n) * (state.tierBudget ?? 1) * OPS.levels[state.level].scale;
+  const scale = opScale(n) * OPS.levels[state.level].scale;
   state.op = {
     heat: 1,
     nextHeatAt: OPS.levels[state.level].heatEvery,

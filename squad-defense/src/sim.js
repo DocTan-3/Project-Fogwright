@@ -17,7 +17,7 @@
 import { hitMult } from './armor.js';
 import { makeRng, rand, randInt, randPick } from './rng.js';
 import {
-  BACKPACKS, BACKPACK_IDS, PACK_DIVS, PACKS, packKey, zeroLoot, DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, TIERS, DEFENSE_LEVELS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
+  BACKPACKS, BACKPACK_IDS, PACK_DIVS, PACKS, packKey, zeroLoot, DEFAULT_MODS, DEVICES, ELITE, LOOT, LOOT_TYPES, MOD_CAPS, PRIMARIES, SECONDARIES, SUPPORT_WEAPONS, DEFENSE_LEVELS, ENEMIES, ITEMS, ITEM_IDS, LOADOUT_SLOTS, OPS, RULES, SCRAP, STRATAGEMS,
   STRATAGEM_IDS, TICK_RATE, WEAPONS, BIOME_RULES, BIOMES, headcountScale, ATTACHMENTS, PERKS, weaponFor, difficultyLevel, leadOf, JET_STRIKES,
 } from './config.js';
 import { FLOOR, WALL, generateMap, isRock, heightAt, blocksShotAt, solidAt, fireClear } from './map.js';
@@ -85,7 +85,7 @@ export function randomLoadout(r) {
   };
 }
 
-// opts: { seed, mode?: 'defense' | 'op', tier?: 0..9,
+// opts: { seed, mode?: 'defense' | 'op',
 //         players: [{ loadout?, mods?, look?, level?, bot?, name?, personality?, squad? }], difficulty?, waves? }
 // 'defense' is milestone 1 (hold the base through waves, then extract). 'op' is an operation on a
 // big map: objectives, a spawn director, then extraction.
@@ -101,8 +101,7 @@ export function createMission(opts) {
   const n = opts.players.length;
   if (n < 1 || n > RULES.maxPlayerCap) throw new Error(`player count ${n} out of range`);
   const scale = headcountScale(n);
-  const tier = opts.tier != null ? TIERS[opts.tier] : null;
-  const waves = op ? [] : generateWaves(seed, n, map.spawns.length, { difficulty: (opts.difficulty == null ? 1 : dl.budget * (n > 6 ? 0.4 : 1)) * (tier ? tier.budget : 1), waves: opts.waves ?? dl.waves, bossHp: opts.difficulty == null ? 1 : dl.boss });
+  const waves = op ? [] : generateWaves(seed, n, map.spawns.length, { difficulty: (opts.difficulty == null ? 1 : dl.budget * (n > 6 ? 0.4 : 1)), waves: opts.waves ?? dl.waves, bossHp: opts.difficulty == null ? 1 : dl.boss });
   const baseHp = Math.round(RULES.baseHp * scale.baseHp * (op || opts.difficulty == null ? 1 : dl.baseHp));
   const state = {
     version: 2,
@@ -125,9 +124,6 @@ export function createMission(opts) {
     zones: [], // thrown items working on the ground: fuses, cloud, decoy
     pickups: [], // loot (scrap and R&D resources) and dropped support weapons
     banked: zeroLoot(), // loot carried onto the dropship
-    tier: opts.tier ?? null,
-    tierHp: tier ? tier.hp : 1,
-    tierBudget: tier ? tier.budget : 1,
     events: [],
     phase: op ? 'op' : 'prep', // defense: prep -> wave -> intermission -> ... -> extract; op: op -> extract
     phaseEndsAt: op ? 0 : RULES.prepTicks,
@@ -409,7 +405,7 @@ export function enemyRadius(e) { return e.r; }
 export function spawnEnemy(state, type, at, hpMult, elite = false) {
   const def = ENEMIES[type];
   const r = state.rng;
-  const hp = Math.round(def.hp * hpMult * (state.tierHp ?? 1) * (elite ? ELITE.hp : 1));
+  const hp = Math.round(def.hp * hpMult * (elite ? ELITE.hp : 1));
   let x = at.x + (rand(r) - 0.5) * 1.4, y = at.y + (rand(r) - 0.5) * 1.4;
   // the jitter must not drop a bug on a cliff tile whose fine cells happen to be open: the flow field is per tile
   if (solidForEnemy(state, x, y, def.radius) || state.map.tiles[Math.floor(y) * state.map.w + Math.floor(x)] !== FLOOR) { x = at.x; y = at.y; }

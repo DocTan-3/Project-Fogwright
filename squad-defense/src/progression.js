@@ -5,7 +5,7 @@
 //
 // Decisions behind this file are in PROGRESSION.md (Doc, 2026-12-06).
 
-import { ATTACHMENTS, BACKPACKS, PACK_DIVS, packKey, zeroLoot, ITEMS, PERKS, PRIMARIES, SECONDARIES, STRATAGEMS, SUPPORT_WEAPONS, TIERS, WEAPONS } from './config.js';
+import { ATTACHMENTS, BACKPACKS, PACK_DIVS, packKey, zeroLoot, ITEMS, PERKS, PRIMARIES, SECONDARIES, STRATAGEMS, SUPPORT_WEAPONS, WEAPONS } from './config.js';
 import { makeRng, randInt, randPick } from './rng.js';
 
 // ---- Levels and ranks -----------------------------------------------------------------
@@ -520,8 +520,3 @@ export function botBuild(seed, level) {
     items: shuffled(av.items).slice(0, mods.itemSlots), stratagems: shuffled(av.stratagems).slice(0, mods.supportSlots),
   });
 }
-
-// ---- Difficulty tiers ------------------------------------------------------------------------
-// Real power growth needs the bugs to grow too. Each tier recommends a level; higher tiers scale
-// the swarm's budgets and health. Tuned so a squad at the recommended level wins about a quarter.
-export function recommendedTier(level) { let t = 0; TIERS.forEach((x, i) => { if (level >= x.level) t = i; }); return t; }
