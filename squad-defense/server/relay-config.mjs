@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { dirname, join } from 'node:path';
 
 // Filled in after the relay is deployed (see relay/README.md). SD_RELAY or a relay.txt next to the exe overrides it.
-export const DEFAULT_RELAY = '';
+export const DEFAULT_RELAY = 'https://squad-defense-relay.christianallan-santos.workers.dev';
 
 export function relayAddress() {
   if (process.env.SD_RELAY) return process.env.SD_RELAY.trim();
