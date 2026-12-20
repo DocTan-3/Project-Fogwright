@@ -2,7 +2,8 @@
 // cinema.js) and a context of who is in it.
 
 import { HOUR } from '../src/config.js';
-import { walkable } from '../src/map.js';
+import { walkable, nearestWalkable, TREE, FLOOR } from '../src/map.js';
+import { addStruct, GROUND } from '../src/gen.js';
 
 const fn = (c) => c.name.split(' ')[0];
 export const EPITAPH = {
@@ -62,12 +63,32 @@ export async function prologue(c, { pstate, map, ines, you }) {
   for (const n of map.nodes) if (n.kind === 'container') for (const [ddx, ddy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const k = (n.ty + ddy) * W + n.tx + ddx; if (par.has(k)) { const d = depth(k); if (d > best) { best = d; far = [k % W, Math.floor(k / W)]; } } }
   const path = []; for (let k = far[1] * W + far[0]; k !== -1 && k != null; k = par.get(k)) path.push([k % W + 0.5, Math.floor(k / W) + 0.5]);
   const near = (i) => path[Math.min(path.length - 1, i)];
-  const [wx, wy] = near(0), [bx, by] = near(3), [dx, dy] = near(9);
+  const [dx, dy] = near(9);
+  // dress the set: a car park around the hospital instead of a field, and beds in the ward
+  for (let i = 0; i < map.floor.length; i++) { if (map.floor[i] === GROUND.grass || map.floor[i] === GROUND.dirt) map.floor[i] = GROUND.asphalt; if (map.tiles[i] === TREE) map.tiles[i] = FLOOR; }
+  map.nodes = map.nodes.filter((n) => map.floor[n.ty * W + n.tx] === GROUND.tile);
+  const taken = new Set();
+  const onPath = new Set(path.map(([x, y]) => Math.floor(y) * W + Math.floor(x)));
+  const bedAt = (x, y, ok = (k) => !onPath.has(k)) => {
+    const x0 = Math.floor(x), y0 = Math.floor(y); let bt = null, bd = 1e9;
+    for (let ty = y0 - 4; ty <= y0 + 4; ty++) for (let tx = x0 - 4; tx <= x0 + 4; tx++) {
+      const k = ty * W + tx; if (!walkable(map, tx, ty) || map.floor[k] !== GROUND.tile || taken.has(k) || !ok(k) || map.nodes.some((n) => n.tx === tx && n.ty === ty)) continue;
+      const d = Math.hypot(tx - x0, ty - y0); if (d < bd) { bd = d; bt = [tx, ty]; }
+    }
+    if (!bt) bt = [x0, y0];
+    const [tx, ty] = bt; taken.add(ty * W + tx); for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) taken.add((ty + ay) * W + tx + ax);
+    if (!map.structs.some((q) => q.tx === tx && q.ty === ty)) addStruct(map, 'bed', tx, ty); return [tx + 0.5, ty + 0.62]; };
+  const [wx, wy] = bedAt(near(0)[0], near(0)[1], () => true);
   c.map = 'prologue'; c.tick = HOUR * 16.5;
-  c.actor(you.id, { map: 'prologue', x: wx, y: wy, asleep: true, gear: { weapon: null, body: null, head: null } });
-  c.actor(ines.id, { map: 'prologue', x: near(2)[0] + 0.6, y: near(2)[1], fx: -1, fy: 0, gear: { weapon: null, body: null, head: null } });
-  const doc = c.puppet('c', { ...ines, id: 990001, name: 'Dr. Lim', shirt: '#e8f1f4', skin: '#e0ac69', hair: '#1a1a1a', map: 'prologue', x: dx, y: dy, fx: 0, fy: -1, gear: { weapon: null, body: null, head: null }, infected: null, dead: false });
-  const pts = [near(1), near(4), near(5)].map(([x, y], i) => c.puppet('zombie', { id: 990100 + i, kind: 'walker', map: 'prologue', x: x + (i % 2 ? 0.7 : -0.7), y, fx: 0, fy: 1, hp: 100, maxHp: 100, state: 'dormant', dead: false }));
+  const bare = { weapon: null, body: null, head: null };
+  c.actor(you.id, { map: 'prologue', x: wx, y: wy, asleep: true, gear: bare });
+  c.actor(ines.id, { map: 'prologue', x: near(2)[0] + 0.6, y: near(2)[1], fx: -1, fy: 0, gear: bare });
+  const doc = c.puppet('c', { ...ines, id: 990001, name: 'Dr.\u00a0Lim', shirt: '#e8f1f4', skin: '#e0ac69', hair: '#1a1a1a', map: 'prologue', x: dx, y: dy, fx: 0, fy: -1, gear: bare, infected: null, dead: false });
+  // the other patients: asleep in their beds. When they turn, the person is swapped for the dead thing.
+  const beds = [near(1), near(4), near(5)].map(([x, y], i) => bedAt(x + (i % 2 ? 0.9 : -0.9), y));
+  const sick = beds.map(([x, y], i) => c.puppet('c', { ...ines, id: 990200 + i, name: ['Bed 9', 'Bed 11', 'Bed 6'][i], shirt: '#cfe0e8', skin: ['#c68642', '#f1c27d', '#8d5524'][i], hair: '#2a2a2a', map: 'prologue', x, y, asleep: true, gear: bare, infected: null, dead: false, nolabel: true }));
+  const pts = beds.map(([x, y], i) => c.puppet('zombie', { id: 990100 + i, kind: 'walker', map: 'gone', x, y, fx: 0, fy: 1, hp: 100, maxHp: 100, state: 'dormant', dead: false }));
+  const turn = (i) => { c.actor(sick[i].id, { map: 'gone' }); c.actor(pts[i].id, { map: 'prologue', state: 'hunt' }); };
   c.camv = { x: near(2)[0], y: near(2)[1], z: 40 };
   await c.black(true, 0);
   await c.card("St. Bram's Hospital", 'Three days before. The night shift.', 3.4);
@@ -75,7 +96,7 @@ export async function prologue(c, { pstate, map, ines, you }) {
   await c.black(false, 1.8);
   await c.say(null, 'The television in the corner has been on the same channel for two days. A weather map. A grey smear rolling in off the coast. The anchor keeps calling it a fog bank.', 3.4);
   await c.say(null, 'Ward 4. Eleven patients with the same fever. Glassy eyes, black gums, a cough that sounds wet. Nobody knows what it is yet. Nobody has slept.', 3.4);
-  await c.say(null, 'You are in bed two. They brought you in this morning with no wallet, no phone, and no name. Just a fever, like everyone else.', 3.2);
+  await c.say(null, 'You are in bed two, by the window. They brought you in this morning with no wallet, no phone, and no name. Just a fever, like everyone else.', 3.2);
   c.move(ines.id, near(1)[0] + 0.6, near(1)[1], 1.6);
   await c.wait(1);
   await c.say('Ines', 'Shh. You\'re okay. Your fever is coming down, see? You\'re one of the lucky ones.', 2.6);
@@ -85,7 +106,7 @@ export async function prologue(c, { pstate, map, ines, you }) {
   c.move(doc.id, near(6)[0], near(6)[1], 1.6);
   await c.say('Dr. Lim', 'Santos. Bed six stopped breathing ten minutes ago. Help me get him to the—', 1.6);
   c.hush();
-  c.actor(pts[2].id, { state: 'hunt' });
+  turn(2);
   c.shake(6, 0.3);
   await c.move(pts[2].id, near(6)[0] + 0.4, near(6)[1] - 0.3, 0.5);
   c.strike(pts[2].id, near(6)[0], near(6)[1]); c.bleed(near(6)[0], near(6)[1]);
@@ -94,7 +115,7 @@ export async function prologue(c, { pstate, map, ines, you }) {
   await c.wait(1.4);
   await c.say(null, 'Bed six did not stop breathing. Bed six stopped being a person.', 2.8);
   await c.say(null, 'Then bed nine sits up. Then bed eleven.', 2.2);
-  c.actor(pts[0].id, { state: 'hunt' }); c.actor(pts[1].id, { state: 'hunt' });
+  turn(0); turn(1);
   c.shake(5, 0.4);
   c.move(ines.id, wx + 0.6, wy, 0.8); c.cam(wx, wy, 46, 1);
   await c.wait(1.1);

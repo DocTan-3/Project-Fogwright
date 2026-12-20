@@ -265,7 +265,7 @@ export function makeRenderer(canvas) {
         ctx.beginPath(); ctx.moveTo(x, y + r * 1.4); ctx.lineTo(x - r, y); ctx.lineTo(x, y - r * 1.4); ctx.lineTo(x + r, y); ctx.closePath();
         ctx.fillStyle = '#f0c24a'; ctx.fill(); ctx.strokeStyle = 'rgba(16,19,24,0.8)'; ctx.lineWidth = 1; ctx.stroke();
       }
-      if (sel || T >= 30) label(c.player ? `${c.name.split(' ')[0]} (you)` : c.name.split(' ')[0], sx(p.x), sy(p.y) - T * 0.62, sel);
+      if ((sel || T >= 30) && !c.nolabel) label(c.player ? `${c.name.split(' ')[0]} (you)` : c.name.split(' ')[0], sx(p.x), sy(p.y) - T * 0.62, sel);
     }
   }
 
