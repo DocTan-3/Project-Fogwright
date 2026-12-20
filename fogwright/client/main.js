@@ -216,7 +216,7 @@ function frame(now) {
   last = now;
   if (state && cine.active) {
     const v = cine.frame(dt);
-    if (v) R.draw(v.state, { ...view, map: v.map, cam: v.cam, selIds: v.sel || [], reveal: true, preview: null, buildKind: null }, dt, v.alpha, v.prev);
+    if (v) R.draw(v.state, { ...view, map: v.map, cam: v.cam, selIds: v.sel || [], labels: true, reveal: true, preview: null, buildKind: null }, dt, v.alpha, v.prev);
     requestAnimationFrame(frame);
     return;
   }

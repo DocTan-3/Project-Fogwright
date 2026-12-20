@@ -295,7 +295,15 @@ export function generateSite(seed, type) {
   else if (type === 'hospital') {
     for (let y = 28; y < 34; y++) for (let x = 3; x < W - 3; x++) map.floor[idx(map, x, y)] = GROUND.asphalt;
     const bx = cx - 13, by = 4, bw = 26, bh = 22;
-    building(map, r, bx, by, bw, bh, { splits: 6, doors: 2, floor: GROUND.tile });
+    building(map, r, bx, by, bw, bh, { splits: 0, doors: 1, floor: GROUND.tile });
+    // a central corridor from the front door, two wards each side with doors off it
+    const wl = cx - 2, wr = cx + 2, mid = by + 10;
+    const wallAt = (x, y) => { const k = idx(map, x, y); map.tiles[k] = WALL; map.hp[k] = 100; };
+    for (let y = by + 1; y < by + bh - 1; y++) { wallAt(wl, y); wallAt(wr, y); }
+    for (let x = bx + 1; x < wl; x++) wallAt(x, mid);
+    for (let x = wr + 1; x < bx + bw - 1; x++) wallAt(x, mid);
+    for (const [x, y] of [[wl, by + 5], [wr, by + 5], [wl, mid + 5], [wr, mid + 5]]) { map.tiles[idx(map, x, y)] = DOOR; map.hp[idx(map, x, y)] = 60; }
+    map.tiles[idx(map, cx, by + bh - 1)] = DOOR;
     rects.push([bx, by, bw, bh]);
     const rooms = roomsOf(map, bx, by, bw, bh);
     furnish(map, r, rooms, ['Supply cabinet', 'Ward locker', 'Nurse station', 'Medicine cart', 'Bedside table'], table, [1, 3]);
@@ -380,10 +388,19 @@ function hospitalProps(map, rooms) {
   const used = (x, y) => map.nodes.some((n) => n.tx === x && n.ty === y);
   for (const rm of rooms) {
     const w = rm.x1 - rm.x0 + 1, h = rm.y1 - rm.y0 + 1;
-    if (w >= 3 && h >= 4) {
+    if (w <= 3 && h >= 6) {
+      // the corridor: a nurses' station, a gurney or two, ceiling lights
+      const mx = (rm.x0 + rm.x1) / 2 + 0.5;
+      map.props.push({ k: 'station', x: mx, y: rm.y0 + 3 });
+      map.props.push({ k: 'gurney', x: mx + 0.4, y: rm.y0 + 8, rot: 0.2 });
+      for (let y = rm.y0 + 1; y <= rm.y1; y += 4) map.props.push({ k: 'light', x: mx, y: y + 0.5, r: 2.6 });
+      continue;
+    }
+    if (w >= 5 && h >= 4) {
+      map.props.push({ k: 'light', x: (rm.x0 + rm.x1) / 2 + 0.5, y: (rm.y0 + rm.y1) / 2 + 0.5, r: Math.max(w, h) * 0.55 });
       const beds = [];
       for (let y = rm.y0; y <= rm.y1; y++) for (const [x, side] of [[rm.x0, -1], [rm.x1, 1]]) {
-        if ((y - rm.y0) % 2 || T(x + side, y) !== WALL || nearDoor(x, y) || used(x, y) || T(x, y) !== FLOOR) continue;
+        if ((y - rm.y0) % 2 || T(x + side, y) !== WALL || T(x, y) === DOOR || nearDoor(x, y) || used(x, y) || T(x, y) !== FLOOR) continue;
         map.props.push({ k: 'hbed', x: x + 0.5, y: y + 0.5, side, mess: hashCell(201, x, y) });
         beds.push([x, y]);
         if (hashCell(202, x, y) < 0.6 && y + 1 <= rm.y1) map.props.push({ k: 'iv', x: x + 0.5 - side * 0.05, y: y + 1.05, side });
@@ -401,6 +418,7 @@ function hospitalProps(map, rooms) {
   // the car park: a few painted bays and an ambulance
   for (let x = 6; x < map.w - 6; x += 3) map.props.push({ k: 'bay', x, y: 31 });
   map.props.push({ k: 'ambulance', x: Math.floor(map.w / 2) + 7, y: 31.2 });
+  map.indoorLights = true;
 }
 
 // Any sealed room with something in it gets a door into a room the road can reach.

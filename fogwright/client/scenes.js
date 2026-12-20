@@ -84,9 +84,9 @@ export async function prologue(c, { pstate, map, ines, you }) {
   const bare = { weapon: null, body: null, head: null };
   c.actor(you.id, { map: 'prologue', x: wx, y: wy, asleep: true, gear: bare });
   c.actor(ines.id, { map: 'prologue', x: near(2)[0] + 0.6, y: near(2)[1], fx: -1, fy: 0, gear: bare });
-  const doc = c.puppet('c', { ...ines, id: 990001, name: 'Dr.\u00a0Lim', shirt: '#e8f1f4', skin: '#e0ac69', hair: '#1a1a1a', map: 'prologue', x: dx, y: dy, fx: 0, fy: -1, gear: bare, infected: null, dead: false });
+  const doc = c.puppet('c', { ...ines, cast: null, id: 990001, name: 'Dr.\u00a0Lim', shirt: '#e8f1f4', skin: '#e0ac69', hair: '#1a1a1a', map: 'prologue', x: dx, y: dy, fx: 0, fy: -1, gear: bare, infected: null, dead: false });
   const SK = ['#c68642', '#f1c27d', '#8d5524', '#e0ac69', '#ffdbac', '#a0522d'];
-  const sick = others.map(([x, y], i) => c.puppet('c', { ...ines, id: 990200 + i, name: 'Patient', shirt: '#cfe0e8', skin: SK[i % SK.length], hair: i % 3 ? '#2a2a2a' : '#8a8a8a', map: 'prologue', x, y, asleep: true, gear: bare, infected: null, dead: false, nolabel: true }));
+  const sick = others.map(([x, y], i) => c.puppet('c', { ...ines, cast: null, id: 990200 + i, name: 'Patient', shirt: '#cfe0e8', skin: SK[i % SK.length], hair: i % 3 ? '#2a2a2a' : '#8a8a8a', map: 'prologue', x, y, asleep: true, gear: bare, infected: null, dead: false, nolabel: true }));
   // three of them turn: the far ones first (bed six is the one by the doctor)
   const turners = [Math.min(2, sick.length - 1), Math.min(1, sick.length - 1), 0];
   const pts = turners.map((si, i) => { const sp = sick[si]; return c.puppet('zombie', { id: 990100 + i, kind: 'walker', map: 'gone', x: sp.x, y: sp.y, fx: 0, fy: 1, hp: 100, maxHp: 100, state: 'dormant', dead: false }); });

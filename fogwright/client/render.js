@@ -56,6 +56,7 @@ export function makeRenderer(canvas) {
   }
 
   function draw(state, view, dt, alpha, prev) {
+    view0 = view;
     const map = state.maps[view.map];
     if (!map) return;
     const cam = view.cam;
@@ -210,7 +211,7 @@ export function makeRenderer(canvas) {
     for (const c of state.colonists) {
       if (c.map !== view.map || (c.dead)) continue;
       const p = lerpPos(c);
-      drawColonist(state, c, sx(p.x), sy(p.y), T, now, view.selIds.includes(c.id), p.mv, atkPhase(c.id, now));
+      drawColonist(state, c, sx(p.x), sy(p.y), T * 1.14, now, view.selIds.includes(c.id), p.mv, atkPhase(c.id, now));
     }
     // hold markers
     for (const c of state.colonists) if (!c.dead && c.order && c.order.type === 'hold' && c.order.map === view.map && view.selIds.includes(c.id)) {
@@ -271,7 +272,7 @@ export function makeRenderer(canvas) {
         ctx.beginPath(); ctx.moveTo(x, y + r * 1.4); ctx.lineTo(x - r, y); ctx.lineTo(x, y - r * 1.4); ctx.lineTo(x + r, y); ctx.closePath();
         ctx.fillStyle = '#f0c24a'; ctx.fill(); ctx.strokeStyle = 'rgba(16,19,24,0.8)'; ctx.lineWidth = 1; ctx.stroke();
       }
-      if ((sel || T >= 30) && !c.nolabel) label(c.player ? `${c.name.split(' ')[0]} (you)` : c.name.split(' ')[0], sx(p.x), sy(p.y) - T * 0.62, sel);
+      if ((sel || view.labels) && !c.nolabel) label(c.player ? `${c.name.split(' ')[0]} (you)` : c.name.split(' ')[0], sx(p.x), sy(p.y) - T * 0.62, sel);
     }
   }
 
@@ -304,6 +305,15 @@ export function makeRenderer(canvas) {
       octx.fillStyle = `rgba(180,192,205,${fog * 0.22})`;
       octx.fillRect(0, 0, ow, oh);
     }
+    // interiors: the Fog doesn't come inside. Clear the overlay over indoor floor, then put back a
+    // cooler, even dark, with pools of overhead light
+    const inside = indoorPath(map);
+    if (inside) {
+      octx.save(); octx.translate(ox * s, oy * s); octx.scale(T * s, T * s);
+      octx.globalCompositeOperation = 'destination-out'; octx.fillStyle = 'rgba(0,0,0,1)'; octx.fill(inside);
+      octx.globalCompositeOperation = 'source-over'; octx.fillStyle = `rgba(10,16,26,${0.16 + dark * 0.7})`; octx.fill(inside);
+      octx.restore();
+    }
     // light and sight cut holes
     octx.globalCompositeOperation = 'destination-out';
     const hole = (x, y, r, a = 1) => {
@@ -315,6 +325,7 @@ export function makeRenderer(canvas) {
       const flick = l.fire ? 1 + Math.sin(now * 9 + l.x) * 0.03 + Math.sin(now * 23) * 0.02 : 1;
       hole((ox + l.x * T) * s, (oy + l.y * T) * s, l.r * T * s * flick, 1);
     }
+    if (map.props) for (const pr of map.props) if (pr.k === 'light') hole((ox + pr.x * T) * s, (oy + pr.y * T) * s, pr.r * T * s, 0.85);
     for (const c of state.colonists) if (!c.dead && c.map === view.map) hole((ox + c.x * T) * s, (oy + c.y * T) * s, R * T * s * 1.1, c.asleep ? 0.4 : 0.75);
     octx.globalCompositeOperation = 'source-over';
     // warm tint near fires
@@ -322,6 +333,13 @@ export function makeRenderer(canvas) {
       const x = (ox + l.x * T) * s, y = (oy + l.y * T) * s, r = l.r * T * s;
       const g = octx.createRadialGradient(x, y, 0, x, y, r);
       g.addColorStop(0, `rgba(255,170,70,${0.18 * Math.max(0.3, dark + 0.2)})`); g.addColorStop(1, 'rgba(255,170,70,0)');
+      octx.fillStyle = g; octx.beginPath(); octx.arc(x, y, r, 0, Math.PI * 2); octx.fill();
+    }
+    // cold overhead light inside
+    if (map.props) for (const pr of map.props) if (pr.k === 'light') {
+      const x = (ox + pr.x * T) * s, y = (oy + pr.y * T) * s, r = pr.r * T * s;
+      const g = octx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(190,220,235,0.10)'); g.addColorStop(1, 'rgba(190,220,235,0)');
       octx.fillStyle = g; octx.beginPath(); octx.arc(x, y, r, 0, Math.PI * 2); octx.fill();
     }
     // a vignette, always: heavier at night
@@ -576,7 +594,23 @@ export function makeRenderer(canvas) {
     ctx.lineCap = 'butt';
   }
 
+  // indoor floor as one path (tile units), cached per map
+  const indoorCache = new WeakMap();
+  let view0 = {};
+  function indoorPath(map) {
+    if (indoorCache.has(map)) return indoorCache.get(map);
+    let path = null;
+    for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
+      const f = map.floor[y * map.w + x];
+      if (f !== GROUND.tile && f !== GROUND.indoor) continue;
+      if (!path) path = new Path2D();
+      path.rect(x - 0.02, y - 0.02, 1.04, 1.04);
+    }
+    indoorCache.set(map, path); return path;
+  }
+
   function drawProp(p, x, y, T) {
+    if (p.k === 'light') return;
     ctx.save(); ctx.translate(x, y);
     const rr = (x2, y2, w, h, r, col) => { ctx.fillStyle = col; roundRect(x2, y2, w, h, r); ctx.fill(); };
     if (p.k === 'hbed') {
@@ -613,6 +647,18 @@ export function makeRenderer(canvas) {
       rr(-T * 0.3, -T * 0.2, T * 0.22, T * 0.16, T * 0.02, '#e9e6dc'); rr(T * 0.05, -T * 0.2, T * 0.22, T * 0.14, T * 0.02, '#2d3237');
     } else if (p.k === 'chair') {
       ctx.rotate(p.rot || 0); rr(-T * 0.14, -T * 0.14, T * 0.28, T * 0.28, T * 0.06, '#3d454d'); rr(-T * 0.14, -T * 0.2, T * 0.28, T * 0.08, T * 0.03, '#2b3137');
+    } else if (p.k === 'station') {
+      rr(-T * 1.1, -T * 0.42, T * 2.3, T * 0.94, T * 0.1, 'rgba(0,0,0,0.22)');
+      rr(-T * 1.15, -T * 0.46, T * 2.3, T * 0.9, T * 0.1, '#7d6a56');
+      rr(-T * 1.05, -T * 0.36, T * 2.1, T * 0.3, T * 0.06, '#d9d4c6');
+      rr(-T * 0.7, -T * 0.32, T * 0.36, T * 0.22, T * 0.03, '#2d3237'); rr(T * 0.2, -T * 0.3, T * 0.3, T * 0.2, T * 0.02, '#ece8dc');
+      circle(T * 0.75, -T * 0.2, T * 0.06, '#c0392b');
+    } else if (p.k === 'gurney') {
+      ctx.rotate(p.rot || 0);
+      rr(-T * 0.32, -T * 0.62, T * 0.68, T * 1.28, T * 0.06, 'rgba(0,0,0,0.2)');
+      rr(-T * 0.36, -T * 0.66, T * 0.68, T * 1.26, T * 0.06, '#9aa1a8');
+      rr(-T * 0.3, -T * 0.6, T * 0.56, T * 1.14, T * 0.05, '#e5e7e3');
+      ctx.fillStyle = 'rgba(95,20,18,0.5)'; ctx.beginPath(); ctx.ellipse(T * 0.02, T * 0.1, T * 0.16, T * 0.24, 0.3, 0, Math.PI * 2); ctx.fill();
     } else if (p.k === 'bay') {
       ctx.fillStyle = 'rgba(225,222,200,0.35)'; ctx.fillRect(-T * 0.03, -T * 1, T * 0.06, T * 2);
     } else if (p.k === 'ambulance') {
@@ -640,14 +686,27 @@ export function makeRenderer(canvas) {
       ctx.fillStyle = c.hair; ctx.beginPath(); ctx.arc(x - r * 0.85, y, r * 0.42, Math.PI * 0.5, Math.PI * 1.5); ctx.fill();
       ctx.fillStyle = '#cfe3ff'; ctx.font = `700 ${Math.max(9, T * 0.32)}px system-ui`; ctx.textAlign = 'center';
       const zt = (now * 0.6) % 1;
+      if (c.nolabel) return;
       ctx.globalAlpha = 1 - zt; ctx.fillText('z', x + r * (0.8 + zt * 0.4), y - r * (1 + zt * 1.2)); ctx.globalAlpha = 1;
       return;
     }
     const ang = Math.atan2(c.fy, c.fx);
-    const body = c.gear.body ? bodyColor(c.gear.body.kind, c.shirt) : c.shirt;
+    const look = CAST_LOOK[c.cast];
+    const body = look ? look.body : c.gear.body ? bodyColor(c.gear.body.kind, c.shirt) : c.shirt;
     const p = person(x, y, T, ang, { mv, phase: now * 11 + c.id, atk: atkA, body, skin: c.skin, shoe: '#2b2622', weapon: weaponLook(c.gear.weapon && c.gear.weapon.kind), pack: c.map !== 'camp' ? '#6b5a3e' : null });
+    // what makes each of them recognisable from above
+    if (look) {
+      const sa2 = p.sa, ca2 = p.ca, px2 = -sa2, py2 = ca2;
+      if (look.mark === 'badge') { circle(x + px2 * r * 0.38 + ca2 * r * 0.25, y + py2 * r * 0.38 + sa2 * r * 0.25, Math.max(1.4, r * 0.13), '#e8c25a'); ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = Math.max(0.8, r * 0.06); ctx.beginPath(); ctx.moveTo(x - px2 * r * 0.6, y - py2 * r * 0.6); ctx.lineTo(x + px2 * r * 0.6, y + py2 * r * 0.6); ctx.stroke(); }
+      if (look.mark === 'scrubs') { ctx.strokeStyle = '#e9ecef'; ctx.lineWidth = Math.max(1, r * 0.09); ctx.beginPath(); ctx.moveTo(x - px2 * r * 0.3 + ca2 * r * 0.2, y - py2 * r * 0.3 + sa2 * r * 0.2); ctx.lineTo(x + ca2 * r * 0.55, y + sa2 * r * 0.55); ctx.lineTo(x + px2 * r * 0.3 + ca2 * r * 0.2, y + py2 * r * 0.3 + sa2 * r * 0.2); ctx.stroke(); circle(x + ca2 * r * 0.58, y + sa2 * r * 0.58, Math.max(1.4, r * 0.12), '#e9ecef'); }
+      if (look.mark === 'hood') { ctx.fillStyle = shade(look.body, -0.25); ctx.beginPath(); ctx.arc(p.hx - ca2 * r * 0.25, p.hy - sa2 * r * 0.25, r * 0.5, ang + Math.PI - 1.2, ang + Math.PI + 1.2); ctx.fill(); }
+      if (look.mark === 'band') { const wx2 = x - px2 * r * 0.78 + ca2 * r * 0.25, wy2 = y - py2 * r * 0.78 + sa2 * r * 0.25; ctx.strokeStyle = '#f2f4f5'; ctx.lineWidth = Math.max(1, r * 0.1); ctx.beginPath(); ctx.arc(wx2, wy2, r * 0.22, 0, Math.PI * 2); ctx.stroke(); }
+    }
     // hair / headwear
     const hx = p.hx - p.ca * r * 0.1, hy = p.hy - p.sa * r * 0.1;
+    if (look && look.mark === 'helmet' && !c.gear.head) { ctx.beginPath(); ctx.arc(hx, hy, r * 0.54, 0, Math.PI * 2); ctx.fillStyle = '#e9ecef'; ctx.fill(); ctx.strokeStyle = OUTLINE; ctx.lineWidth = Math.max(1, T * 0.035); ctx.stroke(); ctx.fillStyle = '#c8553d'; ctx.beginPath(); ctx.arc(hx, hy, r * 0.54, ang - 0.5, ang + 0.5); ctx.lineTo(hx, hy); ctx.fill(); ctx.fillStyle = 'rgba(40,50,60,0.75)'; ctx.beginPath(); ctx.arc(p.hx + p.ca * r * 0.22, p.hy + p.sa * r * 0.22, r * 0.34, ang - 0.9, ang + 0.9); ctx.fill(); }
+    else if (look && look.mark === 'hood' && !c.gear.head) { ctx.beginPath(); ctx.arc(hx, hy, r * 0.54, ang + Math.PI - 2.1, ang + Math.PI + 2.1); ctx.fillStyle = look.body; ctx.fill(); ctx.strokeStyle = OUTLINE; ctx.lineWidth = Math.max(1, T * 0.035); ctx.stroke(); }
+    else
     if (c.gear.head) {
       const k = c.gear.head.kind, col = k === 'helmet' ? '#2f3a48' : k === 'beanie' ? '#a84a3a' : '#3d5a80';
       ctx.beginPath(); ctx.arc(hx, hy, r * 0.5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = OUTLINE; ctx.lineWidth = Math.max(1, T * 0.035); ctx.stroke();
@@ -670,8 +729,8 @@ export function makeRenderer(canvas) {
     if (c.grief && c.grief.until > now2) badges.push('grief');
     else if (c.mood < 30) badges.push('low');
     if (c.food < 0.2) badges.push('hungry');
-    if (badges.length && T >= 14) {
-      const br = Math.max(5.5, T * 0.17), gap = br * 2.2, by = y - r * 1.75 - (sel || T >= 30 ? T * 0.36 : 0);
+    if (badges.length && T >= 14 && (sel || badges.some((k) => k === 'bite' || k === 'flee') || T >= 34)) {
+      const br = Math.max(5.5, T * 0.17), gap = br * 2.2, by = y - r * 1.75 - (sel || view0.labels ? T * 0.36 : 0);
       badges.slice(0, 3).forEach((k, i, arr) => badge(k, x + (i - (arr.length - 1) / 2) * gap, by, br, now));
     }
     // health
@@ -808,6 +867,14 @@ function makeGround(map) {
   return c;
 }
 
+// each of the cast has a look you can pick out from above
+const CAST_LOOK = {
+  joel: { body: '#2f3a58', mark: 'badge' },
+  ines: { body: '#3f8f8a', mark: 'scrubs' },
+  rey: { body: '#c8553d', mark: 'helmet' },
+  pia: { body: '#d9b23f', mark: 'hood' },
+  you: { body: '#6f7a84', mark: 'band' },
+};
 function bodyColor(kind, shirt) {
   return { hoodie: '#7a5ea7', jacket: '#8a6a3a', overalls: '#3f6aa0', raincoat: '#d9b23f', vest: '#2f3a48', scrapvest: '#7d8288' }[kind] || shirt;
 }
@@ -830,7 +897,7 @@ export function drawAvatar(canvas, c) {
   const s = canvas.width;
   g.clearRect(0, 0, s, s);
   g.fillStyle = '#2c3540'; g.fillRect(0, 0, s, s);
-  g.fillStyle = c.gear.body ? bodyColor(c.gear.body.kind, c.shirt) : c.shirt;
+  g.fillStyle = CAST_LOOK[c.cast] ? CAST_LOOK[c.cast].body : c.gear.body ? bodyColor(c.gear.body.kind, c.shirt) : c.shirt;
   g.beginPath(); g.ellipse(s / 2, s * 1.02, s * 0.42, s * 0.36, 0, 0, Math.PI * 2); g.fill();
   g.fillStyle = c.skin; g.beginPath(); g.arc(s / 2, s * 0.46, s * 0.24, 0, Math.PI * 2); g.fill();
   if (c.gear.head) {
