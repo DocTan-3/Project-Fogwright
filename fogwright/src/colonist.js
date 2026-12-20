@@ -4,7 +4,7 @@
 // run, Care makes them stay to help a friend and do the cooking and bandaging, Strength makes
 // them chop and salvage, Wits makes them build, craft and search.
 
-import { TICK_RATE, HOUR, NEEDS, COMBAT, STATS, TRAITS, STYLES, GEAR, RES, FOOD_ORDER, STRUCTS, RECIPES, JOBS, FIRE_BURN_HOURS, NAMES, SURNAMES, SKIN, HAIR, SHIRT, UNARMED, PLACES, PARTS, PART_HEAL_PER_HOUR } from './config.js';
+import { TICK_RATE, HOUR, NEEDS, COMBAT, STATS, TRAITS, STYLES, GEAR, RES, FOOD_ORDER, STRUCTS, RECIPES, JOBS, FIRE_BURN_HOURS, NAMES, SURNAMES, SKIN, HAIR, SHIRT, UNARMED, PLACES, PARTS, PART_HEAL_PER_HOUR, ILLS, ILL_CHANCE, RESEARCH } from './config.js';
 import { rand, randInt, randPick, shuffled, randRange } from './rng.js';
 import { FLOOR, TREE, WALL, DOOR, idx, walkable, inside, clearLine, nearestWalkable } from './map.js';
 import {
@@ -41,6 +41,9 @@ export function makeColonist(state, i, x, y) {
   return c;
 }
 
+export const ammoKey = (kind) => (kind && GEAR[kind].ammo) || 'ammo';
+const curAmmoKey = (c) => ammoKey(c.gear.weapon && c.gear.weapon.kind);
+
 export function giveGear(state, c, kind) {
   const it = { uid: state.nextId++, kind };
   c.gear[GEAR[kind].slot] = it;
@@ -52,7 +55,7 @@ export function giveGear(state, c, kind) {
 export function gearScore(c, kind) {
   const g = GEAR[kind];
   if (g.slot === 'weapon') {
-    if (g.ranged) return g.power + (c.ammo > 0 ? 1 : -2) + (c.stats.wits - 5) * 0.2;
+    if (g.ranged) return g.power + (c.ammo > 0 && curAmmoKey(c) === ammoKey(kind) ? 1 : -2) + (c.stats.wits - 5) * 0.2;
     return g.power + (c.stats.str - 5) * 0.1;
   }
   return (g.armor || 0) * (8 + c.stats.grit) + (g.warmth || 0) * 0.8 + (g.style === c.fav ? 2.5 : 0);
@@ -90,9 +93,44 @@ function needs(state, c) {
   // wounds on body parts close slowly, faster asleep
   const heal = perTick * (c.asleep ? PART_HEAL_PER_HOUR.asleep : PART_HEAL_PER_HOUR.awake) * (c.food > 0.2 ? 1 : 0.3);
   for (const p in c.parts) if (c.parts[p] > 0 && !c.missing.includes(p)) c.parts[p] = Math.max(0, c.parts[p] - heal);
+  illness(state, c, perTick);
+  if (c.dead) return;
   if (c.food <= 0) c.hp -= perTick * 6; // starving
   if (c.hp <= 0) { killColonist(state, c, 'starved'); return; }
   if (c.infected && state.tick >= c.infected.turnAt) turn(state, c);
+}
+
+export function fallIll(state, c, kind) {
+  if (c.illness || c.dead) return;
+  c.illness = { kind, sev: kind === 'poison' ? 0.5 : 0.08, imm: 0, at: state.tick, treatedAt: -99999 };
+  log(state, `${c.name.split(' ')[0]} has ${ILLS[kind].name.toLowerCase()}.`, kind === 'poison' ? 'warn' : 'bad', c.map);
+}
+
+function illness(state, c, perTick) {
+  const map = c.map && state.maps[c.map];
+  // catching something
+  if (!c.illness && map) {
+    const inBed = c.asleep && c.job && c.job.bed;
+    if (isNight(state) && !litAt(map, c.x, c.y) && !inBed) {
+      const p = ILL_CHANCE.fogPerHour * (warmthOf(c) >= 3 ? 0.5 : 1);
+      if (rand(state.rng) < p * perTick) fallIll(state, c, 'cough');
+    }
+    const bad = Object.keys(c.parts).some((p) => !c.missing.includes(p) && c.parts[p] > PARTS[p].hp * 0.5);
+    if (bad && state.tick - (c.tendedAt || -99999) > HOUR * 6 && rand(state.rng) < ILL_CHANCE.woundPerHour * perTick) fallIll(state, c, 'woundrot');
+  }
+  const ill = c.illness;
+  if (!ill) return;
+  const def = ILLS[ill.kind];
+  if (!def.deadly) {
+    if (state.tick - ill.at >= def.hours * HOUR) { c.illness = null; log(state, `${c.name.split(' ')[0]} is over the ${def.name.toLowerCase()}.`, 'good', c.map); }
+    return;
+  }
+  const inBed = c.asleep && c.job && c.job.bed;
+  const treated = state.tick - ill.treatedAt < HOUR * 12;
+  ill.sev += def.sev * perTick * (treated ? 0.6 : 1);
+  ill.imm += def.imm * perTick * (inBed ? 1.6 : c.asleep ? 1.25 : 1) * (treated ? 1.4 : 1) * (c.food > 0.2 ? 1 : 0.6) * (0.85 + c.stats.grit * 0.03);
+  if (ill.imm >= 1) { c.illness = null; log(state, `${c.name.split(' ')[0]} fought off the ${def.name.toLowerCase()}.`, 'good', c.map); return; }
+  if (ill.sev >= 1) killColonist(state, c, `died of ${def.name.toLowerCase()}`);
 }
 
 function turn(state, c) {
@@ -120,6 +158,7 @@ function mood(state, c) {
   if (favCount) add(`Wearing ${STYLES[c.fav].toLowerCase()} clothes`, 2 + favCount * 2);
   else if (['body', 'head'].some((s) => c.forced[s] && c.gear[s])) add('Made to wear clothes they dislike', -3);
   if (c.infected) add('Bitten', -15);
+  if (c.illness) add(ILLS[c.illness.kind].name, ILLS[c.illness.kind].mood);
   if (c.missing.length) add(c.missing.length > 1 ? 'Lost limbs' : `Lost the ${PARTS[c.missing[0]].name.toLowerCase()}`, -6 * c.missing.length);
   const worst = Object.keys(c.parts).filter((p) => !c.missing.includes(p)).sort((a, b) => c.parts[b] / PARTS[b].hp - c.parts[a] / PARTS[a].hp)[0];
   if (worst && c.parts[worst] / PARTS[worst].hp > 0.6) add(`Badly hurt ${PARTS[worst].name.toLowerCase()}`, -4);
@@ -259,6 +298,7 @@ function sleepy(state, c) {
   const alarm = state.tick - (state.alarm[c.map] || -99999) < HOUR * 0.5;
   if (alarm) return c.rest < 0.08;
   if (c.rest < NEEDS.sleepAt) return true;
+  if (c.illness && ILLS[c.illness.kind].deadly && c.rest < 0.7) return true; // the sick rest more
   if (c.trait === 'nightowl') return h >= 8 && h < 15 && c.rest < 0.75;
   return isNight(state) && h < 4 && c.rest < NEEDS.nightSleepAt || (h >= 22 && c.rest < NEEDS.nightSleepAt);
 }
@@ -287,11 +327,15 @@ export function chooseJob(state, c) {
   // patients waiting for an amputation, wounds to bandage
   const pat = state.colonists.find((p) => p !== c && !p.dead && p.map === c.map && p.patient && !reservedBy(state, c, 'amp:' + p.id));
   if (pat) return { type: 'amputate', cid: pat.id, key: 'amp:' + pat.id };
+  if (state.stock.medicine > 0) {
+    const sick = state.colonists.find((p) => !p.dead && p.map === c.map && p.illness && ILLS[p.illness.kind].deadly && state.tick - p.illness.treatedAt > HOUR * 12 && !reservedBy(state, c, 'tend:' + p.id));
+    if (sick && (c.stats.care >= 3 || sick === c)) return { type: 'tend', cid: sick.id, key: 'tend:' + sick.id, med: true };
+  }
   if (state.stock.bandage > 0) {
     const hurt = state.colonists.find((p) => !p.dead && p.map === c.map && (p.hp < p.maxHp * 0.7 || Object.keys(p.parts).some((q) => !p.missing.includes(q) && p.parts[q] > PARTS[q].hp * 0.5)) && state.tick - (p.tendedAt || -99999) > HOUR * 3 && !reservedBy(state, c, 'tend:' + p.id) && !(p.job && p.job.type === 'fight'));
     if (hurt && (c.stats.care >= 4 || hurt === c)) return { type: 'tend', cid: hurt.id, key: 'tend:' + hurt.id };
   }
-  if (weaponOf(c).ranged && c.ammo < 12 && state.stock.ammo > 0) return { type: 'ammo' };
+  if (weaponOf(c).ranged && c.ammo < 12 && (state.stock[curAmmoKey(c)] || 0) > 0) return { type: 'ammo' };
   // colonists choose their own clothes and weapons from what the camp has
   for (const slot of ['weapon', 'body', 'head']) {
     if (c.forced[slot]) continue;
@@ -372,6 +416,7 @@ function workPick(state, c, map, add, cand, fire, st, tg, late) {
   for (const s of map.structs) {
     if (s.kind === 'campfire' && s.built && s.fuel < 0.4 && st.wood >= 1 && !reservedBy(state, c, 'fuel:' + s.id)) add(10 * workMult(c, 'care'), { type: 'refuel', sid: s.id, key: 'fuel:' + s.id }, s.tx, s.ty);
     if (!s.built && !reservedBy(state, c, 'struct:' + s.id) && (s.delivered || hasCost(state, STRUCTS[s.kind].cost))) add((s.kind === 'wall' || s.kind === 'door' ? 5 : 6.5) * workMult(c, 'wits'), { type: 'build', sid: s.id, key: 'struct:' + s.id }, s.tx, s.ty);
+    if (s.kind === 'workbench' && s.built && state.research.current && !reservedBy(state, c, 'research')) add(4 * workMult(c, 'wits'), { type: 'research', sid: s.id, key: 'research' }, s.tx, s.ty);
     if (s.kind === 'workbench' && s.built && s.bills.length && !reservedBy(state, c, 'struct:' + s.id) && (s.delivered || hasCost(state, RECIPES[s.bills[0]].cost))) add(4.5 * workMult(c, 'wits'), { type: 'craft', sid: s.id, key: 'struct:' + s.id }, s.tx, s.ty);
   }
   if (fire && fire.fuel > 0 && st.veg >= 1 && st.meal < tg.meal && !reservedBy(state, c, 'cook')) add(5.5 * workMult(c, 'care'), { type: 'cook', sid: fire.id, key: 'cook' }, fire.tx, fire.ty);
@@ -411,7 +456,7 @@ const ACT = {
   fight: 'Fighting', flee: 'Running away', hold: 'Holding position', trip: 'Travelling', eat: 'Eating', sleep: 'Sleeping', wander: 'Wandering',
   watch: 'Keeping watch', chop: 'Chopping wood', salvage: 'Salvaging scrap', harvest: 'Harvesting', deposit: 'Hauling to the stockpile',
   build: 'Building', craft: 'Crafting', cook: 'Cooking', refuel: 'Feeding the fire', tend: 'Bandaging', amputate: 'Amputating',
-  search: 'Searching', dress: 'Changing gear', ammo: 'Grabbing ammo', patient: 'Waiting for surgery', idle: 'Waiting',
+  search: 'Searching', research: 'Researching', dress: 'Changing gear', ammo: 'Grabbing ammo', patient: 'Waiting for surgery', idle: 'Waiting',
 };
 
 function go(state, c, goals) { return walkTo(state, c, goals, speedOf(state, c) * (c.job && c.job.type === 'flee' ? COMBAT.fleeSpeed : 1)); }
@@ -518,6 +563,7 @@ function runJob(state, c) {
       c.food = Math.min(1, c.food + RES[j.food].food);
       if (j.food === 'meal') addThought(c, 'meal', 5, 12, 'Ate a hot meal', state);
       if (j.food === 'veg') addThought(c, 'raw', -3, 6, 'Ate raw vegetables', state);
+      if (rand(state.rng) < (j.food === 'veg' ? ILL_CHANCE.rawVeg : j.food === 'meal' ? ILL_CHANCE.meal : 0)) fallIll(state, c, 'poison');
       return done();
     }
     case 'sleep': {
@@ -632,8 +678,9 @@ function runJob(state, c) {
         const rec = RECIPES[s.bills[0]];
         if (s.billWork < rec.work) return;
         s.billWork = 0; s.bills.shift(); s.delivered = false;
-        state.gear.push({ uid: state.nextId++, kind: rec.gear });
-        log(state, `${c.name.split(' ')[0]} made a ${rec.name.toLowerCase()}.`, 'good', c.map);
+        if (rec.gear) state.gear.push({ uid: state.nextId++, kind: rec.gear });
+        if (rec.res) for (const [k, v] of Object.entries(rec.res)) state.stock[k] = (state.stock[k] || 0) + v;
+        log(state, `${c.name.split(' ')[0]} made ${rec.gear ? 'a ' + rec.name.toLowerCase() : rec.name.replace(/ ×\d+$/, '').toLowerCase()}.`, 'good', c.map);
         return done();
       }
       if (j.type === 'cook') {
@@ -645,6 +692,26 @@ function runJob(state, c) {
       s.fuel = Math.min(1, s.fuel + JOBS.refuel.per);
       return done();
     }
+    case 'research': {
+      const s = map.structs.find((q) => q.id === j.sid);
+      const r = state.research;
+      if (!s || !s.built || !r.current) return done();
+      const g = go(state, c, around(map, s.tx, s.ty, true));
+      if (g === null) return done();
+      if (!g) return;
+      c.fx = s.tx + 0.5 - c.x; c.fy = s.ty + 0.5 - c.y;
+      r.progress += workMult(c, 'wits');
+      if (state.tick % 20 === 0) state.events.push({ type: 'build', map: c.map, x: s.tx + 0.5, y: s.ty + 0.5 });
+      if (r.progress >= RESEARCH[r.current].work) {
+        r.done.push(r.current);
+        log(state, `${c.name.split(' ')[0]} worked out ${RESEARCH[r.current].name.toLowerCase()}. New things can be built or made.`, 'good', c.map);
+        r.current = null; r.progress = 0;
+        return done();
+      }
+      if (j.work === undefined) j.work = 0;
+      if ((j.work += 1) > TICK_RATE * 20) done(); // take a break now and then so other work gets a look in
+      return;
+    }
     case 'tend': case 'amputate': {
       const p = state.colonists.find((q) => q.id === j.cid);
       if (!p || p.dead || p.map !== c.map) return done();
@@ -653,16 +720,18 @@ function runJob(state, c) {
         const r = go(state, c, stockGoals(map));
         if (r === null) return done();
         if (!r) return;
-        if (state.stock.bandage <= 0) return done();
-        state.stock.bandage--; j.have = true;
+        const k = j.med ? 'medicine' : 'bandage';
+        if (state.stock[k] <= 0) return done();
+        state.stock[k]--; j.have = true;
         return;
       }
       if (j.type === 'tend' && p === c && !j.have) {
         const r = go(state, c, stockGoals(map));
         if (r === null) return done();
         if (!r) return;
-        if (state.stock.bandage <= 0) return done();
-        state.stock.bandage--; j.have = true;
+        const k = j.med ? 'medicine' : 'bandage';
+        if (state.stock[k] <= 0) return done();
+        state.stock[k]--; j.have = true;
       }
       if (p !== c) {
         const r = go(state, c, around(map, Math.floor(p.x), Math.floor(p.y), true));
@@ -670,6 +739,11 @@ function runJob(state, c) {
         if (!r) return;
       }
       if (!work(state, c, j.type === 'tend' ? JOBS.tend.work : JOBS.amputate.work, 'care')) return;
+      if (j.type === 'tend' && j.med) {
+        if (p.illness) { p.illness.treatedAt = state.tick; p.illness.imm = Math.min(0.99, p.illness.imm + 0.15); }
+        log(state, `${c.name.split(' ')[0]} gave ${p === c ? 'themself' : p.name.split(' ')[0]} medicine.`, 'info', c.map);
+        return done();
+      }
       if (j.type === 'tend') {
         p.hp = Math.min(p.maxHp, p.hp + JOBS.tend.heal * (0.7 + c.stats.care * 0.06));
         for (const q in p.parts) p.parts[q] = Math.max(0, p.parts[q] - PARTS[q].hp * 0.35 * (0.7 + c.stats.care * 0.06));
@@ -697,18 +771,23 @@ function runJob(state, c) {
       if (!r) return;
       const slot = GEAR[it.kind].slot;
       state.gear.splice(state.gear.indexOf(it), 1);
-      if (c.gear[slot]) state.gear.push(c.gear[slot]);
+      if (c.gear[slot]) {
+        if (slot === 'weapon' && GEAR[c.gear[slot].kind].ranged && c.ammo > 0) { const k = curAmmoKey(c); state.stock[k] = (state.stock[k] || 0) + c.ammo; c.ammo = 0; }
+        state.gear.push(c.gear[slot]);
+      }
       c.gear[slot] = it;
       if (j.forced) { c.forced[slot] = true; c.wantGear = null; }
-      if (GEAR[it.kind].ranged && state.stock.ammo > 0) { const n = Math.min(12 - c.ammo, state.stock.ammo); c.ammo += n; state.stock.ammo -= n; }
+      const ak = ammoKey(it.kind);
+      if (GEAR[it.kind].ranged && (state.stock[ak] || 0) > 0) { const n = Math.min(12 - c.ammo, state.stock[ak]); c.ammo += n; state.stock[ak] -= n; }
       return done();
     }
     case 'ammo': {
       const r = go(state, c, stockGoals(map));
       if (r === null) return done();
       if (!r) return;
-      const n = Math.max(0, Math.min(12 - c.ammo, state.stock.ammo));
-      c.ammo += n; state.stock.ammo -= n;
+      const k = curAmmoKey(c);
+      const n = Math.max(0, Math.min(12 - c.ammo, state.stock[k] || 0));
+      c.ammo += n; state.stock[k] -= n;
       return done();
     }
     default: return done();
@@ -741,8 +820,9 @@ function finishSearch(state, c, map, n) {
     if (it.gear) {
       const slot = GEAR[it.gear].slot;
       // colonists pick up and wear what they like better, right there
-      if (!c.forced[slot] && gearScore(c, it.gear) > curScore(c, slot) + 0.6 && !(GEAR[it.gear].ranged && c.ammo <= 0 && !n.loot.some((q) => q.res === 'ammo'))) {
+      if (!c.forced[slot] && gearScore(c, it.gear) > curScore(c, slot) + 0.6 && !(GEAR[it.gear].ranged && !n.loot.some((q) => q.res === ammoKey(it.gear)))) {
         const old = c.gear[slot];
+        if (old && slot === 'weapon' && GEAR[old.kind].ranged && c.ammo > 0) { const k = ammoKey(old.kind); if (c.map === 'camp') state.stock[k] = (state.stock[k] || 0) + c.ammo; else c.pack.res[k] = (c.pack.res[k] || 0) + c.ammo; c.ammo = 0; }
         c.gear[slot] = { uid: state.nextId++, kind: it.gear };
         got.push(GEAR[it.gear].name + ' (wearing)');
         if (old) {
@@ -752,8 +832,8 @@ function finishSearch(state, c, map, n) {
       } else if (c.map === 'camp') { state.gear.push({ uid: state.nextId++, kind: it.gear }); got.push(GEAR[it.gear].name); }
       else if (packUsed(c) + 2 <= packCap(c)) { c.pack.gear.push({ uid: state.nextId++, kind: it.gear }); got.push(GEAR[it.gear].name); }
       else kept.push(it);
-    } else if (it.res === 'ammo' && (weaponOf(c).ranged || c.gear.weapon && GEAR[c.gear.weapon.kind].ranged)) {
-      c.ammo += it.n; got.push(`${it.n} ammo`);
+    } else if (weaponOf(c).ranged && it.res === curAmmoKey(c)) {
+      c.ammo += it.n; got.push(`${it.n} ${RES[it.res].name.toLowerCase()}`);
     } else if (c.map === 'camp') {
       state.stock[it.res] = (state.stock[it.res] || 0) + it.n; got.push(`${it.n} ${resName(it.res, it.n)}`);
     } else {

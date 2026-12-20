@@ -1,7 +1,7 @@
 // Shared simulation helpers: time of day, the Fog, light and vision, noise, logging, walking along
 // flow fields, and damage. Pure functions of the state (seeded RNG inside it, no clocks).
 
-import { TICK_RATE, HOUR, DAY, START_HOUR, FOG, NIGHT, VISION, STRUCTS, GEAR, UNARMED, COMBAT, TRAITS, ZOMBIE, PLACES, CAMP_POS, PARTS as BODY } from './config.js';
+import { TICK_RATE, HOUR, DAY, START_HOUR, FOG, NIGHT, VISION, STRUCTS, GEAR, UNARMED, COMBAT, TRAITS, ZOMBIE, PLACES, CAMP_POS, PARTS as BODY, ILLS } from './config.js';
 import { rand, randWeighted } from './rng.js';
 import { FLOOR, WALL, DOOR, idx, walkable, clearLine, inside } from './map.js';
 import { distanceToMany, flowStep } from './pathing.js';
@@ -162,6 +162,7 @@ export const legsOk = (c) => (partOk(c, 'lleg') + partOk(c, 'rleg')) / 2;
 export function speedOf(state, c) {
   let s = COMBAT.speed * (0.8 + c.stats.agi * 0.04) * (trait(c).speed || 1);
   s *= 0.55 + 0.45 * legsOk(c);
+  if (c.illness) s *= 0.85;
   if (c.rest < 0.1) s *= 0.85;
   if (c.hp < c.maxHp * 0.3) s *= 0.8;
   return s;
@@ -170,6 +171,7 @@ export function workMult(c, stat) {
   let m = (0.6 + c.stats[stat] * 0.08) * (trait(c).work || 1);
   if (c.mood < 30) m *= 0.8;
   m *= 0.6 + 0.4 * armsOk(c);
+  if (c.illness) m *= ILLS[c.illness.kind].work;
   if (c.gear.body && GEAR[c.gear.body.kind].work) m *= GEAR[c.gear.body.kind].work;
   return m;
 }

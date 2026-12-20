@@ -54,14 +54,17 @@ export const GEAR = {
   club: { name: 'Spiked club', slot: 'weapon', dmg: 21, cd: 1.1, range: 1.2, power: 2.5 },
   baton: { name: 'Police baton', slot: 'weapon', dmg: 16, cd: 0.8, range: 1.1, power: 2.2 },
   machete: { name: 'Scrap machete', slot: 'weapon', dmg: 25, cd: 0.9, range: 1.2, power: 3 },
+  spear: { name: 'Wooden spear', slot: 'weapon', dmg: 15, cd: 1.0, range: 1.6, power: 1.8 },
   axe: { name: 'Fire axe', slot: 'weapon', dmg: 28, cd: 1.2, range: 1.3, power: 3, chop: 1.6 },
   pistol: { name: 'Pistol', slot: 'weapon', dmg: 30, cd: 0.7, range: 7, ranged: true, power: 3.5, noise: 16 },
   shotgun: { name: 'Shotgun', slot: 'weapon', dmg: 55, cd: 1.3, range: 5, ranged: true, power: 4.5, noise: 22 },
+  crossbow: { name: 'Crossbow', slot: 'weapon', dmg: 34, cd: 1.6, range: 6, ranged: true, power: 3.2, noise: 3, ammo: 'bolts' },
   hoodie: { name: 'Hoodie', slot: 'body', armor: 0.04, warmth: 2, style: 'cozy' },
   jacket: { name: 'Work jacket', slot: 'body', armor: 0.1, warmth: 3, style: 'practical' },
   overalls: { name: 'Overalls', slot: 'body', armor: 0.08, warmth: 2, style: 'practical', work: 1.05 },
   raincoat: { name: 'Raincoat', slot: 'body', armor: 0.03, warmth: 2, style: 'practical' },
   vest: { name: 'Police vest', slot: 'body', armor: 0.3, warmth: 1, style: 'tough' },
+  padded: { name: 'Padded jacket', slot: 'body', armor: 0.12, warmth: 3, style: 'cozy' },
   scrapvest: { name: 'Scrap vest', slot: 'body', armor: 0.22, warmth: 1, style: 'tough' },
   cap: { name: 'Cap', slot: 'head', armor: 0.02, warmth: 0, style: 'practical' },
   beanie: { name: 'Beanie', slot: 'head', armor: 0, warmth: 1, style: 'cozy' },
@@ -85,8 +88,18 @@ export const UNARMED = { name: 'Fists', dmg: 8, cd: 0.9, range: 1, power: 0 };
 export const RES = {
   wood: { name: 'Wood' }, scrap: { name: 'Scrap' }, cans: { name: 'Canned food', food: 0.6 },
   meal: { name: 'Meals', food: 0.9, mood: 5 }, veg: { name: 'Vegetables', food: 0.3 },
-  bandage: { name: 'Bandages' }, ammo: { name: 'Ammo' },
+  bandage: { name: 'Bandages' }, medicine: { name: 'Medicine' }, cloth: { name: 'Cloth' }, ammo: { name: 'Ammo' }, bolts: { name: 'Bolts' },
 };
+// Food that goes bad: share of the stock lost per day (a cool box slows it).
+export const SPOIL = { veg: 0.22, meal: 0.3, coolbox: 0.3 };
+
+// Illness. Deadly ones are a race: severity climbs, immunity climbs faster with bed rest and medicine.
+export const ILLS = {
+  poison: { name: 'Food poisoning', hours: 10, work: 0.6, mood: -8, deadly: false, desc: 'From raw or bad food. Passes in about half a day.' },
+  cough: { name: 'Fog cough', sev: 1 / 44, imm: 1 / 34, work: 0.7, mood: -6, deadly: true, desc: 'Caught sleeping or standing out in the night Fog without light or warm clothes.' },
+  woundrot: { name: 'Infected wound', sev: 1 / 34, imm: 1 / 36, work: 0.75, mood: -8, deadly: true, desc: 'A bad wound left without a bandage.' },
+};
+export const ILL_CHANCE = { rawVeg: 0.06, meal: 0.01, fogPerHour: 0.03, woundPerHour: 0.04 };
 export const FOOD_ORDER = ['meal', 'cans', 'veg'];
 
 // Structures. cost in stock, work in ticks at speed 1, hp for things zombies can smash.
@@ -96,15 +109,33 @@ export const STRUCTS = {
   campfire: { name: 'Campfire', cost: { wood: 3 }, work: 110, hp: 80, light: 6, desc: 'Light and warmth in the Fog. Cook meals here. Burns wood.' },
   torch: { name: 'Torch post', cost: { wood: 2 }, work: 50, hp: 40, light: 4, desc: 'A little light against the Fog.' },
   bed: { name: 'Bed', cost: { wood: 4, scrap: 1 }, work: 150, hp: 60, desc: 'Better sleep than the ground.' },
-  workbench: { name: 'Workbench', cost: { wood: 5, scrap: 4 }, work: 240, hp: 100, desc: 'Craft weapons and armor from scrap.' },
+  workbench: { name: 'Workbench', cost: { wood: 5, scrap: 4 }, work: 240, hp: 100, desc: 'Craft weapons, armor and medicine, and research new things.' },
+  rwall: { name: 'Strong wall', cost: { wood: 2, scrap: 2 }, work: 110, hp: 340, tile: 'wall', research: 'walls2', desc: 'A wall braced with scrap. Twice as tough.' },
+  trap: { name: 'Spike trap', cost: { wood: 3, scrap: 2 }, work: 90, hp: 60, research: 'traps', uses: 4, trapDmg: 32, desc: 'Hurts the dead that step on it. Breaks after a few.' },
+  coolbox: { name: 'Cool box', cost: { wood: 3, scrap: 3 }, work: 140, hp: 60, research: 'coolbox', desc: 'Food in camp spoils much slower.' },
   stockpile: { name: 'Stockpile', cost: {}, work: 0, hp: 9999, desc: 'Where the camp keeps its things.', fixed: true },
 };
-export const BUILD_MENU = ['wall', 'door', 'campfire', 'torch', 'bed', 'workbench'];
+export const BUILD_MENU = ['wall', 'door', 'campfire', 'torch', 'bed', 'workbench', 'rwall', 'trap', 'coolbox'];
 
 export const RECIPES = {
+  spear: { name: 'Wooden spear', cost: { wood: 2 }, work: 160, gear: 'spear' },
   club: { name: 'Spiked club', cost: { wood: 3, scrap: 1 }, work: 260, gear: 'club' },
+  bandage: { name: 'Bandages ×2', cost: { cloth: 2 }, work: 120, res: { bandage: 2 } },
+  padded: { name: 'Padded jacket', cost: { cloth: 4 }, work: 300, gear: 'padded' },
+  crossbow: { name: 'Crossbow', cost: { wood: 3, scrap: 4 }, work: 420, gear: 'crossbow', research: 'crossbow' },
+  bolts: { name: 'Bolts ×6', cost: { wood: 2, scrap: 1 }, work: 140, res: { bolts: 6 }, research: 'crossbow' },
+  medicine: { name: 'Herbal medicine', cost: { veg: 2, cloth: 1 }, work: 220, res: { medicine: 1 }, research: 'medicine' },
   machete: { name: 'Scrap machete', cost: { scrap: 5 }, work: 320, gear: 'machete' },
   scrapvest: { name: 'Scrap vest', cost: { scrap: 6 }, work: 360, gear: 'scrapvest' },
+};
+
+// Research at the workbench: pay the cost to start, then a survivor with good Wits works it out.
+export const RESEARCH = {
+  walls2: { name: 'Strong walls', cost: { scrap: 4 }, work: 600, desc: 'Walls braced with scrap, twice as tough.' },
+  traps: { name: 'Spike traps', cost: { wood: 2, scrap: 3 }, work: 520, desc: 'Traps that hurt the dead.' },
+  coolbox: { name: 'Cool box', cost: { scrap: 4 }, work: 480, desc: 'Keeps food from spoiling so fast.' },
+  medicine: { name: 'Herbal medicine', cost: { veg: 3, cloth: 1 }, work: 560, desc: 'Brew medicine for illness from vegetables and cloth.' },
+  crossbow: { name: 'Crossbows', cost: { wood: 2, scrap: 5 }, work: 700, desc: 'A quiet ranged weapon and its bolts.' },
 };
 
 export const JOBS = {
@@ -140,21 +171,21 @@ export const ZOMBIE = {
 
 // World map: the camp and the places a squad can scavenge. x, y on a 0..100 board; hours of travel = dist.
 export const PLACES = {
-  house: { name: 'Suburban house', at: 'the suburban house', icon: '🏠', x: 30, y: 62, hours: 2, zombies: 4, danger: 1, loot: 'Food, clothes, a weapon or two' },
+  house: { name: 'Suburban house', at: 'the suburban house', icon: '🏠', x: 30, y: 62, hours: 2, zombies: 4, danger: 1, loot: 'Food, clothes, cloth, a weapon or two' },
   gas: { name: 'Gas station', at: 'the gas station', icon: '⛽', x: 72, y: 66, hours: 2, zombies: 5, danger: 1, loot: 'Snacks, scrap, tools' },
   farm: { name: 'Hollis farm', at: 'Hollis farm', icon: '🌾', x: 16, y: 30, hours: 3, zombies: 5, danger: 2, loot: 'Vegetables, wood, an axe' },
-  pharmacy: { name: 'Pharmacy', at: 'the pharmacy', icon: '💊', x: 66, y: 34, hours: 3, zombies: 7, danger: 2, loot: 'Bandages, some food' },
+  pharmacy: { name: 'Pharmacy', at: 'the pharmacy', icon: '💊', x: 66, y: 34, hours: 3, zombies: 7, danger: 2, loot: 'Bandages, medicine, cloth' },
   police: { name: 'Police station', at: 'the police station', icon: '🚓', x: 46, y: 14, hours: 4, zombies: 10, danger: 3, loot: 'Guns, ammo, vests, helmets' },
 };
 export const CAMP_POS = { x: 48, y: 84 };
 
 // Loot tables per place: [thing, weight]. Things are RES keys (with count range) or GEAR keys.
 export const LOOT = {
-  house: [['cans', 5, 1, 3], ['bandage', 2, 1, 2], ['hoodie', 1.2], ['jacket', 1], ['beanie', 1], ['cap', 1], ['knife', 1.4], ['bat', 1], ['wood', 2, 2, 4], ['scrap', 1, 1, 2]],
-  gas: [['cans', 6, 1, 3], ['scrap', 4, 2, 4], ['pipe', 1.3], ['cap', 1], ['raincoat', 1], ['bandage', 1, 1, 1], ['ammo', 0.6, 3, 6]],
-  farm: [['veg', 7, 2, 4], ['wood', 3, 3, 5], ['cans', 2, 1, 2], ['overalls', 1.4], ['axe', 1], ['beanie', 1], ['shotgun', 0.25], ['ammo', 0.6, 2, 5]],
-  pharmacy: [['bandage', 7, 1, 3], ['cans', 3, 1, 2], ['hoodie', 0.8], ['scrap', 1.5, 1, 2], ['cap', 0.6]],
-  police: [['ammo', 5, 4, 8], ['pistol', 1.6], ['vest', 1.6], ['helmet', 1.4], ['baton', 1.6], ['shotgun', 0.6], ['bandage', 1.5, 1, 2], ['cans', 1.5, 1, 2]],
+  house: [['cans', 5, 1, 3], ['bandage', 2, 1, 2], ['cloth', 2.5, 1, 3], ['medicine', 0.5, 1, 1], ['hoodie', 1.2], ['jacket', 1], ['beanie', 1], ['cap', 1], ['knife', 1.4], ['bat', 1], ['wood', 2, 2, 4], ['scrap', 1, 1, 2]],
+  gas: [['cans', 6, 1, 3], ['scrap', 4, 2, 4], ['cloth', 1, 1, 2], ['pipe', 1.3], ['cap', 1], ['raincoat', 1], ['bandage', 1, 1, 1], ['ammo', 0.6, 3, 6]],
+  farm: [['veg', 7, 2, 4], ['wood', 3, 3, 5], ['cloth', 1.5, 1, 3], ['cans', 2, 1, 2], ['overalls', 1.4], ['axe', 1], ['beanie', 1], ['shotgun', 0.25], ['ammo', 0.6, 2, 5]],
+  pharmacy: [['bandage', 6, 1, 3], ['medicine', 4, 1, 2], ['cloth', 1.5, 1, 2], ['cans', 3, 1, 2], ['hoodie', 0.8], ['scrap', 1.5, 1, 2], ['cap', 0.6]],
+  police: [['ammo', 5, 4, 8], ['medicine', 0.8, 1, 1], ['pistol', 1.6], ['vest', 1.6], ['helmet', 1.4], ['baton', 1.6], ['shotgun', 0.6], ['bandage', 1.5, 1, 2], ['cans', 1.5, 1, 2]],
 };
 
 // Night director (camp): hordes come out of the Fog after dark; scale with the night number.

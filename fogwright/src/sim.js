@@ -16,13 +16,13 @@
 //   { type: 'target', res, value }                        standing orders: how much to keep in stock
 //   { type: 'rule', key, value }                          safety rules
 
-import { TICK_RATE, HOUR, DAY, GOAL_NIGHTS, STRUCTS, RECIPES, GEAR, DEFAULT_TARGETS, FIRE_BURN_HOURS, PLACES, PARTS } from './config.js';
+import { TICK_RATE, HOUR, DAY, GOAL_NIGHTS, STRUCTS, RECIPES, GEAR, DEFAULT_TARGETS, FIRE_BURN_HOURS, PLACES, PARTS, RESEARCH, SPOIL, RES } from './config.js';
 import { makeRng, rand } from './rng.js';
 import { FLOOR, TREE, idx, walkable, inside } from './map.js';
 import { generateCamp, addStruct } from './gen.js';
 import { hourOf, dayOf, isNight, log, structAt, nodeAt, bumpMap } from './core.js';
 import { makeColonist, giveGear, updateColonists, completeStruct } from './colonist.js';
-import { updateZombies } from './zombies.js';
+import { updateZombies, hurtZombie } from './zombies.js';
 import { setupDirector, updateDirector, nightNumber } from './director.js';
 
 export const SAVE_VERSION = 1;
@@ -33,7 +33,8 @@ export function createGame(opts = {}) {
     v: SAVE_VERSION, seed, tick: 0, rng: makeRng(`game:${seed}`), nextId: 1,
     maps: { camp: generateCamp(seed) },
     colonists: [], zombies: [], squads: [{ id: 1, name: 'Alpha', color: '#e8b04a' }, { id: 2, name: 'Bravo', color: '#5fb3d9' }],
-    stock: { wood: 12, scrap: 4, cans: 8, meal: 0, veg: 0, bandage: 2, ammo: 0 },
+    stock: { wood: 12, scrap: 4, cans: 8, meal: 0, veg: 0, bandage: 2, medicine: 0, cloth: 2, ammo: 0, bolts: 0 },
+    research: { current: null, progress: 0, done: [] }, spoil: { veg: 0, meal: 0 },
     gear: [], targets: { ...DEFAULT_TARGETS }, rules: { comeHomeHurt: true, homeBeforeDark: true },
     log: [], events: [], noises: [], alarm: {}, nightsSurvived: 0, won: false, over: null,
     stats: { kills: 0 },
@@ -71,6 +72,8 @@ export function step(state, cmds = []) {
     if (state.tick % 100 === 0) for (const n of map.nodes) if (n.kind === 'bush' && n.amt <= 0 && state.tick >= n.regrowAt) n.amt = 2;
   }
   state.noises = state.noises.filter((n) => n.until > state.tick);
+  spoilFood(state);
+  springTraps(state);
   updateDirector(state);
   updateColonists(state);
   updateZombies(state);
@@ -95,6 +98,42 @@ export function step(state, cmds = []) {
   return state;
 }
 
+// fresh food goes bad a little every hour; a cool box slows it
+function spoilFood(state) {
+  const cool = state.maps.camp.structs.some((s) => s.kind === 'coolbox' && s.built) ? SPOIL.coolbox : 1;
+  for (const k of ['veg', 'meal']) {
+    if (!(state.stock[k] > 0)) { state.spoil[k] = 0; continue; }
+    state.spoil[k] += state.stock[k] * SPOIL[k] * cool / DAY;
+    if (state.spoil[k] >= 1) {
+      const n = Math.floor(state.spoil[k]);
+      state.spoil[k] -= n;
+      state.stock[k] = Math.max(0, state.stock[k] - n);
+      state.spoiled = (state.spoiled || 0) + n;
+      if (!state.lastSpoilLog || state.tick - state.lastSpoilLog > HOUR * 8) { state.lastSpoilLog = state.tick; log(state, `Some ${k === 'veg' ? 'vegetables' : 'meals'} went bad.`, 'info', 'camp'); }
+    }
+  }
+}
+
+function springTraps(state) {
+  const camp = state.maps.camp;
+  const traps = camp.structs.filter((s) => s.kind === 'trap' && s.built);
+  if (!traps.length) return;
+  for (const z of state.zombies) {
+    if (z.dead || z.map !== 'camp') continue;
+    const tx = Math.floor(z.x), ty = Math.floor(z.y);
+    const t = traps.find((s) => s.tx === tx && s.ty === ty);
+    if (!t || z.trappedBy === t.id) continue;
+    z.trappedBy = t.id;
+    hurtZombie(state, z, STRUCTS.trap.trapDmg, null);
+    state.events.push({ type: 'trap', map: 'camp', x: t.tx + 0.5, y: t.ty + 0.5 });
+    t.uses = (t.uses ?? STRUCTS.trap.uses) - 1;
+    if (t.uses <= 0) { camp.structs.splice(camp.structs.indexOf(t), 1); bumpMap(camp); log(state, 'A spike trap broke. Build a new one.', 'info', 'camp'); }
+  }
+}
+
+export const unlocked = (state, kind) => !STRUCTS[kind].research || state.research.done.includes(STRUCTS[kind].research);
+export const recipeUnlocked = (state, id) => !RECIPES[id].research || state.research.done.includes(RECIPES[id].research);
+
 function byIds(state, ids) { return state.colonists.filter((c) => ids.includes(c.id) && !c.dead); }
 
 export function canPlace(state, kind, tx, ty) {
@@ -110,7 +149,7 @@ export function applyCommand(state, cmd) {
   const camp = state.maps.camp;
   switch (cmd.type) {
     case 'build': {
-      if (!STRUCTS[cmd.kind] || STRUCTS[cmd.kind].fixed) return;
+      if (!STRUCTS[cmd.kind] || STRUCTS[cmd.kind].fixed || !unlocked(state, cmd.kind)) return;
       let n = 0;
       for (const [tx, ty] of cmd.tiles) if (canPlace(state, cmd.kind, tx, ty)) { addStruct(camp, cmd.kind, tx, ty, false); n++; }
       if (n) bumpMap(camp);
@@ -176,7 +215,7 @@ export function applyCommand(state, cmd) {
     }
     case 'bill': {
       const s = camp.structs.find((q) => q.id === cmd.sid);
-      if (s && s.kind === 'workbench' && RECIPES[cmd.recipe] && s.bills.length < 6) s.bills.push(cmd.recipe);
+      if (s && s.kind === 'workbench' && RECIPES[cmd.recipe] && recipeUnlocked(state, cmd.recipe) && s.bills.length < 6) s.bills.push(cmd.recipe);
       return;
     }
     case 'unbill': {
@@ -192,6 +231,22 @@ export function applyCommand(state, cmd) {
       c.patient = true; c.job = null; c.asleep = false;
       if (c.order && c.order.type === 'hold') c.order = null;
       log(state, `${c.name.split(' ')[0]} lies down for the amputation. Someone with steady hands is needed.`, 'warn', c.map);
+      return;
+    }
+    case 'research': {
+      const r = state.research, def = RESEARCH[cmd.id];
+      if (!def || r.current || r.done.includes(cmd.id)) return;
+      for (const [k, v] of Object.entries(def.cost)) if ((state.stock[k] || 0) < v) return;
+      for (const [k, v] of Object.entries(def.cost)) state.stock[k] -= v;
+      r.current = cmd.id; r.progress = 0;
+      log(state, `Research started: ${def.name.toLowerCase()}. Someone at the workbench will work it out.`, 'info', 'camp');
+      return;
+    }
+    case 'stopresearch': {
+      const r = state.research;
+      if (!r.current) return;
+      if (r.progress === 0) for (const [k, v] of Object.entries(RESEARCH[r.current].cost)) state.stock[k] += v;
+      r.current = null; r.progress = 0;
       return;
     }
     case 'target': {
@@ -215,6 +270,9 @@ export function deserialize(text) {
   if (s.v !== SAVE_VERSION) throw new Error('old save');
   // saves from before body parts
   const old = { arm: 'larm', leg: 'lleg' };
+  s.research ||= { current: null, progress: 0, done: [] };
+  s.spoil ||= { veg: 0, meal: 0 };
+  for (const k of Object.keys(RES)) if (s.stock[k] === undefined) s.stock[k] = 0;
   for (const c of s.colonists) {
     if (!c.parts) c.parts = { head: 0, torso: 0, larm: 0, rarm: 0, lleg: 0, rleg: 0 };
     c.missing = c.missing.map((p) => old[p] || p);

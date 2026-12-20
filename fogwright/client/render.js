@@ -34,6 +34,7 @@ export function makeRenderer(canvas) {
       else if (e.type === 'hurt') fx.push({ k: 'hurt', x: e.x, y: e.y, t: 0, life: 0.4 });
       else if (e.type === 'zkill') fx.push({ k: 'kill', x: e.x, y: e.y, t: 0, life: 0.6 });
       else if (e.type === 'bash' || e.type === 'chop' || e.type === 'build' || e.type === 'salvage') fx.push({ k: 'chips', x: e.x, y: e.y, t: 0, life: 0.35, c: e.type === 'salvage' ? '#b8bcc2' : e.type === 'bash' ? '#c9a27a' : '#d8b98a', seed: Math.random() * 100 });
+      else if (e.type === 'trap') fx.push({ k: 'splat', x: e.x, y: e.y, t: 0, life: 0.5 });
       else if (e.type === 'wallBroken') fx.push({ k: 'dust', x: e.x, y: e.y, t: 0, life: 0.8 });
     }
     if (fx.length > 200) fx.splice(0, fx.length - 200);
@@ -97,7 +98,8 @@ export function makeRenderer(canvas) {
       const k = y * map.w + x, t = map.tiles[k];
       if (t === WALL) {
         const built = map.id === 'camp';
-        const maxHp = built ? STRUCTS.wall.hp : 140;
+        const strong = built && map.structs.some((q) => q.tx === x && q.ty === y && q.kind === 'rwall');
+        const maxHp = built ? (map.structs.some((q) => q.tx === x && q.ty === y && q.kind === 'rwall') ? STRUCTS.rwall.hp : STRUCTS.wall.hp) : 140;
         const dmg = map.hp[k] !== undefined ? 1 - map.hp[k] / maxHp : 0;
         if (built) {
           ctx.fillStyle = '#7a5a3a'; ctx.fillRect(sx(x), sy(y), T + 0.5, T + 0.5);
@@ -105,6 +107,7 @@ export function makeRenderer(canvas) {
           ctx.fillRect(sx(x) + T * 0.08, sy(y) + T * 0.1, T * 0.84, T * 0.22);
           ctx.fillRect(sx(x) + T * 0.08, sy(y) + T * 0.42, T * 0.84, T * 0.22);
           ctx.fillRect(sx(x) + T * 0.08, sy(y) + T * 0.74, T * 0.84, T * 0.18);
+          if (strong) { ctx.fillStyle = '#9aa1a8'; ctx.fillRect(sx(x), sy(y) + T * 0.3, T + 0.5, T * 0.12); ctx.fillRect(sx(x), sy(y) + T * 0.62, T + 0.5, T * 0.12); }
         } else {
           ctx.fillStyle = '#8b847a'; ctx.fillRect(sx(x), sy(y), T + 0.5, T + 0.5);
           ctx.fillStyle = '#9a938a'; ctx.fillRect(sx(x) + 1, sy(y) + 1, T - 2, T * 0.4);
@@ -326,6 +329,14 @@ export function makeRenderer(canvas) {
       ctx.fillStyle = '#a8b0b8'; ctx.fillRect(x + T * 0.15, y + T * 0.28, T * 0.3, T * 0.08);
       ctx.fillStyle = '#5a4128'; ctx.fillRect(x + T * 0.55, y + T * 0.24, T * 0.08, T * 0.36);
       if (s.bills && s.bills.length) circle(x + T * 0.85, y + T * 0.2, T * 0.1, '#e8b04a');
+    } else if (s.kind === 'trap') {
+      ctx.fillStyle = 'rgba(60,40,25,0.5)'; ctx.fillRect(x + T * 0.1, y + T * 0.1, T * 0.8, T * 0.8);
+      ctx.fillStyle = '#b8bec4';
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const px = x + T * (0.22 + i * 0.28), py = y + T * (0.22 + j * 0.28); ctx.beginPath(); ctx.moveTo(px, py - T * 0.1); ctx.lineTo(px + T * 0.07, py + T * 0.06); ctx.lineTo(px - T * 0.07, py + T * 0.06); ctx.fill(); }
+    } else if (s.kind === 'coolbox') {
+      ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(x + T * 0.14, y + T * 0.18, T * 0.8, T * 0.76);
+      ctx.fillStyle = '#4f8fb0'; ctx.fillRect(x + T * 0.1, y + T * 0.12, T * 0.8, T * 0.76);
+      ctx.fillStyle = '#e9f2f7'; ctx.fillRect(x + T * 0.1, y + T * 0.12, T * 0.8, T * 0.22);
     } else if (s.kind === 'stockpile') {
       ctx.strokeStyle = 'rgba(232,176,74,0.6)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
       ctx.strokeRect(x - T + 2, y - T + 2, T * 3 - 4, T * 3 - 4); ctx.setLineDash([]);
@@ -415,7 +426,7 @@ function bodyColor(kind, shirt) {
 }
 
 export function icon(kind) {
-  return { wall: '🧱', door: '🚪', campfire: '🔥', torch: '🕯️', bed: '🛏️', workbench: '🛠️', stockpile: '📦' }[kind] || '?';
+  return { wall: '🧱', door: '🚪', campfire: '🔥', torch: '🕯️', bed: '🛏️', workbench: '🛠️', stockpile: '📦', rwall: '🧱', trap: '📌', coolbox: '🧊' }[kind] || '?';
 }
 
 function makeFogSprite() {

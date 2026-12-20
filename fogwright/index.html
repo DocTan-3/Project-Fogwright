@@ -54,7 +54,17 @@
   .ava .badge { position: absolute; right: -4px; bottom: -4px; font-size: 12px; line-height: 1; }
   .ava.away { opacity: 0.55; }
   .ava.dead { filter: grayscale(1); opacity: 0.35; }
-  #sheet { background: var(--panel); border-top: 1px solid var(--line); max-height: 46vh; overflow-y: auto; z-index: 3; display: none; padding: 10px 12px 12px; }
+  .chead { display: flex; align-items: center; gap: 8px; }
+  .chead b { font-size: 15px; white-space: nowrap; }
+  .ell { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  button.sm { padding: 4px 10px; font-size: 13px; border-radius: 8px; }
+  .minis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0 2px; }
+  .mini { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+  .banner.slim { padding: 4px 8px; margin: 4px 0; font-size: 13px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .banner.warnb { background: #4a3c1c; border-color: #8a6a2a; }
+  .sqline { padding: 3px 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  #sheet .row { margin: 5px 0 0; }
+  #sheet { background: var(--panel); border-top: 1px solid var(--line); max-height: 52vh; overflow-y: auto; z-index: 3; display: none; padding: 10px 12px 12px; }
   #sheet.open { display: block; }
   #nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px 8px calc(6px + var(--safe-b)); background: var(--panel); border-top: 1px solid var(--line); z-index: 3; }
   #nav button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0; font-size: 12px; border-radius: 12px; }

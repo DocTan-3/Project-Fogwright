@@ -1,8 +1,8 @@
 // Fogwright client: the fixed-tick loop (20 Hz at 1x, pause to 3x), the camera, one-handed
 // portrait touch input and the HTML panels. The simulation in src/ never touches the DOM.
 
-import { createGame, step, applyCommand, canPlace, serialize, deserialize } from '../src/sim.js';
-import { TICK_RATE, HOUR, STRUCTS, BUILD_MENU, RECIPES, GEAR, RES, STATS, STAT_INFO, TRAITS, STYLES, PLACES, CAMP_POS, GOAL_NIGHTS, PARTS } from '../src/config.js';
+import { createGame, step, applyCommand, canPlace, serialize, deserialize, unlocked, recipeUnlocked } from '../src/sim.js';
+import { TICK_RATE, HOUR, STRUCTS, BUILD_MENU, RECIPES, GEAR, RES, STATS, STAT_INFO, TRAITS, STYLES, PLACES, CAMP_POS, GOAL_NIGHTS, PARTS, ILLS, RESEARCH, SPOIL } from '../src/config.js';
 import { armsOk, legsOk, hourOf, dayOf, isNight, fogOf, packUsed, packCap, placeHours, structAt, nodeAt, mapSees, weaponOf } from '../src/core.js';
 import { makeRenderer, drawAvatar, icon } from './render.js';
 
@@ -299,10 +299,30 @@ const costTxt = (cost) => Object.entries(cost).map(([k, v]) => `${v} ${RES[k].na
 const fmtH = (ticks) => { const h = ticks / HOUR; return h >= 1 ? `${Math.floor(h)} h` : `${Math.max(1, Math.round(h * 60))} min`; };
 const placeName = (id) => (id === 'camp' ? 'camp' : PLACES[id] ? PLACES[id].name : id);
 
+function miniBars(c) {
+  const mb = (ic, v, col) => `<div class="mini"><span>${ic}</span>${bar(v, col)}</div>`;
+  return `<div class="minis">${mb('❤️', c.hp / c.maxHp, '#7cc47f')}${mb('🍞', c.food, '#d9a441')}${mb('💤', c.rest, '#5fb3d9')}${mb('🙂', c.mood / 100, c.mood >= 55 ? '#7cc47f' : c.mood >= 30 ? '#e8b04a' : '#e0675a')}</div>`;
+}
+
+// compact card: one line of who and what, four mini bars, urgent banners and the orders
+function colonistCompact(c, where) {
+  let h = `<div class="chead"><b>${esc(c.name.split(' ')[0])}</b><span class="sub ell">${esc(where)}${c.order && c.order.type === 'hold' ? ' · holding' : ''}</span><button class="sm" data-act="expand">More ▲</button><button class="sm" data-act="close">✕</button></div>`;
+  if (c.dead) return h;
+  h += miniBars(c);
+  if (c.infected) {
+    const limb = PARTS[c.infected.part].limb;
+    h += `<div class="banner slim">🦷 Bitten, turns in ${fmtH(c.infected.turnAt - state.tick)}${limb && !c.patient ? ` <button class="danger sm" data-act="amputate" data-id="${c.id}">Amputate the ${PARTS[c.infected.part].name.toLowerCase()}</button>` : limb ? ' · waiting for surgery' : ' · no cure'}</div>`;
+  }
+  if (c.illness) h += `<div class="banner slim warnb">🤒 ${ILLS[c.illness.kind].name}</div>`;
+  h += ordersRow([c], true);
+  return h;
+}
+
 function colonistSheet(c) {
   const sq = state.squads.find((s) => s.id === c.squad);
   const where = c.dead ? (c.turned ? 'Turned' : 'Dead') : c.map === null ? `${c.act}, arrives in ${fmtH(c.travel.arriveAt - state.tick)}` : `${c.act}${c.map !== 'camp' ? ' · ' + placeName(c.map) : ''}`;
-  let h = `<h3>${esc(c.name)} <span class="pill">${TRAITS[c.trait].name}</span><button class="x" data-act="close">✕</button></h3>`;
+  if (!view.expanded) return colonistCompact(c, where);
+  let h = `<h3>${esc(c.name)} <span class="pill">${TRAITS[c.trait].name}</span><button class="x sm" data-act="expand">Less ▼</button><button class="sm" data-act="close">✕</button></h3>`;
   h += `<div class="sub">${esc(where)}${c.order && c.order.type === 'hold' ? ' · holding a spot' : ''}</div>`;
   if (c.dead) return h;
   if (c.infected) {
@@ -317,6 +337,10 @@ function colonistSheet(c) {
   h += `<div class="need"><span>Food</span>${bar(c.food, '#d9a441')}<span>${Math.round(c.food * 100)}%</span></div>`;
   h += `<div class="need"><span>Rest</span>${bar(c.rest, '#5fb3d9')}<span>${Math.round(c.rest * 100)}%</span></div>`;
   h += `<div class="need"><span>Mood</span>${bar(c.mood / 100, moodCol)}<span>${Math.round(c.mood)}</span></div>`;
+  if (c.illness) {
+    const d = ILLS[c.illness.kind];
+    h += `<div class="banner warnb">🤒 <b>${d.name}</b> <span class="sub">${d.desc}</span>` + (d.deadly ? `<div class="need" style="grid-template-columns:70px 1fr"><span>Sickness</span>${bar(c.illness.sev, '#e0675a')}</div><div class="need" style="grid-template-columns:70px 1fr"><span>Immunity</span>${bar(c.illness.imm, '#7cc47f')}</div><div class="sub">Immunity must win the race. Bed rest and medicine help.${state.stock.medicine ? '' : ' No medicine in camp.'}</div>` : '') + `</div>`;
+  }
   h += bodyDiagram(c);
   if (c.moodParts.length) h += `<div style="margin:4px 0 6px">${c.moodParts.filter((p) => p.val).map((p) => `<div class="thought"><span>${esc(p.label)}</span><span class="${p.val > 0 ? 'p' : 'm'}">${p.val > 0 ? '+' : ''}${p.val}</span></div>`).join('')}</div>`;
   h += `<div class="grid3" style="grid-template-columns:repeat(5,1fr)">${STATS.map((s) => `<div class="stat" title="${esc(STAT_INFO[s].desc)}"><b>${c.stats[s]}</b>${STAT_INFO[s].short}</div>`).join('')}</div>`;
@@ -366,26 +390,28 @@ function bodyDiagram(c) {
   return `<div style="display:flex;gap:12px;align-items:center;margin:6px 0"><div>${svg}</div><div style="flex:1">${lines}${fx.length ? `<div class="sub">${fx.join(', ')}</div>` : ''}</div></div>`;
 }
 
-function ordersRow(list) {
+function ordersRow(list, compact = false) {
   const ids = list.map((c) => c.id).join(',');
   const holding = list.some((c) => c.order && c.order.type === 'hold');
   const away = list.some((c) => c.map !== 'camp' || (c.order && c.order.type === 'trip' && c.order.dest !== 'camp'));
+  const sm = compact ? ' sm' : '';
   let h = `<div class="row">`;
-  if (holding) h += `<button data-act="release" data-ids="${ids}">Release</button>`;
-  if (list.some((c) => c.map === 'camp')) h += `<button data-act="rally" data-ids="${ids}">Rally at fire</button>`;
-  h += `<button class="primary" data-act="sendto" data-ids="${ids}">Send to…</button>`;
-  if (away) h += `<button data-act="home" data-ids="${ids}">Come home</button>`;
-  h += `</div><div class="sub">Tap the map to make ${list.length === 1 ? 'them' : 'the squad'} hold a spot.</div>`;
+  if (holding) h += `<button class="${sm}" data-act="release" data-ids="${ids}">Release</button>`;
+  if (list.some((c) => c.map === 'camp')) h += `<button class="${sm}" data-act="rally" data-ids="${ids}">Rally at fire</button>`;
+  h += `<button class="primary${sm}" data-act="sendto" data-ids="${ids}">Send to…</button>`;
+  if (away) h += `<button class="${sm}" data-act="home" data-ids="${ids}">Come home</button>`;
+  h += `</div>`;
+  if (!compact) h += `<div class="sub">Tap the map to make ${list.length === 1 ? 'them' : 'the squad'} hold a spot.</div>`;
   return h;
 }
 
 function squadSheet(sq) {
   const s = state.squads.find((q) => q.id === sq);
   const list = state.colonists.filter((c) => !c.dead && c.squad === sq);
-  let h = `<h3><span style="color:${s.color}">●</span> ${s.name} squad<button class="x" data-act="close">✕</button></h3>`;
+  let h = `<div class="chead"><b style="color:${s.color}">● ${s.name}</b><span class="sub ell">${list.length} survivor${list.length === 1 ? '' : 's'}</span><button class="sm" data-act="close">✕</button></div>`;
   if (!list.length) return h + `<div class="sub">Nobody in this squad. Open a survivor and pick ${s.name}.</div>`;
-  h += list.map((c) => `<div class="gear"><span class="nm"><b>${esc(c.name.split(' ')[0])}</b> <span class="sub">${esc(c.map === null ? c.act : c.act + (c.map !== 'camp' ? ' · ' + placeName(c.map) : ''))}</span></span><button data-act="pick" data-id="${c.id}">Open</button></div>`).join('');
-  h += ordersRow(list);
+  h += list.map((c) => `<div class="sqline" data-act="pick" data-id="${c.id}"><b>${esc(c.name.split(' ')[0])}</b> <span class="sub">${esc(c.map === null ? c.act : c.act + (c.map !== 'camp' ? ' · ' + placeName(c.map) : ''))}</span></div>`).join('');
+  h += ordersRow(list, true);
   return h;
 }
 
@@ -394,10 +420,22 @@ function buildSheet() {
   if (view.map !== 'camp') return h + `<div class="sub">You can only build at camp.</div><div class="row"><button data-act="gocamp">Go to camp</button></div>`;
   if (view.buildKind) {
     const def = STRUCTS[view.buildKind];
-    h += `<div class="row"><b>${icon(view.buildKind)} ${view.buildRemove ? 'Remove tool' : def.name}</b><span class="sub">${view.buildRemove ? 'Tap a blueprint to cancel it, or a built thing to take it down (half back).' : costTxt(def.cost) + (view.buildKind === 'wall' ? ' · tap, or drag a straight line' : ' · tap to place')}</span></div>`;
+    // while placing, keep the panel to one strip so the map stays visible
+    return `<div class="chead"><b>${view.buildRemove ? '🗑 Remove' : `${icon(view.buildKind)} ${def.name}`}</b><span class="sub ell">${view.buildRemove ? 'Tap a blueprint or building' : costTxt(def.cost) + ` · have ${state.stock.wood} wood, ${state.stock.scrap} scrap`}</span><button class="sm" data-act="buildback">Change</button><button class="primary sm" data-act="builddone">Done</button></div>`;
   }
-  h += `<div class="grid3">${BUILD_MENU.map((k) => `<button class="bcard ${view.buildKind === k && !view.buildRemove ? 'on' : ''}" data-act="buildpick" data-kind="${k}"><span>${icon(k)} ${STRUCTS[k].name}</span><span class="c">${costTxt(STRUCTS[k].cost)}</span></button>`).join('')}</div>`;
+  h += `<div class="grid3">${BUILD_MENU.map((k) => unlocked(state, k) ? `<button class="bcard" data-act="buildpick" data-kind="${k}"><span>${icon(k)} ${STRUCTS[k].name}</span><span class="c">${costTxt(STRUCTS[k].cost)}</span></button>` : `<button class="bcard" disabled><span>🔒 ${STRUCTS[k].name}</span><span class="c">Research ${RESEARCH[STRUCTS[k].research].name.toLowerCase()}</span></button>`).join('')}</div>`;
   h += `<div class="row"><button class="${view.buildRemove ? 'on' : ''}" data-act="buildremove">🗑 Remove</button>${view.buildKind ? '<button class="primary" data-act="builddone">Done</button>' : ''}<span class="sub">Stock: ${state.stock.wood} wood, ${state.stock.scrap} scrap</span></div>`;
+  return h;
+}
+
+function researchBlock() {
+  const r = state.research;
+  const hasBench = state.maps.camp.structs.some((s) => s.kind === 'workbench' && s.built);
+  let h = `<div style="margin-top:8px"><b>Research</b> <span class="sub">${hasBench ? 'Done at the workbench by whoever has the best Wits.' : 'Build a workbench first.'}</span></div>`;
+  if (r.current) h += `<div class="need" style="grid-template-columns:1fr 2fr 40px"><span>${RESEARCH[r.current].name}</span>${bar(r.progress / RESEARCH[r.current].work, '#9b7ad9')}<span>${Math.round((r.progress / RESEARCH[r.current].work) * 100)}%</span></div><div class="row"><button class="sm" data-act="stopresearch">Stop</button></div>`;
+  const avail = Object.entries(RESEARCH).filter(([k]) => !r.done.includes(k) && k !== r.current);
+  if (avail.length) h += `<div class="grid2" style="margin-top:4px">${avail.map(([k, d]) => `<button class="bcard" data-act="research" data-id="${k}" ${r.current || !hasBench ? 'disabled' : ''}><span>${d.name}</span><span class="c">${costTxt(d.cost)} · ${d.desc}</span></button>`).join('')}</div>`;
+  if (r.done.length) h += `<div class="sub" style="margin-top:4px">Known: ${r.done.map((k) => RESEARCH[k].name).join(', ')}</div>`;
   return h;
 }
 
@@ -410,6 +448,9 @@ function campSheet() {
   for (const [k, name] of [['wood', 'Wood'], ['scrap', 'Scrap'], ['meal', 'Meals']]) {
     h += `<div class="row" style="justify-content:space-between"><span>${name}</span><span class="stepper"><button data-act="target" data-res="${k}" data-d="-5">−</button><b>${state.targets[k]}</b><button data-act="target" data-res="${k}" data-d="5">+</button></span></div>`;
   }
+  const cool = state.maps.camp.structs.some((s) => s.kind === 'coolbox' && s.built);
+  if (st.veg || st.meal) h += `<div class="sub" style="margin-top:4px">Fresh food goes bad: about ${Math.round(SPOIL.veg * (cool ? SPOIL.coolbox : 1) * 100)}% of vegetables and ${Math.round(SPOIL.meal * (cool ? SPOIL.coolbox : 1) * 100)}% of meals a day${cool ? ' (cool box helping)' : '. A cool box slows it'}. Cans keep.</div>`;
+  h += researchBlock();
   h += `<div style="margin-top:6px"><b>Safety rules</b></div>`;
   h += `<label class="chk"><input type="checkbox" data-act="rule" data-key="comeHomeHurt" ${state.rules.comeHomeHurt ? 'checked' : ''}> Scavengers come home when someone is hurt or bitten</label>`;
   h += `<label class="chk"><input type="checkbox" data-act="rule" data-key="homeBeforeDark" ${state.rules.homeBeforeDark ? 'checked' : ''}> Scavengers head home before dark</label>`;
@@ -440,7 +481,8 @@ function structSheet(s) {
   if (s.kind === 'workbench') {
     h += `<div style="margin-top:6px"><b>Queue</b></div>`;
     h += s.bills.length ? s.bills.map((b, i) => `<div class="gear"><span class="nm">${RECIPES[b].name}${i === 0 ? ` <span class="sub">${Math.round(((s.billWork || 0) / RECIPES[b].work) * 100)}%</span>` : ''}</span><button data-act="unbill" data-sid="${s.id}" data-i="${i}">✕</button></div>`).join('') : '<div class="sub">Nothing queued.</div>';
-    h += `<div class="grid3" style="margin-top:6px">${Object.entries(RECIPES).map(([k, r]) => `<button class="bcard" data-act="bill" data-sid="${s.id}" data-recipe="${k}"><span>${r.name}</span><span class="c">${costTxt(r.cost)}</span></button>`).join('')}</div>`;
+    h += `<div class="grid3" style="margin-top:6px">${Object.entries(RECIPES).map(([k, r]) => recipeUnlocked(state, k) ? `<button class="bcard" data-act="bill" data-sid="${s.id}" data-recipe="${k}"><span>${r.name}</span><span class="c">${costTxt(r.cost)}</span></button>` : `<button class="bcard" disabled><span>🔒 ${r.name}</span><span class="c">Research ${RESEARCH[r.research].name.toLowerCase()}</span></button>`).join('')}</div>`;
+    h += researchBlock();
   }
   if (s.kind === 'stockpile') return campSheet();
   if (s.kind === 'bed' && s.owner) { const o = state.colonists.find((c) => c.id === s.owner); if (o) h += `<div class="sub">${esc(o.name.split(' ')[0])}'s bed.</div>`; }
@@ -487,6 +529,7 @@ sheet.addEventListener('click', (e) => {
   const id = Number(b.dataset.id);
   switch (a) {
     case 'close': closeSheet(); return;
+    case 'expand': view.expanded = !view.expanded; break;
     case 'amputate': send({ type: 'amputate', id }); break;
     case 'unforce': send({ type: 'unforce', id, slot: b.dataset.slot }); break;
     case 'gearpick': view.gearSlot = view.gearSlot === b.dataset.slot ? null : b.dataset.slot; break;
@@ -503,12 +546,15 @@ sheet.addEventListener('click', (e) => {
     case 'home': send({ type: 'send', ids, dest: 'camp' }); break;
     case 'pick': selectColonist(id, true); return;
     case 'buildpick': view.buildKind = b.dataset.kind; view.buildRemove = false; view.selIds = []; flashHint(view.buildKind === 'wall' ? 'Tap or drag a line to place walls' : `Tap to place a ${STRUCTS[view.buildKind].name.toLowerCase()}`); break;
-    case 'buildremove': view.buildRemove = !view.buildRemove; if (!view.buildKind) view.buildKind = 'wall'; break;
-    case 'builddone': view.buildKind = null; view.buildRemove = false; break;
+    case 'buildremove': view.buildRemove = true; view.buildKind = 'wall'; break;
+    case 'builddone': view.buildKind = null; view.buildRemove = false; closeSheet(); return;
+    case 'buildback': view.buildKind = null; view.buildRemove = false; break;
     case 'gocamp': view.map = 'camp'; break;
     case 'cancel': send({ type: 'cancel', tx: Number(b.dataset.tx), ty: Number(b.dataset.ty) }); break;
     case 'bill': send({ type: 'bill', sid: Number(b.dataset.sid), recipe: b.dataset.recipe }); break;
     case 'unbill': send({ type: 'unbill', sid: Number(b.dataset.sid), i: Number(b.dataset.i) }); break;
+    case 'research': send({ type: 'research', id: b.dataset.id }); break;
+    case 'stopresearch': send({ type: 'stopresearch' }); break;
     case 'target': send({ type: 'target', res: b.dataset.res, value: state.targets[b.dataset.res] + Number(b.dataset.d) }); break;
     case 'rule': send({ type: 'rule', key: b.dataset.key, value: b.checked }); break;
     case 'save': save(); flashHint('Saved'); break;
