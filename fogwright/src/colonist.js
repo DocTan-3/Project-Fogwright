@@ -14,7 +14,7 @@ import {
 import { hurtZombie, spawnZombie } from './zombies.js';
 import { addHeat } from './director.js';
 import { generateSite } from './gen.js';
-import { bondMood } from './cast.js';
+import { bondMood, shiftBond } from './cast.js';
 
 // ---- Making colonists ------------------------------------------------------------------------
 
@@ -333,7 +333,7 @@ export function chooseJob(state, c) {
   if (c.map !== 'camp') return { type: 'trip' }; // nothing to do out here: head home
   if (c.food < NEEDS.eatAt && hasFoodIn(state.stock)) return { type: 'eat' };
   if (sleepy(state, c)) return sleepJob(state, c, map);
-  if (c.sulkUntil > state.tick) return wanderJob(state, c, map, 6);
+  if (c.sulkUntil > state.tick) { const j = wanderJob(state, c, map, 6); j.type = 'sulk'; return j; }
   if (c.carry && c.carry.for) {
     const s = map.structs.find((q) => q.id === c.carry.for);
     if (s && !s.delivered) return { type: s.kind === 'workbench' && s.built ? 'craft' : s.kind === 'campfire' && s.built ? (c.carry.res.veg ? 'cook' : 'refuel') : 'build', sid: s.id, key: 'struct:' + s.id };
@@ -365,7 +365,7 @@ export function chooseJob(state, c) {
   }
   const w = workJob(state, c, map);
   if (w) return w;
-  return isNight(state) ? watchJob(state, c, map) : wanderJob(state, c, map, 5);
+  return isNight(state) ? watchJob(state, c, map) : pastimeJob(state, c, map);
 }
 
 function sleepJob(state, c, map) {
@@ -384,6 +384,18 @@ function sleepJob(state, c, map) {
   return { type: 'sleep', bed: 0, goals: [free.length ? free[c.id % free.length] : spots[0] || { tx: cx, ty: cy + 1 }] };
 }
 
+// a quiet hour: talk to someone else with nothing to do, walk the wall, or sit by the fire
+function pastimeJob(state, c, map) {
+  const r = rand(state.rng);
+  const free = state.colonists.filter((o) => o !== c && !o.dead && o.map === c.map && o.job && (o.job.type === 'wander' || (o.job.type === 'chat' && o.job.with === c.id)));
+  if (free.length && r < 0.6) {
+    const o = free[randInt(state.rng, free.length)];
+    return { type: 'chat', with: o.id, name: o.name.split(' ')[0], goals: around(map, Math.floor(o.x), Math.floor(o.y), true), until: state.tick + TICK_RATE * (14 + randInt(state.rng, 10)) };
+  }
+  const walls = map.structs.filter((q) => q.built && q.kind === 'wall');
+  if (walls.length && r < 0.85) { const w = walls[randInt(state.rng, walls.length)]; return { type: 'patrol', goals: around(map, w.tx, w.ty, true), until: state.tick + TICK_RATE * (8 + randInt(state.rng, 6)) }; }
+  const j = wanderJob(state, c, map, 2); j.type = 'rest'; j.until = state.tick + TICK_RATE * 12; return j;
+}
 function wanderJob(state, c, map, r) {
   const fire = map.structs.find((s) => s.kind === 'campfire' && s.built);
   const cx = fire ? fire.tx : Math.floor(map.camp.x), cy = fire ? fire.ty : Math.floor(map.camp.y);
@@ -440,12 +452,12 @@ function workPick(state, c, map, add, cand, fire, st, tg, late) {
   if (fire && fire.fuel > 0 && st.veg >= 1 && st.meal < tg.meal && !reservedBy(state, c, 'cook')) add(5.5 * workMult(c, 'care'), { type: 'cook', sid: fire.id, key: 'cook' }, fire.tx, fire.ty);
   for (const n of map.nodes) {
     if (n.kind === 'body' && !n.searched && !reservedBy(state, c, 'node:' + n.id)) add(5, { type: 'search', nid: n.id, key: 'node:' + n.id }, n.tx, n.ty);
-    if ((n.kind === 'wreck' || n.kind === 'junk') && n.amt > 0 && st.scrap < tg.scrap && !reservedBy(state, c, 'node:' + n.id)) add(3.6 * (workMult(c, 'str') + workMult(c, 'wits')) / 2 * (st.scrap < 4 ? 1.4 : 1), { type: 'salvage', nid: n.id, key: 'node:' + n.id }, n.tx, n.ty);
+    if ((n.kind === 'wreck' || n.kind === 'junk') && n.amt > 0 && st.scrap < tg.scrap * 2.5 && !reservedBy(state, c, 'node:' + n.id)) add(3.6 * (workMult(c, 'str') + workMult(c, 'wits')) / 2 * (st.scrap < 4 ? 1.4 : st.scrap >= tg.scrap ? 0.35 : 1), { type: 'salvage', nid: n.id, key: 'node:' + n.id }, n.tx, n.ty);
     if (n.kind === 'bush' && n.amt > 0 && ((st.cans + st.meal + st.veg) < 10 || (state.policy && state.policy.forage > state.tick)) && !reservedBy(state, c, 'node:' + n.id)) add(state.policy && state.policy.forage > state.tick ? 7 : 3.5, { type: 'harvest', nid: n.id, key: 'node:' + n.id }, n.tx, n.ty);
   }
-  if (st.wood < tg.wood && !late) {
+  if (st.wood < tg.wood * 2.5 && !late) { // past the target it is stocking up for winter: done when nothing better is going
     const t = nearestTree(state, c, map);
-    if (t) add(4 * workMult(c, 'str') * (weaponOf(c).chop || 1) * (st.wood < 6 ? 1.6 : 1), { type: 'chop', tx: t.tx, ty: t.ty, key: 'tree:' + t.tx + ',' + t.ty }, t.tx, t.ty);
+    if (t) add(4 * workMult(c, 'str') * (weaponOf(c).chop || 1) * (st.wood < 6 ? 1.6 : st.wood >= tg.wood ? 0.35 : 1), { type: 'chop', tx: t.tx, ty: t.ty, key: 'tree:' + t.tx + ',' + t.ty }, t.tx, t.ty);
   }
   if (!cand.length) return null;
   cand.sort((a, b) => b.s - a.s);
@@ -481,7 +493,7 @@ function scavengeJob(state, c, map) {
 // ---- Running jobs ----------------------------------------------------------------------------
 
 const ACT = {
-  fight: 'Fighting', flee: 'Running away', hold: 'Holding position', trip: 'Travelling', eat: 'Eating', sleep: 'Sleeping', wander: 'Wandering',
+  fight: 'Fighting', flee: 'Running away', hold: 'Holding position', trip: 'Travelling', eat: 'Eating', sleep: 'Sleeping', wander: 'Wandering', patrol: 'Walking the wall', sulk: 'Keeping to themselves', rest: 'Resting by the fire',
   watch: 'Keeping watch', chop: 'Chopping wood', salvage: 'Salvaging scrap', harvest: 'Harvesting', deposit: 'Hauling to the stockpile',
   build: 'Building', repair: 'Patching the wall', craft: 'Crafting', cook: 'Cooking', refuel: 'Feeding the fire', tend: 'Bandaging', amputate: 'Amputating',
   search: 'Searching', research: 'Researching', dress: 'Changing gear', ammo: 'Grabbing ammo', patient: 'Waiting for surgery', idle: 'Waiting',
@@ -503,7 +515,7 @@ function weaponNow(c) {
 function runJob(state, c) {
   const j = c.job;
   const map = state.maps[c.map];
-  c.act = ACT[j.type] || j.type;
+  c.act = j.type === 'chat' ? `Talking with ${j.name}` : ACT[j.type] || j.type;
   const done = () => { c.job = null; };
   switch (j.type) {
     case 'fight': {
@@ -616,6 +628,15 @@ function runJob(state, c) {
       if (r) c.asleep = true;
       return;
     }
+    case 'chat': {
+      const o = state.colonists.find((q) => q.id === j.with);
+      if (!o || o.dead || o.map !== c.map) return done();
+      const r = go(state, c, j.goals);
+      if (r) { c.fx = o.x - c.x; c.fy = o.y - c.y; }
+      if (state.tick > j.until) { shiftBond(state, c, o, 1); addThought(c, 'chat', 3, 6, `Talked with ${o.name.split(' ')[0]}`, state); return done(); }
+      return;
+    }
+    case 'patrol': case 'rest': case 'sulk':
     case 'wander': case 'watch': case 'idle': {
       if (j.goals) go(state, c, j.goals);
       if (state.tick > j.until) done();
