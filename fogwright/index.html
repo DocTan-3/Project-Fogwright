@@ -169,6 +169,23 @@
   #decision .memline { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: #9ab0d9; margin-bottom: 4px; }
   #decision .dtag.heart { color: #e88fa0; }
   .fate { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; font-size: 13px; line-height: 1.4; }
+  #cine { position: fixed; inset: 0; z-index: 12; pointer-events: none; display: none; }
+  #cine.on { display: block; }
+  #cine .cbar { position: absolute; left: 0; right: 0; height: 0; background: #000; transition: height 0.7s ease; }
+  #cine .cbar.top { top: 0; } #cine .cbar.bot { bottom: 0; }
+  #cine.bars .cbar { height: 13vh; }
+  #cine .cblack { position: absolute; inset: 0; background: #000; opacity: 0; }
+  #cine .cflash { position: absolute; inset: 0; opacity: 0; }
+  #cine .ccap { position: absolute; left: 6%; right: 6%; bottom: calc(13vh + 14px); background: rgba(10,12,16,0.82); border: 1px solid #3a4452; border-radius: 10px; padding: 10px 14px; color: #eef1f4; font-size: 16px; line-height: 1.45; opacity: 0; transform: translateY(8px); transition: opacity 0.3s, transform 0.3s; }
+  #cine .ccap.show { opacity: 1; transform: none; }
+  #cine .ccap i { display: block; font-style: normal; font-weight: 800; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #e8b04a; margin-bottom: 2px; }
+  #cine .ccap.narr { background: rgba(0,0,0,0.6); border-color: transparent; font-style: italic; text-align: center; color: #d6dbe1; }
+  #cine .ccap.narr i { display: none; }
+  #cine .ccard { position: absolute; left: 0; right: 0; top: 38%; text-align: center; opacity: 0; transition: opacity 0.8s; }
+  #cine .ccard.show { opacity: 1; }
+  #cine .ccard b { display: block; font-size: 30px; letter-spacing: 0.04em; color: #fff; text-shadow: 0 2px 12px #000; }
+  #cine .ccard span { display: block; margin-top: 6px; font-size: 14px; color: #c9d0d8; font-style: italic; text-shadow: 0 2px 8px #000; }
+  #cine .cskip { position: absolute; top: calc(13vh + 10px); right: 12px; pointer-events: auto; background: rgba(0,0,0,0.5); color: #c9d0d8; border: 1px solid #3a4452; border-radius: 14px; padding: 5px 12px; font-size: 13px; }
   #world { position: absolute; inset: 0; background: #20262e; z-index: 4; display: none; flex-direction: column; }
   #world.open { display: flex; }
   #world canvas { flex: 1; width: 100%; touch-action: none; }
@@ -211,6 +228,7 @@
 </div>
 <div id="decision"></div>
 <div id="overlay"></div>
+<div id="cine"></div>
 <script type="module" src="client/main.js"></script>
 </body>
 </html>

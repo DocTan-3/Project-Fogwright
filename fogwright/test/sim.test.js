@@ -196,9 +196,10 @@ test('a survivor bitten away from camp gets the amputation there, and the squad 
 });
 
 test('options you cannot pay for are locked, and the deck respects keepsakes from the last loop', () => {
-  const s = createGame({ seed: 'lock', loop: 2, keepsakes: ['frequency', 'file'] });
+  const s = createGame({ seed: 'lock', loop: 2, keepsakes: ['frequency', 'file'], memories: ['kessel_road'] });
   assert.equal(s.story.loop, 2);
-  assert.ok(s.dec.unlocks.includes('place:quarantine'), 'the file opens Kessel from day 1');
+  assert.ok(s.dec.unlocks.includes('place:quarantine'), 'the file and the remembered road open Kessel from day 1');
+  assert.ok(!createGame({ seed: 'lock', keepsakes: ['file'] }).dec.unlocks.includes('place:quarantine'), 'without the road, you have to find a way');
   s.stock.medicine = 0;
   s.dec.raised.push({ id: 'sick', p: { cid: s.colonists[0].id, name: 'Test', ill: 'cough' } });
   s.colonists[0].illness = { kind: 'cough', sev: 0.2, imm: 0.1 };
@@ -280,4 +281,22 @@ test('your death sends you back: the loop ends the run even with others alive', 
   step(s, []);
   assert.equal(s.over, 'lose');
   assert.ok(s.colonists.some((c) => !c.dead && !c.player));
+});
+
+test('dead ends: the bridge is out, and you remember it next loop', () => {
+  const s = createGame({ seed: 'route', keepsakes: ['frequency', 'file'] });
+  s.dec.next = 1e12;
+  s.dec.queue.push({ id: 'kesselRoute', p: {} });
+  step(s, []);
+  assert.equal(s.dec.pending.id, 'kesselRoute');
+  step(s, [{ type: 'decide', i: 0 }]);
+  s.dec.next = s.tick + HOUR * 9.5;
+  for (let i = 0; i < HOUR * 30 && !(s.dec.pending && s.dec.pending.id === 'routeBack'); i++) step(s, s.dec.pending ? [{ type: 'decide', i: -1 }] : []);
+  assert.equal(s.dec.pending && s.dec.pending.id, 'routeBack');
+  step(s, [{ type: 'decide', i: 0 }]);
+  assert.ok(s.story.memories.includes('bridge_out'));
+  const t = createGame({ seed: 'route2', keepsakes: ['frequency', 'file'], memories: ['bridge_out'] });
+  t.dec.queue.push({ id: 'kesselRoute', p: {} });
+  step(t, []);
+  assert.match(t.dec.pending.options[0].lock, /remember/);
 });

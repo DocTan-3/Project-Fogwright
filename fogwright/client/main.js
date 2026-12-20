@@ -2,12 +2,15 @@
 // portrait touch input and the HTML panels. The simulation in src/ never touches the DOM.
 
 import { createGame, step, applyCommand, canPlace, serialize, deserialize, unlocked, recipeUnlocked, craftHave } from '../src/sim.js';
-import { placeOpen, DECISION_EVERY_HOURS, objective, grantKeepsakes } from '../src/decisions.js';
-import { bondOf, bondLabel, CAST, START_CAST } from '../src/cast.js';
+import { placeOpen, DECISION_EVERY_HOURS, objective, grantKeepsakes, ENDINGS } from '../src/decisions.js';
+import { bondOf, bondLabel, CAST, START_CAST, lastWords } from '../src/cast.js';
 import { TICK_RATE, HOUR, STRUCTS, BUILD_MENU, RECIPES, GEAR, RES, STATS, STAT_INFO, TRAITS, KEEPSAKES, STYLES, PLACES, CAMP_POS, GOAL_NIGHTS, PARTS, ILLS, RESEARCH, SPOIL , SALVAGE_KEYS, gearSalvage } from '../src/config.js';
 import { armsOk, legsOk, hourOf, dayOf, isNight, fogOf, packUsed, packCap, placeHours, structAt, nodeAt, mapSees, weaponOf } from '../src/core.js';
 import { makeRenderer, drawAvatar, icon } from './render.js';
 import { ico, CARD_ICON } from './icons.js';
+import { createCinema } from './cinema.js';
+import { deathScene, youDieScene, prologue, joelScene, piaScene } from './scenes.js';
+import { generateSite } from '../src/gen.js';
 
 const SAVE_KEY = 'fogwright.save.v1';
 const $ = (s) => document.querySelector(s);
@@ -21,6 +24,20 @@ const cmds = [];
 const view = { map: 'camp', cams: {}, selIds: [], selSquad: null, sel: null, panel: null, buildKind: null, buildRemove: false, preview: null, world: false, worldSel: null, reveal: false };
 const canvas = $('#view');
 const R = makeRenderer(canvas);
+const cine = createCinema({ R, root: $('#cine') });
+// the last few seconds of the world, for slow-motion death replays and the rewind
+let rec = [];
+const REC_EV = new Set(['shot', 'swing', 'swipe', 'hit', 'hurt', 'zkill']);
+function record() {
+  const maps = new Set(state.colonists.filter((c) => c.map).map((c) => c.map));
+  rec.push({
+    c: state.colonists.map((c) => ({ id: c.id, map: c.map, x: c.x, y: c.y, fx: c.fx, fy: c.fy, dead: c.dead })),
+    z: state.zombies.filter((z) => maps.has(z.map)).map((z) => ({ id: z.id, map: z.map, x: z.x, y: z.y, fx: z.fx, fy: z.fy, kind: z.kind, state: z.state, hp: z.hp, maxHp: z.maxHp, dead: z.dead, name: z.name, color: z.color })),
+    ev: state.events.filter((e) => REC_EV.has(e.type)),
+  });
+  if (rec.length > 80) rec.shift();
+}
+function playScene(fn, base) { return cine.play(fn, base || state, { cam: { ...cam() } }); }
 
 // ---- Boot -------------------------------------------------------------------------------------
 
@@ -34,7 +51,7 @@ function setLoopMeta(m) { try { localStorage.setItem(LOOP_KEY, JSON.stringify(m)
 // anything you were holding.
 function newGame(seed, fresh) {
   let m = loopMeta();
-  if (fresh || !m.seed) { m = { loop: 0, keepsakes: [], echo: null, memories: [], fates: {}, seed: seed ?? String(Math.floor(Math.random() * 1e9)), checkpoint: null, cpAct: 0, name: (typeof fresh === 'string' && fresh) || m.name || 'Alex' }; setLoopMeta(m); }
+  if (fresh || !m.seed) { m = { loop: 0, keepsakes: [], echo: null, memories: [], fates: {}, seed: seed ?? String(Math.floor(Math.random() * 1e9)), checkpoint: null, cpAct: 0, name: (typeof fresh === 'string' && fresh) || m.name || 'Alex', endings: m.endings || [] }; setLoopMeta(m); }
   if (m.checkpoint) {
     try { state = deserialize(m.checkpoint); } catch (e) { state = null; }
   } else state = null;
@@ -44,6 +61,13 @@ function newGame(seed, fresh) {
     if (m.echo && GEAR[m.echo]) state.gear.push({ uid: state.nextId++, kind: m.echo });
     state.dec.pending = null; state.dec.queue = []; state.dec.next = state.tick + HOUR;
   } else state = createGame({ seed: m.seed, loop: m.loop, memories: m.memories, echo: m.echo, playerName: m.name || 'Alex' });
+  rec = [];
+  if (!m.loop && !m.checkpoint && fresh) {
+    const map = generateSite(state.seed + ':prologue', 'hospital');
+    const base = Object.create(state); base.maps = { ...state.maps, prologue: map };
+    const ines = state.colonists.find((c) => c.cast === 'ines'), you = state.colonists.find((c) => c.player);
+    if (ines && you && map.exit) playScene((c) => prologue(c, { pstate: base, map, ines, you }), base);
+  }
   let done = false; try { done = !!localStorage.getItem(TUT_KEY); } catch (e) { /* blocked */ }
   state.tut = done ? -1 : 0;
   resetView();
@@ -66,6 +90,7 @@ function title() {
     <p>The Fog turned the world into the walking dead. It comes back every night, thicker, and they come with it.</p>
     <p><b>You don't give orders. You make decisions.</b> A timer counts down to each one. Weigh the pros and cons, pick one or skip, then watch your survivors live with it. They work, build and fight on their own.</p>
     <p><b>Find patient zero, take his blood, make the cure.</b> Joel, Ines and Rey are the same people every time. When everyone dies, you wake at the start of the act, as if from a dream. They don't remember. You do. What you found comes with you.</p>
+    ${(meta.endings || []).length ? `<p class="sub">Endings found: ${meta.endings.length} of ${Object.keys(ENDINGS).length}</p>` : ''}
     ${meta.loop ? `<p class="sub">${ico('loop', 15)} You have woken ${meta.loop} time${meta.loop === 1 ? '' : 's'}.${meta.keepsakes.length ? ' You remember: ' + meta.keepsakes.map((k) => ico(k, 15) + ' ' + esc(KEEPSAKES[k].name)).join(', ') + '.' : ''}</p>` : ''}
     <div class="row" style="flex-direction:column;align-items:stretch;gap:8px">
       ${saved && !saved.over ? `<button class="primary" data-act="continue">Continue (day ${dayOf(saved)})</button>` : ''}
@@ -166,6 +191,7 @@ $('#overlay').addEventListener('click', (e) => {
   else if (a === 'howto') howto();
   else if (a === 'replaytut') { state.tut = 0; view.tip = null; closeOverlay(); }
   else if (a === 'back') { if (state) closeOverlay(); else title(); }
+  else if (a === 'tofire') { wakeScreen(); }
   else if (a === 'wake') { newGame(); closeOverlay(); setSpeed(1); }
   else if (a === 'forget') { if (b.dataset.sure) { nameScreen(); } else { b.dataset.sure = '1'; b.textContent = 'Tap again: lose every keepsake'; } }
   else if (a === 'confirmnew') { newGame(); closeOverlay(); }
@@ -187,6 +213,12 @@ let uiTimer = 0;
 function frame(now) {
   const dt = Math.min(0.25, (now - last) / 1000);
   last = now;
+  if (state && cine.active) {
+    const v = cine.frame(dt);
+    if (v) R.draw(v.state, { ...view, map: v.map, cam: v.cam, selIds: v.sel || [], reveal: true, preview: null, buildKind: null }, dt, v.alpha, v.prev);
+    requestAnimationFrame(frame);
+    return;
+  }
   if (state && !$('#overlay').classList.contains('open')) {
     const ff = view.ff && speed > 0 && !(state.dec && state.dec.pending);
     acc += dt * (ff ? 20 : speed);
@@ -198,8 +230,10 @@ function frame(now) {
       for (const c of state.colonists) prev.set(c.id, { x: c.x, y: c.y, map: c.map });
       for (const z of state.zombies) prev.set(z.id, { x: z.x, y: z.y, map: z.map });
       step(state, cmds.splice(0));
+      record();
       onEvents(state.events);
       acc -= stepDt; n++;
+      if (cine.active) { acc = 0; break; }
     }
     if (n === cap) acc = 0;
     if (view.ff && state.dec && state.dec.pending) { view.ff = false; $('#tnow').classList.remove('on'); }
@@ -219,6 +253,14 @@ function runStats() {
   return `<div class="stocktab"><span>Days</span><b>${dayOf(state)}</b><span>Decisions made</span><b>${d.count}</b><span>Dead put down</span><b>${state.stats.kills}</b><span>Survivors who joined</span><b>${Math.max(0, state.colonists.length - 3)}</b><span>Unlocked</span><b>${d.unlocks.length}</b></div>`;
 }
 // Everyone is gone: the loop pulls you back to day 1, holding what you found.
+function foundEnding(id) { const m = loopMeta(); const en = [...new Set([...(m.endings || []), id])]; setLoopMeta({ ...m, endings: en }); return en.length; }
+function falseEnding(id) {
+  const E = ENDINGS[id]; const n = foundEnding(id);
+  state._lostWhy = 'ending';
+  overlay(`<p class="sub" style="letter-spacing:.12em;text-transform:uppercase">Ending · ${n} of ${Object.keys(ENDINGS).length} found</p><h1>${esc(E.name)}</h1><p>${esc(E.text)}</p>
+    <p class="sub">This is an ending. It is not the end. Something pulls at you, back toward the fire.</p>
+    <div class="row"><button class="primary" data-act="tofire">Close your eyes</button></div>`);
+}
 function wakeScreen() {
   if (state._woke) return; state._woke = true;
   const m = loopMeta();
@@ -235,7 +277,7 @@ function wakeScreen() {
   const cast = state.colonists.filter((c) => c.cast && !c.player);
   const me = state.colonists.find((c) => c.player);
   overlay(`<h1>${ico('loop', 30)} You wake up</h1>
-    <p>${state._lostWhy === 'alone' ? 'You were the last one by the fire. You sat with them until the Fog came in, and you let it.' : `The last thing you remember: ${esc(me && me.fate ? 'you ' + me.fate.replace(/^was /, 'were ') : 'the cold')}.`}</p>
+    <p>${state._lostWhy === 'ending' ? 'You close your eyes on an ending that is not yours to keep.' : state._lostWhy === 'alone' ? 'You were the last one by the fire. You sat with them until the Fog came in, and you let it.' : `The last thing you remember: ${esc(me && me.fate ? 'you ' + me.fate.replace(/^was /, 'were ') : 'the cold')}.`}</p>
     <p>${cp ? `Grey light. It's the morning Act ${['I', 'II', 'III', 'IV'][cp]} began, again.` : 'Grey light. The smell of smoke. Day 1, again.'} It felt like a dream. It wasn't. You remember all of it.</p>
     ${cast.map((c) => `<div class="fate"><canvas width="44" height="44" data-wakeface="${c.id}"></canvas><div><b>${esc(c.name.split(' ')[0])}</b> ${esc(fates[c.cast])}.<br><span class="sub">${cp ? '' : `${esc(c.pro.he[0].toUpperCase() + c.pro.he.slice(1))} is alive again by the fire. ${esc(c.pro.he[0].toUpperCase() + c.pro.he.slice(1))} doesn't remember.`}</span></div></div>`).join('')}
     ${newMem.length ? `<p>${ico('loop', 16)} <b>You learned something you can't unlearn.</b> ${newMem.map((k) => esc(MEMORY_TEXT[k] || '')).join(' ')}</p>` : ''}
@@ -251,8 +293,9 @@ const MEMORY_TEXT = {
 // The cure is made: the loop is broken.
 function endingScreen() {
   if (state._ended) return; state._ended = true;
+  foundEnding('cure');
   const m = loopMeta(), al = state.colonists.filter((c) => !c.dead);
-  setLoopMeta({ loop: 0, keepsakes: [], echo: null, memories: [], fates: {}, seed: null, checkpoint: null, cpAct: 0, cured: (m.cured || 0) + 1 });
+  setLoopMeta({ loop: 0, keepsakes: [], echo: null, memories: [], fates: {}, seed: null, checkpoint: null, cpAct: 0, cured: (m.cured || 0) + 1, endings: m.endings || [] });
   overlay(`<h1>${ico('cure', 30)} You broke the loop</h1>
     <p>The serum turns clear in the vial. ${al.length} survivor${al.length === 1 ? '' : 's'} watch the Fog thin at dawn, and for the first time, tomorrow is a different day.</p>
     <p>It took ${m.loop + 1} ${m.loop ? 'lives' : 'life'} to get here.</p>
@@ -264,7 +307,24 @@ function onEvents(events) {
   for (const e of events) {
     if (e.type === 'log' && ['bad', 'warn', 'dead', 'good', 'loot'].includes(e.kind)) toast(e.text, e.kind, e.map);
     if (e.type === 'dawn') save();
-    if (e.type === 'lost') { state._lostWhy = e.why; setTimeout(wakeScreen, 1200); }
+    if (e.type === 'lost') {
+      state._lostWhy = e.why;
+      const me = state.colonists.find((c) => c.player);
+      if (e.why === 'you' && me) playScene((c) => youDieScene(c, { me, frames: rec.slice(-60) })).then(wakeScreen);
+      else if (e.why === 'alone') setTimeout(() => falseEnding('alone'), 1200);
+      else setTimeout(wakeScreen, 1200);
+    }
+    if (e.type === 'ending') setTimeout(() => falseEnding(e.id), 900);
+    if (e.type === 'death') {
+      const v = state.colonists.find((c) => c.id === e.id);
+      if (v && !v.player && v.map && state.colonists.some((c) => !c.dead)) { const frames = rec.slice(-50); const words = v.cast ? lastWords(state, v) : null; playScene((c) => deathScene(c, { victim: v, frames, words })); }
+    }
+    if (e.type === 'scene') {
+      const cast = (k) => state.colonists.find((c) => c.cast === k && !c.dead);
+      if (e.id === 'joel' && cast('joel') && cast('ines')) playScene((c) => joelScene(c, { state, joel: cast('joel'), ines: cast('ines'), rey: cast('rey'), gentle: e.gentle }));
+      const pia = state.colonists.find((c) => c.cast === 'pia');
+      if (e.id === 'pia' && pia) playScene((c) => piaScene(c, { state, pia, ines: cast('ines'), stays: e.stays }));
+    }
     if (e.type === 'act') { const mm = loopMeta(); if ((e.act || 0) > (mm.cpAct || 0)) { setLoopMeta({ ...mm, checkpoint: serialize(state), cpAct: e.act, keepsakes: [] }); toast(`Act ${['I', 'II', 'III', 'IV'][e.act]} begins. If everyone dies, you will wake here.`, 'good', null); } }
     if (e.type === 'memory') { const mm = loopMeta(); setLoopMeta({ ...mm, memories: [...new Set([...(mm.memories || []), e.id])] }); toast(`${MEMORY_TEXT[e.id] || ''} You will remember this.`, 'warn', null); }
     if (e.type === 'cured') setTimeout(() => { setSpeed(0); endingScreen(); }, 600);

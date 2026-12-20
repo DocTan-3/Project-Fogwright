@@ -13,7 +13,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = process.argv[2] || join(root, 'dist', 'fogwright.html');
 const ORDER = [
   'src/rng.js', 'src/config.js', 'src/map.js', 'src/pathing.js', 'src/gen.js', 'src/core.js', 'src/cast.js', 'src/zombies.js', 'src/director.js', 'src/colonist.js', 'src/decisions.js', 'src/sim.js',
-  'client/icons.js', 'client/render.js', 'client/main.js',
+  'client/icons.js', 'client/render.js', 'client/cinema.js', 'client/scenes.js', 'client/main.js',
 ].filter((f) => existsSync(join(root, f)));
 
 // Each module runs in its own function scope and returns its exports; imports read from the
@@ -30,7 +30,7 @@ const parts = ORDER.map((f) => {
       const locals = binds.map((b) => b.split(':').pop().trim());
       return `let ${locals.join(', ')}; F.push([${JSON.stringify(dep)}, () => ({ ${binds.join(', ')} } = M[${JSON.stringify(dep)}])]);`;
     })
-    .replace(/^export\s+(const|function|let|class)\s+([A-Za-z_$][\w$]*)/gm, (_, kw, name) => { names.push(name); return `${kw} ${name}`; });
+    .replace(/^export\s+(async\s+function|const|function|let|class)\s+([A-Za-z_$][\w$]*)/gm, (_, kw, name) => { names.push(name); return `${kw} ${name}`; });
   if (/^\s*(import|export)\b/m.test(src)) throw new Error(`unhandled import/export in ${f}`);
   return `// ---- ${f}\nM[${JSON.stringify(f)}] = (() => {\n${src}\nreturn { ${names.join(', ')} };\n})();\nR();`;
 });
