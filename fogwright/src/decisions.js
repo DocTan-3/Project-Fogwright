@@ -142,8 +142,8 @@ export const CARDS = {
     kind: 'major', weight: (s) => (s.dec.count === 0 ? 1000 : 0),
     title: () => 'The first morning',
     text: (s) => (s.story.loop
-      ? `You open your eyes. The same dying fire. Joel coughing. Rey asking if anyone has a lighter, the same way, the same words. Ines looks at you like a stranger. You watched every one of them die.`
-      : `Joel, Ines and Rey wake by a dying fire. Three days ago they were strangers on the same burning street. Ines and Rey are sister and brother. Joel is a cop, and Rey hasn't stopped glaring at him since. The Fog pulled back at dawn. It comes back every night.`),
+      ? `You open your eyes. The same dying fire. Joel coughing. Rey asking if anyone has a lighter, the same way, the same words. Ines checks your bandage like it's the first time. For her, it is. You watched every one of them die.`
+      : `You wake by a dying fire with no memory of anything before the Fog. Ines found you on the coast road three days ago. She and her brother Rey patched you up. Joel, an ex-cop, watches you like you might turn at any moment. The Fog pulled back at dawn. It comes back every night.`),
     options: [
       { label: () => 'Wall in the fire', uses: (s) => ({ wood: ringCost(s, 5) }), pros: () => ['Walls before the dead come', 'Everyone stays close'], cons: () => ['Far more wood than you have: most of today is chopping'], apply: (s) => planRing(s, 5), ai: 9 },
       { label: () => 'Beds and a workbench', uses: () => ({ wood: 17, scrap: 7 }), pros: () => ['Good sleep and crafting from day one'], cons: () => ['Nothing between you and the dead tonight'], apply: (s) => { planBuild(s, 'bed', 3, 3); planBuild(s, 'workbench', 1, 4); }, ai: 4 },
@@ -294,6 +294,18 @@ export const CARDS = {
       if (o === 'go') exile(s, c.id); },
     skip: { label: 'Leave them be', text: 'Maybe it passes. Maybe it doesn\'t.', apply: (s, p) => { const c = s.colonists.find((q) => q.id === p.cid); if (c && !c.dead && rand(s.rng) < 0.4) exile(s, c.id); } },
   },
+  joelDoubt: {
+    kind: 'major', story: 'heart', weight: (s) => (dayOf(s) >= 2 && castOf(s, 'joel') && s.colonists.some((c) => c.player && !c.dead && c.map === 'camp') && !s.dec.flags.joelDoubt && !isNight(s) ? 12 : 0),
+    focus: (s) => [castOf(s, 'joel'), s.colonists.find((c) => c.player)].filter(Boolean).map((c) => c.id),
+    title: () => 'Joel corners you',
+    text: (s) => `Joel grabs your wrist and turns it over. The hospital band. "St. Bram's. That's where it started. You were in there, and you walked out, and you don't remember a thing? Funny." Behind him, Rey has stopped chopping wood to watch.${remembers(s, 'joel_secret') ? ' You know what Joel is hiding too.' : ''}`,
+    options: [
+      { label: () => 'Show him the band. Let him look', pros: () => ['Honesty: Joel trusts you a little'], cons: () => ['He keeps watching you'], apply: (s) => { s.dec.flags.joelDoubt = true; const j = castOf(s, 'joel'), me = s.colonists.find((c) => c.player); if (j && me) { shiftBond(s, j, me, 15, 'You let Joel look at the band. He didn\'t find anything. He stopped looking so hard.'); write(s, j, 'The kid let me look. Scratched-out name. Hospital band. I don\'t like it. I like them a little more.'); } }, ai: 7 },
+      { label: () => 'Tell him the truth: you have lived this day before', pros: () => ['Someone else knows'], cons: () => ['He thinks you are cracked, or worse'], apply: (s) => { s.dec.flags.joelDoubt = true; const j = castOf(s, 'joel'), me = s.colonists.find((c) => c.player); if (j && me) { shiftBond(s, j, me, -10, 'You told Joel you have lived this before. He told Ines to keep the knives away from you.'); write(s, j, 'Says they\'ve died before. Says they\'ve watched us die. Crazy talk. Then they told me what I was going to say next.'); } }, ai: 3 },
+      { memory: 'joel_secret', label: () => '"We both have a door we don\'t talk about, Joel"', pros: () => ['He lets go. He goes white', 'He never pushes you again'], cons: () => ['He is afraid of you now'], apply: (s) => { s.dec.flags.joelDoubt = true; const j = castOf(s, 'joel'), me = s.colonists.find((c) => c.player); if (j && me) { shiftBond(s, j, me, -5, 'You said the word "door," and Joel let go of your wrist like it burned.'); addMood(s, j, 'afraid', -8, 48, 'They know. How do they know?'); write(s, j, 'They know about the gym. Nobody knows about the gym.'); } }, ai: 4 },
+    ],
+  },
+
   quarrel: {
     kind: 'major', story: 'heart', weight: (s) => (worstPair(s) && !isNight(s) && s.tick - (s.dec.flags.lastQuarrel ?? -1e9) > HOUR * 30 ? 6 : 0),
     make: (s) => { const pr = worstPair(s); if (!pr) return null; const [a, b] = pr; const bd = bondOf(s, a, b); const why = bd.sore || randPick(s.rng, [`${first(a)} says ${first(b)} eats more than ${b.pro ? b.pro.his : 'their'} share`, `${first(b)} left a door open last night`, `${first(a)} called ${first(b)} useless in front of everyone`]); s.dec.flags.lastQuarrel = s.tick; return { a: a.id, b: b.id, why }; },
@@ -594,7 +606,7 @@ export function updateDecisions(state) {
   if (act > (state.story.act || 0)) { state.story.act = act; state.events.push({ type: 'act', act }); }
   if (state.story.loop && !d.flags.dejavu && state.tick > HOUR * 5 && !isNight(state) && state.colonists.some((c) => c.cast === 'rey' && !c.dead && c.map === 'camp')) { d.flags.dejavu = true; d.queue.push({ id: 'dejavu', p: {} }); }
   // every death is mourned: last words, grief by how much each survivor loved them
-  for (const c of state.colonists) if (c.dead && !c.mourned) {
+  for (const c of state.colonists) if (c.dead && !c.mourned && !c.player) {
     c.mourned = true;
     const how = c.turned ? 'turned' : c.exiled ? 'walked out into the Fog' : null;
     if (!c.fate || c.exiled || c.turned) c.fate = `${how || 'died'} on day ${dayOf(state)}${c.map && c.map !== 'camp' && PLACES[c.map] ? ' at ' + PLACES[c.map].at : ''}`;

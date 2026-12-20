@@ -95,7 +95,7 @@ export const CARD_ICON = {
   stranger: 'stranger', strangerReturns: 'stranger', strangerTurns: 'danger', traders: 'traders', varga: 'radio', radioWreck: 'radio',
   cureStart: 'cure', needBench: 'workbench', radioGuests: 'radio', find: 'find', radioFind: 'radio', story_file: 'file',
   story_keycard: 'keycard', sealed: 'lock', story_blood: 'blood', bitten: 'bitten', sick: 'sick',
-  lastWords: 'candle', breaking: 'broken', quarrel: 'danger', closer: 'heart', birthday: 'cake', joelDream: 'keys', joelTruth: 'keys', joelAfter: 'keys', piaLost: 'broken', dejavu: 'loop',
+  lastWords: 'candle', breaking: 'broken', quarrel: 'danger', closer: 'heart', birthday: 'cake', joelDream: 'keys', joelTruth: 'keys', joelAfter: 'keys', piaLost: 'broken', dejavu: 'loop', joelDoubt: 'stranger',
 };
 
 export function ico(name, px = 18, cls = '') {

@@ -24,9 +24,10 @@ test('save and load round trip continues identically', () => {
   assert.equal(serialize(a), serialize(b));
 });
 
-test('three colonists with stats, a trait and clothes', () => {
+test('four survivors (you among them) with stats, a trait and clothes', () => {
   const s = createGame({ seed: 'start' });
-  assert.equal(s.colonists.length, 3);
+  assert.equal(s.colonists.length, 4);
+  assert.equal(s.colonists.filter((c) => c.player).length, 1);
   for (const c of s.colonists) {
     for (const k of ['str', 'agi', 'grit', 'wits', 'care']) assert.ok(c.stats[k] >= 1 && c.stats[k] <= 10);
     assert.ok(c.trait);
@@ -234,7 +235,8 @@ test('with the blood, a workbench and the supplies, the cure can be made and end
 
 test('the same cast every story: Joel, Ines and Rey, with their ties', () => {
   const a = createGame({ seed: 'castA' }), b = createGame({ seed: 'castB' });
-  assert.deepEqual(a.colonists.map((c) => c.name), ['Joel Hale', 'Ines Santos', 'Rey Santos']);
+  assert.deepEqual(a.colonists.map((c) => c.name), ['Joel Hale', 'Ines Santos', 'Rey Santos', 'Alex']);
+  assert.equal(createGame({ seed: 'n', playerName: 'Mika' }).colonists[3].name, 'Mika');
   assert.deepEqual(b.colonists.map((c) => c.name), a.colonists.map((c) => c.name));
   assert.ok(a.colonists.every((c) => c.past && c.past.lost));
 });
@@ -269,4 +271,13 @@ test('a memory from another loop opens a new option', () => {
   none.dec.queue.push({ id: 'stranger', p: { name: 'Pia', cast: 'pia', trait: 'nightowl', bitten: true } });
   step(none, []);
   assert.ok(!none.dec.pending.options.some((o) => o.memory), 'not on the first loop');
+});
+
+test('your death sends you back: the loop ends the run even with others alive', () => {
+  const s = createGame({ seed: 'medie' });
+  const me = s.colonists.find((c) => c.player);
+  me.hp = -1; me.dead = true;
+  step(s, []);
+  assert.equal(s.over, 'lose');
+  assert.ok(s.colonists.some((c) => !c.dead && !c.player));
 });

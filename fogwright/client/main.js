@@ -34,7 +34,7 @@ function setLoopMeta(m) { try { localStorage.setItem(LOOP_KEY, JSON.stringify(m)
 // anything you were holding.
 function newGame(seed, fresh) {
   let m = loopMeta();
-  if (fresh || !m.seed) { m = { loop: 0, keepsakes: [], echo: null, memories: [], fates: {}, seed: seed ?? String(Math.floor(Math.random() * 1e9)), checkpoint: null, cpAct: 0 }; setLoopMeta(m); }
+  if (fresh || !m.seed) { m = { loop: 0, keepsakes: [], echo: null, memories: [], fates: {}, seed: seed ?? String(Math.floor(Math.random() * 1e9)), checkpoint: null, cpAct: 0, name: (typeof fresh === 'string' && fresh) || m.name || 'Alex' }; setLoopMeta(m); }
   if (m.checkpoint) {
     try { state = deserialize(m.checkpoint); } catch (e) { state = null; }
   } else state = null;
@@ -43,7 +43,7 @@ function newGame(seed, fresh) {
     grantKeepsakes(state, m.keepsakes);
     if (m.echo && GEAR[m.echo]) state.gear.push({ uid: state.nextId++, kind: m.echo });
     state.dec.pending = null; state.dec.queue = []; state.dec.next = state.tick + HOUR;
-  } else state = createGame({ seed: m.seed, loop: m.loop, memories: m.memories, echo: m.echo });
+  } else state = createGame({ seed: m.seed, loop: m.loop, memories: m.memories, echo: m.echo, playerName: m.name || 'Alex' });
   let done = false; try { done = !!localStorage.getItem(TUT_KEY); } catch (e) { /* blocked */ }
   state.tut = done ? -1 : 0;
   resetView();
@@ -75,6 +75,14 @@ function title() {
     </div>`);
 }
 
+function nameScreen() {
+  overlay(`<h3>Who are you?</h3>
+    <p>You wake by a fire with no memory of anything before the Fog. Ines found you on the coast road with a hospital band on your wrist. The name on it is scratched out.</p>
+    <p>What do you call yourself?</p>
+    <input id="pname" maxlength="14" value="${esc(loopMeta().name || 'Alex')}" style="width:100%;font-size:18px;padding:10px;border-radius:10px;border:1px solid #3f4a58;background:#1d232b;color:#e9ecef;box-sizing:border-box">
+    <div class="row" style="margin-top:10px"><button class="primary" data-act="begin">Wake up</button><button data-act="back">Back</button></div>`);
+  setTimeout(() => { const i = $('#pname'); if (i) i.select(); }, 50);
+}
 function howto() {
   overlay(`
     <h3>How to play</h3>
@@ -153,12 +161,13 @@ $('#overlay').addEventListener('click', (e) => {
   if (!b) return;
   const a = b.dataset.act;
   if (a === 'continue') { state = load(); resetView(); closeOverlay(); }
-  else if (a === 'new') { newGame(undefined, !(loopMeta().loop > 0)); closeOverlay(); }
+  else if (a === 'new') { if (loopMeta().loop > 0) { newGame(); closeOverlay(); } else nameScreen(); }
+  else if (a === 'begin') { const v = ($('#pname') && $('#pname').value || '').trim().replace(/[^\p{L}\p{N} '-]/gu, '').slice(0, 14) || 'Alex'; newGame(undefined, v); closeOverlay(); }
   else if (a === 'howto') howto();
   else if (a === 'replaytut') { state.tut = 0; view.tip = null; closeOverlay(); }
   else if (a === 'back') { if (state) closeOverlay(); else title(); }
   else if (a === 'wake') { newGame(); closeOverlay(); setSpeed(1); }
-  else if (a === 'forget') { if (b.dataset.sure) { newGame(undefined, true); closeOverlay(); setSpeed(1); } else { b.dataset.sure = '1'; b.textContent = 'Tap again: lose every keepsake'; } }
+  else if (a === 'forget') { if (b.dataset.sure) { nameScreen(); } else { b.dataset.sure = '1'; b.textContent = 'Tap again: lose every keepsake'; } }
   else if (a === 'confirmnew') { newGame(); closeOverlay(); }
   else if (a === 'cancel') closeOverlay();
 });
@@ -218,13 +227,15 @@ function wakeScreen() {
   const held = state.colonists.flatMap((c) => Object.values(c.gear || {}).filter(Boolean).map((g) => g.kind)).filter((k) => GEAR[k] && GEAR[k].slot === 'weapon');
   const echo = held.length && Math.random() < 0.4 ? held[Math.floor(Math.random() * held.length)] : null;
   const fates = { ...(m.fates || {}) };
-  for (const c of state.colonists) if (c.cast) fates[c.cast] = c.fate || (c.dead ? `was the last to fall, on day ${dayOf(state)}` : 'was the last one left');
+  for (const c of state.colonists) if (c.cast && !c.player) fates[c.cast] = c.fate || (c.dead ? `was the last to fall, on day ${dayOf(state)}` : state._lostWhy === 'you' ? `was still alive when you fell, on day ${dayOf(state)}` : 'was the last one left');
   const memories = [...new Set([...(m.memories || []), ...state.story.memories])];
   const newMem = memories.filter((k) => !(m.memories || []).includes(k));
   setLoopMeta({ ...m, loop: m.loop + 1, keepsakes: keep, echo, fates, memories });
   const cp = m.cpAct || 0;
-  const cast = state.colonists.filter((c) => c.cast);
+  const cast = state.colonists.filter((c) => c.cast && !c.player);
+  const me = state.colonists.find((c) => c.player);
   overlay(`<h1>${ico('loop', 30)} You wake up</h1>
+    <p>${state._lostWhy === 'alone' ? 'You were the last one by the fire. You sat with them until the Fog came in, and you let it.' : `The last thing you remember: ${esc(me && me.fate ? 'you ' + me.fate.replace(/^was /, 'were ') : 'the cold')}.`}</p>
     <p>${cp ? `Grey light. It's the morning Act ${['I', 'II', 'III', 'IV'][cp]} began, again.` : 'Grey light. The smell of smoke. Day 1, again.'} It felt like a dream. It wasn't. You remember all of it.</p>
     ${cast.map((c) => `<div class="fate"><canvas width="44" height="44" data-wakeface="${c.id}"></canvas><div><b>${esc(c.name.split(' ')[0])}</b> ${esc(fates[c.cast])}.<br><span class="sub">${cp ? '' : `${esc(c.pro.he[0].toUpperCase() + c.pro.he.slice(1))} is alive again by the fire. ${esc(c.pro.he[0].toUpperCase() + c.pro.he.slice(1))} doesn't remember.`}</span></div></div>`).join('')}
     ${newMem.length ? `<p>${ico('loop', 16)} <b>You learned something you can't unlearn.</b> ${newMem.map((k) => esc(MEMORY_TEXT[k] || '')).join(' ')}</p>` : ''}
@@ -253,7 +264,7 @@ function onEvents(events) {
   for (const e of events) {
     if (e.type === 'log' && ['bad', 'warn', 'dead', 'good', 'loot'].includes(e.kind)) toast(e.text, e.kind, e.map);
     if (e.type === 'dawn') save();
-    if (e.type === 'lost') setTimeout(wakeScreen, 1200);
+    if (e.type === 'lost') { state._lostWhy = e.why; setTimeout(wakeScreen, 1200); }
     if (e.type === 'act') { const mm = loopMeta(); if ((e.act || 0) > (mm.cpAct || 0)) { setLoopMeta({ ...mm, checkpoint: serialize(state), cpAct: e.act, keepsakes: [] }); toast(`Act ${['I', 'II', 'III', 'IV'][e.act]} begins. If everyone dies, you will wake here.`, 'good', null); } }
     if (e.type === 'memory') { const mm = loopMeta(); setLoopMeta({ ...mm, memories: [...new Set([...(mm.memories || []), e.id])] }); toast(`${MEMORY_TEXT[e.id] || ''} You will remember this.`, 'warn', null); }
     if (e.type === 'cured') setTimeout(() => { setSpeed(0); endingScreen(); }, 600);

@@ -42,9 +42,9 @@ export function createGame(opts = {}) {
     stats: { kills: 0 },
   };
   const camp = state.maps.camp;
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < START_CAST.length; i++) {
     const p = camp.start[i];
-    const c = castColonist(state, makeColonist(state, i, p.x, p.y), START_CAST[i]);
+    const c = castColonist(state, makeColonist(state, i, p.x, p.y), START_CAST[i], START_CAST[i] === 'you' ? opts.playerName : null);
     c.squad = 0;
     for (const g of CAST[START_CAST[i]].gear) giveGear(state, c, g);
     state.colonists.push(c);
@@ -92,10 +92,16 @@ export function step(state, cmds = []) {
     // daylight sends the dead on the camp map wandering off
     for (const z of state.zombies) if (!z.dead && z.state === 'hunt' && rand(state.rng) < 0.5) z.state = 'wander';
   }
-  if (!state.over && !state.colonists.some((c) => !c.dead)) {
+  // the loop: your death, or being the last one left with nobody to save, sends you back
+  const me = state.colonists.find((c) => c.player);
+  if (!state.over && me && me.dead) {
     state.over = 'lose';
-    state.events.push({ type: 'lost' });
-    log(state, 'Everyone is gone. The Fog keeps the camp now.', 'dead', 'camp');
+    state.events.push({ type: 'lost', why: 'you' });
+    log(state, 'You die. The world goes grey and quiet.', 'dead', me.map);
+  } else if (!state.over && !state.colonists.some((c) => !c.dead && !c.player)) {
+    state.over = 'lose';
+    state.events.push({ type: 'lost', why: 'alone' });
+    log(state, 'Everyone is gone. You are alone by the fire, and the Fog closes in.', 'dead', 'camp');
   }
   return state;
 }

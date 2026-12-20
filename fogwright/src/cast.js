@@ -40,8 +40,16 @@ export const CAST = {
     carries: 'A school ID with her mother\'s phone number written on the back, in case.',
     want: 'For someone to tell her it wasn\'t her fault.',
   },
+  you: {
+    name: 'Alex', he: 'they', him: 'them', his: 'their', trait: 'brave',
+    stats: { str: 5, agi: 6, grit: 6, wits: 6, care: 6 }, skin: SKIN[2], hair: HAIR[1], hairStyle: 1, shirt: SHIRT[3], fav: 'practical', gear: ['jacket', 'knife'],
+    was: 'Nobody knows, you included. Ines found you on the coast road three days ago, unconscious, with a hospital band on your wrist.',
+    lost: 'Your memory of everything before the Fog. Everything after it, you keep. Every time.',
+    carries: 'A hospital band from St. Bram\'s. The name on it has been scratched out.',
+    want: 'To find one ending where they all live.',
+  },
 };
-export const START_CAST = ['joel', 'ines', 'rey'];
+export const START_CAST = ['joel', 'ines', 'rey', 'you'];
 
 // fixed ties: how the cast starts out with each other. v runs -100..100.
 const TIES = {
@@ -51,6 +59,10 @@ const TIES = {
   'ines|pia': { v: 25 },
   'pia|rey': { v: 15 },
   'joel|pia': { v: 0 },
+  'ines|you': { v: 25, why: 'She found you on the road and patched you up. She still checks your bandage every morning.' },
+  'rey|you': { v: 15, why: 'Rey decided you were funny. You aren\'t, he says, but he decided.' },
+  'joel|you': { v: -10, why: 'Joel doesn\'t trust someone with no past. He says it to your face.' },
+  'pia|you': { v: 5 },
 };
 
 // procedural people (traders, strangers, radio guests) get a smaller past
@@ -59,12 +71,13 @@ const LOST = ['A husband, at the bridge.', 'A twin sister. They still turn to sa
 const CARRIES = ['A wedding ring on a string.', 'A photo, folded too many times.', 'A voicemail they can\'t play anymore.', 'A child\'s drawing of a house with a sun.', 'A rosary with three beads missing.'];
 const WANTS = ['To see the sun without the Fog.', 'To reach the coast, where a sister might be.', 'To sleep a whole night.', 'To be useful.', 'To bury someone properly, one day.'];
 
-export function castColonist(state, c, id) {
+export function castColonist(state, c, id, name) {
   const P = CAST[id];
   Object.assign(c, { cast: id, name: P.name, trait: P.trait, stats: { ...P.stats }, skin: P.skin, hair: P.hair, hairStyle: P.hairStyle, shirt: P.shirt, fav: P.fav });
   c.past = { was: P.was, lost: P.lost, carries: P.carries, want: P.want };
   c.pro = { he: P.he, him: P.him, his: P.his };
   c.diary = [];
+  if (id === 'you') { c.player = true; if (name) c.name = name; }
   return c;
 }
 export function randomPast(state, c) {
@@ -107,13 +120,13 @@ export function closest(state, c, minV = 30) {
 }
 export function worstPair(state, maxV = -15) {
   let best = null, bv = maxV;
-  const al = state.colonists.filter((c) => !c.dead && c.map === 'camp');
+  const al = state.colonists.filter((c) => !c.dead && c.map === 'camp' && !c.player);
   for (let i = 0; i < al.length; i++) for (let j = i + 1; j < al.length; j++) { const bd = bondOf(state, al[i], al[j]); if (bd.deep) continue; if (bd.v <= bv) { bv = bd.v; best = [al[i], al[j]]; } }
   return best;
 }
 export function bestPair(state, minV, notRel) {
   let best = null, bv = minV;
-  const al = state.colonists.filter((c) => !c.dead && c.map === 'camp');
+  const al = state.colonists.filter((c) => !c.dead && c.map === 'camp' && !c.player);
   for (let i = 0; i < al.length; i++) for (let j = i + 1; j < al.length; j++) { const bd = bondOf(state, al[i], al[j]); if (bd.v >= bv && !(notRel && bd.rel)) { bv = bd.v; best = [al[i], al[j]]; } }
   return best;
 }
@@ -191,7 +204,7 @@ export function updateBonds(state) {
   const al = state.colonists.filter((c) => !c.dead);
   for (const c of al) {
     if (c.grief && state.tick > c.grief.until) { c.grief = null; write(state, c, 'Ate a full meal today. Felt guilty about it after.'); }
-    if (c.grief && !c.grief.asked && c.mood < 18 && c.grief.depth >= 50 && state.dec) { c.grief.asked = true; state.dec.raised.push({ id: 'breaking', p: { cid: c.id, name: fn(c), of: c.grief.name } }); }
+    if (c.grief && !c.player && !c.grief.asked && c.mood < 18 && c.grief.depth >= 50 && state.dec) { c.grief.asked = true; state.dec.raised.push({ id: 'breaking', p: { cid: c.id, name: fn(c), of: c.grief.name } }); }
   }
 }
 export function dawnBonds(state) {

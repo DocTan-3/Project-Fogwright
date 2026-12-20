@@ -109,7 +109,7 @@ export function generateCamp(seed) {
   map.camp = { x: cx + 0.5, y: cy + 0.5 };
   map.spawns = edgeSpawns(map, cx, cy, ['left', 'right', 'bottom', 'top']);
   if (!map.spawns.length) map.spawns.push({ x: map.exit.tx + 0.5, y: 0.5, side: 'top' }); // the road always leads in
-  map.start = [{ x: cx - 2.5, y: cy + 1.5 }, { x: cx + 0.5, y: cy + 2.5 }, { x: cx - 0.5, y: cy - 2.5 }];
+  map.start = [{ x: cx - 2.5, y: cy + 1.5 }, { x: cx + 0.5, y: cy + 2.5 }, { x: cx - 0.5, y: cy - 2.5 }, { x: cx + 2.5, y: cy + 2.5 }];
   return map;
 }
 
