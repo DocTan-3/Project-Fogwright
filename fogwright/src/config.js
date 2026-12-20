@@ -195,7 +195,7 @@ export const COMBAT = {
   fleeSpeed: 1.15,
   courage: 5, // fight when courage score >= this
   infectHours: 16, // bite to turning
-  biteChance: 0.03,
+  biteChance: 0.02,
   ampStatLoss: { arm: 0.3, leg: 0.3 },
   regenPerHourAsleep: 4,
 };
