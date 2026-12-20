@@ -196,6 +196,7 @@ function frame(now) {
     if (view.ff && state.dec && state.dec.pending) { view.ff = false; $('#tnow').classList.remove('on'); }
   }
   if (state) {
+    followFocus(dt);
     if (!view.world) R.draw(state, { ...view, cam: cam(), preview: view.preview }, dt, speed === 0 ? 1 : Math.min(1, acc * TICK_RATE), prev);
     else drawWorld();
     uiTimer -= dt;
@@ -280,6 +281,29 @@ function toWorld(px, py) {
   const c = cam(); const { W, H } = R.size;
   return { x: c.x + (px - W / 2) / c.z, y: c.y + (py - H / 2) / c.z };
 }
+// A decision about someone: the camera glides to them (and whoever else is in it), zooms in a
+// little and rings them, framed in the top of the screen above the card.
+function focusOn(ids) {
+  const who = ids.map((id) => state.colonists.find((c) => c.id === id)).filter((c) => c && c.map && state.maps[c.map]);
+  if (!who.length) { view.focus = null; return; }
+  const m = who[0].map, same = who.filter((c) => c.map === m);
+  if (view.world) closeWorld();
+  if (view.map !== m) { view.map = m; whereHtml = ''; }
+  const c = cam();
+  view.focus = { map: m, ids: same.map((q) => q.id), z0: view.focus && view.focus.z0 ? view.focus.z0 : c.z, z: Math.min(56, c.z * 1.35) };
+  view.selIds = same.filter((q) => !q.dead).map((q) => q.id);
+}
+function followFocus(dt) {
+  const f = view.focus; if (!f || f.map !== view.map) return;
+  const c = cam(), { H } = R.size;
+  const who = f.ids.map((id) => state.colonists.find((q) => q.id === id)).filter((q) => q && q.map === f.map);
+  if (f.release) { c.z += (f.z0 - c.z) * Math.min(1, dt * 3); if (Math.abs(c.z - f.z0) < 0.3) { c.z = f.z0; view.focus = null; } return; }
+  if (!who.length) return;
+  const x = who.reduce((a, q) => a + q.x, 0) / who.length, y = who.reduce((a, q) => a + q.y, 0) / who.length;
+  const ty = y + (H || 600) * 0.2 / f.z; // sit in the upper part of the screen, above the card
+  const k = Math.min(1, dt * 3.5);
+  c.x += (x - c.x) * k; c.y += (ty - c.y) * k; c.z += (f.z - c.z) * k;
+}
 function centerOn(mapId, x, y) {
   view.map = mapId;
   const c = cam();
@@ -291,6 +315,7 @@ function centerOn(mapId, x, y) {
 const pts = new Map();
 let gesture = null;
 canvas.addEventListener('pointerdown', (e) => {
+  if (view.focus && !(state && state.dec && state.dec.pending)) view.focus = null; // you took the camera
   canvas.setPointerCapture(e.pointerId);
   pts.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
   if (pts.size === 1) gesture = { kind: 'tap', sx: e.offsetX, sy: e.offsetY, lx: e.offsetX, ly: e.offsetY, t: performance.now(), painted: new Set() };
@@ -745,6 +770,7 @@ function renderDecision() {
   if (key === decKey) return;
   decKey = key;
   if (!pd) { box.classList.remove('open'); box.innerHTML = ''; return; }
+  focusOn(pd.focus || []);
   const ci = CARD_ICON[pd.id] || (pd.story ? 'story' : 'clock');
   const tag = ['heart', 'joel'].includes(pd.story) || (pd.story === 'stranger' && pd.p && pd.p.cast) ? `<div class="dtag heart">${ico('heart', 14)} THE PEOPLE</div>` : pd.story === 'main' ? `<div class="dtag story">${ico('story', 14)} ACT ${objective(state).act} · STORY</div>` : pd.story ? `<div class="dtag story">${ico('story', 14)} STORY</div>` : pd.kind === 'minor' ? '<div class="dtag minor">QUICK DECISION</div>' : `<div class="dtag">DECISION · DAY ${dayOf(state)}</div>`;
   let h = `<div class="dcard">${tag}<div class="dhead">${ico(ci, 40, 'big')}<h2>${esc(pd.title)}</h2></div><div class="dtext">${esc(pd.text)}</div>`;
@@ -767,6 +793,7 @@ $('#decision').addEventListener('click', (e) => {
   const i = Number(b.dataset.dec);
   if (speed === 0) { applyCommand(state, { type: 'decide', i }); } else cmds.push({ type: 'decide', i });
   state.dec.pending.answered = true;
+  if (view.focus) { const c = view.cams[view.focus.map]; if (c && view.focus.z0) view.focus = { ...view.focus, release: true }; else view.focus = null; }
   $('#decision').classList.remove('open'); decKey = 'answered';
 });
 document.querySelectorAll('#nav [data-ico]').forEach((b) => { b.innerHTML = ico(b.dataset.ico, 22); });

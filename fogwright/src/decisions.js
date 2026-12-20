@@ -321,6 +321,7 @@ export const CARDS = {
     ],
   },
   birthday: {
+    focus: (s) => ['rey', 'ines'].map((k) => castOf(s, k)).filter(Boolean).map((c) => c.id),
     kind: 'major', story: 'heart', weight: (s) => (dayOf(s) >= 3 && castOf(s, 'rey') && !s.dec.flags.birthday && hourOf(s) >= 15 ? 25 : 0),
     title: () => 'Rey turns twenty-seven',
     text: (s) => `${castOf(s, 'ines') ? 'Ines remembered. She has been hiding a can of peaches in her pack for a week, and she won\'t stop smiling.' : 'Nobody remembered but Rey, and he says it doesn\'t matter. He keeps saying it.'} Rey pretends he doesn't care. He cares.`,
@@ -332,6 +333,7 @@ export const CARDS = {
   },
   // Joel's secret: he locked the shelter gym with people still outside. One of them was Paolo.
   joelDream: {
+    focus: (s) => ['joel', 'ines'].map((k) => castOf(s, k)).filter(Boolean).map((c) => c.id),
     kind: 'major', story: 'joel', weight: (s) => (dayOf(s) >= 2 && castOf(s, 'joel') && castOf(s, 'ines') && !s.dec.stories.joel && hourOf(s) < 9 ? 40 : 0),
     title: () => 'A name in the dark',
     text: (s) => `Joel wakes up shouting. "Paolo! Get back from the door, Paolo!" Ines goes very still. "How do you know my son's name?"${remembers(s, 'joel_secret') ? ' You know exactly how. You heard all of it, last time.' : ''}`,
@@ -342,6 +344,7 @@ export const CARDS = {
     ],
   },
   joelTruth: {
+    focus: (s) => ['ines', 'joel'].map((k) => castOf(s, k)).filter(Boolean).map((c) => c.id),
     kind: 'major', story: 'joel', weight: (s) => { const st = s.dec.stories.joel; return st && st.stage === 'lied' && s.tick - st.at > HOUR * 30 && castOf(s, 'joel') && castOf(s, 'ines') ? 20 : 0; },
     title: () => 'Ines found the keys',
     text: () => 'Ines found Joel\'s key ring. One tag says ST. ANA\'S GYM in marker. She is standing over him with the keys in her fist, and she isn\'t asking you anymore. She is asking him.',
@@ -350,6 +353,7 @@ export const CARDS = {
     ],
   },
   joelAfter: {
+    focus: (s) => ['ines', 'joel'].map((k) => castOf(s, k)).filter(Boolean).map((c) => c.id),
     kind: 'major', story: 'joel', weight: (s) => { const st = s.dec.stories.joel; return st && (st.stage === 'told' || st.stage === 'confessed') && s.tick - st.at > HOUR * 20 && castOf(s, 'joel') && castOf(s, 'ines') ? 18 : 0; },
     title: () => 'Ines and Joel',
     text: (s) => (s.dec.stories.joel.stage === 'confessed'
@@ -362,6 +366,7 @@ export const CARDS = {
     ],
   },
   piaLost: {
+    focus: (s) => ['rey'].map((k) => castOf(s, k)).filter(Boolean).map((c) => c.id),
     kind: 'major', story: 'stranger', weight: (s) => { const st = s.dec.stories.stranger; return st && st.cast === 'pia' && (st.stage === 'kind' || st.stage === 'cold') && s.tick - st.at > HOUR * 30 && !isNight(s) ? 30 : 0; },
     title: () => 'A school hoodie on the road',
     text: () => 'Coming back up the road, Rey stops. One of the dead is standing in the ditch, small, in a school hoodie. A pharmacy bag still hangs from its wrist. A school ID on a lanyard: PIA OKAFOR. Rey puts it down quickly, and takes the ID.',
@@ -371,6 +376,7 @@ export const CARDS = {
     ],
   },
   dejavu: {
+    focus: (s) => ['rey'].map((k) => castOf(s, k)).filter(Boolean).map((c) => c.id),
     kind: 'minor', story: 'heart',
     title: () => 'Rey squints at you',
     text: () => '"Weird," Rey says, poking the fire. "You ever get that thing where you\'ve done all this before? Like a dream." He laughs. You don\'t.',
@@ -651,6 +657,8 @@ function open(state, id, p) {
     options: opts.map((o) => ({ label: o.label, pros: o.pros || [], cons: o.cons || [], ai: o.lock ? -1 : o.ai ?? 0, cost: o.cost || null, gain: o.gain || null, uses: o.uses || null, lock: o.lock || null, memory: o.memory || null })),
     map: c.dyn ? null : idx,
     act: actOf(state),
+    // who the camera should look at while you decide
+    focus: (c.focus ? c.focus(state, p) : [p.cid, p.a, p.b, p.mourner, ...(p.ids || [])]).filter((x) => x != null),
     skip: c.skip ? { label: c.skip.label, text: c.skip.text } : null,
     at: state.tick,
   };
