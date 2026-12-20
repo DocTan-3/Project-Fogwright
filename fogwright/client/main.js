@@ -295,7 +295,7 @@ const MEMORY_TEXT = {
   kessel_road: 'The army road through the checkpoint is the way to Kessel.',
   varga_dead: 'Dr. Varga has been dead for weeks. Someone else is on her radio.',
   patient_two: 'You are Patient 0-2. You were the second one.',
-  kin_mall: 'The Kin at the mall take the guns at the door, then the food, then the youngest.',
+  kin_mall: 'The Kin at the mall take your weapons at the door, and the meat in their stew is people.',
   shore: 'The coast is Fog all the way to the water.',
 };
 // The memory journal: everything you have carried back through the loop
