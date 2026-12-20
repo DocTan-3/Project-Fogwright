@@ -89,7 +89,7 @@ export function updateZombies(state) {
         z.fx = (near.x - z.x) / (nd || 1); z.fy = (near.y - z.y) / (nd || 1);
         if (z.cd <= 0) {
           z.cd = ZOMBIE.cd;
-          state.events.push({ type: 'swipe', map: mapId, x: z.x, y: z.y });
+          state.events.push({ type: 'swipe', id: z.id, map: mapId, x: z.x, y: z.y });
           if (rand(state.rng) < 0.65) hurtColonist(state, near, ZOMBIE.dmg * (z.kind === 'turned' ? 1.2 : 1), z);
         }
         continue;

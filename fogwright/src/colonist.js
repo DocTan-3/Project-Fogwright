@@ -504,12 +504,12 @@ function runJob(state, c) {
           if (w.ranged) {
             c.ammo--;
             const hit = rand(state.rng) < 0.45 + c.stats.wits * 0.05 - fogOf(state) * 0.1;
-            state.events.push({ type: 'shot', map: c.map, x: c.x, y: c.y, tx: z.x, ty: z.y, hit });
+            state.events.push({ type: 'shot', id: c.id, map: c.map, x: c.x, y: c.y, tx: z.x, ty: z.y, hit });
             addNoise(state, c.map, c.x, c.y, w.noise);
             if (c.map === 'camp') addHeat(state, 0.15);
             if (hit) hurtZombie(state, z, w.dmg, c);
           } else {
-            state.events.push({ type: 'swing', map: c.map, x: c.x, y: c.y, tx: z.x, ty: z.y });
+            state.events.push({ type: 'swing', id: c.id, map: c.map, x: c.x, y: c.y, tx: z.x, ty: z.y });
             if (rand(state.rng) < 0.72 + c.stats.agi * 0.02) hurtZombie(state, z, w.dmg * (0.75 + c.stats.str * 0.05) * (0.6 + 0.4 * armsOk(c)), c);
           }
         }
