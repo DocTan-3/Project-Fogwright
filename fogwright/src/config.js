@@ -67,6 +67,18 @@ export const GEAR = {
   beanie: { name: 'Beanie', slot: 'head', armor: 0, warmth: 1, style: 'cozy' },
   helmet: { name: 'Riot helmet', slot: 'head', armor: 0.15, warmth: 0, style: 'tough' },
 };
+// Body parts. hp = how much damage the part takes before it stops working; w = how often hits land there.
+// Limbs can be amputated to stop a bite's infection; a head or torso bite can't be saved.
+export const PARTS = {
+  head: { name: 'Head', hp: 30, w: 0.08, limb: false },
+  torso: { name: 'Torso', hp: 60, w: 0.26, limb: false },
+  larm: { name: 'Left arm', hp: 35, w: 0.17, limb: true },
+  rarm: { name: 'Right arm', hp: 35, w: 0.17, limb: true },
+  lleg: { name: 'Left leg', hp: 40, w: 0.16, limb: true },
+  rleg: { name: 'Right leg', hp: 40, w: 0.16, limb: true },
+};
+export const PART_HEAL_PER_HOUR = { awake: 2, asleep: 5 };
+
 export const UNARMED = { name: 'Fists', dmg: 8, cd: 0.9, range: 1, power: 0 };
 
 // Camp stock (counted resources). Food kinds in eating order.
@@ -148,7 +160,7 @@ export const LOOT = {
 // Night director (camp): hordes come out of the Fog after dark; scale with the night number.
 export const DIRECTOR = {
   waves: (n) => 1 + Math.ceil(n / 2.5), // waves per night
-  size: (n) => 1 + Math.round(n * 0.9), // zombies per wave (plus a little randomness)
+  size: (n) => 1 + Math.round(n * 0.8), // zombies per wave (plus a little randomness)
   firstWaveHour: 20.5,
   waveGapHours: [1.2, 2.4],
   dayWanderEveryHours: [5, 9], // a lone wanderer drifts into camp now and then by day

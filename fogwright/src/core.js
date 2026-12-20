@@ -1,7 +1,7 @@
 // Shared simulation helpers: time of day, the Fog, light and vision, noise, logging, walking along
 // flow fields, and damage. Pure functions of the state (seeded RNG inside it, no clocks).
 
-import { TICK_RATE, HOUR, DAY, START_HOUR, FOG, NIGHT, VISION, STRUCTS, GEAR, UNARMED, COMBAT, TRAITS, ZOMBIE, PLACES, CAMP_POS } from './config.js';
+import { TICK_RATE, HOUR, DAY, START_HOUR, FOG, NIGHT, VISION, STRUCTS, GEAR, UNARMED, COMBAT, TRAITS, ZOMBIE, PLACES, CAMP_POS, PARTS as BODY } from './config.js';
 import { rand, randWeighted } from './rng.js';
 import { FLOOR, WALL, DOOR, idx, walkable, clearLine, inside } from './map.js';
 import { distanceToMany, flowStep } from './pathing.js';
@@ -152,9 +152,16 @@ export const trait = (c) => TRAITS[c.trait] || {};
 export function weaponOf(c) { return c.gear.weapon ? GEAR[c.gear.weapon.kind] : UNARMED; }
 export function armorOf(c) { let a = 0; for (const s of ['body', 'head']) if (c.gear[s]) a += GEAR[c.gear[s].kind].armor || 0; return Math.min(0.6, a); }
 export function warmthOf(c) { let a = 0; for (const s of ['body', 'head']) if (c.gear[s]) a += GEAR[c.gear[s].kind].warmth || 0; return a; }
+// how well a part works, 0..1 (missing = 0)
+export function partOk(c, p) {
+  if (c.missing.includes(p)) return 0;
+  return Math.max(0, 1 - (c.parts[p] || 0) / BODY[p].hp);
+}
+export const armsOk = (c) => (partOk(c, 'larm') + partOk(c, 'rarm')) / 2;
+export const legsOk = (c) => (partOk(c, 'lleg') + partOk(c, 'rleg')) / 2;
 export function speedOf(state, c) {
   let s = COMBAT.speed * (0.8 + c.stats.agi * 0.04) * (trait(c).speed || 1);
-  if (c.missing.includes('leg')) s *= 1 - COMBAT.ampStatLoss.leg;
+  s *= 0.55 + 0.45 * legsOk(c);
   if (c.rest < 0.1) s *= 0.85;
   if (c.hp < c.maxHp * 0.3) s *= 0.8;
   return s;
@@ -162,7 +169,7 @@ export function speedOf(state, c) {
 export function workMult(c, stat) {
   let m = (0.6 + c.stats[stat] * 0.08) * (trait(c).work || 1);
   if (c.mood < 30) m *= 0.8;
-  if (c.missing.includes('arm')) m *= 1 - COMBAT.ampStatLoss.arm;
+  m *= 0.6 + 0.4 * armsOk(c);
   if (c.gear.body && GEAR[c.gear.body.kind].work) m *= GEAR[c.gear.body.kind].work;
   return m;
 }
@@ -171,23 +178,29 @@ export function packUsed(c) { let n = 0; for (const v of Object.values(c.pack.re
 
 // ---- Damage --------------------------------------------------------------------------------
 
-const PARTS = [['arm', 0.45], ['leg', 0.38], ['torso', 0.12], ['neck', 0.05]];
+
 export function hurtColonist(state, c, dmg, zombie) {
   if (c.dead) return;
   if (rand(state.rng) < c.stats.agi * 0.025) return; // dodged
   const armor = armorOf(c);
-  c.hp -= dmg * (1 - armor);
+  // the hit lands on one body part
+  const part = randWeighted(state.rng, Object.keys(BODY).filter((p) => !c.missing.includes(p)).map((p) => [p, BODY[p].w]));
+  const headArmor = c.gear.head ? GEAR[c.gear.head.kind].armor || 0 : 0;
+  const bodyArmor = c.gear.body ? GEAR[c.gear.body.kind].armor || 0 : 0;
+  const a = part === 'head' ? headArmor * 2 : part === 'torso' ? bodyArmor * 1.4 : bodyArmor * 0.6;
+  const d = dmg * (1 - Math.min(0.7, a));
+  c.parts[part] = Math.min(BODY[part].hp, (c.parts[part] || 0) + d);
+  c.hp -= d;
   c.asleep = false;
   c.lastHurt = state.tick;
   state.events.push({ type: 'hurt', id: c.id, map: c.map, x: c.x, y: c.y });
   if (zombie && !c.infected && rand(state.rng) < COMBAT.biteChance * (trait(c).bite || 1) * (1 - armor)) {
-    let part = randWeighted(state.rng, PARTS);
-    if (c.missing.includes(part) && (part === 'arm' || part === 'leg')) part = 'torso';
     c.infected = { part, at: state.tick, turnAt: state.tick + COMBAT.infectHours * HOUR };
-    const where = part === 'arm' ? 'arm' : part === 'leg' ? 'leg' : part === 'torso' ? 'side' : 'neck';
-    log(state, `${c.name} was bitten on the ${where}! ${part === 'arm' || part === 'leg' ? 'Amputate soon or they will turn.' : 'There is no saving them.'}`, 'bad', c.map);
+    const where = part === 'head' ? 'neck' : part === 'torso' ? 'side' : BODY[part].name.toLowerCase();
+    log(state, `${c.name} was bitten on the ${where}! ${BODY[part].limb ? 'Amputate soon or they will turn.' : 'There is no saving them.'}`, 'bad', c.map);
   }
   if (c.hp <= 0) killColonist(state, c, 'was killed by the dead');
+  else if (part === 'head' && c.parts.head >= BODY.head.hp) killColonist(state, c, 'took a fatal blow to the head');
 }
 
 export function killColonist(state, c, why, turned = false) {

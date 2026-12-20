@@ -2,8 +2,8 @@
 // portrait touch input and the HTML panels. The simulation in src/ never touches the DOM.
 
 import { createGame, step, applyCommand, canPlace, serialize, deserialize } from '../src/sim.js';
-import { TICK_RATE, HOUR, STRUCTS, BUILD_MENU, RECIPES, GEAR, RES, STATS, STAT_INFO, TRAITS, STYLES, PLACES, CAMP_POS, GOAL_NIGHTS } from '../src/config.js';
-import { hourOf, dayOf, isNight, fogOf, packUsed, packCap, placeHours, structAt, nodeAt, mapSees, weaponOf } from '../src/core.js';
+import { TICK_RATE, HOUR, STRUCTS, BUILD_MENU, RECIPES, GEAR, RES, STATS, STAT_INFO, TRAITS, STYLES, PLACES, CAMP_POS, GOAL_NIGHTS, PARTS } from '../src/config.js';
+import { armsOk, legsOk, hourOf, dayOf, isNight, fogOf, packUsed, packCap, placeHours, structAt, nodeAt, mapSees, weaponOf } from '../src/core.js';
 import { makeRenderer, drawAvatar, icon } from './render.js';
 
 const SAVE_KEY = 'fogwright.save.v1';
@@ -52,12 +52,12 @@ function title() {
 function howto() {
   overlay(`
     <h3>How to play</h3>
-    <p><b>Tap</b> a survivor to see their needs, stats and gear. With someone selected, <b>tap the map</b> to send them there; they hold that spot and still fight. <b>Release</b> lets them go back to work.</p>
+    <p><b>Tap</b> a survivor to see their needs, stats and gear. With someone selected, <b>tap the map</b> to send them there; they hold that spot and still fight. <b>Release</b> lets them go back to work. Tap them again, or <b>✕ Deselect</b>, to let go of the selection.</p>
     <p><b>Drag</b> to look around, <b>pinch</b> to zoom. The squad chips at the bottom select a whole squad.</p>
     <p><b>Build</b>: pick a wall, door, campfire, torch, bed or workbench, then tap or drag on the map. Survivors bring the wood and scrap and build it. Zombies smash walls, and survivors can hit them over a wall.</p>
     <p><b>World</b>: send a squad to the house, gas station, farm, pharmacy or police station. The trip takes hours, and the camp keeps going while they are away. They search on their own and come home when hurt, full, done, or before dark.</p>
     <p><b>The Fog</b> rolls in at dusk. Sight shrinks, the dead get fast, and hordes come for the camp. Fires and torches push the Fog back.</p>
-    <p><b>Bites</b> on an arm or leg can be cut out: tap the bitten survivor and choose Amputate. A bite on the body can't be saved.</p>
+    <p><b>Wounds</b> land on the head, torso, arms or legs. Hurt legs slow a survivor down, hurt arms make them work and fight worse, and a crushed head kills. Wounds heal with rest and bandages.</p><p><b>Bites</b> on an arm or leg can be cut out: tap the bitten survivor and choose Amputate. A bite on the head or body can't be saved.</p>
     <p>Survivors choose their own clothes and weapons from the stockpile. To make someone wear something, open their gear and pick it (a lock shows it was forced).</p>
     <div class="row"><button class="primary" data-act="back">Got it</button></div>`);
 }
@@ -239,7 +239,7 @@ function tapAt(px, py) {
     const d = Math.hypot(c.x - w.x, c.y - w.y);
     if (d < bd) { bd = d; best = c; }
   }
-  if (best) { selectColonist(best.id); return; }
+  if (best) { if (view.selIds.length === 1 && view.selIds[0] === best.id) closeSheet(); else selectColonist(best.id); return; }
   // with someone selected: send them here
   const sel = state.colonists.filter((c) => view.selIds.includes(c.id) && !c.dead && c.map === view.map);
   if (sel.length) {
@@ -307,15 +307,17 @@ function colonistSheet(c) {
   if (c.dead) return h;
   if (c.infected) {
     const left = fmtH(c.infected.turnAt - state.tick);
-    const limb = c.infected.part === 'arm' || c.infected.part === 'leg';
-    h += `<div class="banner">🦷 Bitten on the ${c.infected.part === 'torso' ? 'side' : c.infected.part}. Turns in about ${left}.` +
-      (limb ? (c.patient ? `<div class="sub">Waiting for someone to do the amputation.</div>` : `<div class="row"><button class="danger" data-act="amputate" data-id="${c.id}">Amputate the ${c.infected.part}</button></div>`) : `<div class="sub">There is no cure. Keep them away from the others before they turn.</div>`) + `</div>`;
+    const limb = PARTS[c.infected.part].limb;
+    const pn = PARTS[c.infected.part].name.toLowerCase();
+    h += `<div class="banner">🦷 Bitten on the ${c.infected.part === 'torso' ? 'side' : c.infected.part === 'head' ? 'neck' : pn}. Turns in about ${left}.` +
+      (limb ? (c.patient ? `<div class="sub">Waiting for someone to do the amputation.</div>` : `<div class="row"><button class="danger" data-act="amputate" data-id="${c.id}">Amputate the ${pn}</button></div>`) : `<div class="sub">There is no cure. Keep them away from the others before they turn.</div>`) + `</div>`;
   }
   const moodCol = c.mood >= 55 ? '#7cc47f' : c.mood >= 30 ? '#e8b04a' : '#e0675a';
   h += `<div class="need"><span>Health</span>${bar(c.hp / c.maxHp, '#7cc47f')}<span>${Math.round(c.hp)}</span></div>`;
   h += `<div class="need"><span>Food</span>${bar(c.food, '#d9a441')}<span>${Math.round(c.food * 100)}%</span></div>`;
   h += `<div class="need"><span>Rest</span>${bar(c.rest, '#5fb3d9')}<span>${Math.round(c.rest * 100)}%</span></div>`;
   h += `<div class="need"><span>Mood</span>${bar(c.mood / 100, moodCol)}<span>${Math.round(c.mood)}</span></div>`;
+  h += bodyDiagram(c);
   if (c.moodParts.length) h += `<div style="margin:4px 0 6px">${c.moodParts.filter((p) => p.val).map((p) => `<div class="thought"><span>${esc(p.label)}</span><span class="${p.val > 0 ? 'p' : 'm'}">${p.val > 0 ? '+' : ''}${p.val}</span></div>`).join('')}</div>`;
   h += `<div class="grid3" style="grid-template-columns:repeat(5,1fr)">${STATS.map((s) => `<div class="stat" title="${esc(STAT_INFO[s].desc)}"><b>${c.stats[s]}</b>${STAT_INFO[s].short}</div>`).join('')}</div>`;
   h += `<div class="sub" style="margin-top:4px">${esc(TRAITS[c.trait].desc)} Likes ${STYLES[c.fav].toLowerCase()} clothes.</div>`;
@@ -342,6 +344,26 @@ function colonistSheet(c) {
   h += `<div class="row" style="margin-top:8px"><span class="sub">Squad</span>${state.squads.map((s) => `<button class="${c.squad === s.id ? 'on' : ''}" data-act="setsquad" data-id="${c.id}" data-sq="${s.id}">${s.name}</button>`).join('')}<button class="${!c.squad ? 'on' : ''}" data-act="setsquad" data-id="${c.id}" data-sq="0">None</button></div>`;
   h += ordersRow([c]);
   return h;
+}
+
+// a little figure: each body part coloured by how hurt it is
+function bodyDiagram(c) {
+  const col = (p) => {
+    if (c.missing.includes(p)) return 'none';
+    const f = c.parts[p] / PARTS[p].hp;
+    return f < 0.05 ? '#5f9e62' : f < 0.35 ? '#a7b84c' : f < 0.65 ? '#e8b04a' : f < 0.95 ? '#e07a4a' : '#c0392b';
+  };
+  const stroke = (p) => (c.infected && c.infected.part === p ? '#ff4d4d' : c.missing.includes(p) ? '#6b7682' : 'rgba(0,0,0,0.35)');
+  const dash = (p) => (c.missing.includes(p) ? ' stroke-dasharray="3 3"' : '');
+  const sw = (p) => (c.infected && c.infected.part === p ? 3 : 1.5);
+  const shape = { head: '<circle cx="30" cy="12" r="9"', torso: '<rect x="19" y="23" width="22" height="30" rx="5"', larm: '<rect x="8" y="24" width="9" height="28" rx="4"', rarm: '<rect x="43" y="24" width="9" height="28" rx="4"', lleg: '<rect x="19" y="55" width="10" height="31" rx="4"', rleg: '<rect x="31" y="55" width="10" height="31" rx="4"' };
+  const svg = `<svg viewBox="0 0 60 90" width="54" height="81" aria-label="Body">${Object.keys(shape).map((p) => `${shape[p]} fill="${col(p)}" stroke="${stroke(p)}" stroke-width="${sw(p)}"${dash(p)}/>`).join('')}</svg>`;
+  const hurt = Object.keys(PARTS).filter((p) => c.missing.includes(p) || c.parts[p] >= PARTS[p].hp * 0.05);
+  const lines = hurt.length ? hurt.map((p) => c.missing.includes(p) ? `<div class="thought"><span>${PARTS[p].name}</span><span class="m">Missing</span></div>` : `<div class="thought"><span>${PARTS[p].name}${c.infected && c.infected.part === p ? ' 🦷' : ''}</span><span class="${c.parts[p] > PARTS[p].hp * 0.5 ? 'm' : ''}">${Math.round((1 - c.parts[p] / PARTS[p].hp) * 100)}%</span></div>`).join('') : '<div class="sub">No wounds.</div>';
+  const fx = [];
+  if (legsOk(c) < 0.95) fx.push(`walks at ${Math.round((0.55 + 0.45 * legsOk(c)) * 100)}% speed`);
+  if (armsOk(c) < 0.95) fx.push(`works and fights at ${Math.round((0.6 + 0.4 * armsOk(c)) * 100)}%`);
+  return `<div style="display:flex;gap:12px;align-items:center;margin:6px 0"><div>${svg}</div><div style="flex:1">${lines}${fx.length ? `<div class="sub">${fx.join(', ')}</div>` : ''}</div></div>`;
 }
 
 function ordersRow(list) {
@@ -560,10 +582,12 @@ function refreshUI() {
     else if (view.selIds.length && !view.world) { const sel = state.colonists.filter((c) => view.selIds.includes(c.id) && c.map === view.map && !c.dead); hint.textContent = sel.length ? `Tap the map to send ${sel.length === 1 ? sel[0].name.split(' ')[0] : 'them'} there` : 'Not on this map'; hint.style.display = 'block'; }
     else hint.style.display = 'none';
   }
+  $('#desel').style.display = view.selIds.length && !view.world ? 'block' : 'none';
   renderSheet();
   if (view.world) renderWorldCard();
 }
 
+$('#desel').addEventListener('click', () => { closeSheet(); refreshUI(); });
 $('#where').addEventListener('click', (e) => {
   const b = e.target.closest('[data-loc]');
   if (!b) return;
@@ -580,7 +604,7 @@ $('#people').addEventListener('click', (e) => {
   if (a) {
     const id = Number(a.dataset.cid);
     if (view.world) closeWorld();
-    if (view.selIds.length === 1 && view.selIds[0] === id) { const c = state.colonists.find((q) => q.id === id); if (c && c.map) centerOn(c.map, c.x, c.y); }
+    if (view.selIds.length === 1 && view.selIds[0] === id && view.panel === 'colonist') { closeSheet(); refreshUI(); return; }
     selectColonist(id, true);
   }
 });

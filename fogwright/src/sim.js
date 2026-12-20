@@ -16,7 +16,7 @@
 //   { type: 'target', res, value }                        standing orders: how much to keep in stock
 //   { type: 'rule', key, value }                          safety rules
 
-import { TICK_RATE, HOUR, DAY, GOAL_NIGHTS, STRUCTS, RECIPES, GEAR, DEFAULT_TARGETS, FIRE_BURN_HOURS, PLACES } from './config.js';
+import { TICK_RATE, HOUR, DAY, GOAL_NIGHTS, STRUCTS, RECIPES, GEAR, DEFAULT_TARGETS, FIRE_BURN_HOURS, PLACES, PARTS } from './config.js';
 import { makeRng, rand } from './rng.js';
 import { FLOOR, TREE, idx, walkable, inside } from './map.js';
 import { generateCamp, addStruct } from './gen.js';
@@ -188,7 +188,7 @@ export function applyCommand(state, cmd) {
     }
     case 'amputate': {
       const c = state.colonists.find((q) => q.id === cmd.id);
-      if (!c || c.dead || !c.infected || !['arm', 'leg'].includes(c.infected.part)) return;
+      if (!c || c.dead || !c.infected || !PARTS[c.infected.part].limb) return;
       c.patient = true; c.job = null; c.asleep = false;
       if (c.order && c.order.type === 'hold') c.order = null;
       log(state, `${c.name.split(' ')[0]} lies down for the amputation. Someone with steady hands is needed.`, 'warn', c.map);
@@ -213,6 +213,13 @@ export function serialize(state) {
 export function deserialize(text) {
   const s = JSON.parse(text);
   if (s.v !== SAVE_VERSION) throw new Error('old save');
+  // saves from before body parts
+  const old = { arm: 'larm', leg: 'lleg' };
+  for (const c of s.colonists) {
+    if (!c.parts) c.parts = { head: 0, torso: 0, larm: 0, rarm: 0, lleg: 0, rleg: 0 };
+    c.missing = c.missing.map((p) => old[p] || p);
+    if (c.infected) c.infected.part = old[c.infected.part] || (c.infected.part === 'neck' ? 'head' : c.infected.part);
+  }
   s.events = [];
   return s;
 }

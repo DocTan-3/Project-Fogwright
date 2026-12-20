@@ -40,6 +40,8 @@
   .toast.good, .toast.loot { border-left-color: var(--good); }
   @keyframes tin { from { transform: translateY(-8px); opacity: 0; } }
   #hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 10px; background: rgba(20,24,30,0.9); border: 1px solid var(--line); border-radius: 18px; padding: 6px 14px; font-size: 13px; pointer-events: none; z-index: 2; white-space: nowrap; display: none; }
+  #desel { position: absolute; right: 10px; bottom: 10px; z-index: 2; display: none; padding: 8px 14px; border-radius: 18px; background: rgba(20,24,30,0.92); font-weight: 600; }
+  #hint { max-width: calc(100% - 150px); overflow: hidden; text-overflow: ellipsis; left: 10px; transform: none; }
   #people { display: flex; gap: 6px; padding: 6px 8px; background: var(--panel); border-top: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; z-index: 3; }
   #people::-webkit-scrollbar { display: none; }
   .squadchip { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 8px; border-radius: 22px; border: 1px solid var(--line); background: var(--panel2); flex: none; }
@@ -116,6 +118,7 @@
     <canvas id="view"></canvas>
     <div id="toasts"></div>
     <div id="hint"></div>
+    <button id="desel">✕ Deselect</button>
     <div id="world"><canvas id="worldview"></canvas><div id="worldcard"></div></div>
   </div>
   <div id="sheet"></div>

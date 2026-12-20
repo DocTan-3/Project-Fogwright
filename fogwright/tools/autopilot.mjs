@@ -33,7 +33,7 @@ export function autopilot(state, { scavenge = false } = {}) {
       const ids = s.colonists.filter((c) => !c.dead && c.squad === 1 && c.map === 'camp' && !c.patient).map((c) => c.id);
       if (ids.length) cmds.push({ type: 'send', ids, dest });
     }
-    for (const c of s.colonists) if (!c.dead && c.infected && ['arm', 'leg'].includes(c.infected.part) && !c.patient && c.map === 'camp') cmds.push({ type: 'amputate', id: c.id });
+    for (const c of s.colonists) if (!c.dead && c.infected && ['larm', 'rarm', 'lleg', 'rleg'].includes(c.infected.part) && !c.patient && c.map === 'camp') cmds.push({ type: 'amputate', id: c.id });
     return cmds;
   };
 }

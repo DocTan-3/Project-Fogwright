@@ -92,13 +92,32 @@ test('every place map has reachable doors and containers', () => {
   }
 });
 
+test('hits land on body parts, which slow and weaken a colonist and heal over time', async () => {
+  const { hurtColonist, speedOf, workMult } = await import('../src/core.js');
+  const s = createGame({ seed: 'parts' });
+  const c = s.colonists[0];
+  c.stats.agi = 0; // no dodging for the test
+  const v0 = speedOf(s, c), w0 = workMult(c, 'str');
+  c.parts.lleg = 40; c.parts.rleg = 30; c.parts.larm = 30;
+  assert.ok(speedOf(s, c) < v0 * 0.8, 'hurt legs slow them down');
+  assert.ok(workMult(c, 'str') < w0, 'hurt arms slow their work');
+  const before = { ...c.parts };
+  for (let i = 0; i < 5; i++) hurtColonist(s, c, 5, null);
+  assert.ok(Object.keys(c.parts).some((p) => c.parts[p] > before[p]) || c.dead, 'a hit raised some part damage');
+  const total = () => Object.values(c.parts).reduce((a, b) => a + b, 0);
+  const t0 = total();
+  run(s, HOUR * 3);
+  assert.ok(c.dead || total() < t0, 'wounds heal');
+});
+
 test('amputation saves a colonist bitten on a limb', () => {
   const s = createGame({ seed: 'amp' });
   const c = s.colonists[0];
-  c.infected = { part: 'arm', at: 0, turnAt: HOUR * 10 };
+  c.infected = { part: 'larm', at: 0, turnAt: HOUR * 10 };
   applyCommand(s, { type: 'amputate', id: c.id });
   run(s, HOUR * 4);
   assert.equal(c.infected, null);
-  assert.ok(c.missing.includes('arm'));
+  assert.ok(c.missing.includes('larm'));
+  assert.equal(c.parts.larm, 35);
   assert.ok(!c.dead);
 });

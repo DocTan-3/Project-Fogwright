@@ -4,12 +4,12 @@
 // run, Care makes them stay to help a friend and do the cooking and bandaging, Strength makes
 // them chop and salvage, Wits makes them build, craft and search.
 
-import { TICK_RATE, HOUR, NEEDS, COMBAT, STATS, TRAITS, STYLES, GEAR, RES, FOOD_ORDER, STRUCTS, RECIPES, JOBS, FIRE_BURN_HOURS, NAMES, SURNAMES, SKIN, HAIR, SHIRT, UNARMED, PLACES } from './config.js';
+import { TICK_RATE, HOUR, NEEDS, COMBAT, STATS, TRAITS, STYLES, GEAR, RES, FOOD_ORDER, STRUCTS, RECIPES, JOBS, FIRE_BURN_HOURS, NAMES, SURNAMES, SKIN, HAIR, SHIRT, UNARMED, PLACES, PARTS, PART_HEAL_PER_HOUR } from './config.js';
 import { rand, randInt, randPick, shuffled, randRange } from './rng.js';
 import { FLOOR, TREE, WALL, DOOR, idx, walkable, inside, clearLine, nearestWalkable } from './map.js';
 import {
   hourOf, isNight, fogOf, log, addNoise, structAt, stockpile, lights, litAt, placeHours, bumpMap, visionRadius, visibleZombies,
-  walkTo, moveToward, around, trait, weaponOf, armorOf, warmthOf, speedOf, workMult, packCap, packUsed, hurtColonist, killColonist, addThought,
+  walkTo, moveToward, around, trait, armsOk, weaponOf, armorOf, warmthOf, speedOf, workMult, packCap, packUsed, hurtColonist, killColonist, addThought,
 } from './core.js';
 import { hurtZombie, spawnZombie } from './zombies.js';
 import { addHeat } from './director.js';
@@ -35,7 +35,7 @@ export function makeColonist(state, i, x, y) {
     food: 0.75 + rand(r) * 0.2, rest: 0.8 + rand(r) * 0.2, mood: 55, moodParts: [], thoughts: [],
     gear: { weapon: null, body: null, head: null }, forced: { weapon: false, body: false, head: false },
     map: 'camp', x, y, fx: 0, fy: 1, squad: i < 2 ? 1 : 2, order: null, job: null, carry: null,
-    pack: { res: {}, gear: [] }, ammo: 0, asleep: false, infected: null, missing: [], cd: 0, dead: false, travel: null,
+    pack: { res: {}, gear: [] }, ammo: 0, asleep: false, infected: null, missing: [], parts: { head: 0, torso: 0, larm: 0, rarm: 0, lleg: 0, rleg: 0 }, cd: 0, dead: false, travel: null,
     kills: 0, act: 'Idle',
   };
   return c;
@@ -87,6 +87,9 @@ function needs(state, c) {
     c.rest = Math.max(0, c.rest - perTick / NEEDS.restHours);
     if (c.food > 0.2) c.hp = Math.min(c.maxHp, c.hp + perTick * 0.8);
   }
+  // wounds on body parts close slowly, faster asleep
+  const heal = perTick * (c.asleep ? PART_HEAL_PER_HOUR.asleep : PART_HEAL_PER_HOUR.awake) * (c.food > 0.2 ? 1 : 0.3);
+  for (const p in c.parts) if (c.parts[p] > 0 && !c.missing.includes(p)) c.parts[p] = Math.max(0, c.parts[p] - heal);
   if (c.food <= 0) c.hp -= perTick * 6; // starving
   if (c.hp <= 0) { killColonist(state, c, 'starved'); return; }
   if (c.infected && state.tick >= c.infected.turnAt) turn(state, c);
@@ -117,7 +120,9 @@ function mood(state, c) {
   if (favCount) add(`Wearing ${STYLES[c.fav].toLowerCase()} clothes`, 2 + favCount * 2);
   else if (['body', 'head'].some((s) => c.forced[s] && c.gear[s])) add('Made to wear clothes they dislike', -3);
   if (c.infected) add('Bitten', -15);
-  if (c.missing.length) add('Lost a limb', -6 * c.missing.length);
+  if (c.missing.length) add(c.missing.length > 1 ? 'Lost limbs' : `Lost the ${PARTS[c.missing[0]].name.toLowerCase()}`, -6 * c.missing.length);
+  const worst = Object.keys(c.parts).filter((p) => !c.missing.includes(p)).sort((a, b) => c.parts[b] / PARTS[b].hp - c.parts[a] / PARTS[a].hp)[0];
+  if (worst && c.parts[worst] / PARTS[worst].hp > 0.6) add(`Badly hurt ${PARTS[worst].name.toLowerCase()}`, -4);
   if (trait(c).mood) add(TRAITS[c.trait].name, trait(c).mood);
   if (c.sulkUntil && state.tick < c.sulkUntil) add('Breaking down', 0);
   c.thoughts = c.thoughts.filter((t) => t.until > state.tick);
@@ -283,7 +288,7 @@ export function chooseJob(state, c) {
   const pat = state.colonists.find((p) => p !== c && !p.dead && p.map === c.map && p.patient && !reservedBy(state, c, 'amp:' + p.id));
   if (pat) return { type: 'amputate', cid: pat.id, key: 'amp:' + pat.id };
   if (state.stock.bandage > 0) {
-    const hurt = state.colonists.find((p) => !p.dead && p.map === c.map && p.hp < p.maxHp * 0.7 && state.tick - (p.tendedAt || -99999) > HOUR * 3 && !reservedBy(state, c, 'tend:' + p.id) && !(p.job && p.job.type === 'fight'));
+    const hurt = state.colonists.find((p) => !p.dead && p.map === c.map && (p.hp < p.maxHp * 0.7 || Object.keys(p.parts).some((q) => !p.missing.includes(q) && p.parts[q] > PARTS[q].hp * 0.5)) && state.tick - (p.tendedAt || -99999) > HOUR * 3 && !reservedBy(state, c, 'tend:' + p.id) && !(p.job && p.job.type === 'fight'));
     if (hurt && (c.stats.care >= 4 || hurt === c)) return { type: 'tend', cid: hurt.id, key: 'tend:' + hurt.id };
   }
   if (weaponOf(c).ranged && c.ammo < 12 && state.stock.ammo > 0) return { type: 'ammo' };
@@ -450,7 +455,7 @@ function runJob(state, c) {
             if (hit) hurtZombie(state, z, w.dmg, c);
           } else {
             state.events.push({ type: 'swing', map: c.map, x: c.x, y: c.y, tx: z.x, ty: z.y });
-            if (rand(state.rng) < 0.72 + c.stats.agi * 0.02) hurtZombie(state, z, w.dmg * (0.75 + c.stats.str * 0.05), c);
+            if (rand(state.rng) < 0.72 + c.stats.agi * 0.02) hurtZombie(state, z, w.dmg * (0.75 + c.stats.str * 0.05) * (0.6 + 0.4 * armsOk(c)), c);
           }
         }
         return;
@@ -667,15 +672,16 @@ function runJob(state, c) {
       if (!work(state, c, j.type === 'tend' ? JOBS.tend.work : JOBS.amputate.work, 'care')) return;
       if (j.type === 'tend') {
         p.hp = Math.min(p.maxHp, p.hp + JOBS.tend.heal * (0.7 + c.stats.care * 0.06));
+        for (const q in p.parts) p.parts[q] = Math.max(0, p.parts[q] - PARTS[q].hp * 0.35 * (0.7 + c.stats.care * 0.06));
         p.tendedAt = state.tick;
         return done();
       }
-      const part = p.infected ? p.infected.part : 'arm';
+      const part = p.infected ? p.infected.part : 'larm';
       p.infected = null; p.patient = false; p.job = null;
-      p.missing.push(part);
+      p.missing.push(part); p.parts[part] = PARTS[part].hp;
       p.hp = Math.max(5, p.hp - 25);
-      addThought(p, 'amputated', -10, 72, `Lost a ${part} to save their life`, state);
-      log(state, `${c.name.split(' ')[0]} took ${p.name.split(' ')[0]}'s ${part}. The infection is gone.`, 'good', c.map);
+      addThought(p, 'amputated', -10, 72, `Lost the ${PARTS[part].name.toLowerCase()} to save their life`, state);
+      log(state, `${c.name.split(' ')[0]} took ${p.name.split(' ')[0]}'s ${PARTS[part].name.toLowerCase()}. The infection is gone.`, 'good', c.map);
       return done();
     }
     case 'patient': {

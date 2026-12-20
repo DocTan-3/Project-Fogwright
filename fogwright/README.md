@@ -28,9 +28,10 @@ Add `?seed=anything` to the URL to start a fresh game on a fixed seed.
 - **Clothes:** survivors choose their own clothes and weapons from the stockpile (and from what they find). The player can force-wear an item; the slot then shows a lock until you let them choose again.
 - **Day and night:** the Fog thickens from dusk, sight shrinks, the dead get faster and hordes come out of the Fog for the camp. Fires and torches push the Fog back. Night 5 ends with a horde.
 - **Combat:** survivors fight or flee on their own. Zombies smash walls and doors; survivors can hit a zombie over the wall it is bashing.
-- **Bites** infect and there is no cure. A bite on an arm or leg can be amputated (another survivor does it; the limb is gone for good). A bite on the body means they will turn.
+- **Body parts:** hits land on the head, torso, arms or legs. Hurt legs slow a survivor, hurt arms make them work and fight worse, a crushed head kills. Wounds heal with rest and bandages. The survivor panel shows a body diagram.
+- **Bites** infect and there is no cure. A bite on an arm or leg can be amputated (another survivor does it; the limb is gone for good). A bite on the head or torso means they will turn.
 - **Squads:** Alpha and Bravo. Select a survivor or a squad and tap the map to make them hold a spot (they still fight), release them, rally at the fire, or send them to a place. Trips take hours each way and **the camp keeps running while they are away**. Scavengers search on their own and come home when someone is hurt, the bags are full, the place is picked clean, or the Fog is coming (safety rules you can switch off).
-- **Controls:** tap to select, tap to send, drag to look around, pinch to zoom, drag to paint wall lines, pause and 1x to 3x speed. Bottom bar for People, Build, World and Camp.
+- **Controls:** tap to select, tap to send, tap again or ✕ Deselect to let go, drag to look around, pinch to zoom, drag to paint wall lines, pause and 1x to 3x speed. Bottom bar for People, Build, World and Camp.
 - **Save:** autosaves to the browser every two game hours, at dawn and when the tab is hidden.
 
 ## Code
@@ -55,4 +56,4 @@ Squad Defense (`squad-defense/`) is untouched; the parts above were copied and a
 
 ## Balance
 
-The night waves are tuned so that a hands-off camp with a basic wall ring survives all 5 nights about a quarter of the time (`npm run nights -- 16`). A player who scavenges weapons and armor, builds more walls and torches, and amputates in time should do much better.
+The night waves are tuned so that a hands-off camp with a basic wall ring survives all 5 nights about a third of the time (`npm run nights -- 16`). A player who scavenges weapons and armor, builds more walls and torches, and amputates in time should do much better.
