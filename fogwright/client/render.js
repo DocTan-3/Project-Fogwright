@@ -378,6 +378,11 @@ export function makeRenderer(canvas) {
       ctx.fillStyle = shade(base, -0.2); ctx.fillRect(x - T * 0.36, y - T * 0.03, T * 0.72, T * 0.05);
       circle(x, y + T * 0.08, T * 0.04, '#d8c08a');
       if (!n.searched) { circle(x + T * 0.28, y - T * 0.3, T * 0.12, '#1b2027'); circle(x + T * 0.28, y - T * 0.3, T * 0.09, '#e8b04a'); }
+    } else if (n.kind === 'grave') {
+      ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(x + T * 0.04, y + T * 0.12, T * 0.36, T * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#6e4b2f'; ctx.beginPath(); ctx.ellipse(x, y + T * 0.08, T * 0.34, T * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8a6a45'; ctx.fillRect(x - T * 0.04, y - T * 0.36, T * 0.08, T * 0.42); ctx.fillRect(x - T * 0.16, y - T * 0.24, T * 0.32, T * 0.07);
+      circle(x + T * 0.2, y + T * 0.12, T * 0.05, '#e8d9a0'); circle(x + T * 0.12, y + T * 0.18, T * 0.04, '#e88fa0');
     } else if (n.kind === 'body') {
       ctx.save(); ctx.translate(x, y); ctx.rotate(0.6);
       ctx.fillStyle = 'rgba(110,25,25,0.5)'; ctx.beginPath(); ctx.ellipse(0, 0, T * 0.5, T * 0.35, 0, 0, Math.PI * 2); ctx.fill();

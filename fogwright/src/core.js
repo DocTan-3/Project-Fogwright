@@ -172,6 +172,7 @@ export function workMult(c, stat) {
   if (c.mood < 30) m *= 0.8;
   m *= 0.6 + 0.4 * armsOk(c);
   if (c.illness) m *= ILLS[c.illness.kind].work;
+  if (c.grief) m *= 0.75; // grief makes everything slow
   if (c.gear.body && GEAR[c.gear.body.kind].work) m *= GEAR[c.gear.body.kind].work;
   return m;
 }
@@ -210,6 +211,7 @@ export function killColonist(state, c, why, turned = false) {
   if (c.dead) return;
   c.dead = true; c.hp = 0; c.job = null; c.asleep = false;
   c.diedAt = state.tick;
+  c.fate = `${why} on day ${dayOf(state)}${c.map && c.map !== 'camp' && PLACES[c.map] ? ' at ' + PLACES[c.map].at : ''}`;
   const map = c.map ? state.maps[c.map] : null;
   if (map) {
     // the body keeps whatever they carried: anyone can search it

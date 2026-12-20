@@ -2,7 +2,8 @@
 // portrait touch input and the HTML panels. The simulation in src/ never touches the DOM.
 
 import { createGame, step, applyCommand, canPlace, serialize, deserialize, unlocked, recipeUnlocked, craftHave } from '../src/sim.js';
-import { placeOpen, DECISION_EVERY_HOURS, objective } from '../src/decisions.js';
+import { placeOpen, DECISION_EVERY_HOURS, objective, grantKeepsakes } from '../src/decisions.js';
+import { bondOf, bondLabel, CAST, START_CAST } from '../src/cast.js';
 import { TICK_RATE, HOUR, STRUCTS, BUILD_MENU, RECIPES, GEAR, RES, STATS, STAT_INFO, TRAITS, KEEPSAKES, STYLES, PLACES, CAMP_POS, GOAL_NIGHTS, PARTS, ILLS, RESEARCH, SPOIL , SALVAGE_KEYS, gearSalvage } from '../src/config.js';
 import { armsOk, legsOk, hourOf, dayOf, isNight, fogOf, packUsed, packCap, placeHours, structAt, nodeAt, mapSees, weaponOf } from '../src/core.js';
 import { makeRenderer, drawAvatar, icon } from './render.js';
@@ -23,15 +24,26 @@ const R = makeRenderer(canvas);
 
 // ---- Boot -------------------------------------------------------------------------------------
 
-// The time loop: when everyone dies you wake on day 1 again, holding what you found (keepsakes),
+// The time loop: when everyone dies you wake at the start of the act you reached, holding what you found (keepsakes),
 // and sometimes one piece of gear from the last loop.
 const LOOP_KEY = 'fogwright.loop';
 function loopMeta() { try { const m = JSON.parse(localStorage.getItem(LOOP_KEY)); if (m && Array.isArray(m.keepsakes)) return m; } catch (e) { /* blocked */ } return { loop: 0, keepsakes: [], echo: null }; }
 function setLoopMeta(m) { try { localStorage.setItem(LOOP_KEY, JSON.stringify(m)); } catch (e) { /* blocked */ } }
+// A story: one seed, the same cast, the same world. Each act saves a checkpoint; dying sends you
+// back to the start of the act you reached, Re:Zero style, with what you learned (memories) and
+// anything you were holding.
 function newGame(seed, fresh) {
-  if (fresh) setLoopMeta({ loop: 0, keepsakes: [], echo: null });
-  const m = loopMeta();
-  state = createGame({ seed: seed ?? String(Math.floor(Math.random() * 1e9)), loop: m.loop, keepsakes: m.keepsakes, echo: m.echo });
+  let m = loopMeta();
+  if (fresh || !m.seed) { m = { loop: 0, keepsakes: [], echo: null, memories: [], fates: {}, seed: seed ?? String(Math.floor(Math.random() * 1e9)), checkpoint: null, cpAct: 0 }; setLoopMeta(m); }
+  if (m.checkpoint) {
+    try { state = deserialize(m.checkpoint); } catch (e) { state = null; }
+  } else state = null;
+  if (state) {
+    state.story.loop = m.loop; state.story.memories = [...m.memories];
+    grantKeepsakes(state, m.keepsakes);
+    if (m.echo && GEAR[m.echo]) state.gear.push({ uid: state.nextId++, kind: m.echo });
+    state.dec.pending = null; state.dec.queue = []; state.dec.next = state.tick + HOUR;
+  } else state = createGame({ seed: m.seed, loop: m.loop, memories: m.memories, echo: m.echo });
   let done = false; try { done = !!localStorage.getItem(TUT_KEY); } catch (e) { /* blocked */ }
   state.tut = done ? -1 : 0;
   resetView();
@@ -53,7 +65,7 @@ function title() {
     <h1>Fogwright</h1>
     <p>The Fog turned the world into the walking dead. It comes back every night, thicker, and they come with it.</p>
     <p><b>You don't give orders. You make decisions.</b> A timer counts down to each one. Weigh the pros and cons, pick one or skip, then watch your survivors live with it. They work, build and fight on their own.</p>
-    <p><b>Find patient zero, take his blood, make the cure.</b> When everyone dies, you wake on day 1 again, as if from a dream. What you found comes with you.</p>
+    <p><b>Find patient zero, take his blood, make the cure.</b> Joel, Ines and Rey are the same people every time. When everyone dies, you wake at the start of the act, as if from a dream. They don't remember. You do. What you found comes with you.</p>
     ${meta.loop ? `<p class="sub">${ico('loop', 15)} You have woken ${meta.loop} time${meta.loop === 1 ? '' : 's'}.${meta.keepsakes.length ? ' You remember: ' + meta.keepsakes.map((k) => ico(k, 15) + ' ' + esc(KEEPSAKES[k].name)).join(', ') + '.' : ''}</p>` : ''}
     <div class="row" style="flex-direction:column;align-items:stretch;gap:8px">
       ${saved && !saved.over ? `<button class="primary" data-act="continue">Continue (day ${dayOf(saved)})</button>` : ''}
@@ -85,8 +97,8 @@ const TUTORIAL = [
   { text: () => `Now watch them live with it. The bar at the top counts down to the next decision. <b>Now ▶</b> fast-forwards to it if you're ready.`, pulse: '#tnow', done: () => state.dec.count >= 2 },
   { text: () => `<b>Tap a face</b> below to see how someone is doing: hunger, rest, mood, wounds and gear.`, pulse: '#people', done: () => view.sel && view.sel.kind === 'colonist' },
   { text: () => `Tap <b>✕ Deselect</b> to close the card. Quick decisions will also pop up when something happens, like a find or a bite.`, pulse: '#desel', done: () => !view.sel },
-  { text: () => `Open the <b>World</b> map to see the places you know about. Some decisions send squads there, and stories reveal new ones.`, pulse: '[data-nav="world"]', done: () => view.world },
-  { text: () => `That's it. The Fog rolls in at <b>20:00</b> every night. The strip under the timer shows the story goal: <b>find patient zero and make the cure</b>. If everyone dies, you wake on day 1 again.`, ok: true },
+  { text: () => `Open the <b>World</b> map to see the places you know about. Some decisions send people there, and stories reveal new ones.`, pulse: '[data-nav="world"]', done: () => view.world },
+  { text: () => `That's it. The Fog rolls in at <b>20:00</b> every night. The strip under the timer shows the story goal: <b>find patient zero and make the cure</b>. If everyone dies, you wake at the start of the act. Only you remember.`, ok: true },
 ];
 const TIPS = [
   { id: 'dusk', when: () => hourOf(state) >= 18.5 && !isNight(state), text: () => `Dusk. When the Fog comes the dead get fast and sight shrinks. Walls, light and staying close to the fire keep people alive.` },
@@ -141,7 +153,7 @@ $('#overlay').addEventListener('click', (e) => {
   if (!b) return;
   const a = b.dataset.act;
   if (a === 'continue') { state = load(); resetView(); closeOverlay(); }
-  else if (a === 'new') { newGame(); closeOverlay(); }
+  else if (a === 'new') { newGame(undefined, !(loopMeta().loop > 0)); closeOverlay(); }
   else if (a === 'howto') howto();
   else if (a === 'replaytut') { state.tut = 0; view.tip = null; closeOverlay(); }
   else if (a === 'back') { if (state) closeOverlay(); else title(); }
@@ -199,25 +211,36 @@ function runStats() {
 // Everyone is gone: the loop pulls you back to day 1, holding what you found.
 function wakeScreen() {
   if (state._woke) return; state._woke = true;
-  const m = loopMeta(), gone = state.colonists.filter((c) => c.dead);
-  const keep = [...new Set([...m.keepsakes, ...state.story.items])];
-  const newOnes = keep.filter((k) => !m.keepsakes.includes(k));
-  // sometimes a piece of gear comes back too
+  const m = loopMeta();
+  // what you were holding comes back with you; the dead are remembered
+  const keep = [...new Set(state.story.items)];
   const held = state.colonists.flatMap((c) => Object.values(c.gear || {}).filter(Boolean).map((g) => g.kind)).filter((k) => GEAR[k] && GEAR[k].slot === 'weapon');
   const echo = held.length && Math.random() < 0.4 ? held[Math.floor(Math.random() * held.length)] : null;
-  setLoopMeta({ loop: m.loop + 1, keepsakes: keep, echo });
+  const fates = { ...(m.fates || {}) };
+  for (const c of state.colonists) if (c.cast) fates[c.cast] = c.fate || (c.dead ? `was the last to fall, on day ${dayOf(state)}` : 'was the last one left');
+  const memories = [...new Set([...(m.memories || []), ...state.story.memories])];
+  const newMem = memories.filter((k) => !(m.memories || []).includes(k));
+  setLoopMeta({ ...m, loop: m.loop + 1, keepsakes: keep, echo, fates, memories });
+  const cp = m.cpAct || 0;
+  const cast = state.colonists.filter((c) => c.cast);
   overlay(`<h1>${ico('loop', 30)} You wake up</h1>
-    <p>Grey light. The smell of smoke. Day 1, again. ${gone.length ? `The last thing you remember is ${esc(gone[gone.length - 1].name.split(' ')[0])} falling.` : ''} It felt like a dream, but it wasn't.</p>
-    ${keep.length ? `<p><b>In your hand${newOnes.length ? ', new this time' : ''}:</b></p>${keep.map((k) => `<div class="gear">${ico(k, 22)}<span class="nm">${esc(KEEPSAKES[k].name)}${newOnes.includes(k) ? ' <span class="sub">(new)</span>' : ''}<br><span class="sub">${esc(KEEPSAKES[k].desc)}</span></span></div>`).join('')}` : '<p class="sub">Your hands are empty. Find the radio, the hospital, the file. Whatever you hold when it ends comes back with you.</p>'}
+    <p>${cp ? `Grey light. It's the morning Act ${['I', 'II', 'III', 'IV'][cp]} began, again.` : 'Grey light. The smell of smoke. Day 1, again.'} It felt like a dream. It wasn't. You remember all of it.</p>
+    ${cast.map((c) => `<div class="fate"><canvas width="44" height="44" data-wakeface="${c.id}"></canvas><div><b>${esc(c.name.split(' ')[0])}</b> ${esc(fates[c.cast])}.<br><span class="sub">${cp ? '' : `${esc(c.pro.he[0].toUpperCase() + c.pro.he.slice(1))} is alive again by the fire. ${esc(c.pro.he[0].toUpperCase() + c.pro.he.slice(1))} doesn't remember.`}</span></div></div>`).join('')}
+    ${newMem.length ? `<p>${ico('loop', 16)} <b>You learned something you can't unlearn.</b> ${newMem.map((k) => esc(MEMORY_TEXT[k] || '')).join(' ')}</p>` : ''}
+    ${keep.length ? `<p><b>In your hand:</b> ${keep.map((k) => ico(k, 18) + ' ' + esc(KEEPSAKES[k].name)).join(', ')}</p>` : ''}
     ${echo ? `<p>${ico('find', 16)} Something else came back with you: <b>${esc(GEAR[echo].name)}</b>, still in your grip.</p>` : ''}
-    <p class="sub">Last loop: ${dayOf(state)} day${dayOf(state) === 1 ? '' : 's'}, ${state.dec.count} decisions, ${state.stats.kills} dead put down.</p>
     <div class="row"><button class="primary" data-act="wake">Get up</button><button data-act="forget">Forget everything</button></div>`);
+  document.querySelectorAll('[data-wakeface]').forEach((cv) => drawAvatar(cv, state.colonists.find((c) => c.id === Number(cv.dataset.wakeface))));
 }
+const MEMORY_TEXT = {
+  pia_bite: 'Pia hides a bite under her left sleeve.',
+  joel_secret: 'Joel locked the gym door at St. Ana\'s with Paolo outside.',
+};
 // The cure is made: the loop is broken.
 function endingScreen() {
   if (state._ended) return; state._ended = true;
   const m = loopMeta(), al = state.colonists.filter((c) => !c.dead);
-  setLoopMeta({ loop: 0, keepsakes: [], echo: null, cured: (m.cured || 0) + 1 });
+  setLoopMeta({ loop: 0, keepsakes: [], echo: null, memories: [], fates: {}, seed: null, checkpoint: null, cpAct: 0, cured: (m.cured || 0) + 1 });
   overlay(`<h1>${ico('cure', 30)} You broke the loop</h1>
     <p>The serum turns clear in the vial. ${al.length} survivor${al.length === 1 ? '' : 's'} watch the Fog thin at dawn, and for the first time, tomorrow is a different day.</p>
     <p>It took ${m.loop + 1} ${m.loop ? 'lives' : 'life'} to get here.</p>
@@ -230,6 +253,8 @@ function onEvents(events) {
     if (e.type === 'log' && ['bad', 'warn', 'dead', 'good', 'loot'].includes(e.kind)) toast(e.text, e.kind, e.map);
     if (e.type === 'dawn') save();
     if (e.type === 'lost') setTimeout(wakeScreen, 1200);
+    if (e.type === 'act') { const mm = loopMeta(); if ((e.act || 0) > (mm.cpAct || 0)) { setLoopMeta({ ...mm, checkpoint: serialize(state), cpAct: e.act, keepsakes: [] }); toast(`Act ${['I', 'II', 'III', 'IV'][e.act]} begins. If everyone dies, you will wake here.`, 'good', null); } }
+    if (e.type === 'memory') { const mm = loopMeta(); setLoopMeta({ ...mm, memories: [...new Set([...(mm.memories || []), e.id])] }); toast(`${MEMORY_TEXT[e.id] || ''} You will remember this.`, 'warn', null); }
     if (e.type === 'cured') setTimeout(() => { setSpeed(0); endingScreen(); }, 600);
     if (e.type === 'decision') { decKey = ''; renderDecision(); }
   }
@@ -416,13 +441,25 @@ function colonistCompact(c, where) {
   return h;
 }
 
+// who they are: past, people, journal; the dead keep theirs
+function storyBlock(c) {
+  let h = '';
+  const fate = loopMeta().fates || {};
+  if (c.cast && fate[c.cast] && state.story.loop) h += `<div class="banner storyb">${ico('loop', 16)} <span class="sub">You remember: last time, ${esc(c.name.split(' ')[0])} ${esc(fate[c.cast])}. ${c.pro ? esc(c.pro.he[0].toUpperCase() + c.pro.he.slice(1)) : 'They'} ${c.pro && c.pro.he === 'they' ? "don't" : "doesn't"} know.</span></div>`;
+  if (c.past) h += `<div class="past"><p><b>Was</b> ${esc(c.past.was)}</p><p><b>Lost</b> ${esc(c.past.lost)}</p><p><b>Carries</b> ${esc(c.past.carries)}</p><p><b>Wants</b> ${esc(c.past.want)}</p></div>`;
+  const others = state.colonists.filter((o) => o !== c && (!o.dead || bondOf(state, c, o).v >= 30));
+  if (others.length) {
+    h += `<div style="margin-top:6px"><b>People</b></div>` + others.map((o) => { const bd = bondOf(state, c, o); const col = bd.v >= 30 ? '#e88fa0' : bd.v <= -15 ? '#e0675a' : '#9aa3ad'; return `<div class="bond"><span class="nm">${o.dead ? '✝ ' : ''}${esc(o.name.split(' ')[0])}</span><span class="bl" style="color:${col}">${esc(bondLabel(bd))}</span><span class="bbar"><i style="left:${bd.v >= 0 ? 50 : 50 + bd.v / 2}%;width:${Math.abs(bd.v) / 2}%;background:${col}"></i></span>${bd.why ? `<span class="sub bwhy">${esc(bd.why)}</span>` : ''}</div>`; }).join('');
+  }
+  if (c.diary && c.diary.length) h += `<div style="margin-top:6px"><b>Journal</b></div>` + [...c.diary].reverse().slice(0, 5).map((e) => `<div class="diary"><span class="sub">Day ${e.day}</span> ${esc(e.text)}</div>`).join('');
+  return h;
+}
 function colonistSheet(c) {
-  const sq = state.squads.find((s) => s.id === c.squad);
   const where = c.dead ? (c.turned ? 'Turned' : 'Dead') : c.map === null ? `${c.act}, arrives in ${fmtH(c.travel.arriveAt - state.tick)}` : `${c.act}${c.map !== 'camp' ? ' · ' + placeName(c.map) : ''}`;
   if (!view.expanded) return colonistCompact(c, where);
   let h = `<h3>${esc(c.name)} <span class="pill">${TRAITS[c.trait].name}</span><button class="x sm" data-act="expand">Less ▼</button><button class="sm" data-act="close">✕</button></h3>`;
   h += `<div class="sub">${esc(where)}${c.order && c.order.type === 'hold' ? ' · holding a spot' : ''}</div>`;
-  if (c.dead) return h;
+  if (c.dead) return h + (c.fate ? `<div class="sub">${esc(c.name.split(' ')[0])} ${esc(c.fate)}.</div>` : '') + storyBlock(c);
   if (c.infected) {
     const left = fmtH(c.infected.turnAt - state.tick);
     const limb = PARTS[c.infected.part].limb;
@@ -443,6 +480,7 @@ function colonistSheet(c) {
   if (c.moodParts.length) h += `<div style="margin:4px 0 6px">${c.moodParts.filter((p) => p.val).map((p) => `<div class="thought"><span>${esc(p.label)}</span><span class="${p.val > 0 ? 'p' : 'm'}">${p.val > 0 ? '+' : ''}${p.val}</span></div>`).join('')}</div>`;
   h += `<div class="grid3" style="grid-template-columns:repeat(5,1fr)">${STATS.map((s) => `<div class="stat" title="${esc(STAT_INFO[s].desc)}"><b>${c.stats[s]}</b>${STAT_INFO[s].short}</div>`).join('')}</div>`;
   h += `<div class="sub" style="margin-top:4px">${esc(TRAITS[c.trait].desc)} Likes ${STYLES[c.fav].toLowerCase()} clothes.</div>`;
+  h += storyBlock(c);
   // gear
   h += `<div style="margin-top:8px">`;
   for (const slot of ['weapon', 'body', 'head']) {
@@ -462,8 +500,6 @@ function colonistSheet(c) {
   }
   const packN = packUsed(c);
   if (packN) h += `<div class="sub" style="margin-top:6px">Pack ${packN}/${packCap(c)}: ${Object.entries(c.pack.res).filter(([, n]) => n).map(([k, n]) => `${n} ${RES[k].name.toLowerCase()}`).concat(c.pack.gear.map((g) => GEAR[g.kind].name)).join(', ')}</div>`;
-  // squad and orders
-  h += `<div class="row" style="margin-top:8px"><span class="sub">Squad</span>${state.squads.map((s) => `<button class="${c.squad === s.id ? 'on' : ''}" data-act="setsquad" data-id="${c.id}" data-sq="${s.id}">${s.name}</button>`).join('')}<button class="${!c.squad ? 'on' : ''}" data-act="setsquad" data-id="${c.id}" data-sq="0">None</button></div>`;
   h += ordersRow([c]);
   return h;
 }
@@ -592,11 +628,12 @@ function structSheet(s) {
 }
 
 function nodeSheet(n) {
-  const names = { wreck: 'Car wreck', junk: 'Junk pile', bush: 'Berry bush', crop: 'Vegetable patch', container: n.name, body: n.name };
+  const names = { wreck: 'Car wreck', junk: 'Junk pile', bush: 'Berry bush', crop: 'Vegetable patch', container: n.name, body: n.name, grave: n.name };
   let h = `<h3>${esc(names[n.kind])}<button class="x" data-act="close">✕</button></h3>`;
   if (n.kind === 'wreck' || n.kind === 'junk') h += `<div class="sub">About ${n.amt} scrap left. Survivors salvage it when scrap runs below the standing order.</div>`;
   if (n.kind === 'bush') h += `<div class="sub">${n.amt > 0 ? 'Berries ready. Picked when food runs low.' : 'Picked. Grows back in a couple of days.'}</div>`;
   if (n.kind === 'crop') h += `<div class="sub">${n.amt > 0 ? 'Ready to harvest.' : 'Harvested.'}</div>`;
+  if (n.kind === 'grave') { const d = state.colonists.find((c) => n.name.startsWith(c.name.split(' ')[0] + "'s")); h += d ? `<div class="sub">${esc(d.name)}. ${esc(d.past ? d.past.was : '')}</div>${d.diary && d.diary.length ? `<div class="diary"><span class="sub">Last words in the journal</span> ${esc(d.diary[d.diary.length - 1].text)}</div>` : ''}` : ''; }
   if (n.kind === 'container' || n.kind === 'body') h += `<div class="sub">${n.searched ? 'Searched. Nothing left.' : 'Not searched yet.'}</div>`;
   return h;
 }
@@ -709,7 +746,7 @@ function renderDecision() {
   decKey = key;
   if (!pd) { box.classList.remove('open'); box.innerHTML = ''; return; }
   const ci = CARD_ICON[pd.id] || (pd.story ? 'story' : 'clock');
-  const tag = pd.story === 'main' ? `<div class="dtag story">${ico('story', 14)} ACT ${objective(state).act} · STORY</div>` : pd.story ? `<div class="dtag story">${ico('story', 14)} STORY</div>` : pd.kind === 'minor' ? '<div class="dtag minor">QUICK DECISION</div>' : `<div class="dtag">DECISION · DAY ${dayOf(state)}</div>`;
+  const tag = ['heart', 'joel'].includes(pd.story) || (pd.story === 'stranger' && pd.p && pd.p.cast) ? `<div class="dtag heart">${ico('heart', 14)} THE PEOPLE</div>` : pd.story === 'main' ? `<div class="dtag story">${ico('story', 14)} ACT ${objective(state).act} · STORY</div>` : pd.story ? `<div class="dtag story">${ico('story', 14)} STORY</div>` : pd.kind === 'minor' ? '<div class="dtag minor">QUICK DECISION</div>' : `<div class="dtag">DECISION · DAY ${dayOf(state)}</div>`;
   let h = `<div class="dcard">${tag}<div class="dhead">${ico(ci, 40, 'big')}<h2>${esc(pd.title)}</h2></div><div class="dtext">${esc(pd.text)}</div>`;
   pd.options.forEach((o, i) => {
     const res = (obj, cls, sign) => Object.entries(obj || {}).map(([k, v]) => `<span class="chip ${cls}${cls === 'lose' && (state.stock[k] || 0) < v ? ' short' : ''}" title="${esc(RES[k] ? RES[k].name : k)}">${ico(k, 15)}${sign}${v}</span>`).join('');
@@ -718,7 +755,7 @@ function renderDecision() {
     if (o.gain) ch += `<span class="chiprow"><span class="clab">${ico('gain', 13)} You gain</span>${res(o.gain, 'gain', '+')}</span>`;
     if (o.uses) ch += `<span class="chiprow"><span class="clab">${ico('uses', 13)} Uses over time</span>${res(o.uses, 'uses', '')}</span>`;
     const locked = !!o.lock;
-    h += `<button class="dopt${locked ? ' locked' : ''}" ${locked ? 'disabled aria-disabled="true"' : `data-dec="${i}"`}><b>${locked ? ico('lock', 15) + ' ' : ''}${esc(o.label)}</b>${ch}${o.pros.map((t) => `<span class="pro">＋ ${esc(t)}</span>`).join('')}${o.cons.map((t) => `<span class="con">－ ${esc(t)}</span>`).join('')}${locked ? `<span class="lockwhy">${esc(o.lock)}</span>` : ''}</button>`;
+    h += `<button class="dopt${locked ? ' locked' : ''}${o.memory ? ' mem' : ''}" ${locked ? 'disabled aria-disabled="true"' : `data-dec="${i}"`}>${o.memory ? `<span class="memline">${ico('loop', 13)} You remember this from another loop</span>` : ''}<b>${locked ? ico('lock', 15) + ' ' : ''}${esc(o.label)}</b>${ch}${o.pros.map((t) => `<span class="pro">＋ ${esc(t)}</span>`).join('')}${o.cons.map((t) => `<span class="con">－ ${esc(t)}</span>`).join('')}${locked ? `<span class="lockwhy">${esc(o.lock)}</span>` : ''}</button>`;
   });
   if (pd.skip) h += `<button class="dskip" data-dec="-1">${ico('skip', 14)} <b>Skip: ${esc(pd.skip.label)}.</b> ${esc(pd.skip.text)}</button>`;
   h += '</div>';
@@ -777,10 +814,10 @@ function refreshUI() {
   if (wh !== whereHtml) { $('#where').innerHTML = wh; whereHtml = wh; }
   // people bar
   let ph = '';
-  const groups = [...state.squads.map((s) => ({ s, list: state.colonists.filter((c) => c.squad === s.id && !c.dead) })), { s: null, list: state.colonists.filter((c) => !c.squad && !c.dead) }];
+  const groups = [{ s: null, list: state.colonists.filter((c) => !c.dead) }];
   for (const g of groups) {
     if (!g.list.length) continue;
-    ph += `<div class="squadchip ${g.s && view.selSquad === g.s.id ? 'sel' : ''}">${g.s ? `<span class="sq" data-squad="${g.s.id}" style="color:${g.s.color}">${g.s.name.toUpperCase()}</span>` : '<span class="sq">—</span>'}` +
+    ph += `<div class="squadchip ${g.s && view.selSquad === g.s.id ? 'sel' : ''}">` +
       g.list.map((c) => `<div class="ava ${view.selIds.includes(c.id) ? 'sel' : ''} ${c.map !== view.map ? 'away' : ''}" data-cid="${c.id}"><canvas width="64" height="64" data-face="${c.id}"></canvas>` +
         `<div class="hpring" style="box-shadow:inset 0 0 0 2px ${c.hp > c.maxHp * 0.6 ? 'transparent' : c.hp > c.maxHp * 0.3 ? '#e8b04a' : '#e0675a'}"></div>` +
         `<span class="badge">${c.infected ? '🦷' : c.asleep ? '💤' : c.job && c.job.type === 'flee' ? '❗' : c.job && c.job.type === 'fight' ? '⚔️' : c.map === null ? '🚶' : c.food < 0.25 ? '🍞' : ''}</span></div>`).join('') + `</div>`;
@@ -877,7 +914,7 @@ function drawWorld() {
     g.font = '20px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ic, p.x, p.y + 1);
     g.font = '600 12px system-ui'; g.fillStyle = '#e9ecef'; g.fillText(label, p.x, p.y + 34);
     const here = state.colonists.filter((q) => !q.dead && q.map === id);
-    here.forEach((q, i) => { g.fillStyle = q.squad ? state.squads.find((s) => s.id === q.squad).color : '#ccc'; g.beginPath(); g.arc(p.x - 12 + i * 8, p.y - 26, 4, 0, Math.PI * 2); g.fill(); });
+    here.forEach((q, i) => { g.fillStyle = q.shirt || '#ccc'; g.beginPath(); g.arc(p.x - 12 + i * 8, p.y - 26, 4, 0, Math.PI * 2); g.fill(); });
   };
   node('camp', 'Camp', '🔥', view.worldSel === 'camp');
   for (const [id, P] of Object.entries(PLACES).filter(([q]) => placeOpen(state, q))) node(id, `${P.name} · ${P.hours} h`, P.icon, view.worldSel === id);
@@ -887,7 +924,7 @@ function drawWorld() {
     const a = worldXY(q.travel.from), b = worldXY(q.travel.to);
     const t = Math.min(1, (state.tick - q.travel.at) / Math.max(1, q.travel.arriveAt - q.travel.at));
     const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
-    g.fillStyle = q.squad ? state.squads.find((s) => s.id === q.squad).color : '#ccc';
+    g.fillStyle = q.shirt || '#ccc';
     g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 1.5; g.stroke();
   }
   g.fillStyle = '#e9ecef'; g.font = '600 13px system-ui'; g.textAlign = 'left'; g.textBaseline = 'top';

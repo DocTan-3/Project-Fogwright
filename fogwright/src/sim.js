@@ -23,6 +23,7 @@ import { generateCamp, addStruct } from './gen.js';
 import { hourOf, dayOf, isNight, log, structAt, nodeAt, bumpMap } from './core.js';
 import { makeColonist, giveGear, updateColonists, completeStruct } from './colonist.js';
 import { setupDecisions, updateDecisions, decide } from './decisions.js';
+import { START_CAST, CAST, castColonist, dawnBonds } from './cast.js';
 import { updateZombies, hurtZombie } from './zombies.js';
 import { setupDirector, updateDirector, nightNumber } from './director.js';
 
@@ -43,21 +44,16 @@ export function createGame(opts = {}) {
   const camp = state.maps.camp;
   for (let i = 0; i < 3; i++) {
     const p = camp.start[i];
-    const c = makeColonist(state, i, p.x, p.y);
+    const c = castColonist(state, makeColonist(state, i, p.x, p.y), START_CAST[i]);
+    c.squad = 0;
+    for (const g of CAST[START_CAST[i]].gear) giveGear(state, c, g);
     state.colonists.push(c);
   }
-  // a few basic items: everyone has something to wear, two have a weapon
-  const r = state.rng;
-  const clothes = ['hoodie', 'jacket', 'raincoat'];
-  state.colonists.forEach((c, i) => {
-    giveGear(state, c, clothes[i]);
-    if (i === 0) giveGear(state, c, 'knife');
-    if (i === 1) giveGear(state, c, 'bat');
-  });
+  state.bonds = {};
   state.gear.push({ uid: state.nextId++, kind: 'beanie' }, { uid: state.nextId++, kind: 'cap' });
   for (const k of Object.keys(RES)) if (state.stock[k] === undefined) state.stock[k] = 0;
   setupDirector(state);
-  state.story = { loop: opts.loop || 0, items: [...(opts.keepsakes || [])], found: [], echo: opts.echo || null };
+  state.story = { loop: opts.loop || 0, items: [...(opts.keepsakes || [])], found: [], echo: opts.echo || null, memories: [...(opts.memories || [])] };
   // a piece of the last loop: sometimes you wake with something in hand
   if (opts.echo && GEAR[opts.echo]) state.gear.push({ uid: state.nextId++, kind: opts.echo });
   setupDecisions(state);
@@ -90,6 +86,7 @@ export function step(state, cmds = []) {
   if (wasNight && !isNight(state)) {
     state.nightsSurvived++;
     state.events.push({ type: 'dawn', n: state.nightsSurvived });
+    dawnBonds(state);
     const alive = state.colonists.filter((c) => !c.dead).length;
     log(state, `Dawn of day ${dayOf(state)}. Night ${state.nightsSurvived} survived. The Fog pulls back.`, 'good', 'camp');
     // daylight sends the dead on the camp map wandering off
@@ -221,6 +218,9 @@ export function applyCommand(state, cmd) {
         c.order = { type: 'trip', dest: cmd.dest };
         c.job = null; c.asleep = false;
       }
+      // the people sent together travel and come home together
+      const party = cmd.dest === 'camp' ? null : state.nextId++;
+      if (party) for (const c of byIds(state, cmd.ids)) if (!c.patient) c.squad = party;
       const names = byIds(state, cmd.ids).map((c) => c.name.split(' ')[0]);
       if (names.length) log(state, cmd.dest === 'camp' ? `${names.join(', ')}: coming home.` : `${names.join(', ')}: heading out to ${PLACES[cmd.dest].at} (${PLACES[cmd.dest].hours} h on the road).`, 'info', null);
       return;
@@ -330,6 +330,8 @@ export function deserialize(text) {
   s.spoil ||= { veg: 0, meal: 0 };
   s.keep ||= {};
   s.story ||= { loop: 0, items: [], found: [] };
+  s.story.memories ||= [];
+  s.bonds ||= {};
   if (!s.dec) { setupDecisions(s); s.dec.next = s.tick + HOUR; }
   for (const k of Object.keys(RES)) if (s.stock[k] === undefined) s.stock[k] = 0;
   for (const c of s.colonists) {

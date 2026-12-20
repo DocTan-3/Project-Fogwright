@@ -66,9 +66,9 @@ test('force-wear locks the slot; colonists otherwise pick better gear', () => {
   assert.ok(s.colonists.some((q) => q.gear.weapon && q.gear.weapon.kind === 'machete'));
 });
 
-test('a squad travels to a place, searches it and comes home with loot; camp keeps running', () => {
+test('a party travels to a place, searches it and comes home with loot; camp keeps running', () => {
   const s = createGame({ seed: 'trip' });
-  const ids = s.colonists.filter((c) => c.squad === 1).map((c) => c.id);
+  const ids = s.colonists.slice(0, 2).map((c) => c.id);
   applyCommand(s, { type: 'send', ids, dest: 'house' });
   let reached = false;
   for (let i = 0; i < HOUR * 14 && !s.over; i++) {
@@ -230,4 +230,43 @@ test('with the blood, a workbench and the supplies, the cure can be made and end
   for (let i = 0; i < HOUR * 40 && !s.over; i++) { step(s, s.dec.pending ? [{ type: 'decide', i: -1 }] : []); for (const z of s.zombies) z.hp = 0; events.push(...s.events.filter((e) => e.type === 'cured')); }
   assert.equal(s.over, 'cured');
   assert.equal(events.length, 1);
+});
+
+test('the same cast every story: Joel, Ines and Rey, with their ties', () => {
+  const a = createGame({ seed: 'castA' }), b = createGame({ seed: 'castB' });
+  assert.deepEqual(a.colonists.map((c) => c.name), ['Joel Hale', 'Ines Santos', 'Rey Santos']);
+  assert.deepEqual(b.colonists.map((c) => c.name), a.colonists.map((c) => c.name));
+  assert.ok(a.colonists.every((c) => c.past && c.past.lost));
+});
+
+test('a death is mourned: last words, and grief by how much each survivor loved them', () => {
+  const s = createGame({ seed: 'grief' });
+  const [joel, ines, rey] = s.colonists;
+  s.dec.next = 1e12;
+  rey.hp = -1; rey.dead = true; rey.diedAt = s.tick;
+  step(s, []);
+  assert.equal(s.dec.pending && s.dec.pending.id, 'lastWords');
+  assert.match(s.dec.pending.text, /Ate/);
+  const gi = ines.thoughts.find((t) => t.key === 'griefOf' + rey.id), gj = joel.thoughts.find((t) => t.key === 'griefOf' + rey.id);
+  assert.ok(gi && gi.val < -30, 'his sister is devastated');
+  assert.ok(ines.grief, 'grief slows her down');
+  assert.ok(!gj || gj.val > gi.val, 'Joel, his rival, much less so');
+});
+
+test('a memory from another loop opens a new option', () => {
+  const s = createGame({ seed: 'mem', loop: 1, memories: ['pia_bite'] });
+  s.dec.flags.piaMet = false;
+  s.dec.queue.push({ id: 'stranger', p: { name: 'Pia', cast: 'pia', trait: 'nightowl', bitten: true } });
+  step(s, []);
+  const pd = s.dec.pending;
+  assert.equal(pd.id, 'stranger');
+  const i = pd.options.findIndex((o) => o.memory === 'pia_bite');
+  assert.ok(i >= 0, 'the remembered option is there');
+  step(s, [{ type: 'decide', i }]);
+  const pia = s.colonists.find((c) => c.cast === 'pia');
+  assert.ok(pia && pia.infected && pia.infected.part === 'larm', 'the bite is found in time');
+  const none = createGame({ seed: 'mem' });
+  none.dec.queue.push({ id: 'stranger', p: { name: 'Pia', cast: 'pia', trait: 'nightowl', bitten: true } });
+  step(none, []);
+  assert.ok(!none.dec.pending.options.some((o) => o.memory), 'not on the first loop');
 });

@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = process.argv[2] || join(root, 'dist', 'fogwright.html');
 const ORDER = [
-  'src/rng.js', 'src/config.js', 'src/map.js', 'src/pathing.js', 'src/gen.js', 'src/core.js', 'src/zombies.js', 'src/director.js', 'src/colonist.js', 'src/decisions.js', 'src/sim.js',
+  'src/rng.js', 'src/config.js', 'src/map.js', 'src/pathing.js', 'src/gen.js', 'src/core.js', 'src/cast.js', 'src/zombies.js', 'src/director.js', 'src/colonist.js', 'src/decisions.js', 'src/sim.js',
   'client/icons.js', 'client/render.js', 'client/main.js',
 ].filter((f) => existsSync(join(root, f)));
 

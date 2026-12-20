@@ -67,6 +67,12 @@ const ICONS = {
   uses: C(12, 12, 9, '#e8b04a') + L('M12 7v5l3 2', '#3a2a10', 2),
   skip: P('M5 6l9 6-9 6z', '#9aa3ad') + R(16, 6, 3, 12, 0.5, '#9aa3ad'),
 };
+Object.assign(ICONS, {
+  candle: R(9, 10, 6, 11, 1, '#efe8da') + P('M12 3c2 2.5 2.5 4 2.5 5a2.5 2.5 0 0 1-5 0c0-1 .5-2.5 2.5-5z', '#f5a640') + L('M12 8v2'),
+  cake: R(4, 12, 16, 8, 2, '#e9c69c') + P('M4 14c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1 4 0', 'none') + L('M4 14.5c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1 4 0', '#e88fa0', 2) + R(11, 6, 2, 6, 0.5, '#5fb3d9') + P('M12 2.5c1 1.2 1.3 2 1.3 2.5a1.3 1.3 0 0 1-2.6 0c0-.5.3-1.3 1.3-2.5z', '#f5a640'),
+  keys: C(8, 9, 4.5, 'none') + L('M8 9m-4.5 0a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0', '#c9a24a', 2) + L('M11 12l8 8M16 17l2-2M18.5 19.5l1.5-1.5', '#c9a24a', 2),
+  broken: P('M12 20S4 14 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 5-8 11-8 11z', '#b04a4a') + L('M12 8l-2 4 3 2-2 5', '#1d2128', 1.6),
+});
 // structures share the build icon set
 Object.assign(ICONS, {
   wall: R(3, 8, 18, 9, 1.5, '#a8743f') + L('M9 8v9M15 8v9', '#7b5530'),
@@ -89,6 +95,7 @@ export const CARD_ICON = {
   stranger: 'stranger', strangerReturns: 'stranger', strangerTurns: 'danger', traders: 'traders', varga: 'radio', radioWreck: 'radio',
   cureStart: 'cure', needBench: 'workbench', radioGuests: 'radio', find: 'find', radioFind: 'radio', story_file: 'file',
   story_keycard: 'keycard', sealed: 'lock', story_blood: 'blood', bitten: 'bitten', sick: 'sick',
+  lastWords: 'candle', breaking: 'broken', quarrel: 'danger', closer: 'heart', birthday: 'cake', joelDream: 'keys', joelTruth: 'keys', joelAfter: 'keys', piaLost: 'broken', dejavu: 'loop',
 };
 
 export function ico(name, px = 18, cls = '') {

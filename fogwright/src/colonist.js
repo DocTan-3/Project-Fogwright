@@ -14,6 +14,7 @@ import {
 import { hurtZombie, spawnZombie } from './zombies.js';
 import { addHeat } from './director.js';
 import { generateSite } from './gen.js';
+import { bondMood } from './cast.js';
 
 // ---- Making colonists ------------------------------------------------------------------------
 
@@ -34,7 +35,7 @@ export function makeColonist(state, i, x, y) {
     hp: TRAITS[tr].hp || COMBAT.colonistHp, maxHp: TRAITS[tr].hp || COMBAT.colonistHp,
     food: 0.75 + rand(r) * 0.2, rest: 0.8 + rand(r) * 0.2, mood: 55, moodParts: [], thoughts: [],
     gear: { weapon: null, body: null, head: null }, forced: { weapon: false, body: false, head: false },
-    map: 'camp', x, y, fx: 0, fy: 1, squad: i < 2 ? 1 : 2, order: null, job: null, carry: null,
+    map: 'camp', x, y, fx: 0, fy: 1, squad: 0, order: null, job: null, carry: null,
     pack: { res: {}, gear: [] }, ammo: 0, asleep: false, infected: null, missing: [], parts: { head: 0, torso: 0, larm: 0, rarm: 0, lleg: 0, rleg: 0 }, cd: 0, dead: false, travel: null,
     kills: 0, act: 'Idle',
   };
@@ -98,8 +99,10 @@ function needs(state, c) {
   if (c.food <= 0) c.hp -= perTick * 6; // starving
   if (c.hp <= 0) { killColonist(state, c, 'starved'); return; }
   if (c.infected && c.infected.leaveEarly && state.tick >= c.infected.turnAt - HOUR) {
-    c.dead = true; c.exiled = true; c.hp = 0; c.job = null;
-    log(state, `${c.name} said goodbye and walked out into the Fog before the turn came.`, 'dead', c.map);
+    const b = c.infected.mercy && state.colonists.find((o) => o.id === c.infected.mercy && !o.dead && o.map === c.map);
+    c.dead = true; c.hp = 0; c.job = null;
+    if (b) { c.mercy = true; c.diedAt = state.tick; log(state, `${b.name.split(' ')[0]} sat with ${c.name.split(' ')[0]} until the end, and made sure ${c.pro ? c.pro.he : 'they'} wouldn't come back.`, 'dead', c.map); b.thoughts.push({ key: 'didIt', val: -20, until: state.tick + HOUR * 120, label: `I was the one, for ${c.name.split(' ')[0]}` }); }
+    else { c.exiled = true; log(state, `${c.name} said goodbye and walked out into the Fog before the turn came.`, 'dead', c.map); }
     for (const o of state.colonists) if (!o.dead) { o.thoughts = o.thoughts.filter((t) => t.key !== 'exiled'); o.thoughts.push({ key: 'exiled', val: -10, until: state.tick + 36 * HOUR, label: `${c.name.split(' ')[0]} is gone` }); }
     return;
   }
@@ -172,6 +175,7 @@ function mood(state, c) {
   if (worst && c.parts[worst] / PARTS[worst].hp > 0.6) add(`Badly hurt ${PARTS[worst].name.toLowerCase()}`, -4);
   if (trait(c).mood) add(TRAITS[c.trait].name, trait(c).mood);
   if (c.sulkUntil && state.tick < c.sulkUntil) add('Breaking down', 0);
+  bondMood(state, c, add);
   c.thoughts = c.thoughts.filter((t) => t.until > state.tick);
   for (const t of c.thoughts) add(t.label, t.val);
   // grit softens the bad
@@ -974,19 +978,21 @@ function arrive(state, c, dest) {
     if (c.ampAtHome && c.infected) { c.patient = true; c.ampAtHome = false; c.job = null; log(state, `${c.name.split(' ')[0]} made it home and lies down for the amputation.`, 'warn', 'camp'); }
     if (total >= 6) addThought(c, 'haul', 6, 12, 'Came home with a good haul', state);
     if (!state.colonists.some((o) => o !== c && !o.dead && o.squad === c.squad && o.travel && o.travel.to === 'camp')) {
-      const sq = state.squads.find((s) => s.id === c.squad);
-      log(state, `${c.squad ? sq.name : c.name.split(' ')[0]} made it back to camp${total ? ' with loot' : ''}.`, 'good', 'camp');
+      log(state, `${partyName(state, c)} made it back to camp${total ? ' with loot' : ''}.`, 'good', 'camp');
     }
   } else {
     c.order = { type: 'scavenge', map: dest };
     if (dest === 'quarantine' && state.dec && !state.maps.quarantine.zeroSpawned && !state.maps.quarantine.sealedAsked) { state.maps.quarantine.sealedAsked = true; state.dec.raised.push({ id: 'sealed', p: {} }); }
     if (!state.colonists.some((o) => o !== c && !o.dead && o.squad === c.squad && o.travel && o.travel.to === dest)) {
-      const sq = state.squads.find((s) => s.id === c.squad);
-      log(state, `${c.squad ? sq.name : c.name.split(' ')[0]} reached ${PLACES[dest].at}.`, 'info', dest);
+      log(state, `${partyName(state, c)} reached ${PLACES[dest].at}.`, 'info', dest);
     }
   }
 }
 
+function partyName(state, c) {
+  const l = c.squad ? state.colonists.filter((o) => !o.dead && o.squad === c.squad) : [c];
+  return (l.length ? l : [c]).map((o) => o.name.split(' ')[0]).join(' and ');
+}
 // squads out scavenging come home on their own: someone hurt, bags full, nothing left, or dusk
 function squadChecks(state) {
   const groups = {};
@@ -1003,8 +1009,7 @@ function squadChecks(state) {
     else if (state.rules.homeBeforeDark && h >= 16.5 && h < 19 && !list.some((c) => c.stayUntil > state.tick)) why = 'the Fog is coming';
     if (!why) continue;
     for (const c of list) { c.order = { type: 'trip', dest: 'camp' }; c.job = null; }
-    const sq = state.squads.find((s) => s.id === list[0].squad);
-    log(state, `${sq ? sq.name : list[0].name.split(' ')[0]} is heading home from ${PLACES[map.id].at}: ${why}.`, 'info', map.id);
+    log(state, `${list.map((q) => q.name.split(' ')[0]).join(' and ')} ${list.length > 1 ? 'are' : 'is'} heading home from ${PLACES[map.id].at}: ${why}.`, 'info', map.id);
   }
 }
 

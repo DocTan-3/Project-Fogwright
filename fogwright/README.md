@@ -45,12 +45,23 @@ Add `?seed=anything` to the URL to start a fresh game on a fixed seed.
 
 ## The story and the loop
 
-The run has a goal in four acts: hear Dr. Varga on the radio, find patient zero's file at St. Bram's
-hospital, reach the Kessel quarantine station (an army keycard from the checkpoint opens the lab,
-or break the doors and face the noise), kill patient zero and draw his blood, then research the cure
-at the workbench. When everyone dies you wake on day 1 again with every keepsake you found
-(frequency, file, keycard, blood), and sometimes a weapon from the last loop. Keepsakes open the
-story from the start, so each loop goes further. Making the cure breaks the loop.
+A linear story disguised as a procedural decision game, in the spirit of Re:Zero. The cast is
+fixed and hand-written (`src/cast.js`): Joel Hale, an ex-cop who locked the shelter gym door with
+people outside; Ines Santos, a nurse who lost her son Paolo at that shelter; her brother Rey; and
+Pia, a sixteen-year-old who arrives hiding a bite. Each has a past, a journal, last words, and
+bonds with the others (siblings, together, friends, rivals) that move with what happens.
+Authored chains (Joel's secret, Pia, Rey's birthday) sit on top of procedural ones (quarrels,
+late-night closeness, grief that can break someone, burials).
+
+The main goal runs in four acts: Varga's radio, patient zero's file at St. Bram's, the Kessel
+quarantine station (army keycard or break the doors), patient zero's blood, the cure. Each act
+saves a wake-up point. When everyone dies you wake at the start of the act you reached, in the
+same world (same seed). Nobody remembers but you: memories (e.g. Pia's bite, Joel's secret)
+unlock new options marked "You remember this from another loop". Keepsakes you were holding come
+back with you, and sometimes a weapon. Making the cure breaks the loop.
+
+There are no squads: who goes on a supply run is decided by the story (the most able volunteers,
+the one who loves them most won't let them go alone, or rivals get stuck together).
 
 Decision options show what you lose (paid now), what you gain, and what a plan will use over time.
 Options you can't pay for, or that need a keepsake you don't hold, are locked and say why.
