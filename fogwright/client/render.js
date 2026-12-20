@@ -329,6 +329,12 @@ export function makeRenderer(canvas) {
       ctx.fillStyle = '#a8b0b8'; ctx.fillRect(x + T * 0.15, y + T * 0.28, T * 0.3, T * 0.08);
       ctx.fillStyle = '#5a4128'; ctx.fillRect(x + T * 0.55, y + T * 0.24, T * 0.08, T * 0.36);
       if (s.bills && s.bills.length) circle(x + T * 0.85, y + T * 0.2, T * 0.1, '#e8b04a');
+    } else if (s.kind === 'salvage') {
+      ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(x + T * 0.08, y + T * 0.2, T * 0.94, T * 0.7);
+      ctx.fillStyle = '#6f6a5e'; ctx.fillRect(x + T * 0.02, y + T * 0.14, T * 0.96, T * 0.68);
+      ctx.fillStyle = '#b07a3a'; ctx.fillRect(x + T * 0.12, y + T * 0.24, T * 0.28, T * 0.2);
+      ctx.fillStyle = '#8f979e'; ctx.fillRect(x + T * 0.5, y + T * 0.3, T * 0.36, T * 0.1);
+      circle(x + T * 0.68, y + T * 0.6, T * 0.12, '#a8b0b8'); circle(x + T * 0.68, y + T * 0.6, T * 0.04, '#5a5f63');
     } else if (s.kind === 'trap') {
       ctx.fillStyle = 'rgba(60,40,25,0.5)'; ctx.fillRect(x + T * 0.1, y + T * 0.1, T * 0.8, T * 0.8);
       ctx.fillStyle = '#b8bec4';
@@ -426,7 +432,7 @@ function bodyColor(kind, shirt) {
 }
 
 export function icon(kind) {
-  return { wall: '🧱', door: '🚪', campfire: '🔥', torch: '🕯️', bed: '🛏️', workbench: '🛠️', stockpile: '📦', rwall: '🧱', trap: '📌', coolbox: '🧊' }[kind] || '?';
+  return { wall: '🧱', door: '🚪', campfire: '🔥', torch: '🕯️', bed: '🛏️', workbench: '🛠️', salvage: '🪚', stockpile: '📦', rwall: '🧱', trap: '📌', coolbox: '🧊' }[kind] || '?';
 }
 
 function makeFogSprite() {

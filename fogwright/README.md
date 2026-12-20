@@ -26,6 +26,9 @@ Add `?seed=anything` to the URL to start a fresh game on a fixed seed.
 - **Autonomous jobs:** chop trees, salvage wrecks and junk, pick berries, haul, build blueprints, feed the campfire, cook vegetables into meals, craft at the workbench, bandage the wounded, change into better gear. **Standing orders** set how much wood, scrap and meals to keep in stock.
 - **Build:** walls, doors, campfire, torch posts, beds, workbench. Survivors fetch the materials from the stockpile.
 - **Crafting:** spears, clubs, machetes, scrap vests, padded jackets, bandages, and (after research) crossbows, bolts and herbal medicine. Cloth and medicine are found while scavenging.
+- **Keep in stock** orders at the workbench: set how many bandages, spears, bolts and so on to keep, and survivors queue more on their own when stock runs low and the materials are there.
+- **Salvage bench:** scavengers bring home broken gadgets, old clothes, broken furniture and car parts. Survivors break them down into scrap, cloth and wood on their own, and you can pick spare gear to break down too.
+- **Onboarding:** a guided first day (select, send, release, build a bed, a salvage bench, walls and a door, open the world map) that you can skip or replay from How to play, then one-time tips when something new happens (dusk, a bite, illness, junk piling up, the first workbench, food going bad).
 - **Research** at the workbench, done by the survivor with the best Wits: strong walls, spike traps, a cool box, herbal medicine and crossbows. Locked builds and recipes show a lock until researched.
 - **Food spoils:** vegetables and meals go bad over time; a cool box slows it. Canned food keeps.
 - **Illness:** food poisoning from raw vegetables, Fog cough from working in thick Fog, and infected wounds. Sick survivors rest more and work slower; medicine and bed rest help them fight it off. Cough and wound rot can kill.

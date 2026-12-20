@@ -33,9 +33,9 @@ export function createGame(opts = {}) {
     v: SAVE_VERSION, seed, tick: 0, rng: makeRng(`game:${seed}`), nextId: 1,
     maps: { camp: generateCamp(seed) },
     colonists: [], zombies: [], squads: [{ id: 1, name: 'Alpha', color: '#e8b04a' }, { id: 2, name: 'Bravo', color: '#5fb3d9' }],
-    stock: { wood: 12, scrap: 4, cans: 8, meal: 0, veg: 0, bandage: 2, medicine: 0, cloth: 2, ammo: 0, bolts: 0 },
+    stock: { wood: 12, scrap: 4, cans: 8, meal: 0, veg: 0, bandage: 2, medicine: 0, cloth: 2, ammo: 0, bolts: 0, gadgets: 2, oldclothes: 1, furniture: 0, carparts: 0 },
     research: { current: null, progress: 0, done: [] }, spoil: { veg: 0, meal: 0 },
-    gear: [], targets: { ...DEFAULT_TARGETS }, rules: { comeHomeHurt: true, homeBeforeDark: true },
+    gear: [], targets: { ...DEFAULT_TARGETS }, keep: {}, rules: { comeHomeHurt: true, homeBeforeDark: true },
     log: [], events: [], noises: [], alarm: {}, nightsSurvived: 0, won: false, over: null,
     stats: { kills: 0 },
   };
@@ -74,6 +74,7 @@ export function step(state, cmds = []) {
   state.noises = state.noises.filter((n) => n.until > state.tick);
   spoilFood(state);
   springTraps(state);
+  if (state.tick % (TICK_RATE * 2) === 0) autoBills(state);
   updateDirector(state);
   updateColonists(state);
   updateZombies(state);
@@ -99,6 +100,30 @@ export function step(state, cmds = []) {
 }
 
 // fresh food goes bad a little every hour; a cool box slows it
+// "Keep N in stock" orders for crafted items: top up the workbench queue when stock runs low
+// and the materials are there. Queued items count toward the goal so it never over-queues.
+export function craftHave(state, k) {
+  const r = RECIPES[k];
+  if (r.gear) return state.gear.filter((g) => g.kind === r.gear).length;
+  const [rk] = Object.keys(r.res);
+  return state.stock[rk] || 0;
+}
+function autoBills(state) {
+  const wb = state.maps.camp.structs.find((s) => s.kind === 'workbench' && s.built);
+  if (!wb) return;
+  for (const [k, n] of Object.entries(state.keep || {})) {
+    if (!n || !RECIPES[k] || !recipeUnlocked(state, k) || wb.bills.length >= 6) continue;
+    const r = RECIPES[k], per = r.gear ? 1 : Object.values(r.res)[0];
+    const queued = wb.bills.filter((b) => b === k).length * per;
+    if (craftHave(state, k) + queued >= n) continue;
+    // materials already promised to queued bills are not free
+    const need = { ...r.cost };
+    for (const b of wb.bills) for (const [c, v] of Object.entries(RECIPES[b].cost)) need[c] = (need[c] || 0) + v;
+    if (wb.delivered && wb.bills[0]) for (const [c, v] of Object.entries(RECIPES[wb.bills[0]].cost)) need[c] -= v;
+    if (Object.entries(need).every(([c, v]) => (state.stock[c] || 0) >= v)) wb.bills.push(k);
+  }
+}
+
 function spoilFood(state) {
   const cool = state.maps.camp.structs.some((s) => s.kind === 'coolbox' && s.built) ? SPOIL.coolbox : 1;
   for (const k of ['veg', 'meal']) {
@@ -218,6 +243,29 @@ export function applyCommand(state, cmd) {
       if (s && s.kind === 'workbench' && RECIPES[cmd.recipe] && recipeUnlocked(state, cmd.recipe) && s.bills.length < 6) s.bills.push(cmd.recipe);
       return;
     }
+    case 'breakgear': {
+      const s = camp.structs.find((q) => q.id === cmd.sid);
+      if (!s || s.kind !== 'salvage' || !state.gear.some((g) => g.uid === cmd.uid)) return;
+      s.queue ||= [];
+      if (!s.queue.includes(cmd.uid)) s.queue.push(cmd.uid);
+      return;
+    }
+    case 'unbreak': {
+      const s = camp.structs.find((q) => q.id === cmd.sid);
+      if (s && s.queue) s.queue = s.queue.filter((u) => u !== cmd.uid);
+      return;
+    }
+    case 'salvauto': {
+      const s = camp.structs.find((q) => q.id === cmd.sid);
+      if (s && s.kind === 'salvage') s.auto = !!cmd.on;
+      return;
+    }
+    case 'keep': {
+      if (!RECIPES[cmd.recipe]) return;
+      state.keep ||= {};
+      state.keep[cmd.recipe] = Math.max(0, Math.min(20, cmd.value | 0));
+      return;
+    }
     case 'unbill': {
       const s = camp.structs.find((q) => q.id === cmd.sid);
       if (!s || !s.bills[cmd.i]) return;
@@ -272,6 +320,7 @@ export function deserialize(text) {
   const old = { arm: 'larm', leg: 'lleg' };
   s.research ||= { current: null, progress: 0, done: [] };
   s.spoil ||= { veg: 0, meal: 0 };
+  s.keep ||= {};
   for (const k of Object.keys(RES)) if (s.stock[k] === undefined) s.stock[k] = 0;
   for (const c of s.colonists) {
     if (!c.parts) c.parts = { head: 0, torso: 0, larm: 0, rarm: 0, lleg: 0, rleg: 0 };

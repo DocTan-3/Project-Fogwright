@@ -15,6 +15,7 @@ export function addStruct(map, kind, tx, ty, built = true) {
   const s = { id: map.nextId++, kind, tx, ty, built, progress: 0, hp: def.hp, delivered: built };
   if (kind === 'campfire') s.fuel = built ? 0.6 : 0;
   if (kind === 'workbench') { s.bills = []; s.billWork = 0; }
+  if (kind === 'salvage') { s.queue = []; s.auto = true; }
   map.structs.push(s);
   if (built && def.tile) map.tiles[idx(map, tx, ty)] = def.tile === 'wall' ? WALL : DOOR;
   return s;

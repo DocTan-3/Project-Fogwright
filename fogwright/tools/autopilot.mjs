@@ -22,6 +22,7 @@ export function autopilot(state, { scavenge = false } = {}) {
       cmds.push({ type: 'build', kind: 'wall', tiles: walls.filter(([x, y]) => x !== cx) });
       cmds.push({ type: 'build', kind: 'workbench', tiles: [[cx + 3, cy - 3]] });
       cmds.push({ type: 'build', kind: 'torch', tiles: [[cx + 3, cy + 3]] });
+      cmds.push({ type: 'build', kind: 'salvage', tiles: [[cx - 3, cy - 3]] });
     }
     const wb = camp.structs.find((x) => x.kind === 'workbench' && x.built);
     if (wb && !wb.bills.length && !wb.queued) { wb.queued = true; cmds.push({ type: 'bill', sid: wb.id, recipe: 'club' }, { type: 'bill', sid: wb.id, recipe: 'scrapvest' }); }

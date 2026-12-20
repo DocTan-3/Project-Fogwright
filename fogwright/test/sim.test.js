@@ -121,3 +121,29 @@ test('amputation saves a colonist bitten on a limb', () => {
   assert.equal(c.parts.larm, 35);
   assert.ok(!c.dead);
 });
+
+test('keep-in-stock orders queue crafting on their own until the goal is met', () => {
+  const s = createGame({ seed: 'keep' });
+  const fire = s.maps.camp.structs.find((q) => q.kind === 'campfire');
+  const wb = { ...JSON.parse(JSON.stringify(fire)), id: 7777, kind: 'workbench', tx: fire.tx + 3, built: true, bills: [], hp: 200 };
+  s.maps.camp.structs.push(wb);
+  s.stock.cloth = 10;
+  applyCommand(s, { type: 'keep', recipe: 'bandage', value: 6 });
+  run(s, HOUR * 8);
+  assert.ok(s.stock.bandage >= 6 || s.stock.bandage + wb.bills.filter((b) => b === 'bandage').length * 2 >= 6, `bandages ${s.stock.bandage}`);
+  assert.ok(s.stock.bandage <= 8, 'does not over-craft');
+});
+
+test('the salvage bench breaks scavenged stuff and queued gear into base materials', () => {
+  const s = createGame({ seed: 'salv' });
+  const fire = s.maps.camp.structs.find((q) => q.kind === 'campfire');
+  const b = { ...JSON.parse(JSON.stringify(fire)), id: 7778, kind: 'salvage', tx: fire.tx - 3, built: true, queue: [], auto: true, hp: 90 };
+  s.maps.camp.structs.push(b);
+  s.stock.oldclothes = 2; s.stock.gadgets = 0; s.stock.cloth = 0;
+  s.gear.push({ uid: 9100, kind: 'hoodie' });
+  applyCommand(s, { type: 'breakgear', sid: b.id, uid: 9100 });
+  run(s, HOUR * 6);
+  assert.equal(s.stock.oldclothes, 0);
+  assert.ok(!s.gear.some((g) => g.uid === 9100), 'hoodie broken down');
+  assert.ok(s.stock.cloth >= 4, `cloth ${s.stock.cloth}`);
+});

@@ -4,7 +4,7 @@
 // run, Care makes them stay to help a friend and do the cooking and bandaging, Strength makes
 // them chop and salvage, Wits makes them build, craft and search.
 
-import { TICK_RATE, HOUR, NEEDS, COMBAT, STATS, TRAITS, STYLES, GEAR, RES, FOOD_ORDER, STRUCTS, RECIPES, JOBS, FIRE_BURN_HOURS, NAMES, SURNAMES, SKIN, HAIR, SHIRT, UNARMED, PLACES, PARTS, PART_HEAL_PER_HOUR, ILLS, ILL_CHANCE, RESEARCH } from './config.js';
+import { TICK_RATE, HOUR, NEEDS, COMBAT, STATS, TRAITS, STYLES, GEAR, RES, FOOD_ORDER, STRUCTS, RECIPES, JOBS, FIRE_BURN_HOURS, NAMES, SURNAMES, SKIN, HAIR, SHIRT, UNARMED, PLACES, PARTS, PART_HEAL_PER_HOUR, ILLS, ILL_CHANCE, RESEARCH , SALVAGE_KEYS, BREAK_WORK, gearSalvage } from './config.js';
 import { rand, randInt, randPick, shuffled, randRange } from './rng.js';
 import { FLOOR, TREE, WALL, DOOR, idx, walkable, inside, clearLine, nearestWalkable } from './map.js';
 import {
@@ -343,6 +343,7 @@ export function chooseJob(state, c) {
     for (const it of state.gear) {
       if (GEAR[it.kind].slot !== slot) continue;
       if (state.colonists.some((o) => o !== c && o.wantGear && o.wantGear.uid === it.uid)) continue; // someone was told to wear it
+      if (state.maps.camp.structs.some((q) => q.queue && q.queue.includes(it.uid))) continue; // set aside to break down
       const s = gearScore(c, it.kind);
       if (s > bs) { bs = s; best = it; }
     }
@@ -417,6 +418,7 @@ function workPick(state, c, map, add, cand, fire, st, tg, late) {
     if (s.kind === 'campfire' && s.built && s.fuel < 0.4 && st.wood >= 1 && !reservedBy(state, c, 'fuel:' + s.id)) add(10 * workMult(c, 'care'), { type: 'refuel', sid: s.id, key: 'fuel:' + s.id }, s.tx, s.ty);
     if (!s.built && !reservedBy(state, c, 'struct:' + s.id) && (s.delivered || hasCost(state, STRUCTS[s.kind].cost))) add((s.kind === 'wall' || s.kind === 'door' ? 5 : 6.5) * workMult(c, 'wits'), { type: 'build', sid: s.id, key: 'struct:' + s.id }, s.tx, s.ty);
     if (s.kind === 'workbench' && s.built && state.research.current && !reservedBy(state, c, 'research')) add(4 * workMult(c, 'wits'), { type: 'research', sid: s.id, key: 'research' }, s.tx, s.ty);
+    if (s.kind === 'salvage' && s.built && !reservedBy(state, c, 'salv:' + s.id) && breakPick(state, s)) add(4.2 * (workMult(c, 'str') + workMult(c, 'wits')) / 2, { type: 'breakdown', sid: s.id, key: 'salv:' + s.id }, s.tx, s.ty);
     if (s.kind === 'workbench' && s.built && s.bills.length && !reservedBy(state, c, 'struct:' + s.id) && (s.delivered || hasCost(state, RECIPES[s.bills[0]].cost))) add(4.5 * workMult(c, 'wits'), { type: 'craft', sid: s.id, key: 'struct:' + s.id }, s.tx, s.ty);
   }
   if (fire && fire.fuel > 0 && st.veg >= 1 && st.meal < tg.meal && !reservedBy(state, c, 'cook')) add(5.5 * workMult(c, 'care'), { type: 'cook', sid: fire.id, key: 'cook' }, fire.tx, fire.ty);
@@ -432,6 +434,14 @@ function workPick(state, c, map, add, cand, fire, st, tg, late) {
   if (!cand.length) return null;
   cand.sort((a, b) => b.s - a.s);
   return cand[0].job;
+}
+
+// next thing to break down at a salvage bench: gear the player queued, then scavenged stuff
+function breakPick(state, s) {
+  s.queue = (s.queue || []).filter((uid) => state.gear.some((g) => g.uid === uid));
+  if (s.queue.length) return { uid: s.queue[0] };
+  if (s.auto) for (const k of SALVAGE_KEYS) if ((state.stock[k] || 0) > 0) return { res: k };
+  return null;
 }
 
 function scavengeJob(state, c, map) {
@@ -692,6 +702,32 @@ function runJob(state, c) {
       s.fuel = Math.min(1, s.fuel + JOBS.refuel.per);
       return done();
     }
+    case 'breakdown': {
+      const s = map.structs.find((q) => q.id === j.sid);
+      if (!s || !s.built) return done();
+      const pick = breakPick(state, s);
+      if (!pick) return done();
+      const g = go(state, c, around(map, s.tx, s.ty, true));
+      if (g === null) return done();
+      if (!g) return;
+      c.fx = s.tx + 0.5 - c.x; c.fy = s.ty + 0.5 - c.y;
+      if (state.tick % 20 === 0) state.events.push({ type: 'build', map: c.map, x: s.tx + 0.5, y: s.ty + 0.5 });
+      if (!work(state, c, BREAK_WORK, 'str')) return;
+      let out, what;
+      if (pick.uid) {
+        const i = state.gear.findIndex((q) => q.uid === pick.uid);
+        if (i < 0) return done();
+        const it = state.gear.splice(i, 1)[0];
+        s.queue = s.queue.filter((u) => u !== pick.uid);
+        out = gearSalvage(it.kind); what = 'a ' + GEAR[it.kind].name.toLowerCase();
+      } else {
+        state.stock[pick.res]--;
+        out = RES[pick.res].salvage; what = RES[pick.res].one;
+      }
+      addStock(state, out);
+      log(state, `${c.name.split(' ')[0]} broke down ${what} into ${Object.entries(out).map(([k, v]) => v + ' ' + resName(k, v)).join(' and ')}.`, 'info', c.map);
+      return done();
+    }
     case 'research': {
       const s = map.structs.find((q) => q.id === j.sid);
       const r = state.research;
@@ -936,4 +972,4 @@ function squadChecks(state) {
   }
 }
 
-function resName(res, n) { const nm = RES[res].name.toLowerCase(); return n === 1 && nm.endsWith('s') ? nm.slice(0, -1) : nm; }
+function resName(res, n) { if (n === 1 && RES[res].one) return RES[res].one; const nm = RES[res].name.toLowerCase(); return n === 1 && nm.endsWith('s') ? nm.slice(0, -1) : nm; }

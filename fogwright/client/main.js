@@ -1,8 +1,8 @@
 // Fogwright client: the fixed-tick loop (20 Hz at 1x, pause to 3x), the camera, one-handed
 // portrait touch input and the HTML panels. The simulation in src/ never touches the DOM.
 
-import { createGame, step, applyCommand, canPlace, serialize, deserialize, unlocked, recipeUnlocked } from '../src/sim.js';
-import { TICK_RATE, HOUR, STRUCTS, BUILD_MENU, RECIPES, GEAR, RES, STATS, STAT_INFO, TRAITS, STYLES, PLACES, CAMP_POS, GOAL_NIGHTS, PARTS, ILLS, RESEARCH, SPOIL } from '../src/config.js';
+import { createGame, step, applyCommand, canPlace, serialize, deserialize, unlocked, recipeUnlocked, craftHave } from '../src/sim.js';
+import { TICK_RATE, HOUR, STRUCTS, BUILD_MENU, RECIPES, GEAR, RES, STATS, STAT_INFO, TRAITS, STYLES, PLACES, CAMP_POS, GOAL_NIGHTS, PARTS, ILLS, RESEARCH, SPOIL , SALVAGE_KEYS, gearSalvage } from '../src/config.js';
 import { armsOk, legsOk, hourOf, dayOf, isNight, fogOf, packUsed, packCap, placeHours, structAt, nodeAt, mapSees, weaponOf } from '../src/core.js';
 import { makeRenderer, drawAvatar, icon } from './render.js';
 
@@ -23,6 +23,8 @@ const R = makeRenderer(canvas);
 
 function newGame(seed) {
   state = createGame({ seed: seed ?? String(Math.floor(Math.random() * 1e9)) });
+  let done = false; try { done = !!localStorage.getItem(TUT_KEY); } catch (e) { /* blocked */ }
+  state.tut = done ? -1 : 0;
   resetView();
   save();
 }
@@ -54,13 +56,78 @@ function howto() {
     <h3>How to play</h3>
     <p><b>Tap</b> a survivor to see their needs, stats and gear. With someone selected, <b>tap the map</b> to send them there; they hold that spot and still fight. <b>Release</b> lets them go back to work. Tap them again, or <b>✕ Deselect</b>, to let go of the selection.</p>
     <p><b>Drag</b> to look around, <b>pinch</b> to zoom. The squad chips at the bottom select a whole squad.</p>
-    <p><b>Build</b>: pick a wall, door, campfire, torch, bed or workbench, then tap or drag on the map. Survivors bring the wood and scrap and build it. Zombies smash walls, and survivors can hit them over a wall.</p>
+    <p><b>Build</b>: pick a wall, door, campfire, torch, bed, salvage bench or workbench, then tap or drag on the map. Survivors bring the wood and scrap and build it. Zombies smash walls, and survivors can hit them over a wall.</p>
     <p><b>World</b>: send a squad to the house, gas station, farm, pharmacy or police station. The trip takes hours, and the camp keeps going while they are away. They search on their own and come home when hurt, full, done, or before dark.</p>
     <p><b>The Fog</b> rolls in at dusk. Sight shrinks, the dead get fast, and hordes come for the camp. Fires and torches push the Fog back.</p>
     <p><b>Wounds</b> land on the head, torso, arms or legs. Hurt legs slow a survivor down, hurt arms make them work and fight worse, and a crushed head kills. Wounds heal with rest and bandages.</p><p><b>Bites</b> on an arm or leg can be cut out: tap the bitten survivor and choose Amputate. A bite on the head or body can't be saved.</p>
     <p>Survivors choose their own clothes and weapons from the stockpile. To make someone wear something, open their gear and pick it (a lock shows it was forced).</p>
-    <div class="row"><button class="primary" data-act="back">Got it</button></div>`);
+    <div class="row"><button class="primary" data-act="back">Got it</button>${state && !state.over ? '<button data-act="replaytut">Replay tutorial</button>' : ''}</div>`);
 }
+
+// ---- Onboarding: a short guided first day, then one-time tips when something new happens ------
+
+const TUT_KEY = 'fogwright.tutorialDone';
+const first = () => { const c = (view.sel && view.sel.kind === 'colonist' && state.colonists.find((q) => q.id === view.sel.id)) || state.colonists.find((q) => !q.dead); return c ? c.name.split(' ')[0] : 'them'; };
+const hasStruct = (k, n = 1) => state.maps.camp.structs.filter((s) => s.kind === k).length >= n;
+const TUTORIAL = [
+  { text: () => `These are your three survivors. They chop, build, cook and fight on their own. <b>Tap a face</b> below to select one.`, pulse: '#people', done: () => view.sel && view.sel.kind === 'colonist' },
+  { text: () => `Now <b>tap the map</b> to send ${esc(first())} there. They hold that spot and still fight anything that comes close.`, done: () => state.colonists.some((c) => c.order && c.order.type === 'hold') },
+  { text: () => `Good. Tap <b>Release</b> on their card to let them go back to work.`, done: () => !state.colonists.some((c) => c.order && c.order.type === 'hold') },
+  { text: () => `Tap <b>✕ Deselect</b> or their face again to close the card. Their card stays small so you can see the camp.`, pulse: '#desel', done: () => !view.sel },
+  { text: () => `Open <b>Build</b> and place a <b>Bed</b> near the fire. Survivors fetch the wood and build it.`, pulse: '[data-nav="build"]', done: () => hasStruct('bed') },
+  { text: () => `Place a <b>Salvage bench</b> too. It breaks scavenged junk and spare gear down into wood, scrap and cloth.`, pulse: '[data-nav="build"]', done: () => hasStruct('salvage') },
+  { text: () => `The Fog rolls in at <b>20:00</b> and the dead come with it. Pick <b>Wall</b> and <b>drag</b> on the map to paint walls around the fire.`, pulse: '[data-nav="build"]', done: () => hasStruct('wall', 6) },
+  { text: () => `Add a <b>Door</b> in the wall so survivors can get in and out. The dead have to smash doors to pass.`, pulse: '[data-nav="build"]', done: () => hasStruct('door') },
+  { text: () => `Open the <b>World</b> map. Squads travel to these places to scavenge, and the camp keeps running while they are away.`, pulse: '[data-nav="world"]', done: () => view.world },
+  { text: () => `Tap a place to see what it holds and send a squad. Trips take hours, so leave early and come home before dark.`, done: () => state.colonists.some((c) => c.travel) || !view.world },
+  { text: () => `That's the basics. Open <b>📦 Camp</b> to set how much to keep in stock and to start research once you have a workbench. <b>Survive ${GOAL_NIGHTS} nights.</b>`, pulse: '[data-nav="camp"]', ok: true },
+];
+const TIPS = [
+  { id: 'dusk', when: () => hourOf(state) >= 18.5 && !isNight(state), text: () => `Dusk. When the Fog comes the dead get fast and sight shrinks. Keep everyone near the fire, behind walls. Torches push the Fog back too.` },
+  { id: 'bite', when: () => state.colonists.find((c) => !c.dead && c.infected), text: (c) => `${esc(c.name.split(' ')[0])} was bitten. A bite on an arm or leg can be cut out: tap them and choose <b>Amputate</b> before they turn. A bite on the head or body can't be saved.` },
+  { id: 'ill', when: () => state.colonists.find((c) => !c.dead && c.illness), text: (c) => `${esc(c.name.split(' ')[0])} is sick. Sick survivors rest more. Beds and medicine help them fight it off.` },
+  { id: 'junk', when: () => !hasStruct('salvage') && SALVAGE_KEYS.some((k) => state.stock[k] >= 3), text: () => `The stockpile is filling with scavenged junk. Build a <b>Salvage bench</b> to break it down into wood, scrap and cloth.` },
+  { id: 'research', when: () => state.maps.camp.structs.some((s) => s.kind === 'workbench' && s.built) && !state.research.current && !state.research.done.length, text: () => `Your workbench is ready. Tap it to queue things to make, set <b>Keep in stock</b> orders, and pick something to <b>research</b>.` },
+  { id: 'spoil', when: () => state.stock.veg + state.stock.meal >= 6 && !hasStruct('coolbox'), text: () => `Vegetables and meals go bad after a few days. Canned food keeps. Research a <b>Cool box</b> to slow spoilage.` },
+];
+let coachHtml = '', pulsed = null;
+function coach() {
+  if (!state) return;
+  let h = '', pulse = null;
+  const tut = state.tut;
+  if (typeof tut === 'number' && tut >= 0 && tut < TUTORIAL.length) {
+    const st = TUTORIAL[tut];
+    if (!st.ok && st.done()) { state.tut++; return coach(); }
+    pulse = st.pulse || null;
+    h = `<div class="ct"><span>TUTORIAL ${tut + 1}/${TUTORIAL.length}</span><button class="skip" data-coach="skip">Skip tutorial</button></div>${st.text()}` +
+      (st.ok ? `<div class="row"><button class="primary sm" data-coach="next">Got it</button></div>` : '');
+  } else if (!state.over) {
+    state.tips ||= [];
+    if (!view.tip) for (const t of TIPS) {
+      if (state.tips.includes(t.id)) continue;
+      const hit = t.when();
+      if (hit) { view.tip = { id: t.id, html: t.text(hit) }; break; }
+    }
+    if (view.tip) h = `<div class="ct"><span>TIP</span></div>${view.tip.html}<div class="row"><button class="sm" data-coach="tip">Got it</button></div>`;
+  }
+  const box = $('#coach');
+  if (h !== coachHtml) { box.innerHTML = h; coachHtml = h; box.classList.toggle('open', !!h); }
+  if (pulse !== pulsed) {
+    if (pulsed) document.querySelectorAll(pulsed).forEach((e) => e.classList.remove('pulse'));
+    if (pulse) document.querySelectorAll(pulse).forEach((e) => e.classList.add('pulse'));
+    pulsed = pulse;
+  }
+  $('#toasts').style.top = h ? `${box.offsetHeight + 14}px` : '8px';
+}
+$('#coach').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-coach]');
+  if (!b) return;
+  const a = b.dataset.coach;
+  if (a === 'skip' || (a === 'next' && state.tut >= TUTORIAL.length - 1)) { state.tut = -1; try { localStorage.setItem(TUT_KEY, '1'); } catch (err) { /* blocked */ } }
+  else if (a === 'next') state.tut++;
+  else if (a === 'tip' && view.tip) { (state.tips ||= []).push(view.tip.id); view.tip = null; }
+  coach();
+});
 
 function overlay(html) { const o = $('#overlay'); o.innerHTML = `<div class="card">${html}</div>`; o.classList.add('open'); }
 function closeOverlay() { $('#overlay').classList.remove('open'); }
@@ -72,6 +139,7 @@ $('#overlay').addEventListener('click', (e) => {
   if (a === 'continue') { state = load(); resetView(); closeOverlay(); }
   else if (a === 'new') { newGame(); closeOverlay(); }
   else if (a === 'howto') howto();
+  else if (a === 'replaytut') { state.tut = 0; view.tip = null; closeOverlay(); }
   else if (a === 'back') { if (state) closeOverlay(); else title(); }
   else if (a === 'keep') { closeOverlay(); setSpeed(1); }
   else if (a === 'confirmnew') { newGame(); closeOverlay(); }
@@ -478,10 +546,23 @@ function structSheet(s) {
     return h;
   }
   if (s.kind === 'campfire') h += `<div class="need"><span>Fuel</span>${bar(s.fuel, '#e8622c')}<span>${Math.round(s.fuel * 100)}%</span></div><div class="sub">Survivors feed it wood when it runs low, and cook vegetables into meals here.</div>`;
+  if (s.kind === 'salvage') {
+    const yields = (o) => Object.entries(o).map(([k, v]) => `${v} ${RES[k].name.toLowerCase()}`).join(' + ');
+    h += `<label class="chk"><input type="checkbox" data-act="salvauto" data-sid="${s.id}" ${s.auto ? 'checked' : ''}> Break down scavenged stuff on their own</label>`;
+    const have = SALVAGE_KEYS.filter((k) => state.stock[k] > 0);
+    h += `<div style="margin-top:6px"><b>Scavenged stuff</b></div>` + (have.length ? have.map((k) => `<div class="gear"><span class="nm">${RES[k].name} ×${state.stock[k]}</span><span class="sub">→ ${yields(RES[k].salvage)} each</span></div>`).join('') : '<div class="sub">Nothing to break down. Scavengers bring home broken gadgets, old clothes, furniture and car parts.</div>');
+    h += `<div style="margin-top:8px"><b>Spare gear</b> <span class="sub">Pick what to break down.</span></div>`;
+    h += state.gear.length ? state.gear.map((g) => { const q = (s.queue || []).includes(g.uid);
+      return `<div class="gear"><span class="nm">${GEAR[g.kind].name}<br><span class="sub">→ ${yields(gearSalvage(g.kind))}</span></span>${q ? `<button class="on" data-act="unbreak" data-sid="${s.id}" data-uid="${g.uid}">Queued ✕</button>` : `<button data-act="breakgear" data-sid="${s.id}" data-uid="${g.uid}">Break down</button>`}</div>`; }).join('') : '<div class="sub">No spare gear in the stockpile.</div>';
+  }
   if (s.kind === 'workbench') {
     h += `<div style="margin-top:6px"><b>Queue</b></div>`;
     h += s.bills.length ? s.bills.map((b, i) => `<div class="gear"><span class="nm">${RECIPES[b].name}${i === 0 ? ` <span class="sub">${Math.round(((s.billWork || 0) / RECIPES[b].work) * 100)}%</span>` : ''}</span><button data-act="unbill" data-sid="${s.id}" data-i="${i}">✕</button></div>`).join('') : '<div class="sub">Nothing queued.</div>';
     h += `<div class="grid3" style="margin-top:6px">${Object.entries(RECIPES).map(([k, r]) => recipeUnlocked(state, k) ? `<button class="bcard" data-act="bill" data-sid="${s.id}" data-recipe="${k}"><span>${r.name}</span><span class="c">${costTxt(r.cost)}</span></button>` : `<button class="bcard" disabled><span>🔒 ${r.name}</span><span class="c">Research ${RESEARCH[r.research].name.toLowerCase()}</span></button>`).join('')}</div>`;
+    const ks = Object.keys(RECIPES).filter((k) => recipeUnlocked(state, k));
+    h += `<div style="margin-top:8px"><b>Keep in stock</b> <span class="sub">They queue more on their own when it runs low.</span></div>`;
+    h += ks.map((k) => { const r = RECIPES[k], n = (state.keep && state.keep[k]) || 0, d = r.gear ? 1 : Object.values(r.res)[0];
+      return `<div class="row" style="justify-content:space-between"><span>${r.name.replace(/ ×\d+$/, '')} <span class="sub">have ${craftHave(state, k)}</span></span><span class="stepper"><button data-act="keep" data-recipe="${k}" data-d="-${d}">−</button><b>${n}</b><button data-act="keep" data-recipe="${k}" data-d="${d}">+</button></span></div>`; }).join('');
     h += researchBlock();
   }
   if (s.kind === 'stockpile') return campSheet();
@@ -552,11 +633,15 @@ sheet.addEventListener('click', (e) => {
     case 'gocamp': view.map = 'camp'; break;
     case 'cancel': send({ type: 'cancel', tx: Number(b.dataset.tx), ty: Number(b.dataset.ty) }); break;
     case 'bill': send({ type: 'bill', sid: Number(b.dataset.sid), recipe: b.dataset.recipe }); break;
+    case 'breakgear': send({ type: 'breakgear', sid: Number(b.dataset.sid), uid: Number(b.dataset.uid) }); break;
+    case 'unbreak': send({ type: 'unbreak', sid: Number(b.dataset.sid), uid: Number(b.dataset.uid) }); break;
+    case 'keep': send({ type: 'keep', recipe: b.dataset.recipe, value: ((state.keep && state.keep[b.dataset.recipe]) || 0) + Number(b.dataset.d) }); break;
     case 'unbill': send({ type: 'unbill', sid: Number(b.dataset.sid), i: Number(b.dataset.i) }); break;
     case 'research': send({ type: 'research', id: b.dataset.id }); break;
     case 'stopresearch': send({ type: 'stopresearch' }); break;
     case 'target': send({ type: 'target', res: b.dataset.res, value: state.targets[b.dataset.res] + Number(b.dataset.d) }); break;
     case 'rule': send({ type: 'rule', key: b.dataset.key, value: b.checked }); break;
+    case 'salvauto': send({ type: 'salvauto', sid: Number(b.dataset.sid), on: b.checked }); break;
     case 'save': save(); flashHint('Saved'); break;
     case 'howto': howto(); return;
     case 'newgame': overlay(`<h3>Start over?</h3><p>This camp will be lost.</p><div class="row"><button class="danger" data-act="confirmnew">New game</button><button data-act="cancel">Keep playing</button></div>`); return;
@@ -587,6 +672,7 @@ function setSpeed(s) {
 let peopleHtml = '', whereHtml = '';
 function refreshUI() {
   if (!state) return;
+  coach();
   const h = hourOf(state);
   const hh = Math.floor(h), mm = Math.floor((h - hh) * 60 / 10) * 10;
   $('#clock').textContent = `${isNight(state) ? '🌙' : h >= 17 ? '🌇' : '☀️'} Day ${dayOf(state)} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
@@ -773,7 +859,7 @@ if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
 resize();
 requestAnimationFrame(frame);
 // debug hooks for tests
-window.__fog = { get state() { return state; }, set state(s) { state = s; }, view, setSpeed, newGame, send };
+window.__fog = { get state() { return state; }, set state(s) { state = s; }, view, setSpeed, newGame, send, openSheet };
 const params = new URLSearchParams(location.search);
 if (params.get('seed')) { newGame(params.get('seed')); }
 else title();

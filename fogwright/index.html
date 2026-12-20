@@ -102,6 +102,13 @@
   #overlay .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; max-width: 420px; width: 100%; max-height: 90vh; overflow-y: auto; }
   #overlay h1 { margin: 0 0 4px; font-size: 30px; letter-spacing: 0.02em; }
   #overlay p { color: var(--dim); }
+  #coach { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 6; display: none; background: rgba(24,29,37,0.96); border: 1px solid #e8b04a; border-radius: 12px; padding: 9px 11px; font-size: 14px; line-height: 1.35; box-shadow: 0 4px 14px rgba(0,0,0,0.4); }
+  #coach.open { display: block; }
+  #coach .ct { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 12px; color: #e8b04a; font-weight: 700; letter-spacing: 0.02em; }
+  #coach .row { margin-top: 6px; }
+  #coach .skip { background: none; border: none; color: #9aa3ad; padding: 2px 4px; font-size: 12px; text-decoration: underline; }
+  .pulse { animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(232,176,74,0.0); } 50% { box-shadow: 0 0 0 4px rgba(232,176,74,0.85); } }
   #world { position: absolute; inset: 0; background: #20262e; z-index: 4; display: none; flex-direction: column; }
   #world.open { display: flex; }
   #world canvas { flex: 1; width: 100%; touch-action: none; }
@@ -126,6 +133,7 @@
   <div id="where"></div>
   <div id="stage">
     <canvas id="view"></canvas>
+    <div id="coach"></div>
     <div id="toasts"></div>
     <div id="hint"></div>
     <button id="desel">✕ Deselect</button>
