@@ -1,7 +1,7 @@
 // The scenes: written moments for the big beats. Each is an async function of the director (see
 // cinema.js) and a context of who is in it.
 
-import { HOUR } from '../src/config.js';
+import { HOUR, START_HOUR } from '../src/config.js';
 import { walkable, nearestWalkable, TREE, FLOOR } from '../src/map.js';
 import { addStruct, GROUND } from '../src/gen.js';
 
@@ -269,4 +269,205 @@ export async function piaScene(c, { state, pia, ines, stays }) {
   }
   c.hush();
   await c.black(true, 1.2);
+}
+
+// ---- the main story's big beats ----------------------------------------------------------------
+const onMap = (state, m) => state.colonists.filter((q) => !q.dead && q.map === m);
+// a line for whoever is speaking, by who they are (any: everyone else, you: the player)
+const by = (q, L) => (q.player && L.you !== undefined ? L.you : L[q.cast] !== undefined ? L[q.cast] : L.any);
+const who = (q) => (q.player ? 'You' : fn(q));
+async function line(c, q, L, dur) { if (!q) return; const t = by(q, L); if (t) await c.say(who(q), t, dur); }
+const BARE = { weapon: null, body: null, head: null };
+
+// Varga's tower: she has been dead for weeks, and the page on her desk has your number on it.
+export async function towerScene(c, { state }) {
+  const m = state.maps.relay; if (!m || !m.vargaAt) return;
+  const party = onMap(state, 'relay'), me = party.find((q) => q.player) || party[0], mate = party.find((q) => q !== me);
+  if (!me) return;
+  const V = m.vargaAt;
+  c.map = 'relay';
+  await c.black(true, 0.4);
+  const tpl = me;
+  c.puppet('c', { ...tpl, id: 990301, cast: null, player: false, name: 'Varga', nolabel: true, shirt: '#e8f1f4', skin: '#a9a493', hair: '#9a9a9a', map: 'relay', x: V.x, y: V.y, fx: 0, fy: -1, gear: BARE, infected: null, dead: false, asleep: false, travel: null, order: null });
+  c.actor(me.id, { x: V.x - 0.6, y: V.y + 6, fx: 0, fy: -1, asleep: false, travel: null });
+  if (mate) c.actor(mate.id, { x: V.x + 0.8, y: V.y + 6.6, fx: 0, fy: -1, asleep: false, travel: null });
+  c.camv = { x: V.x, y: V.y + 4.5, z: 40 };
+  await c.card('Ridge Road relay tower', '', 2.4);
+  c.bars(true);
+  await c.black(false, 1.4);
+  await c.say('Radio', '...I have medicine. I have answers. Come alone, or come careful...', 2.4);
+  c.hush();
+  c.move(me.id, V.x - 0.9, V.y + 2, 2.2); if (mate) c.move(mate.id, V.x + 1, V.y + 2.3, 2.4);
+  await c.cam(V.x, V.y + 1.2, 50, 2.4);
+  if (mate) { c.face(mate.id, V.x, V.y);
+    await line(c, mate, { joel: 'Don\'t touch anything.', ines: 'Oh. Oh, no.', rey: 'Ay, grabe. Okay. Okay, that smell—', pia: 'Is she... is she asleep?', any: 'God. The smell.' }, 1.6); }
+  await c.say('Radio', '...survivors. I\'m at the relay tower on Ridge Road...', 2);
+  if (mate) {
+    if (mate.cast === 'joel' || mate.cast === 'ines') { await c.move(mate.id, V.x + 0.7, V.y + 0.7, 1); c.face(mate.id, V.x + 0.6, V.y - 0.3); }
+    c.hush(); await c.wait(0.6);
+    await line(c, mate, { joel: null, ines: 'Three weeks. Maybe more.', rey: 'She\'s been talking to us. This whole time she was—', pia: 'She sounds so nice on it.', any: 'How long has she been like this?' }, 2);
+  }
+  c.hush(); await c.wait(1.2);
+  await c.move(me.id, V.x - 0.5, V.y + 0.9, 1.2); c.face(me.id, V.x, V.y);
+  await c.wait(0.8);
+  await c.card('PATIENT 0-2', 'Exposed with E. Brandt. Survived. Discharged in error.', 3.4);
+  await c.cam(V.x - 0.3, V.y + 1.2, 54, 0.8);
+  if (mate) { c.face(mate.id, V.x - 0.5, V.y + 0.9); await c.say(who(mate), 'What\'s it say?', 1.4); }
+  c.hush(); await c.wait(1.2);
+  await c.say('You', 'That\'s the number on my band.', 1.8);
+  c.hush(); await c.wait(1.2);
+  if (mate) {
+    if (mate.cast === 'ines') { await c.move(mate.id, V.x - 0.1, V.y + 1.4, 0.8); await c.say('Ines', 'Give me your arm.', 1.2); await c.say('You', 'Ines—', 0.8); await c.say('Ines', 'Give me your arm.', 1.6); }
+    else await line(c, mate, { joel: '...Huh.', rey: 'Okay. So that\'s. That\'s fine, right? That\'s probably fine.', pia: 'So you\'re, like. Immune?', any: 'What does that mean?' }, 1.8);
+    if (mate.cast === 'joel') { c.hush(); await c.wait(1.4); await c.say('Joel', 'Take the medicine. We\'re going.', 1.6); }
+    if (mate.cast === 'pia' || !mate.cast) await c.say('You', 'I don\'t know.', 1.4);
+  }
+  c.hush(); await c.wait(1);
+  await c.say('Radio', '...This is Dr. Ilse Varga. If anyone can hear this...', 2.4);
+  c.tint('grey');
+  c.hush();
+  await c.black(true, 1.4);
+}
+
+// The checkpoint: the keycard was easy. What the soldiers left at the sandbags wasn't.
+export async function checkpointScene(c, { state, cid }) {
+  const m = state.maps.checkpoint; if (!m) return;
+  const party = onMap(state, 'checkpoint'), finder = party.find((q) => q.id === cid) || party[0], mate = party.find((q) => q !== finder);
+  if (!finder) return;
+  const cx = m.exit.tx + 0.5;
+  c.map = 'checkpoint';
+  await c.black(true, 0.4);
+  const SK = ['#c68642', '#f1c27d', '#8d5524', '#e0ac69', '#ffdbac', '#a0522d'], SH = ['#7a4b6b', '#3f6b8a', '#b5843a', '#5b7a4a', '#a33f3f', '#d9d4c7', '#2f4f6f', '#e0a3b4', '#6b6b6b'];
+  for (let i = 0; i < 9; i++) {
+    const x = cx - 6 + i * 1.45 + ((i * 37) % 5) * 0.12, y = 11.3 + ((i * 53) % 7) * 0.13;
+    if (Math.abs(x - cx) < 0.9) continue;
+    c.puppet('c', { ...finder, id: 990400 + i, cast: null, player: false, name: '', nolabel: true, shirt: SH[i], skin: SK[i % SK.length], hair: i % 3 ? '#2a2a2a' : '#6a4a2a', map: 'checkpoint', x, y, asleep: true, gear: BARE, infected: null, dead: false, travel: null, order: null });
+  }
+  c.actor(finder.id, { x: cx - 1.4, y: 17, fx: 0, fy: -1, asleep: false, travel: null });
+  if (mate) c.actor(mate.id, { x: cx + 1.6, y: 14.3, fx: 0, fy: -1, asleep: false, travel: null });
+  c.camv = { x: cx, y: 16, z: 44 };
+  c.bars(true);
+  await c.black(false, 1.2);
+  await c.say(who(finder), 'Got it. Lab access, Kessel. It was just sitting in his—', 2);
+  c.hush(); await c.wait(0.8);
+  if (mate) { await c.say(who(finder), 'Hey. You hear me?', 1.4); c.hush(); }
+  c.move(finder.id, cx - 0.8, 14.6, 2.2);
+  await c.cam(cx + 0.5, 12.6, 42, 2.6);
+  await c.wait(1);
+  const sp = mate || finder;
+  if (sp.cast === 'joel') { await c.say('Joel', 'They had orders. Nobody past the sandbags.', 2); c.hush(); await c.wait(1.4); await c.say('Joel', 'I\'d have done it too.', 1.8); }
+  else if (sp.cast === 'ines') { await c.say('Ines', '...thirty-nine. Forty.', 1.8); c.hush(); await c.wait(1.2); await c.say('Ines', 'Forty-one.', 1.6); }
+  else if (sp.cast === 'rey') { c.move(sp.id, cx + 2.6, 12.4, 1.4); await c.wait(1.4); await c.say('Rey', 'This one\'s still got her school bag on.', 2); c.hush(); await c.wait(1); await c.say('Rey', 'She\'s like twelve. Why would they—', 1.8); }
+  else await line(c, sp, { pia: 'They were just in a line. Like they were waiting for a bus.', you: 'They were just standing in line.', any: 'They were just standing in line.' }, 2.2);
+  c.hush(); await c.wait(1.2);
+  c.tint('grey');
+  await c.black(true, 1.4);
+}
+
+// Kessel: the lab doors open, and he is standing in the dark, facing the wall.
+export async function zeroScene(c, { state }) {
+  const m = state.maps.quarantine, z = state.zombies.find((q) => q.kind === 'zero' && !q.dead && q.map === 'quarantine');
+  if (!m || !z) return;
+  const party = onMap(state, 'quarantine');
+  const sp = party.find((q) => q.cast === 'ines') || party.find((q) => q.cast === 'joel') || party.find((q) => !q.player) || party[0];
+  const sp2 = party.find((q) => q !== sp && !q.player) || party.find((q) => q !== sp) || sp;
+  c.map = 'quarantine';
+  await c.black(true, 0.4);
+  c.actor(z.id, { fx: 0, fy: -1 });
+  const p0 = sp || { x: z.x, y: z.y + 5 };
+  c.camv = { x: p0.x, y: p0.y - 0.5, z: 44 };
+  await c.card('Kessel quarantine station', 'Lab 2.', 2.4);
+  c.bars(true);
+  await c.black(false, 1.2);
+  c.shake(3, 0.5);
+  await c.wait(1);
+  await c.cam(z.x, z.y + 0.6, 54, 3.6);
+  await c.wait(0.8);
+  await line(c, sp, { ines: 'Brandt, Elias. Forty-four. Admitted the eleventh.', joel: 'That\'s him.', rey: 'He\'s huge. Nobody said he was huge.', pia: 'He\'s just... standing there.', you: 'That\'s him.', any: 'Is that him?' }, 2);
+  c.hush(); await c.wait(1.2);
+  c.face(z.id, p0.x, p0.y); c.shake(5, 0.3);
+  await c.wait(1.4);
+  c.move(z.id, z.x, z.y + 0.7, 1.4);
+  await line(c, sp2, { joel: 'Back up. Slow.', ines: 'Don\'t run. Nobody run.', rey: 'Okay he\'s looking. He\'s looking at us—', pia: 'Guys.', you: 'Back up. Back up.', any: 'Back up. Back up.' }, 1.4);
+  c.flash('rgba(200,30,30,0.5)', 0.5);
+  c.hush();
+  await c.black(true, 0.8);
+}
+
+// Drawing his blood. kit: with a syringe kit, or with a knife and a jar.
+export async function bloodScene(c, { state, cid, kit }) {
+  const f = state.colonists.find((q) => q.id === cid && !q.dead); if (!f || !f.map) return;
+  const party = onMap(state, f.map), mate = party.find((q) => q !== f);
+  c.map = f.map;
+  await c.black(true, 0.4);
+  c.puppet('zombie', { id: 990500, kind: 'zero', map: f.map, x: f.x + 0.75, y: f.y + 0.1, fx: 1, fy: 0, hp: 0, maxHp: 1, state: 'dormant', dead: true });
+  c.actor(f.id, { fx: 1, fy: 0, asleep: false, travel: null });
+  if (mate) c.actor(mate.id, { x: f.x - 0.5, y: f.y + 0.9, fx: 0.8, fy: -0.6, asleep: false, travel: null });
+  c.camv = { x: f.x + 0.35, y: f.y - 0.1, z: 58 };
+  c.bars(true);
+  await c.black(false, 1.2);
+  if (kit) {
+    await line(c, mate, { ines: 'Not the arm. Neck. Here, give me your hand. Here.', joel: 'Make it quick.', rey: 'He\'s not gonna move, right? Tell me he\'s not gonna—', pia: 'I\'ve got the light. Go.', any: 'Quick. Quick.' }, 1.8);
+    c.hush(); await c.wait(0.6);
+    await line(c, f, { ines: 'Okay, Mr. Brandt. Small scratch.', joel: 'Hold still.', rey: 'Sorry. Sorry, sorry, sorry.', pia: 'Ew. Okay. Ew.', you: 'Okay.', any: 'Okay. Okay.' }, 1.6);
+    c.hush();
+    await c.wait(2.4);
+  } else {
+    await line(c, mate, { ines: 'You don\'t have a kit. You\'ll cut yourself, wait—', joel: 'No kit. You sure?', rey: 'With a KNIFE? Hoy—', pia: 'Wait, with that?', any: 'With that? You sure?' }, 1.6);
+    c.hush();
+    c.strike(f.id, f.x + 0.75, f.y + 0.1); c.bleed(f.x + 0.75, f.y + 0.1); c.shake(4, 0.3);
+    await c.wait(1);
+    await c.say(who(f), 'Jar. Jar, jar, give me the—', 1.4);
+    c.hush(); await c.wait(1.6);
+  }
+  await c.say(who(f), 'Got it.', 1.4);
+  if (mate) {
+    if (mate.cast === 'joel') { c.face(mate.id, f.x - 4, f.y + 2); await c.wait(0.6); }
+    await line(c, mate, { ines: 'Cap it. Inside your shirt, keep it warm.', joel: 'Something\'s moving out there. Let\'s go.', rey: 'Don\'t drop it. Do NOT drop it.', pia: 'We actually did it. Oh my god.', any: 'Let\'s go. Now.' }, 1.8);
+  }
+  c.hush();
+  await c.black(true, 1.2);
+}
+
+// The cure: dawn at the fire, and nobody wakes up on day one.
+export async function cureScene(c, { state }) {
+  const camp = state.maps.camp, fire = camp.structs.find((s) => s.kind === 'campfire');
+  const fx = fire ? fire.tx + 0.5 : camp.w / 2, fy = fire ? fire.ty + 0.5 : camp.h / 2;
+  const al = state.colonists.filter((q) => !q.dead && q.map === 'camp');
+  const cast = (k) => al.find((q) => q.cast === k), me = al.find((q) => q.player);
+  const ines = cast('ines'), rey = cast('rey'), joel = cast('joel'), pia = cast('pia');
+  const A = START_HOUR + state.tick / HOUR, dawn = Math.ceil((A - 5) / 24) * 24 + 5;
+  const t0 = (dawn - START_HOUR) * HOUR;
+  c.map = 'camp'; c.tick = t0;
+  await c.black(true, 0.6);
+  al.forEach((q, i) => { const a = (i / Math.max(1, al.length)) * Math.PI * 2 + 0.3, r = q.player ? 1.2 : 1.6; c.actor(q.id, { x: fx + Math.cos(a) * r, y: fy + Math.sin(a) * r * 0.8, fx: -Math.cos(a), fy: -Math.sin(a), asleep: false, travel: null }); });
+  c.camv = { x: fx, y: fy, z: 46 };
+  c.bars(true);
+  await c.black(false, 1.6);
+  if (rey) { await c.say('Rey', 'So do we drink it, or—', 1.4); if (ines) { await c.say('Ines', 'It\'s a needle, Rey.', 1.2); await c.say('Rey', 'I KNOW. I know. Joke.', 1.4); } }
+  if (joel) { c.hush(); await c.wait(0.8); await c.say('Joel', 'Who goes first.', 1.6); }
+  else if (pia) { c.hush(); await c.wait(0.8); await c.say('Pia', 'Who goes first?', 1.6); }
+  c.hush(); await c.wait(1.4);
+  if (me) {
+    await c.say('You', 'Me.', 1.4);
+    const nurse = ines || al.find((q) => !q.player);
+    if (nurse) {
+      const mp = { x: fx + 1.2 * Math.cos(0.3 + (al.indexOf(me) / Math.max(1, al.length)) * Math.PI * 2), y: fy + 1.2 * 0.8 * Math.sin(0.3 + (al.indexOf(me) / Math.max(1, al.length)) * Math.PI * 2) };
+      await c.move(nurse.id, mp.x + 0.6, mp.y + 0.2, 1.4); c.face(nurse.id, mp.x, mp.y);
+      c.cam(mp.x + 0.3, mp.y, 56, 1.2);
+      await c.say(who(nurse), 'Sleeve up.', 1.2);
+      if (nurse === ines) await c.say('Ines', 'Small scratch.', 1.4);
+    }
+  }
+  c.hush(); await c.wait(2);
+  c.tween(7, (k) => { c.tick = t0 + k * HOUR * 2.2; });
+  c.cam(fx, fy - 2, 30, 7);
+  await c.wait(3.4);
+  if (rey && ines) { c.face(rey.id, fx, fy - 12); await c.say('Rey', 'Ate. Ate, look.', 1.6); c.face(ines.id, fx, fy - 12); await c.say('Ines', '...I see it.', 1.8); }
+  else if (al.find((q) => !q.player)) { const q = al.find((x) => !x.player); c.face(q.id, fx, fy - 12); await c.say(who(q), 'You can see the road.', 2); }
+  c.hush();
+  await c.wait(2);
+  const d = Math.floor((START_HOUR * HOUR + c.tick) / (HOUR * 24)) + 1;
+  await c.card(`Day ${d}`, '', 3);
+  await c.black(true, 1.6);
 }

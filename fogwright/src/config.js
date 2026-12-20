@@ -217,6 +217,7 @@ export const PLACES = {
   hospital: { name: "St. Bram's hospital", at: "St. Bram's", icon: 'hospital', x: 90, y: 48, hours: 4, zombies: 12, danger: 3, loot: 'Medicine, bandages, gadgets, patient records' },
   quarantine: { name: 'Kessel quarantine station', at: 'Kessel station', icon: 'quarantine', x: 12, y: 8, hours: 6, zombies: 12, danger: 5, loot: 'Patient zero, lab supplies' },
   checkpoint: { name: 'Army checkpoint', at: 'the army checkpoint', icon: 'checkpoint', x: 84, y: 16, hours: 5, zombies: 12, danger: 4, loot: 'Rifles, ammo, armor, rations' },
+  relay: { name: 'Ridge Road relay tower', at: 'the relay tower', icon: 'relay', x: 62, y: 52, hours: 3, zombies: 4, danger: 2, loot: 'A radio room, whatever Varga kept' },
   police: { name: 'Police station', at: 'the police station', icon: 'police', x: 46, y: 14, hours: 4, zombies: 10, danger: 3, loot: 'Guns, ammo, vests, helmets' },
 };
 export const CAMP_POS = { x: 48, y: 84 };
@@ -228,6 +229,7 @@ export const LOOT = {
   farm: [['veg', 7, 2, 4], ['wood', 3, 3, 5], ['oldclothes', 1.5, 1, 2], ['furniture', 1, 1, 2], ['cans', 2, 1, 2], ['overalls', 1.4], ['axe', 1], ['beanie', 1], ['shotgun', 0.25], ['ammo', 0.6, 2, 5]],
   pharmacy: [['bandage', 6, 1, 3], ['medicine', 4, 1, 2], ['cloth', 1.5, 1, 2], ['cans', 3, 1, 2], ['hoodie', 0.8], ['gadgets', 1.5, 1, 2], ['cap', 0.6]],
   hospital: [['medicine', 4, 1, 2], ['bandage', 5, 1, 3], ['gadgets', 3, 1, 2], ['oldclothes', 2, 1, 2], ['cloth', 2, 1, 2], ['cans', 1.5, 1, 2], ['hoodie', 0.6]],
+  relay: [['medicine', 3, 1, 2], ['gadgets', 3, 1, 2], ['cans', 2, 1, 2], ['bandage', 1.5, 1, 2]],
   quarantine: [['medicine', 4, 1, 2], ['gadgets', 3, 1, 3], ['ammo', 2, 3, 6], ['vest', 1], ['helmet', 1], ['bandage', 2, 1, 2]],
   checkpoint: [['ammo', 5, 5, 10], ['cans', 4, 2, 4], ['medicine', 2, 1, 2], ['bandage', 2, 2, 3], ['vest', 1.6], ['helmet', 1.6], ['shotgun', 0.8], ['pistol', 1], ['carparts', 2, 1, 3], ['cloth', 1, 2, 3]],
   police: [['ammo', 5, 4, 8], ['medicine', 0.8, 1, 1], ['pistol', 1.6], ['vest', 1.6], ['helmet', 1.4], ['baton', 1.6], ['shotgun', 0.6], ['bandage', 1.5, 1, 2], ['cans', 1.5, 1, 2], ['gadgets', 1, 1, 2]],

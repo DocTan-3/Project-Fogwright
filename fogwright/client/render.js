@@ -754,7 +754,7 @@ export function makeRenderer(canvas) {
       circle(hx - p.ca * r * 0.2 - r * 0.1, hy - p.sa * r * 0.2 - r * 0.12, r * 0.12, shade(c.hair, 0.25));
     }
     // squad dot
-    if (c.squad) { const sq = state.squads.find((s2) => s2.id === c.squad); circle(x + r * 0.95, y - r * 0.95, Math.max(3, T * 0.08), '#1b2027'); circle(x + r * 0.95, y - r * 0.95, Math.max(2.2, T * 0.06), sq.color); }
+    if (c.squad) { const sq = state.squads.find((s2) => s2.id === c.squad); if (sq) circle(x + r * 0.95, y - r * 0.95, Math.max(3, T * 0.08), '#1b2027'); if (sq) circle(x + r * 0.95, y - r * 0.95, Math.max(2.2, T * 0.06), sq.color); }
     // status badges over the head: what is wrong, at a glance
     const now2 = state.tick;
     const badges = [];

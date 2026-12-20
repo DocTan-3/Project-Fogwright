@@ -9,7 +9,7 @@ import { armsOk, legsOk, hourOf, dayOf, isNight, fogOf, packUsed, packCap, place
 import { makeRenderer, drawAvatar, icon } from './render.js';
 import { ico, icoImg, CARD_ICON } from './icons.js';
 import { createCinema } from './cinema.js';
-import { deathScene, youDieScene, prologue, campIntro, joelScene, piaScene } from './scenes.js';
+import { deathScene, youDieScene, prologue, campIntro, joelScene, piaScene, towerScene, checkpointScene, zeroScene, bloodScene, cureScene } from './scenes.js';
 import { generateSite } from '../src/gen.js';
 
 const SAVE_KEY = 'fogwright.save.v1';
@@ -312,7 +312,7 @@ function endingScreen() {
   const m = loopMeta(), al = state.colonists.filter((c) => !c.dead);
   setLoopMeta({ loop: 0, keepsakes: [], echo: null, memories: [], fates: {}, seed: null, checkpoint: null, cpAct: 0, cured: (m.cured || 0) + 1, endings: m.endings || [] });
   overlay(`<h1>${ico('cure', 30)} You broke the loop</h1>
-    <p>The serum turns clear in the vial. ${al.length} survivor${al.length === 1 ? '' : 's'} watch the Fog thin at dawn, and for the first time, tomorrow is a different day.</p>
+    <p>${al.length === 1 ? 'Just you at the fire when it gets light.' : `${al.length} of you at the fire when it gets light.`} The Fog is still out there, thinner. You fall asleep sitting up, and you wake up on the next day.</p>
     <p>It took ${m.loop + 1} ${m.loop ? 'lives' : 'life'} to get here.</p>
     ${runStats()}
     <div class="row"><button class="primary" data-act="new">Start a new story</button></div>`);
@@ -340,10 +340,14 @@ function onEvents(events) {
       if (e.id === 'joel' && cast('joel') && cast('ines')) playScene((c) => joelScene(c, { state, joel: cast('joel'), ines: cast('ines'), rey: cast('rey'), gentle: e.gentle }));
       const pia = state.colonists.find((c) => c.cast === 'pia');
       if (e.id === 'pia' && pia) playScene((c) => piaScene(c, { state, pia, ines: cast('ines'), stays: e.stays }));
+      if (e.id === 'tower') playScene((c) => towerScene(c, { state }));
+      if (e.id === 'checkpoint') playScene((c) => checkpointScene(c, { state, cid: e.cid }));
+      if (e.id === 'zero') playScene((c) => zeroScene(c, { state }));
+      if (e.id === 'blood') playScene((c) => bloodScene(c, { state, cid: e.cid, kit: e.kit }));
     }
     if (e.type === 'act') { const mm = loopMeta(); if ((e.act || 0) > (mm.cpAct || 0)) { setLoopMeta({ ...mm, checkpoint: serialize(state), cpAct: e.act, keepsakes: [] }); toast(`Act ${['I', 'II', 'III', 'IV'][e.act]} begins. If everyone dies, you will wake here.`, 'good', null); } }
     if (e.type === 'memory') { const mm = loopMeta(); setLoopMeta({ ...mm, memories: [...new Set([...(mm.memories || []), e.id])] }); toast(`${MEMORY_TEXT[e.id] || ''} You will remember this.`, 'warn', null); }
-    if (e.type === 'cured') setTimeout(() => { setSpeed(0); endingScreen(); }, 600);
+    if (e.type === 'cured') { setSpeed(0); playScene((c) => cureScene(c, { state })).then(() => endingScreen()); }
     if (e.type === 'decision') { decKey = ''; renderDecision(); }
   }
   const h = Math.floor(state.tick / (HOUR * 2));
@@ -1157,7 +1161,7 @@ if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
 resize();
 requestAnimationFrame(frame);
 // debug hooks for tests
-window.__fog = { get state() { return state; }, set state(s) { state = s; }, view, setSpeed, newGame, send, openSheet };
+window.__fog = { get state() { return state; }, set state(s) { state = s; }, view, setSpeed, newGame, send, openSheet, events: (ev) => onEvents(ev) };
 const params = new URLSearchParams(location.search);
 if (params.get('seed')) { newGame(params.get('seed')); }
 else title();

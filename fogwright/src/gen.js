@@ -341,6 +341,20 @@ export function generateSite(seed, type) {
     addNode(map, 'wreck', cx + 8, 25, { amt: 10, rot: 0.2, color: '#56603f' });
     for (const room of rooms) if (room !== deep) zs.push({ x: (room.x0 + room.x1) / 2 + 0.5, y: (room.y0 + room.y1) / 2 + 0.5, dormant: true, cop: true });
     for (let i = 0; i < 4; i++) zs.push({ x: 6 + i * 6 + 0.5, y: 24.5, dormant: true, cop: true });
+  } else if (type === 'relay') {
+    // Varga's radio room at the foot of a mast: one room, chained from inside
+    const bx = cx - 5, by = 9, bw = 10, bh = 8;
+    building(map, r, bx, by, bw, bh, { splits: 0, doors: 1, floor: GROUND.tile });
+    rects.push([bx, by, bw, bh]);
+    furnish(map, r, roomsOf(map, bx, by, bw, bh), ['Supply locker', 'Medicine box'], table, [1, 2]);
+    map.props = map.props || [];
+    const dx = bx + bw / 2, dy = by + 1.6;
+    map.props.push({ k: 'desk', x: dx, y: dy }, { k: 'monitor', x: dx + 0.6, y: dy - 0.3, side: 1 }, { k: 'chair', x: dx, y: dy + 0.9 }, { k: 'light', x: dx, y: by + bh / 2, r: 3.4 });
+    map.indoorLights = true;
+    map.vargaAt = { x: dx, y: dy + 0.95 };
+    for (let y = by + 1; y < by + 4; y++) for (let x = bx + bw + 2; x < bx + bw + 4; x++) map.tiles[idx(map, x, y)] = ROCK; // the mast's footing
+    roadUp(map, cx, 29, by + bh, 1, GROUND.dirt);
+    addNode(map, 'wreck', cx - 6, 24, { amt: 7, rot: 0.6 });
   } else if (type === 'checkpoint') {
     for (let y = 14; y < 30; y++) for (let x = 4; x < W - 4; x++) map.floor[idx(map, x, y)] = GROUND.dirt;
     const tents = [[5, 6], [cx - 3, 4], [W - 12, 6], [6, 18]];

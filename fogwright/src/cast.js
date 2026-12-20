@@ -14,28 +14,28 @@ export const CAST = {
     was: 'A police sergeant for twenty-two years. He ran the shelter at St. Ana\'s school gym in the first week.',
     lost: 'Nobody, he says. He doesn\'t talk about the shelter.',
     carries: 'A ring of keys to a gym that isn\'t there anymore.',
-    want: 'To keep one door shut that should stay shut. And one day, to be forgiven.',
+    want: 'To keep one door shut. He won\'t say which.',
   },
   ines: {
     name: 'Ines Santos', he: 'she', him: 'her', his: 'her', trait: 'hardworker',
     stats: { str: 4, agi: 5, grit: 6, wits: 6, care: 9 }, skin: SKIN[1], hair: HAIR[0], hairStyle: 2, shirt: SHIRT[5], fav: 'practical', gear: ['raincoat'],
     was: 'A night-shift nurse at St. Bram\'s. She was on shift when the evacuation buses left.',
-    lost: 'Her son Paolo, seven. He was sent to the shelter at St. Ana\'s school. She never found him.',
+    lost: 'Her son Paolo, seven. His yaya took him to the shelter at St. Ana\'s school. Ines got there two days late.',
     carries: 'A dinosaur sticker Paolo stuck on her phone. The phone is dead. She keeps it anyway.',
-    want: 'To keep somebody alive. Anybody. This time.',
+    want: 'To get somebody all the way through this. Anybody.',
   },
   rey: {
     name: 'Rey Santos', he: 'he', him: 'him', his: 'his', trait: 'quick',
     stats: { str: 6, agi: 9, grit: 4, wits: 5, care: 5 }, skin: SKIN[1], hair: HAIR[5], hairStyle: 1, shirt: SHIRT[1], fav: 'cozy', gear: ['hoodie', 'bat'],
-    was: 'A delivery rider, Ines\'s little brother. He jokes when things are bad. Things are always bad now.',
-    lost: 'His bike, his phone, his friends. He says the bike hurts most. It doesn\'t.',
+    was: 'A delivery rider. Ines\'s little brother, and he never lets her forget it. Cracks jokes at the worst times, on purpose.',
+    lost: 'His bike, his phone, his barkada from the depot. If you ask, he talks about the bike.',
     carries: 'The key to a motorbike that is a wreck somewhere on the coast road.',
     want: 'To make his sister laugh again, once.',
   },
   pia: {
     name: 'Pia Okafor', he: 'she', him: 'her', his: 'her', trait: 'nightowl',
     stats: { str: 3, agi: 7, grit: 5, wits: 8, care: 6 }, skin: SKIN[4], hair: HAIR[0], hairStyle: 2, shirt: SHIRT[4], fav: 'cozy', gear: ['hoodie'],
-    was: 'Sixteen. A student. She wanted to be a vet. She has been alone for nineteen days.',
+    was: 'Sixteen. Year eleven. Wanted to be a vet. Nineteen days on her own before she found you.',
     lost: 'Her mother, at the pharmacy, on day four. Pia hid in the stockroom and listened.',
     carries: 'A school ID with her mother\'s phone number written on the back, in case.',
     want: 'For someone to tell her it wasn\'t her fault.',
@@ -168,13 +168,13 @@ export function grieve(state, dead, how) {
 }
 function grief(o, d, depth, how) {
   const n = fn(d);
-  if (o.cast === 'ines' && d.cast === 'rey') return 'Rey is gone. I keep making two portions. I keep making two portions.';
-  if (o.cast === 'rey' && d.cast === 'ines') return `Ate is gone. She'd tell me to eat. I'm not hungry. I'm not anything.`;
-  if (o.cast === 'ines' && d.cast === 'pia') return 'I held her the way I should have held Paolo. It wasn\'t enough. It is never enough.';
-  if (o.cast === 'joel' && d.cast === 'ines') return 'She never forgave me. Or she did, and never said. I don\'t know which is worse.';
-  if (depth >= 50) return `${n} is gone. I don't know how to be here without ${d.pro ? d.pro.him : 'them'}.`;
-  if (depth >= 20) return `We lost ${n} today${how ? ', ' + how : ''}. Nobody talked at dinner.`;
-  return `${n} died. I didn't know ${d.pro ? d.pro.him : 'them'} well enough. I should have.`;
+  if (o.cast === 'ines' && d.cast === 'rey') return 'Made two portions again. Rey\'s is still in the pot. Hoy, Rey. Hoy.';
+  if (o.cast === 'rey' && d.cast === 'ines') return `Ate would yell at me to eat. So. Ate a bit. For her. Threw it up.`;
+  if (o.cast === 'ines' && d.cast === 'pia') return 'Held her till she stopped. She asked if her mum would be there. I said yes, anak, of course. Of course.';
+  if (o.cast === 'joel' && d.cast === 'ines') return 'Dug for her. Rey wouldn\'t let me near. Fair. Dug anyway, after.';
+  if (depth >= 50) return `${n}'s blanket is still folded where ${d.pro ? d.pro.he : 'they'} left it. Nobody's touched it.`;
+  if (depth >= 20) return `${n} today${how ? ', ' + how : ''}. Quiet at dinner. Someone dropped a spoon and we all jumped.`;
+  return `${n} died. Don't even know where ${d.pro ? d.pro.he : 'they'} were from.`;
 }
 
 // Last words: written for the cast, by who they are and who is left.
@@ -182,20 +182,20 @@ export function lastWords(state, d) {
   const alive = (id) => state.colonists.find((c) => c.cast === id && !c.dead);
   const st = state.dec && state.dec.stories;
   if (d.cast === 'ines') {
-    if (alive('rey')) return '"Rey. Eat something. Promise me. Promise me you\'ll..."';
-    if (alive('pia')) return '"Pia, don\'t look. Don\'t look, anak."';
-    return '"Paolo? Wait for Mama. I\'m coming."';
+    if (alive('rey')) return '"Rey. Hoy. Look at me. You eat, okay? You eat—"';
+    if (alive('pia')) return '"Don\'t look, anak. Pia. Eyes on me. Good girl."';
+    return '"Paolo? Anak, sandali lang. Mama\'s coming, wait—"';
   }
   if (d.cast === 'rey') {
-    if (alive('ines')) return '"Hey. Ate. Don\'t cry, it\'s ugly when you cry." He tries to laugh.';
-    return '"Guess I\'m the one who\'s late this time."';
+    if (alive('ines')) return '"Ate. Ate, stop, your face. You\'re so ugly when you—" He tries to laugh and it comes out wrong.';
+    return '"Ha. Late again. Ate\'s gonna kill me."';
   }
   if (d.cast === 'joel') {
-    if (st && st.joel && st.joel.stage === 'told' && alive('ines')) return '"Tell her I tried to open the door. Tell her I tried."';
-    return '"Keep the door shut. Whatever you hear out there, keep it shut."';
+    if (st && st.joel && st.joel.stage === 'told' && alive('ines')) return '"The door. I had my hand on it. Tell her I had my hand on—"';
+    return '"Don\'t open it. Whatever they say out there. Don\'t—"';
   }
-  if (d.cast === 'pia') return '"Is it bad? It doesn\'t hurt. That\'s bad, right?"';
-  return randPick(state.rng, ['"Don\'t let me come back."', '"Tell them I was brave. Lie if you have to."', '"It\'s warm. Why is it warm?"', '"I can see the sun. Can you see it?"']);
+  if (d.cast === 'pia') return '"Is it bad? It doesn\'t hurt. That\'s bad. That\'s bad, isn\'t it."';
+  return randPick(state.rng, ['"Don\'t let me— not like them. Okay? Okay."', '"My bag. There\'s a letter in— no. Doesn\'t matter."', '"Why\'s it warm? It\'s so warm."', '"Is it morning? Feels like morning."']);
 }
 
 // hourly: shared hardship slowly ties people together, grief fades, broken hearts break
@@ -203,7 +203,7 @@ export function updateBonds(state) {
   if (state.tick % HOUR !== 0) return;
   const al = state.colonists.filter((c) => !c.dead);
   for (const c of al) {
-    if (c.grief && state.tick > c.grief.until) { c.grief = null; write(state, c, 'Ate a full meal today. Felt guilty about it after.'); }
+    if (c.grief && state.tick > c.grief.until) { c.grief = null; write(state, c, 'Ate a whole bowl today. Didn\'t notice till it was empty.'); }
     if (c.grief && !c.player && !c.grief.asked && c.mood < 18 && c.grief.depth >= 50 && state.dec) { c.grief.asked = true; state.dec.raised.push({ id: 'breaking', p: { cid: c.id, name: fn(c), of: c.grief.name } }); }
   }
 }

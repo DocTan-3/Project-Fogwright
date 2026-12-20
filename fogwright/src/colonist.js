@@ -858,6 +858,15 @@ export function spawnZero(state) {
   if (!m || m.zeroSpawned || !m.zeroAt) return;
   m.zeroSpawned = true;
   spawnZombie(state, 'quarantine', m.zeroAt.x, m.zeroAt.y, { state: 'dormant', hp: ZERO.hp, armor: ZERO.armor, speed: ZERO.speed, kind: 'zero', name: 'Patient zero' });
+  zeroScene(state);
+}
+// the doors open on him once the whole party is inside, not while half of it is still on the road
+function zeroScene(state) {
+  const m = state.maps.quarantine;
+  if (!m || !m.zeroSpawned || m.zeroShown) return;
+  if (!state.colonists.some((c) => !c.dead && c.map === 'quarantine') || state.colonists.some((c) => !c.dead && c.travel && c.travel.to === 'quarantine')) return;
+  m.zeroShown = true;
+  state.events.push({ type: 'scene', id: 'zero' });
 }
 
 export function completeStruct(state, map, s) {
@@ -986,6 +995,9 @@ function arrive(state, c, dest) {
     if (dest === 'quarantine' && state.dec && !state.maps.quarantine.zeroSpawned && !state.maps.quarantine.sealedAsked) { state.maps.quarantine.sealedAsked = true; state.dec.raised.push({ id: 'sealed', p: {} }); }
     if (!state.colonists.some((o) => o !== c && !o.dead && o.squad === c.squad && o.travel && o.travel.to === dest)) {
       log(state, `${partyName(state, c)} reached ${PLACES[dest].at}.`, 'info', dest);
+      const tw = state.dec && state.dec.stories.tower;
+      if (dest === 'relay' && tw && !tw.done && !tw.asked) { tw.asked = true; state.dec.raised.push({ id: 'vargaDead', p: { cid: c.id, name: c.name.split(' ')[0] } }); }
+      if (dest === 'quarantine') zeroScene(state);
     }
   }
 }
