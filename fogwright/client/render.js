@@ -453,6 +453,19 @@ export function makeRenderer(canvas) {
       ctx.fillStyle = '#4f8fb0'; roundRect(x + T * 0.1, y + T * 0.12, T * 0.8, T * 0.68, T * 0.08); ctx.fill();
       ctx.fillStyle = '#e9f2f7'; roundRect(x + T * 0.1, y + T * 0.12, T * 0.8, T * 0.24, T * 0.08); ctx.fill();
       ctx.fillStyle = '#c4d3dc'; ctx.fillRect(x + T * 0.36, y + T * 0.3, T * 0.28, T * 0.06);
+    } else if (s.kind === 'garden') {
+      ctx.fillStyle = '#5a3d26'; roundRect(x + T * 0.06, y + T * 0.08, T * 0.88, T * 0.86, T * 0.1); ctx.fill();
+      ctx.fillStyle = '#6e4b2f'; for (let i = 0; i < 3; i++) ctx.fillRect(x + T * 0.12, y + T * (0.18 + i * 0.27), T * 0.76, T * 0.12);
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const px = x + T * (0.24 + j * 0.26), py = y + T * (0.22 + i * 0.27), sw = Math.sin(now * 1.5 + i + j) * T * 0.015; circle(px + sw, py, T * 0.08, '#6fb257'); circle(px + sw - T * 0.03, py - T * 0.03, T * 0.035, '#9ad47e'); }
+    } else if (s.kind === 'tower') {
+      ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(x + T * 0.62, y + T * 0.66, T * 0.5, T * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#5e4128'; ctx.lineWidth = Math.max(1.5, T * 0.07);
+      for (const [a, b] of [[0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]]) { ctx.beginPath(); ctx.moveTo(x + T * a, y + T * b); ctx.lineTo(x + T * 0.5, y + T * 0.5); ctx.stroke(); }
+      ctx.fillStyle = '#a8743f'; roundRect(x + T * 0.14, y + T * 0.08, T * 0.72, T * 0.72, T * 0.06); ctx.fill();
+      ctx.strokeStyle = OUTLINE; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#c08a55'; ctx.fillRect(x + T * 0.2, y + T * 0.14, T * 0.6, T * 0.6);
+      ctx.strokeStyle = 'rgba(80,55,30,0.6)'; ctx.lineWidth = 1; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x + T * 0.2, y + T * (0.14 + i * 0.15)); ctx.lineTo(x + T * 0.8, y + T * (0.14 + i * 0.15)); ctx.stroke(); }
+      circle(x + T * 0.5, y + T * 0.44, T * 0.08, '#ffd36b');
     } else if (s.kind === 'stockpile') {
       ctx.strokeStyle = 'rgba(232,176,74,0.6)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
       ctx.strokeRect(x - T + 2, y - T + 2, T * 3 - 4, T * 3 - 4); ctx.setLineDash([]);
@@ -578,6 +591,11 @@ export function makeRenderer(canvas) {
   }
 
   function drawZombie(z, x, y, T, now, sel, mv = 0, atkA = 0) {
+    const zero = z.kind === 'zero';
+    if (zero) {
+      T *= 1.45; // patient zero: bigger, in a hospital gown, with a sick red haze
+      if (!z.dead) { const g = ctx.createRadialGradient(x, y, 0, x, y, T * 0.9); g.addColorStop(0, 'rgba(200,40,40,0.28)'); g.addColorStop(1, 'rgba(200,40,40,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, T * 0.9, 0, Math.PI * 2); ctx.fill(); }
+    }
     const r = T * 0.3;
     if (z.dead) {
       ctx.fillStyle = 'rgba(80,30,30,0.45)'; ctx.beginPath(); ctx.ellipse(x, y, r * 1.3, r * 0.8, 0.4, 0, Math.PI * 2); ctx.fill();
@@ -586,11 +604,12 @@ export function makeRenderer(canvas) {
       return;
     }
     const ang = Math.atan2(z.fy, z.fx) + Math.sin(now * 2.2 + z.id) * 0.12;
-    const body = z.kind === 'cop' ? '#33415a' : z.kind === 'turned' ? (z.color || '#6f7d62') : ['#6f7d62', '#6a5f55', '#5d6878', '#7a6a4f'][z.id % 4];
+    const body = zero ? '#d9d4c7' : z.kind === 'cop' ? '#33415a' : z.kind === 'turned' ? (z.color || '#6f7d62') : ['#6f7d62', '#6a5f55', '#5d6878', '#7a6a4f'][z.id % 4];
     const p = person(x, y, T, ang, { mv: mv || z.state === 'wander' ? 1 : 0, phase: now * (z.state === 'hunt' ? 7 : 3.5) + z.id, atk: atkA, body, skin: '#9aa785', shoe: '#3a3530', reach: true });
     // torn clothes and wounds
     ctx.fillStyle = 'rgba(90,25,25,0.55)'; circle(x - p.sa * r * 0.3 + p.ca * r * 0.1, y + p.ca * r * 0.3 + p.sa * r * 0.1, r * 0.14, 'rgba(110,30,30,0.6)');
     circle(p.hx - p.ca * r * 0.15, p.hy - p.sa * r * 0.15, r * 0.3, 'rgba(70,80,60,0.45)');
+    if (zero) { ctx.strokeStyle = '#9fb7c9'; ctx.lineWidth = Math.max(1, T * 0.03); ctx.beginPath(); ctx.moveTo(x - p.sa * r * 0.6, y + p.ca * r * 0.6); ctx.lineTo(x + p.sa * r * 0.6, y - p.ca * r * 0.6); ctx.stroke(); }
     if (z.kind === 'cop') { ctx.beginPath(); ctx.arc(p.hx - p.ca * r * 0.08, p.hy - p.sa * r * 0.08, r * 0.46, 0, Math.PI * 2); ctx.fillStyle = '#1f2836'; ctx.fill(); }
     if (z.state === 'hunt') { for (const sg of [0.4, -0.4]) circle(p.hx + Math.cos(ang + sg) * r * 0.3, p.hy + Math.sin(ang + sg) * r * 0.3, Math.max(1, r * 0.1), '#ff5a4a'); }
     else { for (const sg of [0.4, -0.4]) circle(p.hx + Math.cos(ang + sg) * r * 0.3, p.hy + Math.sin(ang + sg) * r * 0.3, Math.max(0.8, r * 0.07), '#2a2f25'); }
@@ -677,7 +696,7 @@ function bodyColor(kind, shirt) {
 }
 
 export function icon(kind) {
-  return { wall: '🧱', door: '🚪', campfire: '🔥', torch: '🕯️', bed: '🛏️', workbench: '🛠️', salvage: '🪚', stockpile: '📦', rwall: '🧱', trap: '📌', coolbox: '🧊' }[kind] || '?';
+  return { wall: '🧱', door: '🚪', campfire: '🔥', torch: '🕯️', bed: '🛏️', workbench: '🛠️', salvage: '🪚', stockpile: '📦', rwall: '🧱', trap: '📌', coolbox: '🧊', garden: '🌱', tower: '🗼' }[kind] || '?';
 }
 
 function makeFogSprite() {

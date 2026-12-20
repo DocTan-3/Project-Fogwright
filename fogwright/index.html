@@ -66,7 +66,7 @@
   #sheet .row { margin: 5px 0 0; }
   #sheet { background: var(--panel); border-top: 1px solid var(--line); max-height: 52vh; overflow-y: auto; z-index: 3; display: none; padding: 10px 12px 12px; }
   #sheet.open { display: block; }
-  #nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px 8px calc(6px + var(--safe-b)); background: var(--panel); border-top: 1px solid var(--line); z-index: 3; }
+  #nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 6px 8px calc(6px + var(--safe-b)); background: var(--panel); border-top: 1px solid var(--line); z-index: 3; }
   #nav button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0; font-size: 12px; border-radius: 12px; }
   #nav button b { font-size: 19px; line-height: 1.1; font-weight: 400; }
   h3 { margin: 0 0 6px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
@@ -132,6 +132,30 @@
   #decision .con { color: #f0938a; }
   #decision .dskip { display: block; width: 100%; background: none; border: 1px dashed #4a5563; border-radius: 12px; padding: 9px 12px; color: #aab3bd; font-size: 13px; text-align: left; }
   #decision .dskip b { color: #dfe4ea; }
+  .ico { display: inline-block; vertical-align: -3px; flex: none; }
+  #objective { display: flex; align-items: center; gap: 6px; padding: 4px 10px; background: #1a1f27; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--dim); z-index: 3; overflow: hidden; }
+  .banner.storyb { background: #2a2340; border-color: #4a3d6e; }
+  #objective b { color: #c9a8ff; white-space: nowrap; }
+  #objective span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  #objective i { font-style: normal; color: #9ab0d9; display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+  #tlabel { display: flex; align-items: center; gap: 4px; }
+  #decision .dhead { display: flex; align-items: center; gap: 10px; margin: 2px 0 6px; }
+  #decision .dhead h2 { margin: 0; }
+  #decision .dhead .ico.big { background: #2f3844; border-radius: 12px; padding: 5px; box-sizing: content-box; width: 30px; height: 30px; }
+  #decision .dopt b .ico { vertical-align: -2px; }
+  #decision .chiprow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 5px; }
+  #decision .clab { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; color: #aab3bd; text-transform: uppercase; letter-spacing: 0.04em; margin-right: 2px; }
+  #decision .chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px 2px 4px; border-radius: 10px; font-size: 13px; font-weight: 700; background: #1d232b; border: 1px solid #3f4a58; }
+  #decision .chip.lose { color: #f0938a; border-color: #6a3c3a; }
+  #decision .chip.gain { color: #8fd18f; border-color: #3c5e3e; }
+  #decision .chip.uses { color: #e8c37a; border-color: #5e5034; }
+  #decision .chip.short { background: #4a2523; }
+  #decision .dopt.locked { opacity: 0.55; background: #252b33; border-style: dashed; cursor: not-allowed; }
+  #decision .dopt.locked:active { background: #252b33; }
+  #decision .lockwhy { display: block; margin-top: 4px; font-size: 12px; font-weight: 700; color: #e8b04a; }
+  #decision .dskip .ico { vertical-align: -2px; }
+  .stocktab span .ico { margin-right: 4px; }
+  #nav button b .ico { width: 22px; height: 22px; }
   #world { position: absolute; inset: 0; background: #20262e; z-index: 4; display: none; flex-direction: column; }
   #world.open { display: flex; }
   #world canvas { flex: 1; width: 100%; touch-action: none; }
@@ -154,6 +178,7 @@
     </div>
   </div>
   <div id="timer"><span id="tlabel">Next decision</span><div id="tbar"><i></i></div><button id="tnow">Now ▶</button></div>
+  <div id="objective"></div>
   <div id="where"></div>
   <div id="stage">
     <canvas id="view"></canvas>
@@ -166,9 +191,9 @@
   <div id="sheet"></div>
   <div id="people"></div>
   <div id="nav">
-    <button data-nav="people"><b>👥</b>People</button>
-    <button data-nav="world"><b>🗺️</b>World</button>
-    <button data-nav="camp"><b>📦</b>Camp</button>
+    <button data-nav="people"><b class="ni" data-ico="people">👥</b>People</button>
+    <button data-nav="world"><b class="ni" data-ico="world">🗺️</b>World</button>
+    <button data-nav="camp"><b class="ni" data-ico="camp">📦</b>Camp</button>
   </div>
 </div>
 <div id="decision"></div>

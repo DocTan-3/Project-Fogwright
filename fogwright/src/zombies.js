@@ -90,7 +90,7 @@ export function updateZombies(state) {
         if (z.cd <= 0) {
           z.cd = ZOMBIE.cd;
           state.events.push({ type: 'swipe', id: z.id, map: mapId, x: z.x, y: z.y });
-          if (rand(state.rng) < 0.65) hurtColonist(state, near, ZOMBIE.dmg * (z.kind === 'turned' ? 1.2 : 1), z);
+          if (rand(state.rng) < 0.65) hurtColonist(state, near, z.kind === 'zero' ? 13 : ZOMBIE.dmg * (z.kind === 'turned' ? 1.2 : 1), z);
         }
         continue;
       }
@@ -162,5 +162,10 @@ export function hurtZombie(state, z, dmg, by) {
     state.stats.kills++;
     if (by) by.kills = (by.kills || 0) + 1;
     state.events.push({ type: 'zkill', map: z.map, x: z.x, y: z.y });
+    if (z.kind === 'zero') {
+      const m = state.maps[z.map];
+      m.nodes.push({ id: m.nextId++, kind: 'body', tx: Math.floor(z.x), ty: Math.floor(z.y), x: z.x, y: z.y, name: 'Patient zero', loot: [{ story: 'blood' }], searched: false, color: '#d9d4c7' });
+      log(state, 'Patient zero is down. Someone needs to get to the body.', 'good', z.map);
+    }
   }
 }

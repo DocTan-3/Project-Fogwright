@@ -43,6 +43,19 @@ Add `?seed=anything` to the URL to start a fresh game on a fixed seed.
 - **Controls:** tap to select, tap to send, tap again or ✕ Deselect to let go, the survivor card stays compact (More ▲ opens body, stats and gear), drag to look around, pinch to zoom, drag to paint wall lines, pause and 1x to 3x speed. Bottom bar for People, Build, World and Camp.
 - **Save:** autosaves to the browser every two game hours, at dawn and when the tab is hidden.
 
+## The story and the loop
+
+The run has a goal in four acts: hear Dr. Varga on the radio, find patient zero's file at St. Bram's
+hospital, reach the Kessel quarantine station (an army keycard from the checkpoint opens the lab,
+or break the doors and face the noise), kill patient zero and draw his blood, then research the cure
+at the workbench. When everyone dies you wake on day 1 again with every keepsake you found
+(frequency, file, keycard, blood), and sometimes a weapon from the last loop. Keepsakes open the
+story from the start, so each loop goes further. Making the cure breaks the loop.
+
+Decision options show what you lose (paid now), what you gain, and what a plan will use over time.
+Options you can't pay for, or that need a keepsake you don't hold, are locked and say why.
+Icons live in `client/icons.js` (flat SVG, 24×24).
+
 ## Code
 
 | Path | What it is |

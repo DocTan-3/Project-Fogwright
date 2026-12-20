@@ -34,7 +34,7 @@ export function createGame(opts = {}) {
     v: SAVE_VERSION, seed, tick: 0, rng: makeRng(`game:${seed}`), nextId: 1,
     maps: { camp: generateCamp(seed) },
     colonists: [], zombies: [], squads: [{ id: 1, name: 'Alpha', color: '#e8b04a' }, { id: 2, name: 'Bravo', color: '#5fb3d9' }],
-    stock: { wood: 12, scrap: 4, cans: 8, meal: 0, veg: 0, bandage: 2, medicine: 0, cloth: 2, ammo: 0, bolts: 0, gadgets: 2, oldclothes: 1, furniture: 0, carparts: 0 },
+    stock: { wood: 12, scrap: 4, cans: 8, meal: 0, veg: 0, bandage: 2, medicine: 0, cloth: 2, ammo: 0, bolts: 0, gadgets: 2, oldclothes: 1, furniture: 0, carparts: 0, syringe: 0 },
     research: { current: null, progress: 0, done: [] }, spoil: { veg: 0, meal: 0 },
     gear: [], targets: { ...DEFAULT_TARGETS }, keep: {}, rules: { comeHomeHurt: true, homeBeforeDark: true },
     log: [], events: [], noises: [], alarm: {}, nightsSurvived: 0, won: false, over: null,
@@ -55,7 +55,11 @@ export function createGame(opts = {}) {
     if (i === 1) giveGear(state, c, 'bat');
   });
   state.gear.push({ uid: state.nextId++, kind: 'beanie' }, { uid: state.nextId++, kind: 'cap' });
+  for (const k of Object.keys(RES)) if (state.stock[k] === undefined) state.stock[k] = 0;
   setupDirector(state);
+  state.story = { loop: opts.loop || 0, items: [...(opts.keepsakes || [])], found: [], echo: opts.echo || null };
+  // a piece of the last loop: sometimes you wake with something in hand
+  if (opts.echo && GEAR[opts.echo]) state.gear.push({ uid: state.nextId++, kind: opts.echo });
   setupDecisions(state);
   log(state, 'Day 1. Three survivors, a fire and a few cans. The Fog comes back every night.', 'info', 'camp');
   return state;
@@ -87,15 +91,11 @@ export function step(state, cmds = []) {
     state.nightsSurvived++;
     state.events.push({ type: 'dawn', n: state.nightsSurvived });
     const alive = state.colonists.filter((c) => !c.dead).length;
-    if (state.nightsSurvived >= GOAL_NIGHTS && !state.won) {
-      state.won = true;
-      log(state, `Dawn. ${GOAL_NIGHTS} nights survived with ${alive} of the group alive. You can keep going.`, 'good', 'camp');
-      state.events.push({ type: 'won' });
-    } else log(state, `Dawn of day ${dayOf(state)}. Night ${state.nightsSurvived} survived. The Fog pulls back.`, 'good', 'camp');
+    log(state, `Dawn of day ${dayOf(state)}. Night ${state.nightsSurvived} survived. The Fog pulls back.`, 'good', 'camp');
     // daylight sends the dead on the camp map wandering off
     for (const z of state.zombies) if (!z.dead && z.state === 'hunt' && rand(state.rng) < 0.5) z.state = 'wander';
   }
-  if (!state.colonists.some((c) => !c.dead)) {
+  if (!state.over && !state.colonists.some((c) => !c.dead)) {
     state.over = 'lose';
     state.events.push({ type: 'lost' });
     log(state, 'Everyone is gone. The Fog keeps the camp now.', 'dead', 'camp');
@@ -178,7 +178,6 @@ export function applyCommand(state, cmd) {
   const camp = state.maps.camp;
   switch (cmd.type) {
     case 'decide': decide(state, cmd.i); return;
-    case 'decidenow': if (state.dec && !state.dec.pending) state.dec.next = state.tick; return;
     case 'build': {
       if (!STRUCTS[cmd.kind] || STRUCTS[cmd.kind].fixed || !unlocked(state, cmd.kind)) return;
       let n = 0;
@@ -282,16 +281,19 @@ export function applyCommand(state, cmd) {
     case 'amputate': {
       const c = state.colonists.find((q) => q.id === cmd.id);
       if (!c || c.dead || !c.infected || !PARTS[c.infected.part].limb) return;
+      if (c.map === null) { c.ampAtHome = true; log(state, `${c.name.split(' ')[0]} will have the amputation when they get to camp.`, 'warn', null); return; }
       c.patient = true; c.job = null; c.asleep = false;
       if (c.order && c.order.type === 'hold') c.order = null;
+      // whoever is with them stops what they're doing (even heading home) to help
+      for (const o of state.colonists) if (o !== c && !o.dead && o.map === c.map && o.job && ['trip', 'scavenge', 'search', 'salvage', 'harvest', 'wander', 'chop'].includes(o.job.type) && !o.job.leaving) o.job = null;
       log(state, `${c.name.split(' ')[0]} lies down for the amputation. Someone with steady hands is needed.`, 'warn', c.map);
       return;
     }
     case 'research': {
       const r = state.research, def = RESEARCH[cmd.id];
       if (!def || r.current || r.done.includes(cmd.id)) return;
-      for (const [k, v] of Object.entries(def.cost)) if ((state.stock[k] || 0) < v) return;
-      for (const [k, v] of Object.entries(def.cost)) state.stock[k] -= v;
+      if (!cmd.paid) for (const [k, v] of Object.entries(def.cost)) if ((state.stock[k] || 0) < v) return;
+      if (!cmd.paid) for (const [k, v] of Object.entries(def.cost)) state.stock[k] -= v;
       r.current = cmd.id; r.progress = 0;
       log(state, `Research started: ${def.name.toLowerCase()}. Someone at the workbench will work it out.`, 'info', 'camp');
       return;
@@ -327,6 +329,7 @@ export function deserialize(text) {
   s.research ||= { current: null, progress: 0, done: [] };
   s.spoil ||= { veg: 0, meal: 0 };
   s.keep ||= {};
+  s.story ||= { loop: 0, items: [], found: [] };
   if (!s.dec) { setupDecisions(s); s.dec.next = s.tick + HOUR; }
   for (const k of Object.keys(RES)) if (s.stock[k] === undefined) s.stock[k] = 0;
   for (const c of s.colonists) {

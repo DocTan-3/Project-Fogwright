@@ -4,7 +4,7 @@
 // run, Care makes them stay to help a friend and do the cooking and bandaging, Strength makes
 // them chop and salvage, Wits makes them build, craft and search.
 
-import { TICK_RATE, HOUR, NEEDS, COMBAT, STATS, TRAITS, STYLES, GEAR, RES, FOOD_ORDER, STRUCTS, RECIPES, JOBS, FIRE_BURN_HOURS, NAMES, SURNAMES, SKIN, HAIR, SHIRT, UNARMED, PLACES, PARTS, PART_HEAL_PER_HOUR, ILLS, ILL_CHANCE, RESEARCH , SALVAGE_KEYS, BREAK_WORK, gearSalvage } from './config.js';
+import { TICK_RATE, HOUR, NEEDS, COMBAT, STATS, TRAITS, STYLES, GEAR, RES, FOOD_ORDER, STRUCTS, RECIPES, JOBS, FIRE_BURN_HOURS, NAMES, SURNAMES, SKIN, HAIR, SHIRT, UNARMED, PLACES, PARTS, PART_HEAL_PER_HOUR, ILLS, ILL_CHANCE, RESEARCH , SALVAGE_KEYS, BREAK_WORK, gearSalvage , ZERO } from './config.js';
 import { rand, randInt, randPick, shuffled, randRange } from './rng.js';
 import { FLOOR, TREE, WALL, DOOR, idx, walkable, inside, clearLine, nearestWalkable } from './map.js';
 import {
@@ -97,6 +97,12 @@ function needs(state, c) {
   if (c.dead) return;
   if (c.food <= 0) c.hp -= perTick * 6; // starving
   if (c.hp <= 0) { killColonist(state, c, 'starved'); return; }
+  if (c.infected && c.infected.leaveEarly && state.tick >= c.infected.turnAt - HOUR) {
+    c.dead = true; c.exiled = true; c.hp = 0; c.job = null;
+    log(state, `${c.name} said goodbye and walked out into the Fog before the turn came.`, 'dead', c.map);
+    for (const o of state.colonists) if (!o.dead) { o.thoughts = o.thoughts.filter((t) => t.key !== 'exiled'); o.thoughts.push({ key: 'exiled', val: -10, until: state.tick + 36 * HOUR, label: `${c.name.split(' ')[0]} is gone` }); }
+    return;
+  }
   if (c.infected && state.tick >= c.infected.turnAt) turn(state, c);
 }
 
@@ -312,6 +318,8 @@ export function chooseJob(state, c) {
   const map = state.maps[c.map];
   const o = c.order;
   if (c.patient) return { type: 'patient' };
+  const pat = state.colonists.find((p) => p !== c && !p.dead && p.map === c.map && p.patient && !reservedBy(state, c, 'amp:' + p.id));
+  if (pat && c.map) return { type: 'amputate', cid: pat.id, key: 'amp:' + pat.id };
   if (o && o.type === 'trip') return { type: 'trip' };
   if (o && o.type === 'hold') return { type: 'hold' };
   // needs come first everywhere
@@ -327,9 +335,7 @@ export function chooseJob(state, c) {
   }
   if (c.carry) return { type: 'deposit' };
   if (c.wantGear) return { type: 'dress', uid: c.wantGear.uid, forced: true, key: 'gear:' + c.wantGear.uid };
-  // patients waiting for an amputation, wounds to bandage
-  const pat = state.colonists.find((p) => p !== c && !p.dead && p.map === c.map && p.patient && !reservedBy(state, c, 'amp:' + p.id));
-  if (pat) return { type: 'amputate', cid: pat.id, key: 'amp:' + pat.id };
+  // wounds to bandage
   if (state.stock.medicine > 0) {
     const sick = state.colonists.find((p) => !p.dead && p.map === c.map && p.illness && ILLS[p.illness.kind].deadly && state.tick - p.illness.treatedAt > HOUR * 12 && !reservedBy(state, c, 'tend:' + p.id));
     if (sick && (c.stats.care >= 3 || sick === c)) return { type: 'tend', cid: sick.id, key: 'tend:' + sick.id, med: true };
@@ -443,7 +449,9 @@ function workPick(state, c, map, add, cand, fire, st, tg, late) {
 function breakPick(state, s) {
   s.queue = (s.queue || []).filter((uid) => state.gear.some((g) => g.uid === uid));
   if (s.queue.length) return { uid: s.queue[0] };
-  if (s.auto) for (const k of SALVAGE_KEYS) if ((state.stock[k] || 0) > 0) return { res: k };
+  // the cure needs whole gadgets: keep enough of them back once it is in reach
+  const keepBack = (k) => (k === 'gadgets' && state.dec && state.dec.unlocks.includes('cure') && !state.research.done.includes('cure') && state.research.current !== 'cure' ? RESEARCH.cure.cost.gadgets || 0 : 0);
+  if (s.auto) for (const k of SALVAGE_KEYS) if ((state.stock[k] || 0) > keepBack(k)) return { res: k };
   return null;
 }
 
@@ -743,6 +751,7 @@ function runJob(state, c) {
       if (state.tick % 20 === 0) state.events.push({ type: 'build', map: c.map, x: s.tx + 0.5, y: s.ty + 0.5 });
       if (r.progress >= RESEARCH[r.current].work) {
         r.done.push(r.current);
+        if (r.current === 'cure') { state.over = 'cured'; state.events.push({ type: 'cured' }); }
         log(state, `${c.name.split(' ')[0]} worked out ${RESEARCH[r.current].name.toLowerCase()}. New things can be built or made.`, 'good', c.map);
         r.current = null; r.progress = 0;
         return done();
@@ -800,6 +809,12 @@ function runJob(state, c) {
     case 'patient': {
       if (!c.patient) return done();
       if (!c.infected) { c.patient = false; return done(); }
+      // nobody here to do it: walk home and have it done at camp
+      if (!state.colonists.some((o) => o !== c && !o.dead && o.map === c.map)) {
+        c.patient = false; c.ampAtHome = true;
+        if (c.map !== 'camp') { c.order = { type: 'trip', dest: 'camp' }; log(state, `Nobody at ${PLACES[c.map] ? PLACES[c.map].at : 'this place'} can do the amputation. ${c.name.split(' ')[0]} heads home for it.`, 'warn', c.map); }
+        return done();
+      }
       return;
     }
     case 'dress': {
@@ -833,6 +848,13 @@ function runJob(state, c) {
   }
 }
 
+export function spawnZero(state) {
+  const m = state.maps.quarantine;
+  if (!m || m.zeroSpawned || !m.zeroAt) return;
+  m.zeroSpawned = true;
+  spawnZombie(state, 'quarantine', m.zeroAt.x, m.zeroAt.y, { state: 'dormant', hp: ZERO.hp, armor: ZERO.armor, speed: ZERO.speed, kind: 'zero', name: 'Patient zero' });
+}
+
 export function completeStruct(state, map, s) {
   const def = STRUCTS[s.kind];
   s.built = true;
@@ -857,6 +879,7 @@ function finishSearch(state, c, map, n) {
   const kept = [];
   let got = [];
   for (const it of n.loot) {
+    if (it.story) { if (state.dec) state.dec.raised.push({ id: 'story_' + it.story, p: { cid: c.id, name: c.name.split(' ')[0], map: c.map } }); got.push(it.story === 'blood' ? 'patient zero\'s blood' : it.story === 'file' ? 'a patient file' : 'an army keycard'); continue; }
     if (it.gear) {
       const slot = GEAR[it.gear].slot;
       // colonists pick up and wear what they like better, right there
@@ -928,6 +951,7 @@ function updateTravel(state, c) {
     const dest = c.travel.to;
     if (!state.maps[dest]) {
       state.maps[dest] = generateSite(state.seed, dest);
+      if (dest === 'quarantine' && state.story && state.story.items.includes('keycard')) spawnZero(state);
       for (const z of state.maps[dest].zstart) spawnZombie(state, dest, z.x, z.y, { state: z.dormant ? 'dormant' : 'wander', hp: z.cop ? 90 : undefined, armor: z.cop ? 0.2 : 0, kind: z.cop ? 'cop' : 'walker' });
     }
     const map = state.maps[dest];
@@ -947,6 +971,7 @@ function arrive(state, c, dest) {
     for (const g of c.pack.gear) { state.gear.push(g); total += 2; }
     c.pack = { res: {}, gear: [] };
     if (c.order && c.order.type === 'trip') c.order = null;
+    if (c.ampAtHome && c.infected) { c.patient = true; c.ampAtHome = false; c.job = null; log(state, `${c.name.split(' ')[0]} made it home and lies down for the amputation.`, 'warn', 'camp'); }
     if (total >= 6) addThought(c, 'haul', 6, 12, 'Came home with a good haul', state);
     if (!state.colonists.some((o) => o !== c && !o.dead && o.squad === c.squad && o.travel && o.travel.to === 'camp')) {
       const sq = state.squads.find((s) => s.id === c.squad);
@@ -954,6 +979,7 @@ function arrive(state, c, dest) {
     }
   } else {
     c.order = { type: 'scavenge', map: dest };
+    if (dest === 'quarantine' && state.dec && !state.maps.quarantine.zeroSpawned && !state.maps.quarantine.sealedAsked) { state.maps.quarantine.sealedAsked = true; state.dec.raised.push({ id: 'sealed', p: {} }); }
     if (!state.colonists.some((o) => o !== c && !o.dead && o.squad === c.squad && o.travel && o.travel.to === dest)) {
       const sq = state.squads.find((s) => s.id === c.squad);
       log(state, `${c.squad ? sq.name : c.name.split(' ')[0]} reached ${PLACES[dest].at}.`, 'info', dest);
@@ -969,6 +995,7 @@ function squadChecks(state) {
   for (const list of Object.values(groups)) {
     const map = state.maps[list[0].map];
     let why = null;
+    if (state.colonists.some((p) => !p.dead && p.map === map.id && p.patient)) continue; // surgery first, then home
     const hurt = list.find((c) => c.hp < c.maxHp * 0.4 || c.infected);
     if (hurt && state.rules.comeHomeHurt) why = `${hurt.name.split(' ')[0]} is hurt`;
     else if (list.every((c) => packUsed(c) >= packCap(c) - 1) && !list.some((c) => c.stayUntil > state.tick)) why = 'their bags are full';

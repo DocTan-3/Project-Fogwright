@@ -7,18 +7,48 @@
 // game; choosing calls the card's apply function by card id and option index. While a decision is
 // pending the simulation does not advance.
 
-import { HOUR, STRUCTS, PLACES, RESEARCH, RECIPES, PARTS, GEAR, TRAITS, ILLS, RES } from './config.js';
+import { HOUR, STRUCTS, PLACES, RESEARCH, RECIPES, PARTS, GEAR, TRAITS, ILLS, RES, KEEPSAKES, ACTS } from './config.js';
 import { rand, randInt, randPick, randRange } from './rng.js';
 import { hourOf, dayOf, isNight, log, structAt } from './core.js';
-import { makeColonist, giveGear } from './colonist.js';
+import { makeColonist, giveGear, spawnZero } from './colonist.js';
+import { spawnZombie } from './zombies.js';
 import { applyCommand, canPlace, unlocked } from './sim.js';
 
 export const DECISION_EVERY_HOURS = 3.5;
-export const START_PLACES = ['house', 'gas', 'farm', 'pharmacy'];
+export const START_PLACES = ['house', 'gas', 'farm', 'pharmacy', 'police'];
 
 export function setupDecisions(state) {
   state.dec = { next: 2, pending: null, queue: [], raised: [], stories: {}, flags: {}, unlocks: [], seen: {}, count: 0, lastMinor: -99999, history: [] };
   state.policy = { nightRadius: 7.5, rations: 1 };
+  // what you woke up holding opens doors from the start
+  const has = (k) => state.story && state.story.items.includes(k);
+  if (has('frequency')) state.dec.stories.varga = { stage: 'known', at: 0 };
+  if (has('file')) { state.dec.unlocks.push('place:hospital', 'place:quarantine', 'place:checkpoint', 'serum'); }
+  if (has('sample')) state.dec.unlocks.push('cure');
+}
+
+// ---- the main story ----------------------------------------------------------------------------
+export function hasItem(state, k) { return !!(state.story && state.story.items.includes(k)); }
+function giveItem(state, k) {
+  if (hasItem(state, k)) return;
+  state.story.items.push(k); state.story.found.push(k);
+  log(state, `Keepsake: ${KEEPSAKES[k].name}. ${KEEPSAKES[k].desc}`, 'good', null);
+  state.events.push({ type: 'keepsake', id: k });
+}
+export function actOf(state) {
+  if (hasItem(state, 'sample')) return 3;
+  if (hasItem(state, 'file')) return 2;
+  if (state.dec && state.dec.unlocks.includes('place:hospital')) return 1;
+  return 0;
+}
+export function objective(state) {
+  const a = actOf(state), A = ACTS[a];
+  let goal = A.goal;
+  if (a === 0 && hasItem(state, 'frequency')) goal = "You woke up knowing Varga's frequency. Get to a radio and call her.";
+  if (a === 2 && !hasItem(state, 'keycard')) goal = 'Reach patient zero at Kessel station. An army keycard from the checkpoint opens the lab.';
+  if (a === 2 && hasItem(state, 'keycard')) goal = 'You have the keycard. Reach patient zero at Kessel station and draw his blood.';
+  if (a === 3 && state.research.current === 'cure') goal = `Researching the cure: ${Math.round((state.research.progress / RESEARCH.cure.work) * 100)}%. Keep everyone alive.`;
+  return { act: A.n, name: A.name, goal };
 }
 
 // ---- helpers ---------------------------------------------------------------------------------
@@ -63,16 +93,16 @@ function multCost(cost, n) { const o = {}; for (const [k, v] of Object.entries(c
 
 // ---- build projects: a pool the build card draws two or three from -------------------------------
 const PROJECTS = [
-  { id: 'ring', ok: (s) => count(s, 'wall') + count(s, 'rwall') < 12, label: 'Wall in the fire', pros: () => ['A ring of walls and two doors before the dead come', 'Survivors can fight over the wall'], cons: (s) => [`About ${ringCost(s, 5)} wood, more than you have`, 'Takes a day or two of everyone\'s time'], apply: (s) => planRing(s, 5), ai: (s) => (s.nightsSurvived < 3 ? 9 : 5) },
-  { id: 'beds', ok: (s) => count(s, 'bed') < alive(s).length, label: 'Beds for everyone', pros: () => ['Better sleep and faster healing', 'Fights off sickness in bed'], cons: (s) => [`${(alive(s).length - count(s, 'bed')) * 4} wood and some scrap`], apply: (s) => planBuild(s, 'bed', alive(s).length - count(s, 'bed'), 4), ai: () => 6 },
-  { id: 'workbench', ok: (s) => !count(s, 'workbench'), label: 'A workbench', pros: () => ['Craft weapons, armor and bandages', 'Opens research'], cons: () => [`${costText(STRUCTS.workbench.cost)}`, 'Scrap is hard to come by'], apply: (s) => planBuild(s, 'workbench', 1, 4), ai: () => 7 },
-  { id: 'salvage', ok: (s) => !count(s, 'salvage'), label: 'A salvage bench', pros: () => ['Turns scavenged junk into wood, scrap and cloth'], cons: () => [`${costText(STRUCTS.salvage.cost)}`, 'Useless until scavengers bring junk home'], apply: (s) => planBuild(s, 'salvage', 1, 4), ai: (s) => (s.stock.gadgets + s.stock.oldclothes + s.stock.carparts + s.stock.furniture > 2 ? 7 : 3) },
-  { id: 'torches', ok: (s) => count(s, 'torch') < 4, label: 'Torch posts', pros: () => ['Two more pools of light against the Fog', 'Survivors see the dead coming'], cons: () => ['4 wood', 'Light draws attention'], apply: (s) => planBuild(s, 'torch', 2, 5), ai: () => 4 },
-  { id: 'traps', ok: (s) => unlocked(s, 'trap') && count(s, 'trap') < 8, label: 'Spike traps', pros: () => ['Hurt the dead before they reach the wall'], cons: () => [`${costText(multCost(STRUCTS.trap.cost, 4))}`, 'Break after a few uses'], apply: (s) => { const { walls } = ringTiles(s, 7); const t = walls.filter(([x, y]) => canPlace(s, 'trap', x, y)).filter((_, i) => i % 6 === 0).slice(0, 4); applyCommand(s, { type: 'build', kind: 'trap', tiles: t }); }, ai: () => 5 },
-  { id: 'coolbox', ok: (s) => unlocked(s, 'coolbox') && !count(s, 'coolbox'), label: 'A cool box', pros: () => ['Food spoils much slower'], cons: () => [`${costText(STRUCTS.coolbox.cost)}`], apply: (s) => planBuild(s, 'coolbox', 1, 4), ai: () => 5 },
-  { id: 'strong', ok: (s) => unlocked(s, 'rwall') && count(s, 'rwall') < 10 && count(s, 'wall') >= 12, label: 'An outer strong wall', pros: () => ['A second ring braced with scrap', 'Twice as tough as wood'], cons: (s) => [`About ${ringCost(s, 7)} wood and as much scrap`, 'A long job'], apply: (s) => planRing(s, 7, 'rwall'), ai: () => 6 },
-  { id: 'garden', ok: (s) => unlocked(s, 'garden') && count(s, 'garden') < 3, label: 'Garden plots', pros: () => ['Vegetables grow on their own every day'], cons: () => ['3 wood each', 'Fresh food still spoils'], apply: (s) => planBuild(s, 'garden', 2, 5), ai: () => 6 },
-  { id: 'tower', ok: (s) => unlocked(s, 'tower') && !count(s, 'tower'), label: 'A watchtower', pros: () => ['Sees far into the Fog', 'Light at the edge of camp'], cons: () => [`${costText(STRUCTS.tower.cost)}`], apply: (s) => planBuild(s, 'tower', 1, 6), ai: () => 5 },
+  { id: 'ring', ok: (s) => count(s, 'wall') + count(s, 'rwall') < 12, label: 'Wall in the fire', uses: (s) => ({ wood: ringCost(s, 5) }), pros: () => ['A ring of walls and two doors before the dead come', 'Survivors can fight over the wall'], cons: () => ['Takes a day or two of everyone\'s time'], apply: (s) => planRing(s, 5), ai: (s) => (s.nightsSurvived < 3 ? 9 : 5) },
+  { id: 'beds', ok: (s) => count(s, 'bed') < alive(s).length, label: 'Beds for everyone', uses: (s) => multCost(STRUCTS.bed.cost, alive(s).length - count(s, 'bed')), pros: () => ['Better sleep and faster healing', 'Fights off sickness in bed'], cons: () => ['Scrap is hard to come by'], apply: (s) => planBuild(s, 'bed', alive(s).length - count(s, 'bed'), 4), ai: () => 6 },
+  { id: 'workbench', ok: (s) => !count(s, 'workbench'), label: 'A workbench', uses: () => STRUCTS.workbench.cost, pros: () => ['Craft weapons, armor and bandages', 'Opens research, and the cure'], cons: () => ['Scrap is hard to come by'], apply: (s) => planBuild(s, 'workbench', 1, 4), ai: () => 7 },
+  { id: 'salvage', ok: (s) => !count(s, 'salvage'), label: 'A salvage bench', uses: () => STRUCTS.salvage.cost, pros: () => ['Turns scavenged junk into wood, scrap and cloth'], cons: () => ['Useless until scavengers bring junk home'], apply: (s) => planBuild(s, 'salvage', 1, 4), ai: (s) => (s.stock.gadgets + s.stock.oldclothes + s.stock.carparts + s.stock.furniture > 2 ? 7 : 3) },
+  { id: 'torches', ok: (s) => count(s, 'torch') < 4, label: 'Torch posts', uses: () => ({ wood: 4 }), pros: () => ['Two more pools of light against the Fog', 'Survivors see the dead coming'], cons: () => ['Light draws attention'], apply: (s) => planBuild(s, 'torch', 2, 5), ai: () => 4 },
+  { id: 'traps', ok: (s) => unlocked(s, 'trap') && count(s, 'trap') < 8, label: 'Spike traps', uses: () => multCost(STRUCTS.trap.cost, 4), pros: () => ['Hurt the dead before they reach the wall'], cons: () => ['Break after a few uses'], apply: (s) => { const { walls } = ringTiles(s, 7); const t = walls.filter(([x, y]) => canPlace(s, 'trap', x, y)).filter((_, i) => i % 6 === 0).slice(0, 4); applyCommand(s, { type: 'build', kind: 'trap', tiles: t }); }, ai: () => 5 },
+  { id: 'coolbox', ok: (s) => unlocked(s, 'coolbox') && !count(s, 'coolbox'), label: 'A cool box', uses: () => STRUCTS.coolbox.cost, pros: () => ['Food spoils much slower'], cons: () => ['Scrap you might need elsewhere'], apply: (s) => planBuild(s, 'coolbox', 1, 4), ai: () => 5 },
+  { id: 'strong', ok: (s) => unlocked(s, 'rwall') && count(s, 'rwall') < 10 && count(s, 'wall') >= 12, label: 'An outer strong wall', uses: (s) => ({ wood: ringCost(s, 7), scrap: ringCost(s, 7) }), pros: () => ['A second ring braced with scrap', 'Twice as tough as wood'], cons: () => ['A long job'], apply: (s) => planRing(s, 7, 'rwall'), ai: () => 6 },
+  { id: 'garden', ok: (s) => unlocked(s, 'garden') && count(s, 'garden') < 3, label: 'Garden plots', uses: () => ({ wood: 6 }), pros: () => ['Vegetables grow on their own every day'], cons: () => ['Fresh food still spoils'], apply: (s) => planBuild(s, 'garden', 2, 5), ai: () => 6 },
+  { id: 'tower', ok: (s) => unlocked(s, 'tower') && !count(s, 'tower'), label: 'A watchtower', uses: () => STRUCTS.tower.cost, pros: () => ['Sees far into the Fog', 'Light at the edge of camp'], cons: () => ['A long job'], apply: (s) => planBuild(s, 'tower', 1, 6), ai: () => 5 },
 ];
 
 // ---- cards -----------------------------------------------------------------------------------
@@ -84,9 +114,9 @@ export const CARDS = {
     title: () => 'The first morning',
     text: (s) => `${alive(s).map(first).join(', ')} wake by a dying fire. The Fog pulled back at dawn, but it comes back every night. What comes first?`,
     options: [
-      { label: () => 'Wall in the fire', pros: () => ['Walls before the dead come', 'Everyone stays close'], cons: () => ['Needs far more wood than you have, so most of today is chopping'], apply: (s) => planRing(s, 5), ai: 9 },
-      { label: () => 'Beds and a workbench', pros: () => ['Good sleep and crafting from day one'], cons: () => ['Nothing between you and the dead tonight'], apply: (s) => { planBuild(s, 'bed', 3, 3); planBuild(s, 'workbench', 1, 4); }, ai: 4 },
-      { label: () => 'Send Alpha to the house', pros: () => ['Food, clothes and cloth', 'Maybe a weapon'], cons: () => ['Only one survivor left at camp', 'Two hours on the road each way'], apply: (s) => sendSquad(s, 1, 'house'), ai: 3 },
+      { label: () => 'Wall in the fire', uses: (s) => ({ wood: ringCost(s, 5) }), pros: () => ['Walls before the dead come', 'Everyone stays close'], cons: () => ['Far more wood than you have: most of today is chopping'], apply: (s) => planRing(s, 5), ai: 9 },
+      { label: () => 'Beds and a workbench', uses: () => ({ wood: 17, scrap: 7 }), pros: () => ['Good sleep and crafting from day one'], cons: () => ['Nothing between you and the dead tonight'], apply: (s) => { planBuild(s, 'bed', 3, 3); planBuild(s, 'workbench', 1, 4); }, ai: 4 },
+      { label: () => 'Send Alpha to the house', cost: { cans: 2 }, pros: () => ['Food, clothes and cloth', 'Maybe a weapon'], cons: () => ['Only one survivor left at camp', 'Two hours on the road each way'], apply: (s) => sendSquad(s, 1, 'house'), ai: 3 },
     ],
     skip: { label: 'Let them decide', text: 'They gather wood and food on their own.' },
   },
@@ -96,7 +126,7 @@ export const CARDS = {
     make: (s) => { const pool = PROJECTS.filter((p) => p.ok(s)); const pick = []; while (pick.length < Math.min(3, pool.length)) { const p = randPick(s.rng, pool.filter((q) => !pick.includes(q.id)).map((q) => q.id)); pick.push(p); } return { pick }; },
     title: () => 'What do we build next?',
     text: (s) => `Stock: ${s.stock.wood} wood, ${s.stock.scrap} scrap. Survivors fetch what they need and build between other chores.`,
-    dyn: (s, p) => p.pick.map((id) => { const P = PROJECTS.find((q) => q.id === id); return { label: P.label, pros: P.pros(s), cons: P.cons(s), ai: P.ai(s) }; }),
+    dyn: (s, p) => p.pick.map((id) => { const P = PROJECTS.find((q) => q.id === id); return { label: P.label, pros: P.pros(s), cons: P.cons(s), uses: P.uses(s), ai: P.ai(s) }; }),
     applyDyn: (s, p, i) => PROJECTS.find((q) => q.id === p.pick[i]).apply(s),
     skip: { label: 'Nothing new', text: 'They keep working on what is already planned.' },
   },
@@ -113,7 +143,7 @@ export const CARDS = {
     },
     title: (s, p) => `Send ${squadName(s, p.sq)} out?`,
     text: (s, p) => `${squadMembers(s, p.sq).map(first).join(' and ')} could go scavenging. ${atCamp(s).length - squadMembers(s, p.sq).length} would stay to guard the camp. They come home on their own when hurt, full, or before dark.`,
-    dyn: (s, p) => p.pick.map((id) => { const P = PLACES[id]; return { label: `Go to ${P.at}`, pros: [P.loot, `${P.hours} h on the road each way`], cons: [`Danger ${'☠'.repeat(P.danger)}`, s.maps[id] ? `${placeWorth(s, id)} spots left to search` : 'Nobody has been there yet'], ai: 6 - P.danger + (s.maps[id] ? 0 : 1) }; }),
+    dyn: (s, p) => p.pick.map((id) => { const P = PLACES[id]; const n = squadMembers(s, p.sq).length; return { label: `Go to ${P.at}`, cost: { cans: n }, pros: [P.loot, s.maps[id] ? `${placeWorth(s, id)} spots left to search` : 'Nobody has been there yet'], cons: [`Danger ${'☠'.repeat(P.danger)}`, `${P.hours} h on the road each way`, `${n} away from camp`], ai: 6 - P.danger + (s.maps[id] ? 0 : 1) + (['hospital', 'quarantine', 'checkpoint'].includes(id) ? 6 : 0) }; }),
     applyDyn: (s, p, i) => sendSquad(s, p.sq, p.pick[i]),
     skip: { label: 'Stay home', text: 'Everyone keeps working at camp.' },
   },
@@ -123,8 +153,8 @@ export const CARDS = {
     make: (s) => { const open = researchOpen(s); const pick = []; while (pick.length < Math.min(3, open.length)) pick.push(randPick(s.rng, open.filter((q) => !pick.includes(q)))); return { pick }; },
     title: () => 'What should we figure out?',
     text: () => 'The survivor with the best Wits will work it out at the workbench between other jobs.',
-    dyn: (s, p) => p.pick.map((id) => ({ label: RESEARCH[id].name, pros: [RESEARCH[id].desc], cons: [`Costs ${costText(RESEARCH[id].cost)} to start`, 'Takes someone away from other work'], ai: 5 })),
-    applyDyn: (s, p, i) => applyCommand(s, { type: 'research', id: p.pick[i] }),
+    dyn: (s, p) => p.pick.map((id) => ({ label: RESEARCH[id].name, cost: RESEARCH[id].cost, pros: [RESEARCH[id].desc], cons: ['Takes someone away from other work'], ai: id === 'serum' ? 9 : 5 })),
+    applyDyn: (s, p, i) => applyCommand(s, { type: 'research', id: p.pick[i], paid: true }),
     skip: { label: 'Not now', text: 'Nobody spends time on research.' },
   },
 
@@ -143,7 +173,7 @@ export const CARDS = {
     title: (s) => `Night ${s.nightsSurvived + 1} is coming`,
     text: (s) => `The Fog rolls in at 20:00. ${s.stock.wood} wood on the pile. How do we spend the night?`,
     options: [
-      { label: () => 'Huddle by the fire', pros: () => ['Everyone stays close to the light', 'Fire fed to full'], cons: () => ['3 wood', 'No work gets done after dark'], apply: (s) => { s.dec.seen.nightDay = dayOf(s); s.policy.nightRadius = 4; const f = fire(s); if (f && s.stock.wood >= 3) { s.stock.wood -= 3; f.fuel = 1; } }, ai: 7 },
+      { label: () => 'Huddle by the fire', cost: { wood: 3 }, pros: () => ['Everyone stays close to the light', 'Fire fed to full'], cons: () => ['No work gets done after dark'], apply: (s) => { s.dec.seen.nightDay = dayOf(s); s.policy.nightRadius = 4; const f = fire(s); if (f) f.fuel = 1; }, ai: 7 },
       { label: () => 'Keep working by firelight', pros: () => ['Chores near the fire carry on'], cons: () => ['Some will be out in the Fog when the dead come'], apply: (s) => { s.dec.seen.nightDay = dayOf(s); s.policy.nightRadius = 7.5; }, ai: 5 },
       { label: () => 'Push on through the night', pros: () => ['Most work carries on in the dark'], cons: () => ['Out in the Fog: bites and Fog cough', 'Tired survivors tomorrow'], apply: (s) => { s.dec.seen.nightDay = dayOf(s); s.policy.nightRadius = 12; }, ai: 1 },
     ],
@@ -169,7 +199,7 @@ export const CARDS = {
     text: (s, p) => `A thin figure walks out of the trees with empty hands. "I'm ${p.name}. I can work. Please." They look ${TRAITS[p.trait].name.toLowerCase()}, and they keep their sleeves down.`,
     options: [
       { label: (s, p) => `Take ${p.name} in`, pros: () => ['Another pair of hands', 'Could fight, could build'], cons: () => ['Another mouth to feed', 'They might be hiding a bite'], apply: (s, p) => { recruit(s, p); s.dec.stories.stranger = { stage: 'joined', at: s.tick, name: p.name }; }, ai: 7 },
-      { label: () => 'Give food and send them on', pros: () => ['No risk to the camp', 'They will remember the kindness'], cons: () => ['2 cans of food'], apply: (s, p) => { s.stock.cans = Math.max(0, s.stock.cans - 2); s.dec.stories.stranger = { stage: 'kind', at: s.tick, name: p.name }; }, ai: 4 },
+      { label: () => 'Give food and send them on', cost: { cans: 2 }, pros: () => ['No risk to the camp', 'They will remember the kindness'], cons: () => ['Food you might need'], apply: (s, p) => { s.dec.stories.stranger = { stage: 'kind', at: s.tick, name: p.name }; }, ai: 4 },
       { label: () => 'Turn them away', pros: () => ['No risk, nothing spent'], cons: () => ['They walk back into the Fog', 'Survivors feel worse about it'], apply: (s, p) => { s.dec.stories.stranger = { stage: 'cold', at: s.tick, name: p.name }; for (const c of alive(s)) if (c.stats.care >= 6) addMood(s, c, 'turnedAway', -6, 24, 'We turned someone away'); }, ai: 2 },
     ],
     skip: { label: 'Ignore them', text: 'They wait a while, then leave.', apply: (s, p) => { s.dec.stories.stranger = { stage: 'cold', at: s.tick, name: p.name }; } },
@@ -179,8 +209,8 @@ export const CARDS = {
     title: (s) => `${s.dec.stories.stranger.name} came back`,
     text: (s) => `${s.dec.stories.stranger.name} walks up the road with a full pack. "You fed me when you didn't have to. I found a place. A checkpoint up north, soldiers all gone. And this."`,
     options: [
-      { label: () => 'Ask them to stay', pros: () => ['They join you, with medicine and scrap', 'The army checkpoint goes on the map'], cons: () => ['Another mouth to feed'], apply: (s) => { const st = s.dec.stories.stranger; recruit(s, { name: st.name, trait: 'brave', bitten: false }); s.stock.medicine += 2; s.stock.scrap += 6; unlock(s, 'place:checkpoint', 'The army checkpoint is now on the world map.'); st.stage = 'done'; }, ai: 8 },
-      { label: () => 'Take the gifts and the map', pros: () => ['Medicine and scrap', 'The army checkpoint goes on the map'], cons: () => ['They go their own way'], apply: (s) => { s.stock.medicine += 2; s.stock.scrap += 6; unlock(s, 'place:checkpoint', 'The army checkpoint is now on the world map.'); s.dec.stories.stranger.stage = 'done'; }, ai: 6 },
+      { label: () => 'Ask them to stay', gain: { medicine: 2, scrap: 6 }, pros: () => ['They join you', 'The army checkpoint goes on the map'], cons: () => ['Another mouth to feed'], apply: (s) => { const st = s.dec.stories.stranger; recruit(s, { name: st.name, trait: 'brave', bitten: false }); s.stock.medicine += 2; s.stock.scrap += 6; unlock(s, 'place:checkpoint', 'The army checkpoint is now on the world map.'); st.stage = 'done'; }, ai: 8 },
+      { label: () => 'Take the gifts and the map', gain: { medicine: 2, scrap: 6 }, pros: () => ['The army checkpoint goes on the map'], cons: () => ['They go their own way'], apply: (s) => { s.stock.medicine += 2; s.stock.scrap += 6; unlock(s, 'place:checkpoint', 'The army checkpoint is now on the world map.'); s.dec.stories.stranger.stage = 'done'; }, ai: 6 },
     ],
   },
   strangerTurns: {
@@ -199,33 +229,62 @@ export const CARDS = {
     title: (s, p) => (p.back ? 'The traders are back' : 'A trader cart on the road'),
     text: (s, p) => (p.back ? 'The same cart, the same tired mule. "You were straight with us. We brought something special."' : 'Two traders and a mule cart stop at the edge of camp, hands where you can see them. "Wood and scrap for what we have?"'),
     dyn: (s, p) => (p.back
-      ? [{ label: 'Seeds for 8 wood', pros: ['Unlocks garden plots: food that grows'], cons: ['8 wood'], ai: 8 }, { label: 'A shotgun for 10 scrap', pros: ['A shotgun and 6 shells'], cons: ['10 scrap', 'Loud'], ai: 5 }]
-      : [{ label: 'Medicine for 10 wood', pros: ['3 medicine'], cons: ['10 wood'], ai: 6 }, { label: 'A crossbow for 8 scrap', pros: ['A quiet crossbow and 6 bolts'], cons: ['8 scrap'], ai: 5 }, { label: 'Rob them', pros: ['Everything on the cart'], cons: ['Someone could get hurt', 'Word gets around'], ai: 1 }]),
+      ? [{ label: 'Trade for seeds', cost: { wood: 8 }, pros: ['Unlocks garden plots: food that grows'], cons: [], ai: 8 }, { label: 'Trade for a shotgun', cost: { scrap: 10 }, gain: { ammo: 6 }, pros: ['A shotgun'], cons: ['Loud: draws the dead'], ai: 5 }]
+      : [{ label: 'Trade for medicine', cost: { wood: 10 }, gain: { medicine: 3 }, pros: ['Medicine is hard to find'], cons: [], ai: 6 }, { label: 'Trade for a crossbow', cost: { scrap: 8 }, gain: { bolts: 6 }, pros: ['A quiet crossbow'], cons: [], ai: 5 }, { label: 'Rob them', gain: { medicine: 3, ammo: 6, bolts: 6 }, pros: ['A crossbow too'], cons: ['Someone could get hurt', 'They never come back', 'Caring survivors feel awful'], ai: 1 }]),
     applyDyn: (s, p, i) => {
       const st = s.dec.stories.traders || (s.dec.stories.traders = { stage: 'fair', at: s.tick });
       st.at = s.tick;
-      const pay = (k, n) => { if (s.stock[k] < n) { log(s, `Not enough ${k}. The traders shrug and move on.`, 'warn', 'camp'); return false; } s.stock[k] -= n; return true; };
-      if (p.back) { st.stage = 'done'; if (i === 0 && pay('wood', 8)) unlock(s, 'garden', 'Seeds! Garden plots can be built now.'); if (i === 1 && pay('scrap', 10)) { s.gear.push({ uid: s.nextId++, kind: 'shotgun' }); s.stock.ammo += 6; } return; }
-      if (i === 0 && pay('wood', 10)) s.stock.medicine += 3;
-      if (i === 1 && pay('scrap', 8)) { s.gear.push({ uid: s.nextId++, kind: 'crossbow' }); s.stock.bolts += 6; }
+      if (p.back) { st.stage = 'done'; if (i === 0) unlock(s, 'garden', 'Seeds! Garden plots can be built now.'); if (i === 1) { s.gear.push({ uid: s.nextId++, kind: 'shotgun' }); s.stock.ammo += 6; } return; }
+      if (i === 0) s.stock.medicine += 3;
+      if (i === 1) { s.gear.push({ uid: s.nextId++, kind: 'crossbow' }); s.stock.bolts += 6; }
       if (i === 2) { st.stage = 'robbed'; s.stock.medicine += 3; s.stock.ammo += 6; s.gear.push({ uid: s.nextId++, kind: 'crossbow' }); s.stock.bolts += 6; const c = randPick(s.rng, atCamp(s)); if (c) { c.hp -= 25; c.parts.torso = Math.min(PARTS.torso.hp, (c.parts.torso || 0) + 20); log(s, `${first(c)} was stabbed in the scuffle.`, 'bad', 'camp'); } for (const c2 of alive(s)) if (c2.stats.care >= 6) addMood(s, c2, 'robbed', -8, 48, 'We robbed people'); }
     },
     skip: { label: 'Wave them on', text: 'They move on down the road.' },
   },
 
-  radioVoice: {
-    kind: 'major', story: 'radio', weight: (s) => { const st = s.dec.stories.radio; return st && st.stage === 'home' && s.tick - st.at > HOUR * 16 ? 20 : 0; },
-    title: () => 'The radio speaks',
-    text: () => 'Static, then a voice: "...anyone out there... police station on Route 9... armory still locked... we couldn\'t get in..." Then nothing.',
+  varga: {
+    kind: 'major', story: 'main', weight: (s) => { const st = s.dec.stories.radio, v = s.dec.stories.varga; if (s.dec.unlocks.includes('place:hospital')) return 0; if (v && v.stage === 'known' && s.dec.count >= 1) return 200; return st && st.stage === 'home' && s.tick - st.at > HOUR * 10 ? 40 : 0; },
+    title: () => 'A voice on the radio',
+    text: (s) => `${hasItem(s, 'frequency') ? 'You turn the dial to the numbers you woke up knowing. ' : ''}Static, then a woman, tired and steady: "This is Dr. Ilse Varga. The Fog started with one man, Elias Brandt. Patient zero. They took him to St. Bram's. His blood is the key to a cure. If anyone can hear this, find his file."`,
     options: [
-      { label: () => 'Mark the police station', pros: () => ['The police station goes on the map', 'Guns and armor inside'], cons: () => ['Full of the dead in uniform'], apply: (s) => { unlock(s, 'place:police', 'The police station is now on the world map.'); s.dec.stories.radio.stage = 'marked'; s.dec.stories.radio.at = s.tick; }, ai: 7 },
-      { label: () => 'Answer them', pros: () => ['Maybe more survivors'], cons: () => ['Whoever is listening knows where you are'], apply: (s) => { unlock(s, 'place:police'); s.dec.stories.radio.stage = 'answered'; s.dec.stories.radio.at = s.tick; }, ai: 5 },
+      { label: () => 'Mark St. Bram\'s on the map', pros: () => ["St. Bram's hospital goes on the map", 'You will remember the frequency'], cons: () => ['The hospital is crawling with the dead'], apply: (s) => { unlock(s, 'place:hospital', "St. Bram's hospital is now on the world map."); giveItem(s, 'frequency'); s.dec.stories.radio = { stage: 'marked', at: s.tick }; s.dec.stories.varga = { stage: 'heard', at: s.tick }; }, ai: 9 },
+      { label: () => 'Answer her', pros: () => ["St. Bram's goes on the map", 'She tells you how to make syringe kits'], cons: () => ['Whoever else is listening knows where you are'], apply: (s) => { unlock(s, 'place:hospital', "St. Bram's hospital is now on the world map."); unlock(s, 'serum', 'Syringe kits can be researched now.'); giveItem(s, 'frequency'); s.dec.stories.radio = { stage: 'answered', at: s.tick }; s.dec.stories.varga = { stage: 'talked', at: s.tick }; }, ai: 8 },
     ],
   },
+  radioWreck: {
+    kind: 'major', story: 'main', weight: (s) => (dayOf(s) >= 2 && !s.dec.stories.radio && !s.dec.unlocks.includes('place:hospital') && !isNight(s) ? 25 : 0),
+    title: () => 'A radio in the wreck',
+    text: (s) => `${first(randPick(s.rng, alive(s)) || alive(s)[0])} pulls a cracked car radio out of a wreck by the road. It might work with a few parts.`,
+    options: [
+      { label: () => 'Fix it up', cost: { scrap: 2 }, pros: () => ['Maybe someone is out there'], cons: () => [], apply: (s) => { s.dec.stories.radio = { stage: 'home', at: s.tick - HOUR * 9 }; }, ai: 8 },
+      { label: () => 'Strip it for parts', gain: { scrap: 2 }, pros: () => [], cons: () => ['You will never know who was out there'], apply: (s) => { s.stock.scrap += 2; s.dec.stories.radio = { stage: 'left', at: s.tick }; }, ai: 1 },
+    ],
+  },
+  cureStart: {
+    kind: 'major', story: 'main', weight: (s) => {
+      if (!s.dec.unlocks.includes('cure') || s.research.done.includes('cure') || s.research.current === 'cure' || !s.maps.camp.structs.some((q) => q.kind === 'workbench' && q.built)) return 0;
+      if (s.tick - (s.dec.flags.cureWait ?? -1e9) < HOUR * 10) return 0; // you said "not yet": ask again later
+      if (Object.entries(RESEARCH.cure.cost).every(([k, v]) => (s.stock[k] || 0) >= v)) return 200;
+      return s.tick - (s.dec.flags.cureWait ?? -1e9) < HOUR * 20 ? 0 : 30; // short of supplies: a reminder now and then
+    },
+    title: () => 'Begin the cure',
+    text: () => 'The blood sits in a jar of snow by the workbench. Everything you need is here, if you have the supplies and the nerve.',
+    options: [
+      { label: () => 'Start the cure', cost: RESEARCH.cure.cost, pros: () => ['The way out of all of this'], cons: () => ['A long job for your best mind', 'Anything else at the bench stops'], apply: (s) => { s.research.current = null; applyCommand(s, { type: 'research', id: 'cure', paid: true }); }, ai: 10 },
+      { label: () => 'Send a squad for what is missing', lock: (s) => (Object.entries(RESEARCH.cure.cost).every(([k, v]) => (s.stock[k] || 0) >= v) ? 'You already have everything' : null), pros: (s) => [`Goes to ${PLACES[placeOpen(s, 'hospital') ? 'hospital' : 'pharmacy'].name}, where medicine and gadgets turn up`], cons: () => ['Fewer hands at camp', 'The road is dangerous'], uses: () => ({ cans: 2 }), apply: (s) => { s.dec.flags.cureWait = s.tick; sendSquad(s, 1, placeOpen(s, 'hospital') ? 'hospital' : 'pharmacy'); }, ai: 3 },
+    ],
+    skip: { label: 'Not yet', text: 'Gather more supplies first. You will be asked again later.', apply: (s) => { s.dec.flags.cureWait = s.tick; } },
+  },
+  needBench: {
+    kind: 'major', story: 'main', weight: (s) => (s.dec.unlocks.includes('cure') && !s.maps.camp.structs.some((q) => q.kind === 'workbench') && !s.dec.history.slice(-3).includes('needBench') ? 200 : 0),
+    title: () => 'The blood needs a workbench',
+    text: () => 'You have the blood. Without a workbench there is nowhere to turn it into a cure.',
+    options: [{ label: () => 'Build a workbench', uses: () => STRUCTS.workbench.cost, pros: () => ['Survivors start on it at once'], cons: () => [], apply: (s) => planBuild(s, 'workbench', 1, 4), ai: 10 }],
+  },
   radioGuests: {
-    kind: 'major', story: 'radio', weight: (s) => { const st = s.dec.stories.radio; return st && st.stage === 'answered' && s.tick - st.at > HOUR * 20 && !isNight(s) ? 20 : 0; },
+    kind: 'major', story: 'side', weight: (s) => { const st = s.dec.stories.radio; return st && st.stage === 'answered' && s.tick - st.at > HOUR * 20 && !isNight(s) ? 20 : 0; },
     make: (s) => ({ good: rand(s.rng) < 0.6 }),
-    title: () => 'The voice from the radio',
+    title: () => 'Visitors from the radio',
     text: () => 'Two people walk up the road, waving a white rag. "We heard you on the radio. Can we come in?"',
     options: [
       { label: () => 'Let them in', pros: () => ['Two more survivors'], cons: () => ['You only know their voices'], apply: (s, p) => { s.dec.stories.radio.stage = 'done'; if (p.good) { recruit(s, { name: 'Nora', trait: 'kind', bitten: false }); recruit(s, { name: 'Kai', trait: 'tough', bitten: false }); } else { const lost = Math.min(s.stock.cans, 6); s.stock.cans -= lost; s.stock.medicine = 0; log(s, `They were thieves. They left before dawn with ${lost} cans and all the medicine.`, 'bad', 'camp'); } }, ai: 5 },
@@ -254,21 +313,52 @@ Object.assign(CARDS, {
       { label: () => 'Leave it', pros: () => ['Room for more loot'], cons: () => ['You will never know'], apply: (s) => { s.dec.stories.radio = { stage: 'left', at: s.tick }; }, ai: 1 },
     ],
   },
+  story_file: {
+    kind: 'minor', story: 'main',
+    title: () => "Patient zero's file",
+    text: (s, p) => `${p.name} finds it in the records cabinet. ELIAS BRANDT. Admitted the night the Fog came. Moved under army guard to the Kessel quarantine station. A note: lab doors open with army keycards only.`,
+    options: [{ label: () => 'Read every page', pros: () => ['Kessel station and the army checkpoint go on the map', 'Syringe kits can be researched', 'You will remember this'], cons: () => ['Kessel is far, and dangerous'], apply: (s) => { giveItem(s, 'file'); unlock(s, 'place:quarantine', 'Kessel quarantine station is now on the world map.'); unlock(s, 'place:checkpoint', 'The army checkpoint is now on the world map.'); unlock(s, 'serum'); }, ai: 10 }],
+  },
+  story_keycard: {
+    kind: 'minor', story: 'main',
+    title: () => 'An army keycard',
+    text: (s, p) => `${p.name} finds it clipped to an officer's jacket in the locker. KESSEL - LAB ACCESS.`,
+    options: [{ label: () => 'Take it', pros: () => ['Opens the lab at Kessel station', 'You will remember this'], cons: () => [], apply: (s) => giveItem(s, 'keycard'), ai: 10 }],
+  },
+  sealed: {
+    kind: 'minor', story: 'main',
+    title: () => 'The lab doors are sealed',
+    text: () => 'Kessel station. Behind steel doors at the back, something heavy shifts and groans. The keypad wants a card.',
+    options: [
+      { label: () => 'Use the keycard', lock: (s) => (hasItem(s, 'keycard') ? null : "You don't have the army keycard"), pros: () => ['The doors slide open quietly'], cons: () => [], apply: (s) => spawnZero(s), ai: 9 },
+      { label: () => 'Break the doors down', pros: () => ['Reach patient zero now'], cons: () => ['The noise brings more of the dead', 'It takes time'], apply: (s) => { spawnZero(s); const m = s.maps.quarantine; for (let i = 0; i < 6; i++) { const q = randPick(s.rng, m.spawns); spawnZombie(s, 'quarantine', q.x, q.y, { state: 'hunt' }); } }, ai: 4 },
+      { label: () => 'Turn back', pros: () => ['Live to try again'], cons: () => ['A long walk for nothing'], apply: (s) => applyCommand(s, { type: 'send', ids: alive(s).filter((c) => c.map === 'quarantine').map((c) => c.id), dest: 'camp' }), ai: 2 },
+    ],
+  },
+  story_blood: {
+    kind: 'minor', story: 'main',
+    title: () => 'Patient zero',
+    text: (s, p) => `He was a big man once. ${p.name} kneels by the body. His blood is dark and thick and still warm.`,
+    options: [
+      { label: () => 'Draw it with a syringe kit', cost: { syringe: 1 }, pros: () => ['A clean sample', 'You will remember this'], cons: () => [], apply: (s) => { giveItem(s, 'sample'); unlock(s, 'cure', 'The cure can be researched now.'); }, ai: 10 },
+      { label: () => 'Cut and take it raw', pros: () => ['A sample, kit or not'], cons: (s, p) => [`${p.name} may get infected`], apply: (s, p) => { giveItem(s, 'sample'); unlock(s, 'cure', 'The cure can be researched now.'); const c = s.colonists.find((q) => q.id === p.cid); if (c && !c.dead && !c.infected && rand(s.rng) < 0.4) { c.infected = { part: 'rarm', at: s.tick, turnAt: s.tick + HOUR * 16 }; log(s, `${first(c)} cut their hand on the blade. The blood got in.`, 'bad', c.map); s.dec.raised.push({ id: 'bitten', p: { cid: c.id, name: first(c), where: 'right arm', limb: true } }); } }, ai: 6 },
+    ],
+  },
   bitten: {
     kind: 'minor',
     title: (s, p) => `${p.name} was bitten`,
     text: (s, p) => (p.limb ? `On the ${p.where}. There is no cure, but cutting off the limb before it spreads can save them.` : `On the ${p.where}. Nothing can be cut away. In about 16 hours, ${p.name} will turn.`),
     dyn: (s, p) => (p.limb
       ? [{ label: 'Amputate now', pros: ['They will most likely live'], cons: [`They lose the ${p.where} for good`, 'Someone has to do it'], ai: 9 }, { label: 'Clean it and hope', pros: ['They keep the limb, for now'], cons: ['They will turn'], ai: 0 }]
-      : [{ label: 'Send them away', pros: ['Nobody gets bitten when they turn'], cons: ['Everyone takes it hard'], ai: 6 }, { label: 'Keep them close', pros: ['They spend their last hours with friends'], cons: ['Someone has to deal with them when they turn'], ai: 3 }]),
-    applyDyn: (s, p, i) => { const c = s.colonists.find((q) => q.id === p.cid); if (!c || c.dead) return; if (p.limb && i === 0) applyCommand(s, { type: 'amputate', id: c.id }); if (!p.limb && i === 0) exile(s, c.id); },
+      : [{ label: 'Send them away now', pros: ['Nobody gets bitten when they turn'], cons: ['Everyone takes it hard', 'One less pair of hands, today'], ai: 4 }, { label: 'Keep them close', pros: ['They spend their last hours with friends'], cons: ['Someone has to deal with them when they turn'], ai: 2 }, { label: 'Let them work, then say goodbye', pros: ['They keep working for about 15 hours', 'They walk out an hour before they turn'], cons: ['Everyone takes it hard', 'If they are far from camp, it may come early'], ai: 8 }]),
+    applyDyn: (s, p, i) => { const c = s.colonists.find((q) => q.id === p.cid); if (!c || c.dead) return; if (p.limb && i === 0) applyCommand(s, { type: 'amputate', id: c.id }); if (!p.limb && i === 0) exile(s, c.id); if (!p.limb && i === 2 && c.infected) c.infected.leaveEarly = true; },
   },
   sick: {
     kind: 'minor',
     title: (s, p) => `${p.name} is sick`,
     text: (s, p) => `${ILLS[p.ill].name}. ${ILLS[p.ill].desc}`,
-    dyn: (s) => [{ label: 'Use medicine', pros: ['Much better odds of pulling through'], cons: [s.stock.medicine > 0 ? `1 of ${s.stock.medicine} medicine` : 'You have no medicine'], ai: s.stock.medicine > 0 ? 7 : 0 }, { label: 'Bed rest', pros: ['They sleep it off'], cons: ['One less worker for a while'], ai: 5 }],
-    applyDyn: (s, p, i) => { const c = s.colonists.find((q) => q.id === p.cid); if (!c || c.dead || !c.illness) return; if (i === 0 && s.stock.medicine > 0) { s.stock.medicine--; c.illness.treatedAt = s.tick; c.illness.imm = Math.min(0.95, c.illness.imm + 0.2); } else c.restUntil = s.tick + HOUR * 10; },
+    dyn: () => [{ label: 'Use medicine', cost: { medicine: 1 }, pros: ['Much better odds of pulling through'], cons: [], ai: 7 }, { label: 'Bed rest', pros: ['They sleep it off'], cons: ['One less worker for a while'], ai: 5 }],
+    applyDyn: (s, p, i) => { const c = s.colonists.find((q) => q.id === p.cid); if (!c || c.dead || !c.illness) return; if (i === 0) { c.illness.treatedAt = s.tick; c.illness.imm = Math.min(0.95, c.illness.imm + 0.2); } else c.restUntil = s.tick + HOUR * 10; },
   },
 });
 
@@ -279,7 +369,7 @@ const CRAFT = {
   bolts: (s) => ({ label: 'Crossbow bolts', pros: ['Keep 12 bolts'], cons: ['Wood and scrap'], ai: 4, apply: (st) => applyCommand(st, { type: 'keep', recipe: 'bolts', value: 12 }) }),
 };
 function craftOk(s, k) { if (k === 'bolts') return s.research.done.includes('crossbow'); return true; }
-function researchOpen(s) { return Object.keys(RESEARCH).filter((k) => !s.research.done.includes(k) && (!RESEARCH[k].needs || s.dec.unlocks.includes(RESEARCH[k].needs))); }
+function researchOpen(s) { return Object.keys(RESEARCH).filter((k) => k !== 'cure' && !s.research.done.includes(k) && (!RESEARCH[k].needs || s.dec.unlocks.includes(RESEARCH[k].needs))); }
 function placeWorth(s, id) { const m = s.maps[id]; if (!m) return 9; return m.nodes.filter((n) => (n.kind === 'container' || n.kind === 'body') && !n.searched).length; }
 function squadMembers(s, sq) { return atCamp(s).filter((c) => c.squad === sq && !c.infected && c.hp > c.maxHp * 0.5); }
 function squadsReady(s) { return s.squads.map((q) => q.id).filter((id) => squadMembers(s, id).length && atCamp(s).length - squadMembers(s, id).length >= 1); }
@@ -358,11 +448,16 @@ function open(state, id, p) {
   if (!p && c.make) p = c.make(state);
   if (c.make && p === null) return false;
   p = p || {};
-  const opts = c.dyn ? c.dyn(state, p) : c.options.map((o) => ({ label: o.label(state, p), pros: o.pros(state, p), cons: o.cons(state, p), ai: o.ai }));
+  const val = (v) => (typeof v === 'function' ? v(state, p) : v);
+  const opts = c.dyn ? c.dyn(state, p) : c.options.map((o) => ({ label: val(o.label), pros: val(o.pros) || [], cons: val(o.cons) || [], ai: o.ai, cost: val(o.cost), gain: val(o.gain), uses: val(o.uses), lock: val(o.lock) }));
+  for (const o of opts) {
+    if (!o.lock && o.cost) { const short = Object.entries(o.cost).filter(([k, v]) => (state.stock[k] || 0) < v); if (short.length) o.lock = 'Need ' + short.map(([k, v]) => `${v} ${RES[k].name.toLowerCase()} (have ${state.stock[k] || 0})`).join(', '); }
+  }
   state.dec.pending = {
     id, p, kind: c.kind, story: c.story || null,
     title: c.title(state, p), text: c.text(state, p),
-    options: opts.map((o) => ({ label: o.label, pros: o.pros, cons: o.cons, ai: o.ai ?? 0 })),
+    options: opts.map((o) => ({ label: o.label, pros: o.pros || [], cons: o.cons || [], ai: o.lock ? -1 : o.ai ?? 0, cost: o.cost || null, gain: o.gain || null, uses: o.uses || null, lock: o.lock || null })),
+    act: actOf(state),
     skip: c.skip ? { label: c.skip.label, text: c.skip.text } : null,
     at: state.tick,
   };
@@ -375,8 +470,11 @@ export function decide(state, i) {
   const d = state.dec, pd = d && d.pending;
   if (!pd) return;
   const c = CARDS[pd.id];
-  if (i < 0 && !pd.skip) i = 0;
+  if (i < 0 && !pd.skip) i = pd.options.findIndex((o) => !o.lock);
+  if (i >= 0 && pd.options[i].lock) return; // can't pick a locked option
   if (i >= 0) {
+    const cost = pd.options[i].cost;
+    if (cost) { for (const [k, v] of Object.entries(cost)) if ((state.stock[k] || 0) < v) return; for (const [k, v] of Object.entries(cost)) state.stock[k] -= v; }
     if (c.applyDyn) c.applyDyn(state, pd.p, i); else c.options[i].apply(state, pd.p);
     log(state, `Decision: ${pd.options[i].label}.`, 'info', null);
   } else if (c.skip && c.skip.apply) c.skip.apply(state, pd.p);
@@ -392,7 +490,7 @@ export function aiChoice(state) {
   if (!pd) return null;
   let best = 0;
   pd.options.forEach((o, i) => { if (o.ai > pd.options[best].ai) best = i; });
-  return pd.options[best].ai <= 0 && pd.skip ? -1 : best;
+  return (pd.options[best].ai <= 0 || pd.options[best].lock) ? (pd.skip ? -1 : pd.options.findIndex((o) => !o.lock)) : best;
 }
 
 // the simulation raises small decisions through this

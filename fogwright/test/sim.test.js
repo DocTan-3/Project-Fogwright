@@ -177,3 +177,57 @@ test('a bite raises a small decision, and amputating from it works', () => {
   step(s, [{ type: 'decide', i: 0 }]);
   assert.equal(c.patient, true);
 });
+
+test('a survivor bitten away from camp gets the amputation there, and the squad waits for it', () => {
+  const s = createGame({ seed: 'awayamp' });
+  const [a, b] = s.colonists;
+  applyCommand(s, { type: 'send', ids: [a.id, b.id], dest: 'house' });
+  let t = 0;
+  while (t++ < HOUR * 30 && !(a.map === 'house' && b.map === 'house')) step(s, s.dec.pending ? [{ type: 'decide', i: -1 }] : []);
+  assert.equal(a.map, 'house', 'squad arrived');
+  s.zombies = s.zombies.filter((z) => z.map !== 'house');
+  a.infected = { part: 'larm', at: s.tick, turnAt: s.tick + HOUR * 10 };
+  applyCommand(s, { type: 'amputate', id: a.id });
+  run(s, HOUR * 3);
+  assert.equal(a.infected, null, 'surgery happened');
+  assert.ok(a.missing.includes('larm'));
+  assert.ok(!a.dead);
+});
+
+test('options you cannot pay for are locked, and the deck respects keepsakes from the last loop', () => {
+  const s = createGame({ seed: 'lock', loop: 2, keepsakes: ['frequency', 'file'] });
+  assert.equal(s.story.loop, 2);
+  assert.ok(s.dec.unlocks.includes('place:quarantine'), 'the file opens Kessel from day 1');
+  s.stock.medicine = 0;
+  s.dec.raised.push({ id: 'sick', p: { cid: s.colonists[0].id, name: 'Test', ill: 'cough' } });
+  s.colonists[0].illness = { kind: 'cough', sev: 0.2, imm: 0.1 };
+  let t = 0;
+  while (t++ < HOUR * 8 && !(s.dec.pending && s.dec.pending.id === 'sick')) step(s, s.dec.pending ? [{ type: 'decide', i: -1 }] : []);
+  const pd = s.dec.pending;
+  assert.ok(pd && pd.id === 'sick', 'sickness decision raised');
+  const med = pd.options.find((o) => o.cost && o.cost.medicine);
+  assert.ok(med && med.lock, 'medicine option locked with none in stock');
+  const before = s.stock.medicine;
+  step(s, [{ type: 'decide', i: pd.options.indexOf(med) }]);
+  assert.ok(s.dec.pending && s.dec.pending.id === 'sick', 'locked option cannot be picked');
+  assert.equal(s.stock.medicine, before);
+});
+
+test('with the blood, a workbench and the supplies, the cure can be made and ends the loop', () => {
+  const s = createGame({ seed: 'cure', loop: 3, keepsakes: ['frequency', 'file', 'keycard', 'sample'] });
+  assert.ok(s.dec.unlocks.includes('cure'));
+  const fire = s.maps.camp.structs.find((q) => q.kind === 'campfire');
+  s.maps.camp.structs.push({ ...JSON.parse(JSON.stringify(fire)), id: 7790, kind: 'workbench', tx: fire.tx + 3, built: true, bills: [], hp: 200 });
+  s.stock.medicine = 5; s.stock.gadgets = 5;
+  s.dir.nextWander = 1e12;
+  let t = 0;
+  while (t++ < HOUR * 4 && !(s.dec.pending && s.dec.pending.id === 'cureStart')) step(s, s.dec.pending ? [{ type: 'decide', i: -1 }] : []);
+  assert.equal(s.dec.pending && s.dec.pending.id, 'cureStart');
+  step(s, [{ type: 'decide', i: 0 }]);
+  assert.equal(s.research.current, 'cure');
+  assert.equal(s.stock.medicine, 2);
+  const events = [];
+  for (let i = 0; i < HOUR * 40 && !s.over; i++) { step(s, s.dec.pending ? [{ type: 'decide', i: -1 }] : []); for (const z of s.zombies) z.hp = 0; events.push(...s.events.filter((e) => e.type === 'cured')); }
+  assert.equal(s.over, 'cured');
+  assert.equal(events.length, 1);
+});

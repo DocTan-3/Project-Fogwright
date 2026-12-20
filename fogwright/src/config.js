@@ -53,6 +53,7 @@ export const GEAR = {
   pipe: { name: 'Lead pipe', slot: 'weapon', dmg: 17, cd: 1.0, range: 1.2, power: 2 },
   club: { name: 'Spiked club', slot: 'weapon', dmg: 21, cd: 1.1, range: 1.2, power: 2.5 },
   baton: { name: 'Police baton', slot: 'weapon', dmg: 16, cd: 0.8, range: 1.1, power: 2.2 },
+  syringe: { name: 'Syringe kit', cost: { gadgets: 1, medicine: 1 }, work: 200, res: { syringe: 1 }, research: 'serum' },
   machete: { name: 'Scrap machete', slot: 'weapon', dmg: 25, cd: 0.9, range: 1.2, power: 3 },
   spear: { name: 'Wooden spear', slot: 'weapon', dmg: 15, cd: 1.0, range: 1.6, power: 1.8 },
   axe: { name: 'Fire axe', slot: 'weapon', dmg: 28, cd: 1.2, range: 1.3, power: 3, chop: 1.6 },
@@ -94,6 +95,7 @@ export const RES = {
   oldclothes: { name: 'Old clothes', one: 'old clothes', salvage: { cloth: 2 } },
   furniture: { name: 'Broken furniture', one: 'broken furniture', salvage: { wood: 3 } },
   carparts: { name: 'Car parts', one: 'car part', salvage: { scrap: 3 } },
+  syringe: { name: 'Syringe kits', one: 'syringe kit' },
 };
 export const SALVAGE_KEYS = Object.keys(RES).filter((k) => RES[k].salvage);
 export const BREAK_WORK = 90;
@@ -156,7 +158,23 @@ export const RESEARCH = {
   medicine: { name: 'Herbal medicine', cost: { veg: 3, cloth: 1 }, work: 560, desc: 'Brew medicine for illness from vegetables and cloth.' },
   crossbow: { name: 'Crossbows', cost: { wood: 2, scrap: 5 }, work: 700, desc: 'A quiet ranged weapon and its bolts.' },
   tower: { name: 'Watchtower', cost: { wood: 3, scrap: 2 }, work: 500, desc: 'A tall lookout with a lamp at the edge of camp.' },
+  serum: { name: 'Syringe kits', cost: { gadgets: 1, medicine: 1 }, work: 450, needs: 'serum', desc: 'Sterile kits for drawing blood safely. Needed for patient zero.' },
+  cure: { name: 'The cure', cost: { medicine: 3, gadgets: 3 }, work: 1600, needs: 'cure', desc: 'Turn patient zero\'s blood into a cure. A long, careful job.' },
 };
+// The main story. Keepsakes are things you wake up holding after the loop resets: once found, they
+// come back with you and open new choices.
+export const KEEPSAKES = {
+  frequency: { name: "Varga's frequency", desc: 'A radio frequency scrawled on your palm. Dr. Varga is listening on it.' },
+  file: { name: 'Patient zero\'s file', desc: 'Elias Brandt, moved to the Kessel quarantine station. You remember every page.' },
+  keycard: { name: 'Quarantine keycard', desc: 'An army keycard for the Kessel lab doors.' },
+  sample: { name: 'Vial of blood', desc: 'Patient zero\'s blood, still warm. It should not be here, but it is.' },
+};
+export const ACTS = [
+  { n: 'I', name: 'Static', goal: 'Find a working radio and listen for survivors.' },
+  { n: 'II', name: "St. Bram's", goal: "Find patient zero's file at St. Bram's hospital." },
+  { n: 'III', name: 'Kessel', goal: 'Reach the Kessel quarantine station and patient zero.' },
+  { n: 'IV', name: 'The cure', goal: 'Research the cure at the workbench, and stay alive until it is done.' },
+];
 
 export const JOBS = {
   chop: { work: 110, yield: 4 },
@@ -182,6 +200,7 @@ export const COMBAT = {
   regenPerHourAsleep: 4,
 };
 
+export const ZERO = { hp: 480, dmg: 13, armor: 0.25, speed: 0.75 };
 export const ZOMBIE = {
   hp: 50, dmg: 7, cd: 1.3, range: 0.85,
   speedDay: 0.85, speedNight: 1.5,
@@ -195,6 +214,8 @@ export const PLACES = {
   gas: { name: 'Gas station', at: 'the gas station', icon: '⛽', x: 72, y: 66, hours: 2, zombies: 5, danger: 1, loot: 'Snacks, scrap, tools' },
   farm: { name: 'Hollis farm', at: 'Hollis farm', icon: '🌾', x: 16, y: 30, hours: 3, zombies: 5, danger: 2, loot: 'Vegetables, wood, an axe' },
   pharmacy: { name: 'Pharmacy', at: 'the pharmacy', icon: '💊', x: 66, y: 34, hours: 3, zombies: 7, danger: 2, loot: 'Bandages, medicine, cloth' },
+  hospital: { name: "St. Bram's hospital", at: "St. Bram's", icon: '🏥', x: 90, y: 48, hours: 4, zombies: 12, danger: 3, loot: 'Medicine, bandages, gadgets, patient records' },
+  quarantine: { name: 'Kessel quarantine station', at: 'Kessel station', icon: '☣️', x: 12, y: 8, hours: 6, zombies: 12, danger: 5, loot: 'Patient zero, lab supplies' },
   checkpoint: { name: 'Army checkpoint', at: 'the army checkpoint', icon: '🪖', x: 84, y: 16, hours: 5, zombies: 12, danger: 4, loot: 'Rifles, ammo, armor, rations' },
   police: { name: 'Police station', at: 'the police station', icon: '🚓', x: 46, y: 14, hours: 4, zombies: 10, danger: 3, loot: 'Guns, ammo, vests, helmets' },
 };
@@ -206,6 +227,8 @@ export const LOOT = {
   gas: [['cans', 6, 1, 3], ['carparts', 4, 1, 3], ['gadgets', 1, 1, 2], ['cloth', 1, 1, 2], ['pipe', 1.3], ['cap', 1], ['raincoat', 1], ['bandage', 1, 1, 1], ['ammo', 0.6, 3, 6]],
   farm: [['veg', 7, 2, 4], ['wood', 3, 3, 5], ['oldclothes', 1.5, 1, 2], ['furniture', 1, 1, 2], ['cans', 2, 1, 2], ['overalls', 1.4], ['axe', 1], ['beanie', 1], ['shotgun', 0.25], ['ammo', 0.6, 2, 5]],
   pharmacy: [['bandage', 6, 1, 3], ['medicine', 4, 1, 2], ['cloth', 1.5, 1, 2], ['cans', 3, 1, 2], ['hoodie', 0.8], ['gadgets', 1.5, 1, 2], ['cap', 0.6]],
+  hospital: [['medicine', 4, 1, 2], ['bandage', 5, 1, 3], ['gadgets', 3, 1, 2], ['oldclothes', 2, 1, 2], ['cloth', 2, 1, 2], ['cans', 1.5, 1, 2], ['hoodie', 0.6]],
+  quarantine: [['medicine', 4, 1, 2], ['gadgets', 3, 1, 3], ['ammo', 2, 3, 6], ['vest', 1], ['helmet', 1], ['bandage', 2, 1, 2]],
   checkpoint: [['ammo', 5, 5, 10], ['cans', 4, 2, 4], ['medicine', 2, 1, 2], ['bandage', 2, 2, 3], ['vest', 1.6], ['helmet', 1.6], ['shotgun', 0.8], ['pistol', 1], ['carparts', 2, 1, 3], ['cloth', 1, 2, 3]],
   police: [['ammo', 5, 4, 8], ['medicine', 0.8, 1, 1], ['pistol', 1.6], ['vest', 1.6], ['helmet', 1.4], ['baton', 1.6], ['shotgun', 0.6], ['bandage', 1.5, 1, 2], ['cans', 1.5, 1, 2], ['gadgets', 1, 1, 2]],
 };

@@ -39,6 +39,15 @@ function edgeSpawns(map, cx, cy, sides = ['top', 'bottom', 'left', 'right'], gap
       if (!reachable(map, tx, ty, cx, cy)) continue;
       spawns.push({ x: tx + 0.5, y: ty + 0.5, side });
     }
+    // trees can wall off the spots on the grid: then look along the whole side for a way in
+    if (!spawns.some((p) => p.side === side)) {
+      const open = [];
+      for (let t = 1; t < len - 1; t++) {
+        const tx = side === 'left' ? 0 : side === 'right' ? w - 1 : t, ty = side === 'top' ? 0 : side === 'bottom' ? h - 1 : t;
+        if (walkable(map, tx, ty) && reachable(map, tx, ty, cx, cy)) open.push({ x: tx + 0.5, y: ty + 0.5, side });
+      }
+      if (open.length) { spawns.push(open[Math.floor(open.length / 2)]); if (open.length > 6) spawns.push(open[0], open[open.length - 1]); }
+    }
   }
   return spawns;
 }
@@ -99,6 +108,7 @@ export function generateCamp(seed) {
   addStruct(map, 'campfire', cx - 1, cy - 1);
   map.camp = { x: cx + 0.5, y: cy + 0.5 };
   map.spawns = edgeSpawns(map, cx, cy, ['left', 'right', 'bottom', 'top']);
+  if (!map.spawns.length) map.spawns.push({ x: map.exit.tx + 0.5, y: 0.5, side: 'top' }); // the road always leads in
   map.start = [{ x: cx - 2.5, y: cy + 1.5 }, { x: cx + 0.5, y: cy + 2.5 }, { x: cx - 0.5, y: cy - 2.5 }];
   return map;
 }
@@ -281,6 +291,47 @@ export function generateSite(seed, type) {
     }
     roadUp(map, cx, 29, 16, 1, GROUND.dirt);
     zs.push({ x: 8, y: 22 }, { x: 11, y: 25 }, { x: 25, y: 10, dormant: true }, { x: 8, y: 10, dormant: true }, { x: 27, y: 22 });
+  }
+  else if (type === 'hospital') {
+    for (let y = 28; y < 34; y++) for (let x = 3; x < W - 3; x++) map.floor[idx(map, x, y)] = GROUND.asphalt;
+    const bx = cx - 13, by = 4, bw = 26, bh = 22;
+    building(map, r, bx, by, bw, bh, { splits: 6, doors: 2, floor: GROUND.tile });
+    rects.push([bx, by, bw, bh]);
+    const rooms = roomsOf(map, bx, by, bw, bh);
+    furnish(map, r, rooms, ['Supply cabinet', 'Ward locker', 'Nurse station', 'Medicine cart', 'Bedside table'], table, [1, 3]);
+    const deep = rooms.slice().sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0)[0];
+    const fx = deep.x1, fy = deep.y0;
+    if (map.tiles[idx(map, fx, fy)] === FLOOR && !map.nodes.some((q) => q.tx === fx && q.ty === fy)) addNode(map, 'container', fx, fy, { name: 'Records cabinet', loot: [{ story: 'file' }, { res: 'medicine', n: 1 }], searched: false });
+    roadUp(map, cx, 29, by + bh, 3);
+    addNode(map, 'wreck', cx - 9, 30, { amt: 9, rot: 0.1, color: '#e9e4d8' });
+    for (const room of rooms) zs.push({ x: (room.x0 + room.x1) / 2 + 0.5, y: (room.y0 + room.y1) / 2 + 0.5, dormant: true });
+  } else if (type === 'quarantine') {
+    // a fenced compound: the lab at the back holds patient zero
+    for (let x = 3; x < W - 3; x++) { if (Math.abs(x - cx) > 1) { map.tiles[idx(map, x, 30)] = WALL; map.hp[idx(map, x, 30)] = 200; } }
+    for (let y = 3; y < 31; y++) for (const x of [3, W - 4]) { map.tiles[idx(map, x, y)] = WALL; map.hp[idx(map, x, y)] = 200; }
+    for (let y = 18; y < 30; y++) for (let x = 4; x < W - 4; x++) map.floor[idx(map, x, y)] = GROUND.asphalt;
+    const bx = cx - 9, by = 5, bw = 18, bh = 12;
+    building(map, r, bx, by, bw, bh, { splits: 3, doors: 1, floor: GROUND.tile });
+    rects.push([3, 3, W - 6, 28]);
+    const rooms = roomsOf(map, bx, by, bw, bh);
+    furnish(map, r, rooms, ['Lab fridge', 'Equipment locker', 'Field desk'], table, [1, 2]);
+    const deep = rooms.slice().sort((a, b) => a.y0 - b.y0)[0];
+    map.zeroAt = { x: (deep.x0 + deep.x1) / 2 + 0.5, y: (deep.y0 + deep.y1) / 2 + 0.5 };
+    roadUp(map, cx, 31, by + bh, 3);
+    addNode(map, 'wreck', cx - 8, 22, { amt: 10, rot: 0, color: '#56603f' });
+    addNode(map, 'wreck', cx + 8, 25, { amt: 10, rot: 0.2, color: '#56603f' });
+    for (const room of rooms) if (room !== deep) zs.push({ x: (room.x0 + room.x1) / 2 + 0.5, y: (room.y0 + room.y1) / 2 + 0.5, dormant: true, cop: true });
+    for (let i = 0; i < 4; i++) zs.push({ x: 6 + i * 6 + 0.5, y: 24.5, dormant: true, cop: true });
+  } else if (type === 'checkpoint') {
+    for (let y = 14; y < 30; y++) for (let x = 4; x < W - 4; x++) map.floor[idx(map, x, y)] = GROUND.dirt;
+    const tents = [[5, 6], [cx - 3, 4], [W - 12, 6], [6, 18]];
+    tents.forEach(([tx, ty], i) => { building(map, r, tx, ty, 7, 6, { splits: 0, doors: 1, floor: GROUND.dirt }); rects.push([tx, ty, 7, 6]); furnish(map, r, roomsOf(map, tx, ty, 7, 6), i === 1 ? ['Officer\'s locker'] : ['Ammo crate', 'Footlocker'], table, [1, 2]); });
+    const off = map.nodes.find((q) => q.kind === 'container' && q.name === 'Officer\'s locker');
+    if (off) off.loot.unshift({ story: 'keycard' });
+    for (let x = 6; x < W - 6; x += 3) if (Math.abs(x - cx) > 2) map.tiles[idx(map, x, 13)] = ROCK; // sandbags
+    roadUp(map, cx, 29, 12, 3);
+    addNode(map, 'wreck', cx + 7, 22, { amt: 10, rot: 1.5, color: '#56603f' });
+    for (let i = 0; i < 6; i++) zs.push({ x: 6 + randInt(r, W - 12) + 0.5, y: 15 + randInt(r, 12) + 0.5, cop: true });
   }
   scatterTrees(map, r, sd, type === 'farm' ? 0.3 : 0.38, (x, y) => rects.some((q) => inRect(x, y, ...q)) || Math.abs(x - cx) < 3 || y > H - 4);
   // guarantee the doors can be reached from the road

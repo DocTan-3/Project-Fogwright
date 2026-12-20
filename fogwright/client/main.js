@@ -2,10 +2,11 @@
 // portrait touch input and the HTML panels. The simulation in src/ never touches the DOM.
 
 import { createGame, step, applyCommand, canPlace, serialize, deserialize, unlocked, recipeUnlocked, craftHave } from '../src/sim.js';
-import { placeOpen, DECISION_EVERY_HOURS } from '../src/decisions.js';
-import { TICK_RATE, HOUR, STRUCTS, BUILD_MENU, RECIPES, GEAR, RES, STATS, STAT_INFO, TRAITS, STYLES, PLACES, CAMP_POS, GOAL_NIGHTS, PARTS, ILLS, RESEARCH, SPOIL , SALVAGE_KEYS, gearSalvage } from '../src/config.js';
+import { placeOpen, DECISION_EVERY_HOURS, objective } from '../src/decisions.js';
+import { TICK_RATE, HOUR, STRUCTS, BUILD_MENU, RECIPES, GEAR, RES, STATS, STAT_INFO, TRAITS, KEEPSAKES, STYLES, PLACES, CAMP_POS, GOAL_NIGHTS, PARTS, ILLS, RESEARCH, SPOIL , SALVAGE_KEYS, gearSalvage } from '../src/config.js';
 import { armsOk, legsOk, hourOf, dayOf, isNight, fogOf, packUsed, packCap, placeHours, structAt, nodeAt, mapSees, weaponOf } from '../src/core.js';
 import { makeRenderer, drawAvatar, icon } from './render.js';
+import { ico, CARD_ICON } from './icons.js';
 
 const SAVE_KEY = 'fogwright.save.v1';
 const $ = (s) => document.querySelector(s);
@@ -22,8 +23,15 @@ const R = makeRenderer(canvas);
 
 // ---- Boot -------------------------------------------------------------------------------------
 
-function newGame(seed) {
-  state = createGame({ seed: seed ?? String(Math.floor(Math.random() * 1e9)) });
+// The time loop: when everyone dies you wake on day 1 again, holding what you found (keepsakes),
+// and sometimes one piece of gear from the last loop.
+const LOOP_KEY = 'fogwright.loop';
+function loopMeta() { try { const m = JSON.parse(localStorage.getItem(LOOP_KEY)); if (m && Array.isArray(m.keepsakes)) return m; } catch (e) { /* blocked */ } return { loop: 0, keepsakes: [], echo: null }; }
+function setLoopMeta(m) { try { localStorage.setItem(LOOP_KEY, JSON.stringify(m)); } catch (e) { /* blocked */ } }
+function newGame(seed, fresh) {
+  if (fresh) setLoopMeta({ loop: 0, keepsakes: [], echo: null });
+  const m = loopMeta();
+  state = createGame({ seed: seed ?? String(Math.floor(Math.random() * 1e9)), loop: m.loop, keepsakes: m.keepsakes, echo: m.echo });
   let done = false; try { done = !!localStorage.getItem(TUT_KEY); } catch (e) { /* blocked */ }
   state.tut = done ? -1 : 0;
   resetView();
@@ -40,15 +48,17 @@ function load() {
 }
 
 function title() {
-  const saved = load();
+  const saved = load(), meta = loopMeta();
   overlay(`
     <h1>Fogwright</h1>
     <p>The Fog turned the world into the walking dead. It comes back every night, thicker, and they come with it.</p>
     <p><b>You don't give orders. You make decisions.</b> A timer counts down to each one. Weigh the pros and cons, pick one or skip, then watch your survivors live with it. They work, build and fight on their own.</p>
-    <p>Each run draws a new deck of decisions and stories. <b>Survive ${GOAL_NIGHTS} nights.</b></p>
+    <p><b>Find patient zero, take his blood, make the cure.</b> When everyone dies, you wake on day 1 again, as if from a dream. What you found comes with you.</p>
+    ${meta.loop ? `<p class="sub">${ico('loop', 15)} You have woken ${meta.loop} time${meta.loop === 1 ? '' : 's'}.${meta.keepsakes.length ? ' You remember: ' + meta.keepsakes.map((k) => ico(k, 15) + ' ' + esc(KEEPSAKES[k].name)).join(', ') + '.' : ''}</p>` : ''}
     <div class="row" style="flex-direction:column;align-items:stretch;gap:8px">
       ${saved && !saved.over ? `<button class="primary" data-act="continue">Continue (day ${dayOf(saved)})</button>` : ''}
-      <button class="${saved && !saved.over ? '' : 'primary'}" data-act="new">New run</button>
+      <button class="${saved && !saved.over ? '' : 'primary'}" data-act="new">${meta.loop ? 'Wake up again' : 'New run'}</button>
+      ${meta.loop ? '<button data-act="forget">Forget everything and start over</button>' : ''}
       <button data-act="howto">How to play</button>
     </div>`);
 }
@@ -56,7 +66,7 @@ function title() {
 function howto() {
   overlay(`
     <h3>How to play</h3>
-    <p><b>Decisions</b> are how you play. The bar under the clock counts down to the next one, and <b>Now ▶</b> brings it early. The game waits while you choose. Every option lists what it gives (＋) and what it costs (－). <b>Skip</b> lets the survivors carry on.</p>
+    <p><b>Decisions</b> are how you play. The bar under the clock counts down to the next one, and <b>Now ▶</b> fast-forwards time to it. The game waits while you choose. Every option lists what it gives (＋) and what it costs (－). <b>Skip</b> lets the survivors carry on.</p>
     <p><b>Quick decisions</b> pop up when something happens: a find out scavenging, a bite, a sickness.</p>
     <p><b>Stories</b> come back over several days. How you answer changes what happens next, and stories unlock new places, buildings and research.</p>
     <p><b>Watch</b>: tap a survivor or their face below to see how they are doing. Drag to look around, pinch to zoom. The World map shows the places you know about.</p>
@@ -72,11 +82,11 @@ const first = () => { const c = (view.sel && view.sel.kind === 'colonist' && sta
 const hasStruct = (k, n = 1) => state.maps.camp.structs.filter((s) => s.kind === k).length >= n;
 const TUTORIAL = [
   { text: () => `Your survivors work, build and fight on their own. You steer them with <b>decisions</b>. The first one is waiting below: read the ＋ and －, then pick one.`, done: () => state.dec.count >= 1 },
-  { text: () => `Now watch them live with it. The bar at the top counts down to the next decision. <b>Now ▶</b> brings it early if you're ready.`, pulse: '#tnow', done: () => state.dec.count >= 2 },
+  { text: () => `Now watch them live with it. The bar at the top counts down to the next decision. <b>Now ▶</b> fast-forwards to it if you're ready.`, pulse: '#tnow', done: () => state.dec.count >= 2 },
   { text: () => `<b>Tap a face</b> below to see how someone is doing: hunger, rest, mood, wounds and gear.`, pulse: '#people', done: () => view.sel && view.sel.kind === 'colonist' },
   { text: () => `Tap <b>✕ Deselect</b> to close the card. Quick decisions will also pop up when something happens, like a find or a bite.`, pulse: '#desel', done: () => !view.sel },
   { text: () => `Open the <b>World</b> map to see the places you know about. Some decisions send squads there, and stories reveal new ones.`, pulse: '[data-nav="world"]', done: () => view.world },
-  { text: () => `That's it. The Fog rolls in at <b>20:00</b> every night. Every run draws a new deck of decisions and stories. <b>Survive ${GOAL_NIGHTS} nights.</b>`, ok: true },
+  { text: () => `That's it. The Fog rolls in at <b>20:00</b> every night. The strip under the timer shows the story goal: <b>find patient zero and make the cure</b>. If everyone dies, you wake on day 1 again.`, ok: true },
 ];
 const TIPS = [
   { id: 'dusk', when: () => hourOf(state) >= 18.5 && !isNight(state), text: () => `Dusk. When the Fog comes the dead get fast and sight shrinks. Walls, light and staying close to the fire keep people alive.` },
@@ -135,7 +145,8 @@ $('#overlay').addEventListener('click', (e) => {
   else if (a === 'howto') howto();
   else if (a === 'replaytut') { state.tut = 0; view.tip = null; closeOverlay(); }
   else if (a === 'back') { if (state) closeOverlay(); else title(); }
-  else if (a === 'keep') { closeOverlay(); setSpeed(1); }
+  else if (a === 'wake') { newGame(); closeOverlay(); setSpeed(1); }
+  else if (a === 'forget') { if (b.dataset.sure) { newGame(undefined, true); closeOverlay(); setSpeed(1); } else { b.dataset.sure = '1'; b.textContent = 'Tap again: lose every keepsake'; } }
   else if (a === 'confirmnew') { newGame(); closeOverlay(); }
   else if (a === 'cancel') closeOverlay();
 });
@@ -156,10 +167,12 @@ function frame(now) {
   const dt = Math.min(0.25, (now - last) / 1000);
   last = now;
   if (state && !$('#overlay').classList.contains('open')) {
-    acc += dt * speed;
+    const ff = view.ff && speed > 0 && !(state.dec && state.dec.pending);
+    acc += dt * (ff ? 20 : speed);
     const stepDt = 1 / TICK_RATE;
+    const cap = ff ? 30 : 8;
     let n = 0;
-    while (acc >= stepDt && n < 8) {
+    while (acc >= stepDt && n < cap) {
       prev = new Map();
       for (const c of state.colonists) prev.set(c.id, { x: c.x, y: c.y, map: c.map });
       for (const z of state.zombies) prev.set(z.id, { x: z.x, y: z.y, map: z.map });
@@ -167,7 +180,8 @@ function frame(now) {
       onEvents(state.events);
       acc -= stepDt; n++;
     }
-    if (n === 8) acc = 0;
+    if (n === cap) acc = 0;
+    if (view.ff && state.dec && state.dec.pending) { view.ff = false; $('#tnow').classList.remove('on'); }
   }
   if (state) {
     if (!view.world) R.draw(state, { ...view, cam: cam(), preview: view.preview }, dt, speed === 0 ? 1 : Math.min(1, acc * TICK_RATE), prev);
@@ -178,25 +192,45 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-function runSummary(won) {
-  const d = state.dec, al = state.colonists.filter((c) => !c.dead), gone = state.colonists.filter((c) => c.dead);
-  const story = Object.entries(d.stories).map(([k, v]) => `${{ stranger: 'The stranger', traders: 'The traders', radio: 'The radio' }[k] || k}: ${v.stage}`).join(' · ');
-  overlay(`<h1>${won ? 'Dawn' : 'The Fog wins'}</h1>
-    <p>${won ? `${GOAL_NIGHTS} nights survived with ${al.length} alive.` : `Everyone is gone after ${state.nightsSurvived} night${state.nightsSurvived === 1 ? '' : 's'}.`}</p>
-    <div class="stocktab"><span>Days</span><b>${dayOf(state)}</b><span>Decisions made</span><b>${d.count}</b><span>Dead put down</span><b>${state.stats.kills}</b><span>Survivors who joined</span><b>${Math.max(0, state.colonists.length - 3)}</b><span>Unlocked</span><b>${d.unlocks.length}</b></div>
-    ${gone.length ? `<p style="margin-top:8px"><b>Lost:</b> ${gone.map((c) => esc(c.name)).join(', ')}</p>` : ''}
-    ${story ? `<p><b>Stories:</b> ${esc(story)}</p>` : ''}
-    <p>Every run draws a new deck of decisions and stories.</p>
-    <div class="row">${won ? '<button class="primary" data-act="keep">Keep going</button>' : ''}<button class="${won ? '' : 'primary'}" data-act="new">New run</button></div>`);
+function runStats() {
+  const d = state.dec;
+  return `<div class="stocktab"><span>Days</span><b>${dayOf(state)}</b><span>Decisions made</span><b>${d.count}</b><span>Dead put down</span><b>${state.stats.kills}</b><span>Survivors who joined</span><b>${Math.max(0, state.colonists.length - 3)}</b><span>Unlocked</span><b>${d.unlocks.length}</b></div>`;
 }
-
+// Everyone is gone: the loop pulls you back to day 1, holding what you found.
+function wakeScreen() {
+  if (state._woke) return; state._woke = true;
+  const m = loopMeta(), gone = state.colonists.filter((c) => c.dead);
+  const keep = [...new Set([...m.keepsakes, ...state.story.items])];
+  const newOnes = keep.filter((k) => !m.keepsakes.includes(k));
+  // sometimes a piece of gear comes back too
+  const held = state.colonists.flatMap((c) => Object.values(c.gear || {}).filter(Boolean).map((g) => g.kind)).filter((k) => GEAR[k] && GEAR[k].slot === 'weapon');
+  const echo = held.length && Math.random() < 0.4 ? held[Math.floor(Math.random() * held.length)] : null;
+  setLoopMeta({ loop: m.loop + 1, keepsakes: keep, echo });
+  overlay(`<h1>${ico('loop', 30)} You wake up</h1>
+    <p>Grey light. The smell of smoke. Day 1, again. ${gone.length ? `The last thing you remember is ${esc(gone[gone.length - 1].name.split(' ')[0])} falling.` : ''} It felt like a dream, but it wasn't.</p>
+    ${keep.length ? `<p><b>In your hand${newOnes.length ? ', new this time' : ''}:</b></p>${keep.map((k) => `<div class="gear">${ico(k, 22)}<span class="nm">${esc(KEEPSAKES[k].name)}${newOnes.includes(k) ? ' <span class="sub">(new)</span>' : ''}<br><span class="sub">${esc(KEEPSAKES[k].desc)}</span></span></div>`).join('')}` : '<p class="sub">Your hands are empty. Find the radio, the hospital, the file. Whatever you hold when it ends comes back with you.</p>'}
+    ${echo ? `<p>${ico('find', 16)} Something else came back with you: <b>${esc(GEAR[echo].name)}</b>, still in your grip.</p>` : ''}
+    <p class="sub">Last loop: ${dayOf(state)} day${dayOf(state) === 1 ? '' : 's'}, ${state.dec.count} decisions, ${state.stats.kills} dead put down.</p>
+    <div class="row"><button class="primary" data-act="wake">Get up</button><button data-act="forget">Forget everything</button></div>`);
+}
+// The cure is made: the loop is broken.
+function endingScreen() {
+  if (state._ended) return; state._ended = true;
+  const m = loopMeta(), al = state.colonists.filter((c) => !c.dead);
+  setLoopMeta({ loop: 0, keepsakes: [], echo: null, cured: (m.cured || 0) + 1 });
+  overlay(`<h1>${ico('cure', 30)} You broke the loop</h1>
+    <p>The serum turns clear in the vial. ${al.length} survivor${al.length === 1 ? '' : 's'} watch the Fog thin at dawn, and for the first time, tomorrow is a different day.</p>
+    <p>It took ${m.loop + 1} ${m.loop ? 'lives' : 'life'} to get here.</p>
+    ${runStats()}
+    <div class="row"><button class="primary" data-act="new">Start a new story</button></div>`);
+}
 function onEvents(events) {
   R.addEvents(state, events, view.map);
   for (const e of events) {
     if (e.type === 'log' && ['bad', 'warn', 'dead', 'good', 'loot'].includes(e.kind)) toast(e.text, e.kind, e.map);
     if (e.type === 'dawn') save();
-    if (e.type === 'won') setTimeout(() => { setSpeed(0); runSummary(true); }, 600);
-    if (e.type === 'lost') setTimeout(() => runSummary(false), 900);
+    if (e.type === 'lost') setTimeout(wakeScreen, 1200);
+    if (e.type === 'cured') setTimeout(() => { setSpeed(0); endingScreen(); }, 600);
     if (e.type === 'decision') { decKey = ''; renderDecision(); }
   }
   const h = Math.floor(state.tick / (HOUR * 2));
@@ -493,7 +527,10 @@ function researchBlock() {
 function campSheet() {
   const st = state.stock;
   let h = `<h3>📦 Camp<button class="x" data-act="close">✕</button></h3>`;
-  h += `<div class="stocktab">${Object.keys(RES).map((k) => `<span>${RES[k].name}</span><b>${st[k] || 0}</b>`).join('')}<span>Spare gear</span><b>${state.gear.length}</b></div>`;
+  const ob = objective(state);
+  h += `<div class="banner storyb">${ico('story', 18)} <b>Act ${ob.act}: ${esc(ob.name)}</b> <span class="sub">${esc(ob.goal)}</span></div>`;
+  if (state.story.items.length) h += `<div style="margin:6px 0 2px"><b>Keepsakes</b> <span class="sub">They come back with you when you wake.</span></div>` + state.story.items.map((k) => `<div class="gear">${ico(k, 20)}<span class="nm">${esc(KEEPSAKES[k].name)}<br><span class="sub">${esc(KEEPSAKES[k].desc)}</span></span></div>`).join('');
+  h += `<div class="stocktab">${Object.keys(RES).map((k) => `<span>${ico(k, 15)}${RES[k].name}</span><b>${st[k] || 0}</b>`).join('')}<span>Spare gear</span><b>${state.gear.length}</b></div>`;
   if (state.gear.length) h += `<div class="sub" style="margin-top:4px">${state.gear.map((g) => GEAR[g.kind].name).join(', ')}</div>`;
   h += `<div style="margin-top:8px"><b>Standing orders</b> <span class="sub">Keep this much in stock; survivors work toward it on their own.</span></div>`;
   for (const [k, name] of [['wood', 'Wood'], ['scrap', 'Scrap'], ['meal', 'Meals']]) {
@@ -671,12 +708,19 @@ function renderDecision() {
   if (key === decKey) return;
   decKey = key;
   if (!pd) { box.classList.remove('open'); box.innerHTML = ''; return; }
-  const tag = pd.story ? '<div class="dtag story">STORY</div>' : pd.kind === 'minor' ? '<div class="dtag minor">QUICK DECISION</div>' : `<div class="dtag">DECISION · DAY ${dayOf(state)}</div>`;
-  let h = `<div class="dcard">${tag}<h2>${esc(pd.title)}</h2><div class="dtext">${esc(pd.text)}</div>`;
+  const ci = CARD_ICON[pd.id] || (pd.story ? 'story' : 'clock');
+  const tag = pd.story === 'main' ? `<div class="dtag story">${ico('story', 14)} ACT ${objective(state).act} · STORY</div>` : pd.story ? `<div class="dtag story">${ico('story', 14)} STORY</div>` : pd.kind === 'minor' ? '<div class="dtag minor">QUICK DECISION</div>' : `<div class="dtag">DECISION · DAY ${dayOf(state)}</div>`;
+  let h = `<div class="dcard">${tag}<div class="dhead">${ico(ci, 40, 'big')}<h2>${esc(pd.title)}</h2></div><div class="dtext">${esc(pd.text)}</div>`;
   pd.options.forEach((o, i) => {
-    h += `<button class="dopt" data-dec="${i}"><b>${esc(o.label)}</b>${o.pros.map((t) => `<span class="pro">＋ ${esc(t)}</span>`).join('')}${o.cons.map((t) => `<span class="con">－ ${esc(t)}</span>`).join('')}</button>`;
+    const res = (obj, cls, sign) => Object.entries(obj || {}).map(([k, v]) => `<span class="chip ${cls}${cls === 'lose' && (state.stock[k] || 0) < v ? ' short' : ''}" title="${esc(RES[k] ? RES[k].name : k)}">${ico(k, 15)}${sign}${v}</span>`).join('');
+    let ch = '';
+    if (o.cost) ch += `<span class="chiprow"><span class="clab">${ico('lose', 13)} You lose</span>${res(o.cost, 'lose', '−')}</span>`;
+    if (o.gain) ch += `<span class="chiprow"><span class="clab">${ico('gain', 13)} You gain</span>${res(o.gain, 'gain', '+')}</span>`;
+    if (o.uses) ch += `<span class="chiprow"><span class="clab">${ico('uses', 13)} Uses over time</span>${res(o.uses, 'uses', '')}</span>`;
+    const locked = !!o.lock;
+    h += `<button class="dopt${locked ? ' locked' : ''}" ${locked ? 'disabled aria-disabled="true"' : `data-dec="${i}"`}><b>${locked ? ico('lock', 15) + ' ' : ''}${esc(o.label)}</b>${ch}${o.pros.map((t) => `<span class="pro">＋ ${esc(t)}</span>`).join('')}${o.cons.map((t) => `<span class="con">－ ${esc(t)}</span>`).join('')}${locked ? `<span class="lockwhy">${esc(o.lock)}</span>` : ''}</button>`;
   });
-  if (pd.skip) h += `<button class="dskip" data-dec="-1"><b>Skip: ${esc(pd.skip.label)}.</b> ${esc(pd.skip.text)}</button>`;
+  if (pd.skip) h += `<button class="dskip" data-dec="-1">${ico('skip', 14)} <b>Skip: ${esc(pd.skip.label)}.</b> ${esc(pd.skip.text)}</button>`;
   h += '</div>';
   box.innerHTML = h; box.classList.add('open');
 }
@@ -688,15 +732,25 @@ $('#decision').addEventListener('click', (e) => {
   state.dec.pending.answered = true;
   $('#decision').classList.remove('open'); decKey = 'answered';
 });
+document.querySelectorAll('#nav [data-ico]').forEach((b) => { b.innerHTML = ico(b.dataset.ico, 22); });
+let objKey = '';
 function renderTimer() {
   const d = state.dec;
   if (!d) return;
   const left = Math.max(0, d.next - state.tick), every = HOUR * DECISION_EVERY_HOURS;
   const hh = Math.floor(left / HOUR), mm = Math.floor((left % HOUR) / HOUR * 60 / 5) * 5;
-  $('#tlabel').innerHTML = d.pending ? '<b>Decide now</b>' : `Next decision in <b>${hh ? hh + 'h ' : ''}${mm}m</b>`;
+  $('#tnow').textContent = view.ff ? '⏩ Skipping' : 'Now ▶';
+  $('#tlabel').innerHTML = ico('clock', 15) + (d.pending ? ' <b>Decide now</b>' : ` Next decision in <b>${hh ? hh + 'h ' : ''}${mm}m</b>`);
+  const ob = objective(state), okey = ob.act + ob.goal + (state.story.loop || 0);
+  if (okey !== objKey) { objKey = okey; $('#objective').innerHTML = `${ico('story', 15)}<b>Act ${ob.act}: ${esc(ob.name)}</b><span>${esc(ob.goal)}</span>${state.story.loop ? `<i title="Times you woke on day 1">${ico('loop', 14)}${state.story.loop}</i>` : ''}`; }
   $('#tbar i').style.width = `${Math.round((1 - left / every) * 100)}%`;
 }
-$('#tnow').addEventListener('click', () => { if (state && !state.dec.pending) send({ type: 'decidenow' }); });
+// Now ▶ fast-forwards the world to the next decision: time (and everything it brings) still passes
+$('#tnow').addEventListener('click', () => {
+  if (!state || state.dec.pending) return;
+  view.ff = !view.ff; if (view.ff && speed === 0) setSpeed(1);
+  $('#tnow').classList.toggle('on', view.ff);
+});
 
 function refreshUI() {
   if (!state) return;
