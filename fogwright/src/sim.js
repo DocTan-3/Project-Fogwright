@@ -1,0 +1,219 @@
+// The game simulation, built on Squad Defense's pattern: pure and deterministic. step(state, cmds)
+// advances one fixed tick (20 Hz) using only the state, the player's commands and the seeded RNG
+// stored in the state. No DOM, no clocks, no Math.random. The state is plain JSON (fields starting
+// with "_" are caches and are dropped on save), so saving and loading are a JSON round trip.
+//
+// Commands (all from the player; colonists do the rest on their own):
+//   { type: 'build', kind, tiles: [[tx, ty], ...] }     place blueprints on the camp map
+//   { type: 'cancel', tx, ty }                            remove a blueprint, or take down a built thing
+//   { type: 'hold', ids, map, x, y }                      squad or colonists hold a spot (they still fight)
+//   { type: 'release', ids }                              back to working on their own
+//   { type: 'send', ids, dest }                           go scavenging at a place (or 'camp' to come home)
+//   { type: 'squad', id, squad }                          move a colonist to a squad (0 = none)
+//   { type: 'wear', id, uid } / { type: 'unforce', id, slot }   force-wear from the stockpile, or let them choose again
+//   { type: 'bill', sid, recipe } / { type: 'unbill', sid, i }  workbench queue
+//   { type: 'amputate', id }                              save a bitten colonist by taking the limb
+//   { type: 'target', res, value }                        standing orders: how much to keep in stock
+//   { type: 'rule', key, value }                          safety rules
+
+import { TICK_RATE, HOUR, DAY, GOAL_NIGHTS, STRUCTS, RECIPES, GEAR, DEFAULT_TARGETS, FIRE_BURN_HOURS, PLACES } from './config.js';
+import { makeRng, rand } from './rng.js';
+import { FLOOR, TREE, idx, walkable, inside } from './map.js';
+import { generateCamp, addStruct } from './gen.js';
+import { hourOf, dayOf, isNight, log, structAt, nodeAt, bumpMap } from './core.js';
+import { makeColonist, giveGear, updateColonists, completeStruct } from './colonist.js';
+import { updateZombies } from './zombies.js';
+import { setupDirector, updateDirector, nightNumber } from './director.js';
+
+export const SAVE_VERSION = 1;
+
+export function createGame(opts = {}) {
+  const seed = String(opts.seed ?? 'fog');
+  const state = {
+    v: SAVE_VERSION, seed, tick: 0, rng: makeRng(`game:${seed}`), nextId: 1,
+    maps: { camp: generateCamp(seed) },
+    colonists: [], zombies: [], squads: [{ id: 1, name: 'Alpha', color: '#e8b04a' }, { id: 2, name: 'Bravo', color: '#5fb3d9' }],
+    stock: { wood: 12, scrap: 4, cans: 8, meal: 0, veg: 0, bandage: 2, ammo: 0 },
+    gear: [], targets: { ...DEFAULT_TARGETS }, rules: { comeHomeHurt: true, homeBeforeDark: true },
+    log: [], events: [], noises: [], alarm: {}, nightsSurvived: 0, won: false, over: null,
+    stats: { kills: 0 },
+  };
+  const camp = state.maps.camp;
+  for (let i = 0; i < 3; i++) {
+    const p = camp.start[i];
+    const c = makeColonist(state, i, p.x, p.y);
+    state.colonists.push(c);
+  }
+  // a few basic items: everyone has something to wear, two have a weapon
+  const r = state.rng;
+  const clothes = ['hoodie', 'jacket', 'raincoat'];
+  state.colonists.forEach((c, i) => {
+    giveGear(state, c, clothes[i]);
+    if (i === 0) giveGear(state, c, 'knife');
+    if (i === 1) giveGear(state, c, 'bat');
+  });
+  state.gear.push({ uid: state.nextId++, kind: 'beanie' }, { uid: state.nextId++, kind: 'cap' });
+  setupDirector(state);
+  log(state, 'Day 1. Three survivors, a fire and a few cans. The Fog comes back every night.', 'info', 'camp');
+  return state;
+}
+
+export function step(state, cmds = []) {
+  if (state.over) return state;
+  state.events = [];
+  for (const c of cmds) applyCommand(state, c);
+  const wasNight = isNight(state);
+  state.tick++;
+  const h = hourOf(state);
+  // the world
+  for (const map of Object.values(state.maps)) {
+    for (const s of map.structs) if (s.kind === 'campfire' && s.built && s.fuel > 0) s.fuel = Math.max(0, s.fuel - 1 / (FIRE_BURN_HOURS * HOUR));
+    if (state.tick % 100 === 0) for (const n of map.nodes) if (n.kind === 'bush' && n.amt <= 0 && state.tick >= n.regrowAt) n.amt = 2;
+  }
+  state.noises = state.noises.filter((n) => n.until > state.tick);
+  updateDirector(state);
+  updateColonists(state);
+  updateZombies(state);
+  // dawn: a night survived
+  if (wasNight && !isNight(state)) {
+    state.nightsSurvived++;
+    state.events.push({ type: 'dawn', n: state.nightsSurvived });
+    const alive = state.colonists.filter((c) => !c.dead).length;
+    if (state.nightsSurvived >= GOAL_NIGHTS && !state.won) {
+      state.won = true;
+      log(state, `Dawn. ${GOAL_NIGHTS} nights survived with ${alive} of the group alive. You can keep going.`, 'good', 'camp');
+      state.events.push({ type: 'won' });
+    } else log(state, `Dawn of day ${dayOf(state)}. Night ${state.nightsSurvived} survived. The Fog pulls back.`, 'good', 'camp');
+    // daylight sends the dead on the camp map wandering off
+    for (const z of state.zombies) if (!z.dead && z.state === 'hunt' && rand(state.rng) < 0.5) z.state = 'wander';
+  }
+  if (!state.colonists.some((c) => !c.dead)) {
+    state.over = 'lose';
+    state.events.push({ type: 'lost' });
+    log(state, 'Everyone is gone. The Fog keeps the camp now.', 'dead', 'camp');
+  }
+  return state;
+}
+
+function byIds(state, ids) { return state.colonists.filter((c) => ids.includes(c.id) && !c.dead); }
+
+export function canPlace(state, kind, tx, ty) {
+  const map = state.maps.camp;
+  if (!inside(map, tx, ty) || map.tiles[idx(map, tx, ty)] !== FLOOR) return false;
+  if (structAt(map, tx, ty)) return false;
+  if (nodeAt(map, tx, ty)) return false;
+  if (map.exit && Math.abs(map.exit.tx - tx) <= 1 && ty <= 1) return false;
+  return true;
+}
+
+export function applyCommand(state, cmd) {
+  const camp = state.maps.camp;
+  switch (cmd.type) {
+    case 'build': {
+      if (!STRUCTS[cmd.kind] || STRUCTS[cmd.kind].fixed) return;
+      let n = 0;
+      for (const [tx, ty] of cmd.tiles) if (canPlace(state, cmd.kind, tx, ty)) { addStruct(camp, cmd.kind, tx, ty, false); n++; }
+      if (n) bumpMap(camp);
+      return;
+    }
+    case 'cancel': {
+      const s = structAt(camp, cmd.tx, cmd.ty);
+      if (!s || STRUCTS[s.kind].fixed) return;
+      const def = STRUCTS[s.kind];
+      if (s.delivered || s.built) for (const [k, v] of Object.entries(def.cost)) state.stock[k] += s.built ? Math.floor(v / 2) : v;
+      for (const c of state.colonists) if (c.carry && c.carry.for === s.id) c.carry.for = null;
+      if (s.built && def.tile) { camp.tiles[idx(camp, s.tx, s.ty)] = FLOOR; delete camp.hp[idx(camp, s.tx, s.ty)]; }
+      if (s.kind === 'workbench') for (const b of s.bills || []) void b;
+      camp.structs.splice(camp.structs.indexOf(s), 1);
+      bumpMap(camp);
+      return;
+    }
+    case 'hold': {
+      for (const c of byIds(state, cmd.ids)) {
+        if (c.map !== cmd.map) continue;
+        c.order = { type: 'hold', map: cmd.map, x: cmd.x, y: cmd.y };
+        c.job = null; c.asleep = false;
+      }
+      return;
+    }
+    case 'release': {
+      for (const c of byIds(state, cmd.ids)) {
+        if (c.order && c.order.type === 'hold') c.order = c.map === 'camp' ? null : { type: 'scavenge', map: c.map };
+        c.job = null;
+      }
+      return;
+    }
+    case 'send': {
+      if (cmd.dest !== 'camp' && !PLACES[cmd.dest]) return;
+      for (const c of byIds(state, cmd.ids)) {
+        if (c.patient) continue;
+        if (c.map === cmd.dest && cmd.dest !== 'camp') { c.order = { type: 'scavenge', map: c.map }; c.job = null; continue; }
+        if (c.map === 'camp' && cmd.dest === 'camp') { c.order = null; c.job = null; continue; }
+        c.order = { type: 'trip', dest: cmd.dest };
+        c.job = null; c.asleep = false;
+      }
+      const names = byIds(state, cmd.ids).map((c) => c.name.split(' ')[0]);
+      if (names.length) log(state, cmd.dest === 'camp' ? `${names.join(', ')}: coming home.` : `${names.join(', ')}: heading out to ${PLACES[cmd.dest].at} (${PLACES[cmd.dest].hours} h on the road).`, 'info', null);
+      return;
+    }
+    case 'squad': {
+      const c = state.colonists.find((q) => q.id === cmd.id);
+      if (c) c.squad = cmd.squad;
+      return;
+    }
+    case 'wear': {
+      const c = state.colonists.find((q) => q.id === cmd.id);
+      const it = state.gear.find((g) => g.uid === cmd.uid);
+      if (!c || !it || c.dead) return;
+      c.wantGear = { uid: it.uid };
+      if (c.map === 'camp' && !(c.job && (c.job.type === 'fight' || c.job.type === 'flee'))) { c.job = null; c.asleep = false; }
+      return;
+    }
+    case 'unforce': {
+      const c = state.colonists.find((q) => q.id === cmd.id);
+      if (c) c.forced[cmd.slot] = false;
+      return;
+    }
+    case 'bill': {
+      const s = camp.structs.find((q) => q.id === cmd.sid);
+      if (s && s.kind === 'workbench' && RECIPES[cmd.recipe] && s.bills.length < 6) s.bills.push(cmd.recipe);
+      return;
+    }
+    case 'unbill': {
+      const s = camp.structs.find((q) => q.id === cmd.sid);
+      if (!s || !s.bills[cmd.i]) return;
+      if (cmd.i === 0 && s.delivered) { for (const [k, v] of Object.entries(RECIPES[s.bills[0]].cost)) state.stock[k] += v; s.delivered = false; s.billWork = 0; }
+      s.bills.splice(cmd.i, 1);
+      return;
+    }
+    case 'amputate': {
+      const c = state.colonists.find((q) => q.id === cmd.id);
+      if (!c || c.dead || !c.infected || !['arm', 'leg'].includes(c.infected.part)) return;
+      c.patient = true; c.job = null; c.asleep = false;
+      if (c.order && c.order.type === 'hold') c.order = null;
+      log(state, `${c.name.split(' ')[0]} lies down for the amputation. Someone with steady hands is needed.`, 'warn', c.map);
+      return;
+    }
+    case 'target': {
+      if (state.targets[cmd.res] !== undefined) state.targets[cmd.res] = Math.max(0, Math.min(200, cmd.value | 0));
+      return;
+    }
+    case 'rule': {
+      if (state.rules[cmd.key] !== undefined) state.rules[cmd.key] = !!cmd.value;
+      return;
+    }
+  }
+}
+
+// ---- Save and load ---------------------------------------------------------------------------
+
+export function serialize(state) {
+  return JSON.stringify(state, (k, v) => (k.startsWith('_') || k === 'events' ? undefined : v));
+}
+export function deserialize(text) {
+  const s = JSON.parse(text);
+  if (s.v !== SAVE_VERSION) throw new Error('old save');
+  s.events = [];
+  return s;
+}
+

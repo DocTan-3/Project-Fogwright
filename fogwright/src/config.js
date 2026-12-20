@@ -1,0 +1,163 @@
+// All tunable data for the Fogwright first playable: time, needs, stats, traits, items, structures,
+// recipes, places and the night director. Simulation code reads only from here.
+
+export const TICK_RATE = 20; // fixed simulation ticks per real second at 1x
+export const HOUR = 300; // ticks per game hour (15 s at 1x)
+export const DAY = HOUR * 24;
+export const START_HOUR = 7;
+export const GOAL_NIGHTS = 5;
+
+// The Fog: thin by day, thick at night. fogAt(hour) returns 0..1.
+export const FOG = { day: 0.12, night: 1, rollIn: [18, 21], rollOut: [4, 7] };
+export const NIGHT = { start: 20, end: 5 }; // zombies hunt and the director sends hordes
+export const VISION = { day: 10, night: 3.6, fireLight: 6, torchLight: 4 };
+
+export const NEEDS = {
+  hungerHours: 30, // full to empty
+  restHours: 20, // awake time, full to empty
+  sleepBedHours: 7, // empty to full in a bed
+  sleepGroundHours: 10,
+  eatAt: 0.4,
+  sleepAt: 0.22,
+  nightSleepAt: 0.85, // at night colonists turn in below this
+};
+
+// Innate stats, 1..10. Each drives work and decisions.
+export const STATS = ['str', 'agi', 'grit', 'wits', 'care'];
+export const STAT_INFO = {
+  str: { name: 'Strength', short: 'STR', desc: 'Melee damage, chopping and salvage speed, how much they carry.' },
+  agi: { name: 'Agility', short: 'AGI', desc: 'Walking speed and dodging bites.' },
+  grit: { name: 'Grit', short: 'GRT', desc: 'Courage: how many zombies they will stand against, and how well they shrug off bad moods.' },
+  wits: { name: 'Wits', short: 'WIT', desc: 'Aim, building, crafting and finding loot.' },
+  care: { name: 'Care', short: 'CAR', desc: 'Cooking, bandaging, and staying to help friends in trouble.' },
+};
+
+export const TRAITS = {
+  brave: { name: 'Brave', desc: 'Stands and fights when others would run.', fight: 3 },
+  coward: { name: 'Skittish', desc: 'Runs from fights early.', fight: -3 },
+  nightowl: { name: 'Night owl', desc: 'Sleeps by day, keeps watch at night.' },
+  glutton: { name: 'Big eater', desc: 'Gets hungry faster.', hunger: 1.4 },
+  tough: { name: 'Tough', desc: 'More health; bites are less likely to break the skin.', hp: 125, bite: 0.7 },
+  quick: { name: 'Quick', desc: 'Moves faster.', speed: 1.12 },
+  lazy: { name: 'Easygoing', desc: 'Works a little slower, never too stressed.', work: 0.85, mood: 6 },
+  hardworker: { name: 'Hard worker', desc: 'Works faster.', work: 1.15 },
+  gloomy: { name: 'Gloomy', desc: 'Always a bit down.', mood: -8 },
+};
+
+export const STYLES = { cozy: 'Cozy', practical: 'Practical', tough: 'Tough' };
+
+// Gear. slot: weapon | body | head. Weapons: dmg per hit, cd seconds, range tiles, ranged uses ammo.
+export const GEAR = {
+  knife: { name: 'Kitchen knife', slot: 'weapon', dmg: 15, cd: 0.8, range: 1.1, power: 1.5 },
+  bat: { name: 'Baseball bat', slot: 'weapon', dmg: 18, cd: 1.1, range: 1.2, power: 2 },
+  pipe: { name: 'Lead pipe', slot: 'weapon', dmg: 17, cd: 1.0, range: 1.2, power: 2 },
+  club: { name: 'Spiked club', slot: 'weapon', dmg: 21, cd: 1.1, range: 1.2, power: 2.5 },
+  baton: { name: 'Police baton', slot: 'weapon', dmg: 16, cd: 0.8, range: 1.1, power: 2.2 },
+  machete: { name: 'Scrap machete', slot: 'weapon', dmg: 25, cd: 0.9, range: 1.2, power: 3 },
+  axe: { name: 'Fire axe', slot: 'weapon', dmg: 28, cd: 1.2, range: 1.3, power: 3, chop: 1.6 },
+  pistol: { name: 'Pistol', slot: 'weapon', dmg: 30, cd: 0.7, range: 7, ranged: true, power: 3.5, noise: 16 },
+  shotgun: { name: 'Shotgun', slot: 'weapon', dmg: 55, cd: 1.3, range: 5, ranged: true, power: 4.5, noise: 22 },
+  hoodie: { name: 'Hoodie', slot: 'body', armor: 0.04, warmth: 2, style: 'cozy' },
+  jacket: { name: 'Work jacket', slot: 'body', armor: 0.1, warmth: 3, style: 'practical' },
+  overalls: { name: 'Overalls', slot: 'body', armor: 0.08, warmth: 2, style: 'practical', work: 1.05 },
+  raincoat: { name: 'Raincoat', slot: 'body', armor: 0.03, warmth: 2, style: 'practical' },
+  vest: { name: 'Police vest', slot: 'body', armor: 0.3, warmth: 1, style: 'tough' },
+  scrapvest: { name: 'Scrap vest', slot: 'body', armor: 0.22, warmth: 1, style: 'tough' },
+  cap: { name: 'Cap', slot: 'head', armor: 0.02, warmth: 0, style: 'practical' },
+  beanie: { name: 'Beanie', slot: 'head', armor: 0, warmth: 1, style: 'cozy' },
+  helmet: { name: 'Riot helmet', slot: 'head', armor: 0.15, warmth: 0, style: 'tough' },
+};
+export const UNARMED = { name: 'Fists', dmg: 8, cd: 0.9, range: 1, power: 0 };
+
+// Camp stock (counted resources). Food kinds in eating order.
+export const RES = {
+  wood: { name: 'Wood' }, scrap: { name: 'Scrap' }, cans: { name: 'Canned food', food: 0.6 },
+  meal: { name: 'Meals', food: 0.9, mood: 5 }, veg: { name: 'Vegetables', food: 0.3 },
+  bandage: { name: 'Bandages' }, ammo: { name: 'Ammo' },
+};
+export const FOOD_ORDER = ['meal', 'cans', 'veg'];
+
+// Structures. cost in stock, work in ticks at speed 1, hp for things zombies can smash.
+export const STRUCTS = {
+  wall: { name: 'Wall', cost: { wood: 2 }, work: 70, hp: 160, tile: 'wall', desc: 'Blocks zombies until they smash through.' },
+  door: { name: 'Door', cost: { wood: 3 }, work: 90, hp: 110, tile: 'door', desc: 'Colonists pass, zombies must break it.' },
+  campfire: { name: 'Campfire', cost: { wood: 3 }, work: 110, hp: 80, light: 6, desc: 'Light and warmth in the Fog. Cook meals here. Burns wood.' },
+  torch: { name: 'Torch post', cost: { wood: 2 }, work: 50, hp: 40, light: 4, desc: 'A little light against the Fog.' },
+  bed: { name: 'Bed', cost: { wood: 4, scrap: 1 }, work: 150, hp: 60, desc: 'Better sleep than the ground.' },
+  workbench: { name: 'Workbench', cost: { wood: 5, scrap: 4 }, work: 240, hp: 100, desc: 'Craft weapons and armor from scrap.' },
+  stockpile: { name: 'Stockpile', cost: {}, work: 0, hp: 9999, desc: 'Where the camp keeps its things.', fixed: true },
+};
+export const BUILD_MENU = ['wall', 'door', 'campfire', 'torch', 'bed', 'workbench'];
+
+export const RECIPES = {
+  club: { name: 'Spiked club', cost: { wood: 3, scrap: 1 }, work: 260, gear: 'club' },
+  machete: { name: 'Scrap machete', cost: { scrap: 5 }, work: 320, gear: 'machete' },
+  scrapvest: { name: 'Scrap vest', cost: { scrap: 6 }, work: 360, gear: 'scrapvest' },
+};
+
+export const JOBS = {
+  chop: { work: 110, yield: 4 },
+  salvage: { work: 150, yield: 3 },
+  cook: { work: 110 },
+  refuel: { work: 30, per: 0.5 },
+  tend: { work: 90, heal: 30 },
+  amputate: { work: HOUR, }, // one game hour
+  search: { work: 70 },
+  harvest: { work: 60, yield: 2 },
+};
+export const FIRE_BURN_HOURS = 12; // a full campfire lasts this long
+export const DEFAULT_TARGETS = { wood: 30, scrap: 15, meal: 4 };
+
+export const COMBAT = {
+  colonistHp: 100,
+  speed: 2.3, // tiles per second at agility 5
+  fleeSpeed: 1.15,
+  courage: 5, // fight when courage score >= this
+  infectHours: 16, // bite to turning
+  biteChance: 0.03,
+  ampStatLoss: { arm: 0.3, leg: 0.3 },
+  regenPerHourAsleep: 4,
+};
+
+export const ZOMBIE = {
+  hp: 50, dmg: 7, cd: 1.3, range: 0.85,
+  speedDay: 0.85, speedNight: 1.5,
+  sightDay: 6, sightNight: 9,
+  wallDps: 9, // damage per second to walls and doors
+};
+
+// World map: the camp and the places a squad can scavenge. x, y on a 0..100 board; hours of travel = dist.
+export const PLACES = {
+  house: { name: 'Suburban house', at: 'the suburban house', icon: '🏠', x: 30, y: 62, hours: 2, zombies: 4, danger: 1, loot: 'Food, clothes, a weapon or two' },
+  gas: { name: 'Gas station', at: 'the gas station', icon: '⛽', x: 72, y: 66, hours: 2, zombies: 5, danger: 1, loot: 'Snacks, scrap, tools' },
+  farm: { name: 'Hollis farm', at: 'Hollis farm', icon: '🌾', x: 16, y: 30, hours: 3, zombies: 5, danger: 2, loot: 'Vegetables, wood, an axe' },
+  pharmacy: { name: 'Pharmacy', at: 'the pharmacy', icon: '💊', x: 66, y: 34, hours: 3, zombies: 7, danger: 2, loot: 'Bandages, some food' },
+  police: { name: 'Police station', at: 'the police station', icon: '🚓', x: 46, y: 14, hours: 4, zombies: 10, danger: 3, loot: 'Guns, ammo, vests, helmets' },
+};
+export const CAMP_POS = { x: 48, y: 84 };
+
+// Loot tables per place: [thing, weight]. Things are RES keys (with count range) or GEAR keys.
+export const LOOT = {
+  house: [['cans', 5, 1, 3], ['bandage', 2, 1, 2], ['hoodie', 1.2], ['jacket', 1], ['beanie', 1], ['cap', 1], ['knife', 1.4], ['bat', 1], ['wood', 2, 2, 4], ['scrap', 1, 1, 2]],
+  gas: [['cans', 6, 1, 3], ['scrap', 4, 2, 4], ['pipe', 1.3], ['cap', 1], ['raincoat', 1], ['bandage', 1, 1, 1], ['ammo', 0.6, 3, 6]],
+  farm: [['veg', 7, 2, 4], ['wood', 3, 3, 5], ['cans', 2, 1, 2], ['overalls', 1.4], ['axe', 1], ['beanie', 1], ['shotgun', 0.25], ['ammo', 0.6, 2, 5]],
+  pharmacy: [['bandage', 7, 1, 3], ['cans', 3, 1, 2], ['hoodie', 0.8], ['scrap', 1.5, 1, 2], ['cap', 0.6]],
+  police: [['ammo', 5, 4, 8], ['pistol', 1.6], ['vest', 1.6], ['helmet', 1.4], ['baton', 1.6], ['shotgun', 0.6], ['bandage', 1.5, 1, 2], ['cans', 1.5, 1, 2]],
+};
+
+// Night director (camp): hordes come out of the Fog after dark; scale with the night number.
+export const DIRECTOR = {
+  waves: (n) => 1 + Math.ceil(n / 2.5), // waves per night
+  size: (n) => 1 + Math.round(n * 0.9), // zombies per wave (plus a little randomness)
+  firstWaveHour: 20.5,
+  waveGapHours: [1.2, 2.4],
+  dayWanderEveryHours: [5, 9], // a lone wanderer drifts into camp now and then by day
+  siteNightEveryHours: [1, 2], // on a scavenging site after dark, more come from the Fog
+  heatPerGunshot: 0.15, // gunfire makes the next wave bigger
+};
+
+export const NAMES = ['Mara', 'Joel', 'Rosa', 'Teo', 'Ana', 'Ben', 'Lito', 'Ines', 'Dane', 'Pia', 'Rey', 'Nora', 'Sol', 'Kai', 'Liza', 'Marco', 'Jun', 'Elle', 'Ash', 'Bea', 'Cruz', 'Dina', 'Gabe', 'Hana'];
+export const SURNAMES = ['Reyes', 'Holt', 'Santos', 'Vance', 'Cruz', 'Okafor', 'Lindqvist', 'Moreno', 'Tan', 'Price', 'Abara', 'Kim', 'Duarte', 'Hale'];
+export const SKIN = ['#f1c9a5', '#e0ac69', '#c68642', '#8d5524', '#5c3a21', '#ffdbac'];
+export const HAIR = ['#2b1d14', '#4a2f1b', '#7a4b26', '#c99a5b', '#e6cf8b', '#1a1a1a', '#8a3b1d', '#9a9a9a'];
+export const SHIRT = ['#4f7cac', '#c75d4c', '#5e8c5a', '#d9a441', '#7b5ea7', '#3f8f8f'];

@@ -1,0 +1,13 @@
+{
+  "name": "fogwright",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Fogwright: portrait mobile zombie colony sim, first playable (browser)",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "serve": "python3 -m http.server 8000",
+    "nights": "node tools/run-nights.mjs",
+    "build": "node tools/build-single.mjs"
+  }
+}

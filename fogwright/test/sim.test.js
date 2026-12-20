@@ -1,0 +1,104 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createGame, step, serialize, deserialize, applyCommand } from '../src/sim.js';
+import { HOUR, GEAR } from '../src/config.js';
+import { hourOf, isNight } from '../src/core.js';
+import { generateSite } from '../src/gen.js';
+import { reachable, walkable } from '../src/map.js';
+import { autopilot } from '../tools/autopilot.mjs';
+
+const run = (s, ticks, ap) => { for (let i = 0; i < ticks && !s.over; i++) step(s, ap ? ap(s) : []); return s; };
+
+test('same seed and commands give the same game', () => {
+  const a = createGame({ seed: 'det' }), b = createGame({ seed: 'det' });
+  run(a, HOUR * 20, autopilot(a)); run(b, HOUR * 20, autopilot(b));
+  assert.equal(serialize(a), serialize(b));
+});
+
+test('save and load round trip continues identically', () => {
+  const a = createGame({ seed: 'save' });
+  const ap = autopilot(a);
+  run(a, HOUR * 6, ap);
+  const b = deserialize(serialize(a));
+  run(a, HOUR * 6); run(b, HOUR * 6);
+  assert.equal(serialize(a), serialize(b));
+});
+
+test('three colonists with stats, a trait and clothes', () => {
+  const s = createGame({ seed: 'start' });
+  assert.equal(s.colonists.length, 3);
+  for (const c of s.colonists) {
+    for (const k of ['str', 'agi', 'grit', 'wits', 'care']) assert.ok(c.stats[k] >= 1 && c.stats[k] <= 10);
+    assert.ok(c.trait);
+    assert.ok(c.gear.body, 'everyone starts dressed');
+  }
+});
+
+test('colonists build blueprints and gather on their own', () => {
+  const s = createGame({ seed: 'build' });
+  const camp = s.maps.camp;
+  const fire = camp.structs.find((x) => x.kind === 'campfire');
+  applyCommand(s, { type: 'build', kind: 'bed', tiles: [[fire.tx + 2, fire.ty + 3]] });
+  applyCommand(s, { type: 'build', kind: 'wall', tiles: [[fire.tx - 3, fire.ty - 3], [fire.tx - 2, fire.ty - 3]] });
+  run(s, HOUR * 6);
+  assert.equal(camp.structs.filter((x) => !x.built).length, 0, 'all blueprints built');
+  assert.ok(s.stock.wood > 0);
+});
+
+test('the Fog brings waves at night', () => {
+  const s = createGame({ seed: 'night' });
+  run(s, HOUR * 15, autopilot(s));
+  assert.ok(isNight(s));
+  assert.ok(s.zombies.filter((z) => z.map === 'camp').length >= 2);
+});
+
+test('force-wear locks the slot; colonists otherwise pick better gear', () => {
+  const s = createGame({ seed: 'wear' });
+  s.gear.push({ uid: 9001, kind: 'vest' });
+  const c = s.colonists[0];
+  applyCommand(s, { type: 'wear', id: c.id, uid: 9001 });
+  run(s, HOUR * 1);
+  assert.equal(c.gear.body.kind, 'vest');
+  assert.equal(c.forced.body, true);
+  // an unforced colonist takes a clearly better weapon from the stockpile
+  s.gear.push({ uid: 9002, kind: 'machete' });
+  run(s, HOUR * 1);
+  assert.ok(s.colonists.some((q) => q.gear.weapon && q.gear.weapon.kind === 'machete'));
+});
+
+test('a squad travels to a place, searches it and comes home with loot; camp keeps running', () => {
+  const s = createGame({ seed: 'trip' });
+  const ids = s.colonists.filter((c) => c.squad === 1).map((c) => c.id);
+  applyCommand(s, { type: 'send', ids, dest: 'house' });
+  let reached = false;
+  for (let i = 0; i < HOUR * 14 && !s.over; i++) {
+    step(s, []);
+    if (s.colonists.some((c) => c.map === 'house')) reached = true;
+  }
+  assert.ok(reached, 'reached the house');
+  assert.ok(s.maps.house.nodes.some((n) => n.kind === 'container' && n.searched), 'searched something');
+  const home = s.colonists.filter((c) => ids.includes(c.id) && !c.dead);
+  assert.ok(home.every((c) => c.map === 'camp' || c.map === null), 'heading or back home');
+});
+
+test('every place map has reachable doors and containers', () => {
+  for (const t of ['house', 'gas', 'farm', 'pharmacy', 'police']) {
+    const m = generateSite('seedx', t);
+    const ex = m.exit;
+    const cont = m.nodes.filter((n) => n.kind === 'container');
+    assert.ok(cont.length >= 2, `${t} has containers`);
+    const ok = cont.filter((n) => reachable(m, ex.tx, ex.ty - 1, n.tx, n.ty)).length;
+    assert.equal(ok, cont.length, `${t}: ${ok}/${cont.length} containers reachable`);
+  }
+});
+
+test('amputation saves a colonist bitten on a limb', () => {
+  const s = createGame({ seed: 'amp' });
+  const c = s.colonists[0];
+  c.infected = { part: 'arm', at: 0, turnAt: HOUR * 10 };
+  applyCommand(s, { type: 'amputate', id: c.id });
+  run(s, HOUR * 4);
+  assert.equal(c.infected, null);
+  assert.ok(c.missing.includes('arm'));
+  assert.ok(!c.dead);
+});

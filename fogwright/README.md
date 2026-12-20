@@ -1,0 +1,58 @@
+# Fogwright: colony builder (first playable)
+
+A portrait, one-handed, top-down 2D zombie colony sim for phones, played in the browser first. RimWorld-style systems (needs, moods, autonomous work, stockpiles, blueprints), set in a modern zombie apocalypse caused by the Fog. Design notes live in the brainstorm doc; this folder is the first playable version that tests whether the core loop is fun on a phone.
+
+**Goal of this build:** survive 5 nights with three survivors.
+
+## Run it
+
+No build step and no dependencies. Node 20+ for the tests and tools.
+
+```sh
+cd fogwright
+npm run serve          # python3 -m http.server 8000, then open http://localhost:8000/
+npm test               # simulation tests
+npm run nights -- 16   # headless runs: how often a hands-off camp survives 5 nights
+npm run build          # one self-contained file: dist/fogwright.html (works from file://)
+```
+
+Add `?seed=anything` to the URL to start a fresh game on a fixed seed.
+
+## What's in it
+
+- **Camp map** (a forest clearing with a road north) and a **world map** with five places: a suburban house, a gas station, Hollis farm, a pharmacy and a police station. Each place opens as its own small map that stays as you left it.
+- **Three survivors** with a few basic items, **innate stats** (Strength, Agility, Grit, Wits, Care) and a trait. Stats drive behavior: Grit decides whether they stand or run, Care makes them help a friend under attack and do the cooking and bandaging, Strength makes them chop and salvage, Wits makes them build, craft and search.
+- **Needs:** food, rest and mood. Mood shows every reason (hungry, slept in a bed, cold in the dark Fog, a friend died, wearing clothes they like). Very low mood causes a breakdown.
+- **Autonomous jobs:** chop trees, salvage wrecks and junk, pick berries, haul, build blueprints, feed the campfire, cook vegetables into meals, craft at the workbench, bandage the wounded, change into better gear. **Standing orders** set how much wood, scrap and meals to keep in stock.
+- **Build:** walls, doors, campfire, torch posts, beds, workbench. Survivors fetch the materials from the stockpile.
+- **Clothes:** survivors choose their own clothes and weapons from the stockpile (and from what they find). The player can force-wear an item; the slot then shows a lock until you let them choose again.
+- **Day and night:** the Fog thickens from dusk, sight shrinks, the dead get faster and hordes come out of the Fog for the camp. Fires and torches push the Fog back. Night 5 ends with a horde.
+- **Combat:** survivors fight or flee on their own. Zombies smash walls and doors; survivors can hit a zombie over the wall it is bashing.
+- **Bites** infect and there is no cure. A bite on an arm or leg can be amputated (another survivor does it; the limb is gone for good). A bite on the body means they will turn.
+- **Squads:** Alpha and Bravo. Select a survivor or a squad and tap the map to make them hold a spot (they still fight), release them, rally at the fire, or send them to a place. Trips take hours each way and **the camp keeps running while they are away**. Scavengers search on their own and come home when someone is hurt, the bags are full, the place is picked clean, or the Fog is coming (safety rules you can switch off).
+- **Controls:** tap to select, tap to send, drag to look around, pinch to zoom, drag to paint wall lines, pause and 1x to 3x speed. Bottom bar for People, Build, World and Camp.
+- **Save:** autosaves to the browser every two game hours, at dawn and when the tab is hidden.
+
+## Code
+
+| Path | What it is |
+| --- | --- |
+| `src/config.js` | All tunable data: time, needs, stats, traits, gear, structures, recipes, places, loot, the night director. |
+| `src/rng.js` | Seeded RNG kept in the state. Copied unchanged from Squad Defense. |
+| `src/pathing.js` | Flow-field pathing (Dijkstra over the tile grid). From Squad Defense; walls and doors cost extra for zombies, colonists path around them. |
+| `src/map.js` | Tile maps, line of sight, reachability, value noise. From Squad Defense's `map.js` and `landforms.js`, trimmed to a flat world with trees, doors and built walls. |
+| `src/gen.js` | Procedural camp and place maps from a seed (buildings with rooms, containers with rolled loot, sealed rooms always get a door). |
+| `src/core.js` | Time of day, the Fog, light and shared vision (after Squad Defense's `vision.js`), walking, damage, bites. |
+| `src/zombies.js` | Dormant, wandering and hunting dead; wall smashing. |
+| `src/director.js` | The night director (after Squad Defense's spawn director): plans each night's waves at dusk, scales them with the night number and gunfire, day wanderers, extra dead for squads still out after dark. |
+| `src/colonist.js` | Needs, mood, fight-or-flight, the job brain, travel and scavenging. |
+| `src/sim.js` | `createGame`, `step(state, commands)`, player commands, save and load. Deterministic: same seed and commands give the same game. |
+| `client/render.js` | Canvas renderer: flat shapes, night darkness and drifting Fog with holes cut by light and sight. |
+| `client/main.js` | Fixed-tick loop, camera, touch input, panels, world map screen. |
+| `tools/` | Headless runner and a stand-in autopilot player, single-file build. |
+
+Squad Defense (`squad-defense/`) is untouched; the parts above were copied and adapted.
+
+## Balance
+
+The night waves are tuned so that a hands-off camp with a basic wall ring survives all 5 nights about a quarter of the time (`npm run nights -- 16`). A player who scavenges weapons and armor, builds more walls and torches, and amputates in time should do much better.
