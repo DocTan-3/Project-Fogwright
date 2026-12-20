@@ -258,8 +258,8 @@ function foundEnding(id) { const m = loopMeta(); const en = [...new Set([...(m.e
 function falseEnding(id) {
   const E = ENDINGS[id]; const n = foundEnding(id);
   state._lostWhy = 'ending';
-  overlay(`<p class="sub" style="letter-spacing:.12em;text-transform:uppercase">Ending · ${n} of ${Object.keys(ENDINGS).length} found</p><h1>${esc(E.name)}</h1><p>${esc(E.text)}</p>
-    <p class="sub">This is an ending. It is not the end. Something pulls at you, back toward the fire.</p>
+  overlay(`<p class="sub" style="letter-spacing:.12em;text-transform:uppercase">Ending · ${n} of ${Object.keys(ENDINGS).length} found</p><h1>${esc(E.name)}</h1>${E.text.split('\n\n').map((t) => `<p>${esc(t)}</p>`).join('')}
+    <p class="sub">This is one of the false endings. The loop doesn't let you stay dead: you wake up at the fire again, at the start of this act, and only you remember any of this. ${esc(E.learn || '')} The cure is the only way out.</p>
     <div class="row"><button class="primary" data-act="tofire">Close your eyes</button></div>`);
 }
 function wakeScreen() {
