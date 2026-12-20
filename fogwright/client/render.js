@@ -525,14 +525,19 @@ export function makeRenderer(canvas) {
     ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(x + T * 0.06, y + T * 0.1, r * 1.05, r * 0.85, 0, 0, Math.PI * 2); ctx.fill();
     y -= bob;
     // feet
+    const miss = o.missing || [];
+    const noArm = (sg) => miss.includes(sg === 1 ? 'rarm' : 'larm'), noLeg = (sg) => miss.includes(sg === 1 ? 'rleg' : 'lleg');
     for (const sg of [-1, 1]) {
+      if (noLeg(sg)) continue;
       const f = sg * step * r * 0.55;
       const fx2 = x + px * sg * r * 0.38 + ca * (f + r * 0.1), fy2 = y + py * sg * r * 0.38 + sa * (f + r * 0.1);
       ctx.fillStyle = o.shoe; ctx.beginPath(); ctx.ellipse(fx2, fy2, r * 0.26, r * 0.18, ang, 0, Math.PI * 2); ctx.fill();
     }
     // weapon (held in the right hand, thrust forward on attack)
     const lunge = o.atk * r * 0.7;
-    const rhx = x + px * r * 0.78 + ca * (r * 0.25 - step * r * 0.25 + lunge), rhy = y + py * r * 0.78 + sa * (r * 0.25 - step * r * 0.25 + lunge);
+    const wsg = noArm(1) ? -1 : 1;
+    const rhx = x + px * wsg * r * 0.78 + ca * (r * 0.25 - step * r * 0.25 + lunge), rhy = y + py * wsg * r * 0.78 + sa * (r * 0.25 - step * r * 0.25 + lunge);
+    if (o.weapon && noArm(-1) && noArm(1)) o = { ...o, weapon: null };
     if (o.weapon) {
       const len = o.weapon.len * r;
       ctx.lineCap = 'round';
@@ -553,9 +558,17 @@ export function makeRenderer(canvas) {
     for (const sg of [-1, 1]) {
       const sw = sg === 1 ? 0 : step * r * 0.3;
       let hx = x + px * sg * r * 0.78 + ca * (r * 0.25 + sw), hy = y + py * sg * r * 0.78 + sa * (r * 0.25 + sw);
-      if (sg === 1) { hx = rhx; hy = rhy; }
+      if (noArm(sg)) {
+        // a bandaged stump at the shoulder, a spot of blood coming through
+        const sx2 = x + px * sg * r * 0.7, sy2 = y + py * sg * r * 0.7;
+        ctx.beginPath(); ctx.ellipse(sx2, sy2, r * 0.3, r * 0.24, ang, 0, Math.PI * 2); ctx.fillStyle = '#e6e0d2'; ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(sx2 + px * sg * r * 0.06, sy2 + py * sg * r * 0.06, r * 0.11, 0, Math.PI * 2); ctx.fillStyle = '#9b2a22'; ctx.fill();
+        continue;
+      }
+      if (sg === wsg) { hx = rhx; hy = rhy; }
       if (o.reach) { hx = x + px * sg * r * 0.5 + ca * r * (1.1 + o.atk * 0.5); hy = y + py * sg * r * 0.5 + sa * r * (1.1 + o.atk * 0.5); }
       ctx.beginPath(); ctx.arc(hx, hy, r * 0.2, 0, Math.PI * 2); ctx.fillStyle = o.skin; ctx.fill(); ctx.stroke();
+      if (noLeg(-1) || noLeg(1)) { if (sg === (noLeg(1) ? 1 : -1)) { /* a crutch under the arm on the missing side */ ctx.lineCap = 'round'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = Math.max(2.2, T * 0.09); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + ca * r * 0.5 + px * sg * r * 0.25, hy + sa * r * 0.5 + py * sg * r * 0.25); ctx.stroke(); ctx.strokeStyle = '#a8743f'; ctx.lineWidth = Math.max(1.4, T * 0.055); ctx.stroke(); ctx.lineCap = 'butt'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = lw; } }
     }
     // head
     const hx = x + ca * r * 0.12, hy = y + sa * r * 0.12;
@@ -729,7 +742,7 @@ export function makeRenderer(canvas) {
     const ang = Math.atan2(c.fy, c.fx);
     const look = CAST_LOOK[c.cast];
     const body = look ? look.body : c.gear.body ? bodyColor(c.gear.body.kind, c.shirt) : c.shirt;
-    const p = person(x, y, T, ang, { mv, phase: now * 11 + c.id, atk: atkA, body, skin: c.skin, shoe: '#2b2622', weapon: weaponLook(c.gear.weapon && c.gear.weapon.kind), pack: c.map !== 'camp' ? '#6b5a3e' : null });
+    const p = person(x, y, T, ang, { mv, phase: now * 11 + c.id, atk: atkA, body, skin: c.skin, shoe: '#2b2622', weapon: weaponLook(c.gear.weapon && c.gear.weapon.kind), pack: c.map !== 'camp' ? '#6b5a3e' : null, missing: c.missing });
     // what makes each of them recognisable from above
     if (look) {
       const sa2 = p.sa, ca2 = p.ca, px2 = -sa2, py2 = ca2;
