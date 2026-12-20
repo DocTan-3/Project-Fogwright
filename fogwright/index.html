@@ -31,6 +31,13 @@
   #pause, #spd { padding: 4px 8px; min-width: 34px; border-radius: 8px; font-size: 13px; }
   #pause.on { background: var(--accent, #e8b04a); color: #1a1a1a; }
   #objective { position: absolute; left: 8px; right: 8px; top: 6px; z-index: 4; pointer-events: auto; }
+  #res { display: flex; gap: 2px; padding: 3px 6px; background: #1a1f27; border-bottom: 1px solid var(--line); z-index: 3; overflow-x: auto; scrollbar-width: none; cursor: pointer; }
+  #res::-webkit-scrollbar { display: none; }
+  #res span { display: flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 8px; font-size: 13px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; transition: background 0.4s, color 0.4s; }
+  #res span.low { color: #ff8a7a; }
+  #res span.up { background: rgba(124,196,120,0.3); }
+  #res span.down { background: rgba(220,90,80,0.35); }
+  #res span.junk { color: var(--dim); font-weight: 600; }
   #where.empty { display: none; }
   #where { display: flex; gap: 6px; padding: 6px 8px; overflow-x: auto; background: var(--panel); border-bottom: 1px solid var(--line); z-index: 3; scrollbar-width: none; }
   #where::-webkit-scrollbar { display: none; }
@@ -168,7 +175,7 @@
   #decision .memline { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: #9ab0d9; margin-bottom: 4px; }
   #decision .dtag.heart { color: #e88fa0; }
   .fate { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; font-size: 13px; line-height: 1.4; }
-  body.cine-on #top, body.cine-on #objective, body.cine-on #where, body.cine-on #people, body.cine-on #nav, body.cine-on #sheet, body.cine-on #desel, body.cine-on #toasts, body.cine-on #hint, body.cine-on #coach { visibility: hidden; }
+  body.cine-on #top, body.cine-on #res, body.cine-on #objective, body.cine-on #where, body.cine-on #people, body.cine-on #nav, body.cine-on #sheet, body.cine-on #desel, body.cine-on #toasts, body.cine-on #hint, body.cine-on #coach { visibility: hidden; }
   #cine { position: fixed; inset: 0; z-index: 12; pointer-events: none; display: none; }
   #cine.on { display: block; }
   #cine .cbar { position: absolute; left: 0; right: 0; height: 0; background: #000; transition: height 0.7s ease; }
@@ -205,6 +212,7 @@
     <button id="spd" title="Speed">1×</button>
     <div id="tbar"><i></i></div>
   </div>
+  <div id="res"></div>
   <div id="where"></div>
   <div id="stage">
     <div id="objective"></div>

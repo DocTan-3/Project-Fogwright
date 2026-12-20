@@ -837,6 +837,26 @@ function setSpeed(s) {
 }
 
 let peopleHtml = '', whereHtml = '';
+// Resources, always on top like an RTS. Food is every kind added up; junk waiting for the salvage bench is one number.
+const RES_BAR = [['food', 'cans', 'Food'], ['wood', 'wood', 'Wood'], ['scrap', 'scrap', 'Scrap'], ['cloth', 'cloth', 'Cloth'], ['medicine', 'medicine', 'Medicine'], ['bandage', 'bandage', 'Bandages'], ['ammo', 'ammo', 'Ammo'], ['bolts', 'bolts', 'Bolts']];
+let resPrev = {}, resHtmlKey = '';
+function renderRes() {
+  const st = state.stock, alive = state.colonists.filter((c) => !c.dead).length || 1;
+  const val = { food: (st.cans || 0) + (st.meal || 0) + (st.veg || 0) };
+  for (const [k] of RES_BAR) if (k !== 'food') val[k] = st[k] || 0;
+  const junk = SALVAGE_KEYS.reduce((a, k) => a + (st[k] || 0), 0);
+  const key = JSON.stringify(val) + junk;
+  if (key === resHtmlKey) return;
+  const el = $('#res');
+  el.innerHTML = RES_BAR.filter(([k]) => ['food', 'wood', 'scrap'].includes(k) || val[k] > 0).map(([k, icon, name]) => {
+    const d = resHtmlKey && resPrev[k] !== undefined ? Math.sign(val[k] - resPrev[k]) : 0;
+    const low = k === 'food' ? val.food < alive * 2 : false;
+    return `<span class="${low ? 'low' : ''} ${d > 0 ? 'up' : d < 0 ? 'down' : ''}" title="${name}">${ico(icon, 15)}${val[k]}</span>`;
+  }).join('') + (junk ? `<span class="junk" title="Scavenged junk for the salvage bench">${ico('gadgets', 15)}${junk}</span>` : '');
+  setTimeout(() => el.querySelectorAll('.up,.down').forEach((q) => q.classList.remove('up', 'down')), 700);
+  resPrev = val; resHtmlKey = key;
+}
+$('#res').addEventListener('click', () => { if (!state) return; if (view.world) closeWorld(); if (view.panel === 'camp') { closeSheet(); return; } openSheet('camp'); });
 // ---- Decisions ---------------------------------------------------------------------------------
 let decKey = '';
 function renderDecision() {
@@ -903,6 +923,7 @@ function refreshUI() {
   const fog = fogOf(state);
   $('#fogtxt').textContent = fog > 0.7 ? 'Thick Fog' : fog > 0.3 ? 'Fog rising' : 'Thin Fog';
   $('#fogtxt').classList.toggle('thick', fog > 0.7);
+  renderRes();
   // where
   const locs = ['camp', ...Object.keys(state.maps).filter((k) => k !== 'camp' && state.colonists.some((c) => !c.dead && c.map === k))];
   if (view.map !== 'camp' && !locs.includes(view.map)) locs.push(view.map);
