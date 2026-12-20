@@ -302,6 +302,7 @@ export function generateSite(seed, type) {
     const deep = rooms.slice().sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0)[0];
     const fx = deep.x1, fy = deep.y0;
     if (map.tiles[idx(map, fx, fy)] === FLOOR && !map.nodes.some((q) => q.tx === fx && q.ty === fy)) addNode(map, 'container', fx, fy, { name: 'Records cabinet', loot: [{ story: 'file' }, { res: 'medicine', n: 1 }], searched: false });
+    hospitalProps(map, rooms);
     roadUp(map, cx, 29, by + bh, 3);
     addNode(map, 'wreck', cx - 9, 30, { amt: 9, rot: 0.1, color: '#e9e4d8' });
     for (const room of rooms) zs.push({ x: (room.x0 + room.x1) / 2 + 0.5, y: (room.y0 + room.y1) / 2 + 0.5, dormant: true });
@@ -368,6 +369,38 @@ function roomsOf(map, x0, y0, bw, bh) {
     if (q.length >= 4) rooms.push({ x0: rx0, y0: ry0, x1: rx1, y1: ry1 });
   }
   return rooms;
+}
+
+// Hospital dressing (visual only, nothing blocks): wards get rows of beds along the side walls with
+// IV stands and curtains; small rooms become offices. Beds are remembered for the cold open.
+function hospitalProps(map, rooms) {
+  map.props = map.props || []; map.wards = [];
+  const T = (x, y) => (inside(map, x, y) ? map.tiles[idx(map, x, y)] : ROCK);
+  const nearDoor = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => T(x + dx, y + dy) === DOOR);
+  const used = (x, y) => map.nodes.some((n) => n.tx === x && n.ty === y);
+  for (const rm of rooms) {
+    const w = rm.x1 - rm.x0 + 1, h = rm.y1 - rm.y0 + 1;
+    if (w >= 3 && h >= 4) {
+      const beds = [];
+      for (let y = rm.y0; y <= rm.y1; y++) for (const [x, side] of [[rm.x0, -1], [rm.x1, 1]]) {
+        if ((y - rm.y0) % 2 || T(x + side, y) !== WALL || nearDoor(x, y) || used(x, y) || T(x, y) !== FLOOR) continue;
+        map.props.push({ k: 'hbed', x: x + 0.5, y: y + 0.5, side, mess: hashCell(201, x, y) });
+        beds.push([x, y]);
+        if (hashCell(202, x, y) < 0.6 && y + 1 <= rm.y1) map.props.push({ k: 'iv', x: x + 0.5 - side * 0.05, y: y + 1.05, side });
+        if (y - 1 >= rm.y0) map.props.push({ k: 'curtain', x: x + 0.5 - side * 0.1, y: y - 0.02, side, open: hashCell(203, x, y) });
+        if (hashCell(204, x, y) < 0.3) map.props.push({ k: 'monitor', x: x + 0.5 + side * 0.15, y: y - 0.25 + 0.5, side });
+      }
+      if (beds.length) map.wards.push({ room: rm, beds });
+      if (w >= 5 && hashCell(205, rm.x0, rm.y0) < 0.5) map.props.push({ k: 'cart', x: (rm.x0 + rm.x1) / 2 + 0.5, y: rm.y0 + 1.2 });
+    } else {
+      // office or store room: a desk and a chair, a fallen cabinet sometimes
+      const x = rm.x0, y = rm.y0;
+      if (!used(x, y)) { map.props.push({ k: 'desk', x: x + 0.9, y: y + 0.55 }); map.props.push({ k: 'chair', x: x + 0.9, y: y + 1.15, rot: hashCell(206, x, y) * 6 }); }
+    }
+  }
+  // the car park: a few painted bays and an ambulance
+  for (let x = 6; x < map.w - 6; x += 3) map.props.push({ k: 'bay', x, y: 31 });
+  map.props.push({ k: 'ambulance', x: Math.floor(map.w / 2) + 7, y: 31.2 });
 }
 
 // Any sealed room with something in it gets a door into a room the road can reach.

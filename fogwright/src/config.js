@@ -210,14 +210,14 @@ export const ZOMBIE = {
 
 // World map: the camp and the places a squad can scavenge. x, y on a 0..100 board; hours of travel = dist.
 export const PLACES = {
-  house: { name: 'Suburban house', at: 'the suburban house', icon: '🏠', x: 30, y: 62, hours: 2, zombies: 4, danger: 1, loot: 'Food, clothes, cloth, a weapon or two' },
-  gas: { name: 'Gas station', at: 'the gas station', icon: '⛽', x: 72, y: 66, hours: 2, zombies: 5, danger: 1, loot: 'Snacks, scrap, tools' },
-  farm: { name: 'Hollis farm', at: 'Hollis farm', icon: '🌾', x: 16, y: 30, hours: 3, zombies: 5, danger: 2, loot: 'Vegetables, wood, an axe' },
-  pharmacy: { name: 'Pharmacy', at: 'the pharmacy', icon: '💊', x: 66, y: 34, hours: 3, zombies: 7, danger: 2, loot: 'Bandages, medicine, cloth' },
-  hospital: { name: "St. Bram's hospital", at: "St. Bram's", icon: '🏥', x: 90, y: 48, hours: 4, zombies: 12, danger: 3, loot: 'Medicine, bandages, gadgets, patient records' },
-  quarantine: { name: 'Kessel quarantine station', at: 'Kessel station', icon: '☣️', x: 12, y: 8, hours: 6, zombies: 12, danger: 5, loot: 'Patient zero, lab supplies' },
-  checkpoint: { name: 'Army checkpoint', at: 'the army checkpoint', icon: '🪖', x: 84, y: 16, hours: 5, zombies: 12, danger: 4, loot: 'Rifles, ammo, armor, rations' },
-  police: { name: 'Police station', at: 'the police station', icon: '🚓', x: 46, y: 14, hours: 4, zombies: 10, danger: 3, loot: 'Guns, ammo, vests, helmets' },
+  house: { name: 'Suburban house', at: 'the suburban house', icon: 'house', x: 30, y: 62, hours: 2, zombies: 4, danger: 1, loot: 'Food, clothes, cloth, a weapon or two' },
+  gas: { name: 'Gas station', at: 'the gas station', icon: 'gas', x: 72, y: 66, hours: 2, zombies: 5, danger: 1, loot: 'Snacks, scrap, tools' },
+  farm: { name: 'Hollis farm', at: 'Hollis farm', icon: 'farm', x: 16, y: 30, hours: 3, zombies: 5, danger: 2, loot: 'Vegetables, wood, an axe' },
+  pharmacy: { name: 'Pharmacy', at: 'the pharmacy', icon: 'pharmacy', x: 66, y: 34, hours: 3, zombies: 7, danger: 2, loot: 'Bandages, medicine, cloth' },
+  hospital: { name: "St. Bram's hospital", at: "St. Bram's", icon: 'hospital', x: 90, y: 48, hours: 4, zombies: 12, danger: 3, loot: 'Medicine, bandages, gadgets, patient records' },
+  quarantine: { name: 'Kessel quarantine station', at: 'Kessel station', icon: 'quarantine', x: 12, y: 8, hours: 6, zombies: 12, danger: 5, loot: 'Patient zero, lab supplies' },
+  checkpoint: { name: 'Army checkpoint', at: 'the army checkpoint', icon: 'checkpoint', x: 84, y: 16, hours: 5, zombies: 12, danger: 4, loot: 'Rifles, ammo, armor, rations' },
+  police: { name: 'Police station', at: 'the police station', icon: 'police', x: 46, y: 14, hours: 4, zombies: 10, danger: 3, loot: 'Guns, ammo, vests, helmets' },
 };
 export const CAMP_POS = { x: 48, y: 84 };
 

@@ -82,6 +82,7 @@ export function step(state, cmds = []) {
   updateDirector(state);
   updateColonists(state);
   updateZombies(state);
+  if (!wasNight && isNight(state)) state.events.push({ type: 'dusk' });
   // dawn: a night survived
   if (wasNight && !isNight(state)) {
     state.nightsSurvived++;

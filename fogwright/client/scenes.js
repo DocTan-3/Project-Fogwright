@@ -61,34 +61,36 @@ export async function prologue(c, { pstate, map, ines, you }) {
   const depth = (k) => { let d = 0; for (let j = k; j !== -1 && j != null; j = par.get(j)) d++; return d; };
   let best = -1;
   for (const n of map.nodes) if (n.kind === 'container') for (const [ddx, ddy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const k = (n.ty + ddy) * W + n.tx + ddx; if (par.has(k)) { const d = depth(k); if (d > best) { best = d; far = [k % W, Math.floor(k / W)]; } } }
+  // your bed: the ward bed deepest inside the building
+  const wardBeds = (map.wards || []).flatMap((w) => w.beds.map((bd) => ({ bd, w })));
+  let mine = null, md = -1;
+  // the biggest ward (the most beds anyone can reach), and in it the bed furthest from the exit
+  const reach = (e) => par.has(e.bd[1] * W + e.bd[0]);
+  const big = (map.wards || []).filter((w) => w.beds.some((bd) => par.has(bd[1] * W + bd[0]))).sort((a2, b2) => b2.beds.length - a2.beds.length)[0];
+  for (const e of wardBeds) { if (!reach(e) || (big && e.w !== big)) continue; const d = depth(e.bd[1] * W + e.bd[0]); if (d > md) { md = d; mine = e; } }
+  if (mine) far = mine.bd;
   const path = []; for (let k = far[1] * W + far[0]; k !== -1 && k != null; k = par.get(k)) path.push([k % W + 0.5, Math.floor(k / W) + 0.5]);
   const near = (i) => path[Math.min(path.length - 1, i)];
-  const [dx, dy] = near(9);
-  // dress the set: a car park around the hospital instead of a field, and beds in the ward
+  // dress the set: a car park around the hospital instead of a field
   for (let i = 0; i < map.floor.length; i++) { if (map.floor[i] === GROUND.grass || map.floor[i] === GROUND.dirt) map.floor[i] = GROUND.asphalt; if (map.tiles[i] === TREE) map.tiles[i] = FLOOR; }
   map.nodes = map.nodes.filter((n) => map.floor[n.ty * W + n.tx] === GROUND.tile);
-  const taken = new Set();
-  const onPath = new Set(path.map(([x, y]) => Math.floor(y) * W + Math.floor(x)));
-  const bedAt = (x, y, ok = (k) => !onPath.has(k)) => {
-    const x0 = Math.floor(x), y0 = Math.floor(y); let bt = null, bd = 1e9;
-    for (let ty = y0 - 4; ty <= y0 + 4; ty++) for (let tx = x0 - 4; tx <= x0 + 4; tx++) {
-      const k = ty * W + tx; if (!walkable(map, tx, ty) || map.floor[k] !== GROUND.tile || taken.has(k) || !ok(k) || map.nodes.some((n) => n.tx === tx && n.ty === ty)) continue;
-      const d = Math.hypot(tx - x0, ty - y0); if (d < bd) { bd = d; bt = [tx, ty]; }
-    }
-    if (!bt) bt = [x0, y0];
-    const [tx, ty] = bt; taken.add(ty * W + tx); for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) taken.add((ty + ay) * W + tx + ax);
-    if (!map.structs.some((q) => q.tx === tx && q.ty === ty)) addStruct(map, 'bed', tx, ty); return [tx + 0.5, ty + 0.62]; };
-  const [wx, wy] = bedAt(near(0)[0], near(0)[1], () => true);
+  const [wx, wy] = mine ? [mine.bd[0] + 0.5, mine.bd[1] + 0.5] : near(0);
+  // the rest of the ward: every other bed has someone in it
+  const others = mine ? wardBeds.filter((e) => e.w === mine.w && e !== mine).map((e) => [e.bd[0] + 0.5, e.bd[1] + 0.5]) : [];
+  others.sort((p1, p2) => Math.hypot(p1[0] - wx, p1[1] - wy) - Math.hypot(p2[0] - wx, p2[1] - wy));
+  while (others.length < 3) { const q2 = near(3 + others.length * 2); others.push([q2[0] + 0.7, q2[1]]); }
+  const [dx, dy] = near(Math.min(path.length - 1, 9));
   c.map = 'prologue'; c.tick = HOUR * 16.5;
   const bare = { weapon: null, body: null, head: null };
   c.actor(you.id, { map: 'prologue', x: wx, y: wy, asleep: true, gear: bare });
   c.actor(ines.id, { map: 'prologue', x: near(2)[0] + 0.6, y: near(2)[1], fx: -1, fy: 0, gear: bare });
   const doc = c.puppet('c', { ...ines, id: 990001, name: 'Dr.\u00a0Lim', shirt: '#e8f1f4', skin: '#e0ac69', hair: '#1a1a1a', map: 'prologue', x: dx, y: dy, fx: 0, fy: -1, gear: bare, infected: null, dead: false });
-  // the other patients: asleep in their beds. When they turn, the person is swapped for the dead thing.
-  const beds = [near(1), near(4), near(5)].map(([x, y], i) => bedAt(x + (i % 2 ? 0.9 : -0.9), y));
-  const sick = beds.map(([x, y], i) => c.puppet('c', { ...ines, id: 990200 + i, name: ['Bed 9', 'Bed 11', 'Bed 6'][i], shirt: '#cfe0e8', skin: ['#c68642', '#f1c27d', '#8d5524'][i], hair: '#2a2a2a', map: 'prologue', x, y, asleep: true, gear: bare, infected: null, dead: false, nolabel: true }));
-  const pts = beds.map(([x, y], i) => c.puppet('zombie', { id: 990100 + i, kind: 'walker', map: 'gone', x, y, fx: 0, fy: 1, hp: 100, maxHp: 100, state: 'dormant', dead: false }));
-  const turn = (i) => { c.actor(sick[i].id, { map: 'gone' }); c.actor(pts[i].id, { map: 'prologue', state: 'hunt' }); };
+  const SK = ['#c68642', '#f1c27d', '#8d5524', '#e0ac69', '#ffdbac', '#a0522d'];
+  const sick = others.map(([x, y], i) => c.puppet('c', { ...ines, id: 990200 + i, name: 'Patient', shirt: '#cfe0e8', skin: SK[i % SK.length], hair: i % 3 ? '#2a2a2a' : '#8a8a8a', map: 'prologue', x, y, asleep: true, gear: bare, infected: null, dead: false, nolabel: true }));
+  // three of them turn: the far ones first (bed six is the one by the doctor)
+  const turners = [Math.min(2, sick.length - 1), Math.min(1, sick.length - 1), 0];
+  const pts = turners.map((si, i) => { const sp = sick[si]; return c.puppet('zombie', { id: 990100 + i, kind: 'walker', map: 'gone', x: sp.x, y: sp.y, fx: 0, fy: 1, hp: 100, maxHp: 100, state: 'dormant', dead: false }); });
+  const turn = (i) => { c.actor(sick[turners[i]].id, { map: 'gone' }); c.actor(pts[i].id, { map: 'prologue', state: 'hunt' }); };
   c.camv = { x: near(2)[0], y: near(2)[1], z: 40 };
   await c.black(true, 0);
   await c.card("St. Bram's Hospital", 'Three days before. The night shift.', 3.4);
@@ -103,13 +105,14 @@ export async function prologue(c, { pstate, map, ines, you }) {
   await c.say('Ines', 'I have a son about your age. Well. Younger. He thinks nurses just give people candy.', 2.6);
   c.move(ines.id, near(2)[0] + 0.6, near(2)[1], 1.2);
   await c.say(null, 'Down the hall, a phone rings and rings, and nobody picks it up.', 2.6);
-  c.move(doc.id, near(6)[0], near(6)[1], 1.6);
+  const six = [pts[2].x + (pts[2].x < wx ? 0.9 : -0.9), pts[2].y + 0.2];
+  c.move(doc.id, six[0], six[1], 1.6);
   await c.say('Dr. Lim', 'Santos. Bed six stopped breathing ten minutes ago. Help me get him to the—', 1.6);
   c.hush();
   turn(2);
   c.shake(6, 0.3);
-  await c.move(pts[2].id, near(6)[0] + 0.4, near(6)[1] - 0.3, 0.5);
-  c.strike(pts[2].id, near(6)[0], near(6)[1]); c.bleed(near(6)[0], near(6)[1]);
+  await c.move(pts[2].id, six[0] - (six[0] - pts[2].x) * 0.45, six[1] - 0.1, 0.5);
+  c.strike(pts[2].id, six[0], six[1]); c.bleed(six[0], six[1]);
   c.flash('rgba(200,30,30,0.7)', 0.6); c.shake(10, 0.5);
   c.actor(doc.id, { dead: true });
   await c.wait(1.4);

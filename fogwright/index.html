@@ -125,6 +125,23 @@
   #decision { position: fixed; inset: 0; z-index: 9; display: none; flex-direction: column; justify-content: flex-end; background: linear-gradient(180deg, rgba(10,13,18,0.15), rgba(10,13,18,0.75) 45%); padding: 12px 10px calc(12px + var(--safe-b, 0px)); }
   #decision.open { display: flex; }
   #decision .dcard { background: #222932; border: 1px solid #3a4452; border-radius: 16px; padding: 14px 14px 12px; max-height: 78vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.5); animation: dcin 0.25s ease-out; }
+  #decision.closing .dcard { animation: dcout 0.25s ease-in forwards; }
+  #decision.closing { pointer-events: none; }
+  #decision { transition: background 0.3s; }
+  @keyframes dcout { to { transform: translateY(28px); opacity: 0; } }
+  body.dejavu #stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5; background: radial-gradient(circle at 50% 55%, rgba(140,160,230,0.0), rgba(120,140,220,0.35)); animation: dejavu 1.4s ease-out forwards; }
+  @keyframes dejavu { 0% { opacity: 0; filter: blur(0); } 20% { opacity: 1; } 100% { opacity: 0; } }
+  body.dejavu #decision .dopt.mem { animation: memglow 1.4s ease-out; }
+  @keyframes memglow { 0% { box-shadow: 0 0 0 0 rgba(140,165,240,0.0); } 30% { box-shadow: 0 0 18px 4px rgba(140,165,240,0.75); transform: translateX(-2px); } 45% { transform: translateX(2px); } 60% { transform: none; } 100% { box-shadow: 0 0 0 0 rgba(140,165,240,0); } }
+  .memj { padding: 6px 10px; margin: 4px 0; border-left: 3px solid #6b7fb8; background: #232b3d; border-radius: 6px; font-size: 13px; }
+  .memj.fresh { border-left-color: #8a8f99; background: #252a31; }
+  #tband { position: absolute; left: 0; right: 0; top: 38%; text-align: center; pointer-events: none; z-index: 4; opacity: 0; transition: opacity 0.9s ease; }
+  #tband.show { opacity: 1; }
+  #tband b { display: block; font-size: 30px; letter-spacing: 0.06em; color: #eef1f4; text-shadow: 0 2px 12px rgba(0,0,0,0.8); }
+  #tband span { font-size: 14px; color: #c9d1da; text-shadow: 0 1px 6px rgba(0,0,0,0.9); }
+  #tband::before { content: ''; position: absolute; left: 0; right: 0; top: -60px; height: 160px; z-index: -1; }
+  #tband.dusk::before { background: linear-gradient(180deg, transparent, rgba(20,24,40,0.55), transparent); }
+  #tband.dawn::before { background: linear-gradient(180deg, transparent, rgba(120,90,50,0.35), transparent); }
   @keyframes dcin { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
   #decision .dtag { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: #e8b04a; margin-bottom: 2px; }
   #decision .dtag.story { color: #b58cff; }
@@ -207,8 +224,8 @@
     <div id="clock">Day 1 · 07:00</div>
     <div id="fogtxt" title="Fog">Fog</div>
     <span id="tlabel"></span>
-    <button id="tnow">Now ▶</button>
-    <button id="pause" title="Pause">⏸</button>
+    <button id="tnow">Now</button>
+    <button id="pause" title="Pause"></button>
     <button id="spd" title="Speed">1×</button>
     <div id="tbar"><i></i></div>
   </div>
@@ -220,15 +237,15 @@
     <div id="coach"></div>
     <div id="toasts"></div>
     <div id="hint"></div>
-    <button id="desel">✕ Deselect</button>
+    <button id="desel">Deselect</button>
     <div id="world"><canvas id="worldview"></canvas><div id="worldcard"></div></div>
   </div>
   <div id="sheet"></div>
   <div id="people"></div>
   <div id="nav">
-    <button data-nav="people"><b class="ni" data-ico="people">👥</b>People</button>
-    <button data-nav="world"><b class="ni" data-ico="world">🗺️</b>World</button>
-    <button data-nav="camp"><b class="ni" data-ico="camp">📦</b>Camp</button>
+    <button data-nav="people"><b class="ni" data-ico="people"></b>People</button>
+    <button data-nav="world"><b class="ni" data-ico="world"></b>World</button>
+    <button data-nav="camp"><b class="ni" data-ico="camp"></b>Camp</button>
   </div>
 </div>
 <div id="decision"></div>

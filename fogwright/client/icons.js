@@ -89,6 +89,33 @@ Object.assign(ICONS, {
   garden: R(3, 13, 18, 7, 1.5, '#6b4a2e') + P('M7 13c0-4 2-5 3-6-1 3 0 5-3 6zM12 13c0-5 2-6 4-7-1 4-1 6-4 7zM17 13c0-3 1-4 2-5 0 3 0 4-2 5z', '#6fb257'),
   tower: P('M8 21l2-12h4l2 12z', '#a8743f') + P('M6 9h12l-2-5H8z', '#c08a55') + L('M9 15h6'),
 });
+// places, controls and status (no emoji anywhere: everything is drawn)
+Object.assign(ICONS, {
+  house: P('M3 11l9-7 9 7v9H3z', '#b08a62') + R(10, 14, 4, 6, 0.5, '#5a4128') + R(6, 12, 3, 3, 0.5, '#e8d89a'),
+  gas: R(4, 5, 10, 15, 1.5, '#c0463a') + R(6, 7, 6, 4, 0.8, '#e8f1f4') + L('M14 9l3 2v7a1.5 1.5 0 0 0 3 0v-8l-3-3', O, 1.6),
+  farm: P('M4 20V11l8-6 8 6v9z', '#a8463a') + R(9, 13, 6, 7, 0.5, '#e9dcc3') + L('M9 13l6 7M15 13l-6 7', '#a8463a', 1.2),
+  pharmacy: R(4, 4, 16, 16, 3, '#4fa36a') + R(10, 7, 4, 10, 0.5, '#f3f6f4') + R(7, 10, 10, 4, 0.5, '#f3f6f4'),
+  hospital: R(3, 6, 18, 14, 1.5, '#dfe3e6') + R(10.5, 8.5, 3, 9, 0.5, '#c0392b') + R(7.5, 11.5, 9, 3, 0.5, '#c0392b'),
+  quarantine: C(12, 12, 9, '#e8b04a') + C(12, 12, 2.2, '#1d2128') + P('M12 4.5a3.5 3.5 0 0 1 3 5.2M12 4.5a3.5 3.5 0 0 0-3 5.2M5.6 16.2a3.5 3.5 0 0 0 5.9.3M18.4 16.2a3.5 3.5 0 0 1-5.9.3', 'none'),
+  checkpoint: P('M4 14a8 6 0 0 1 16 0z', '#5f6b46') + R(3, 14, 18, 3, 1, '#4b5537') + L('M12 8v2', '#2a2f20', 1.6),
+  police: R(3, 10, 18, 8, 2.5, '#2f3a58') + P('M7 10l2-4h6l2 4z', '#dfe3e6') + R(9, 4, 6, 2.5, 1, '#3b6fd1') + C(7, 18, 2, '#1d2128') + C(17, 18, 2, '#1d2128'),
+  trash: R(6, 7, 12, 14, 1.5, '#8f979e') + R(4, 4.5, 16, 3, 1, '#aab1b7') + L('M10 10v8M14 10v8', '#4a5056'),
+  zombie: C(12, 10, 6.5, '#8c9479') + C(9.6, 9.5, 1.3, '#d8483a') + C(14.4, 9.5, 1.3, '#d8483a') + L('M9 14l1.5-1 1.5 1 1.5-1 1.5 1', '#3a1210', 1.2) + P('M6 20c1-3 3.5-4 6-4s5 1 6 4', '#5d6878'),
+  walk: C(13, 4.5, 2.3, '#c9d1da') + L('M12 8l-2 6 3 3 1 5M12 8l3 4 3 1M10 14l-3 6M12 9l-4 2-1 3', '#c9d1da', 2.2),
+  pause: R(6, 5, 4, 14, 1, '#e9ecef') + R(14, 5, 4, 14, 1, '#e9ecef'),
+  play: P('M7 5l12 7-12 7z', '#e9ecef'),
+  down: L('M6 9l6 6 6-6', '#e9ecef', 2.4),
+  up: L('M6 15l6-6 6 6', '#e9ecef', 2.4),
+  dusk: P('M3 17a9 9 0 0 1 18 0z', '#f0a24a') + L('M2 20h20', '#9aa3ad', 1.6),
+  mood: C(12, 12, 9, '#e8c25a') + C(9, 10, 1.2, '#1d2128') + C(15, 10, 1.2, '#1d2128') + L('M8.5 14.5c2 2 5 2 7 0', '#1d2128', 1.6),
+  food: P('M4 12c0-4 4-7 8-7s8 3 8 7v7H4z', '#d9a35a') + L('M8 12v3M12 11v4M16 12v3', '#8a5a2a', 1.4),
+  rest: C(12, 12, 9, '#5f7fb3') + L('M8.5 9h5l-5 6h5', '#e9ecef', 1.8),
+  fight: L('M5 19L17 7M7 7l12 12', '#c9d1da', 2.4) + L('M15 5l4 4M5 15l4 4', '#8a6a45', 2.4),
+  alert: C(12, 12, 9, '#e8b04a') + R(10.8, 6, 2.4, 8, 1, '#1d2128') + C(12, 17, 1.4, '#1d2128'),
+  grave: P('M7 21V10a5 5 0 0 1 10 0v11z', '#8f979e') + L('M12 9v7M9.5 11.5h5', '#4a5056', 1.6),
+  close: L('M6 6l12 12M18 6L6 18', '#c9d1da', 2.4),
+  log: R(3, 9, 18, 6, 3, '#8a6a45') + C(18, 12, 2.6, '#c19a6b'),
+});
 // decision cards → icon
 export const CARD_ICON = {
   firstday: 'camp', build: 'build', scavenge: 'scavenge', research: 'research', craft: 'craft', night: 'night', rations: 'rations',
@@ -104,3 +131,11 @@ export function ico(name, px = 18, cls = '') {
   return `<svg class="ico ${cls}" width="${px}" height="${px}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 }
 export const ICON_NAMES = Object.keys(ICONS);
+// for canvas drawing: the same icon as an Image (ready on the next frame)
+const IMG = {};
+export function icoImg(name) {
+  if (IMG[name]) return IMG[name].complete ? IMG[name] : null;
+  const body = ICONS[name]; if (!body || typeof Image === 'undefined') return null;
+  const im = new Image(); im.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24">${body}</svg>`);
+  IMG[name] = im; return null;
+}

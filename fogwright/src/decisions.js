@@ -78,7 +78,7 @@ export const ENDINGS = {
   mall: { name: 'The Mall', text: 'They take the guns at the door. Then they take the food. On the third night they take Pia, or Rey, or whoever is youngest, and Agnes says it is for the good of the forty. You fight. You lose.' },
   alone: { name: 'The Last Fire', text: 'Everyone is gone. You keep the fire going for three nights, talking to them. On the fourth night you let it go out.' },
 };
-function ending(s, id) { s.over = 'ending'; s.endingId = id; s.events.push({ type: 'ending', id }); }
+function ending(s, id) { if (id === 'mall') remember(s, 'kin_mall'); if (id === 'shore') remember(s, 'shore'); s.over = 'ending'; s.endingId = id; s.events.push({ type: 'ending', id }); }
 function nm(s, id) { const c = s.colonists.find((q) => q.id === id); return c ? first(c) : 'Someone'; }
 function bury(s, p) {
   const camp = s.maps.camp, f = fire(s);
@@ -185,7 +185,7 @@ export const CARDS = {
     },
     title: (s, p) => `${names(s, p.ids)}: a supply run?`,
     text: (s, p) => `${p.why} ${atCamp(s).length - p.ids.length} would stay to guard the camp. They come home on their own when hurt, full, or before dark.`,
-    dyn: (s, p) => p.pick.map((id) => { const P = PLACES[id]; const n = p.ids.length; return { label: `Go to ${P.at}`, cost: { cans: n }, pros: [P.loot, s.maps[id] ? `${placeWorth(s, id)} spots left to search` : 'Nobody has been there yet'], cons: [`Danger ${'☠'.repeat(P.danger)}`, `${P.hours} h on the road each way`, `${n} away from camp`], ai: 6 - P.danger + (s.maps[id] ? 0 : 1) + (['hospital', 'quarantine', 'checkpoint'].includes(id) ? 6 : 0) }; }),
+    dyn: (s, p) => p.pick.map((id) => { const P = PLACES[id]; const n = p.ids.length; return { label: `Go to ${P.at}`, cost: { cans: n }, pros: [P.loot, s.maps[id] ? `${placeWorth(s, id)} spots left to search` : 'Nobody has been there yet'], cons: [['Quiet', 'Some danger', 'Dangerous', 'Very dangerous', 'Deadly'][Math.min(4, P.danger - 1)], `${P.hours} h on the road each way`, `${n} away from camp`], ai: 6 - P.danger + (s.maps[id] ? 0 : 1) + (['hospital', 'quarantine', 'checkpoint'].includes(id) ? 6 : 0) }; }),
     applyDyn: (s, p, i) => applyCommand(s, { type: 'send', ids: p.ids.filter((id) => alive(s).some((c) => c.id === id)), dest: p.pick[i] }),
     skip: { label: 'Stay home', text: 'Everyone keeps working at camp.' },
   },

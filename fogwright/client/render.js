@@ -3,6 +3,7 @@
 // dead, then night darkness and the Fog as one overlay with holes cut by fires, torches and each
 // colonist's sight. The dead are only drawn where someone (or a light) can see them.
 
+import { ico, icoImg } from './icons.js';
 import { STRUCTS, GEAR } from '../src/config.js';
 import { FLOOR, ROCK, WALL, TREE, DOOR, hashCell } from '../src/map.js';
 import { GROUND } from '../src/gen.js';
@@ -188,6 +189,8 @@ export function makeRenderer(canvas) {
       }
     }
 
+    // props: set dressing that nothing bumps into
+    if (map.props) for (const pr of map.props) drawProp(pr, sx(pr.x), sy(pr.y), T);
     // structures
     for (const s of map.structs) {
       if (s.tx < x0 - 1 || s.tx > x1 + 1 || s.ty < y0 - 1 || s.ty > y1 + 1) continue;
@@ -410,7 +413,7 @@ export function makeRenderer(canvas) {
       ctx.fillStyle = 'rgba(95,179,217,0.22)'; ctx.fillRect(x + 1, y + 1, T - 2, T - 2);
       ctx.strokeStyle = 'rgba(95,179,217,0.9)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.strokeRect(x + 1.5, y + 1.5, T - 3, T - 3); ctx.setLineDash([]);
       if (s.progress > 0) { ctx.fillStyle = 'rgba(95,179,217,0.8)'; ctx.fillRect(x + 2, y + T - 5, (T - 4) * Math.min(1, s.progress / def.work), 3); }
-      if (!s.delivered) { ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = `${Math.max(8, T * 0.32)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(icon(s.kind), x + T / 2, y + T / 2); }
+      if (!s.delivered) { const im = icoImg(s.kind); if (im) { ctx.globalAlpha = 0.7; ctx.drawImage(im, x + T * 0.25, y + T * 0.25, T * 0.5, T * 0.5); ctx.globalAlpha = 1; } }
       return;
     }
     if (def.tile) return;
@@ -428,7 +431,7 @@ export function makeRenderer(canvas) {
         circle(cx, cy - T * 0.03, T * 0.15 * f, '#f6a93b'); circle(cx, cy - T * 0.06, T * 0.08 * f, '#fde59a');
         for (let i = 0; i < 3; i++) { const t2 = (now * 0.9 + i / 3) % 1; circle(cx + Math.sin(now * 3 + i * 2) * T * 0.15, cy - T * 0.15 - t2 * T * 0.7, T * 0.03 * (1 - t2), `rgba(255,200,110,${1 - t2})`); }
       }
-      if (s.fuel < 0.25) { ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.font = `${Math.max(8, T * 0.3)}px system-ui`; ctx.textAlign = 'center'; ctx.fillText('🪵', cx + T * 0.4, cy - T * 0.4); }
+      if (s.fuel < 0.25) { const lx = cx + T * 0.42, ly = cy - T * 0.42; circle(lx, ly, T * 0.2, 'rgba(12,14,18,0.85)'); ctx.fillStyle = '#8a6a45'; roundRect(lx - T * 0.13, ly - T * 0.06, T * 0.26, T * 0.12, T * 0.06); ctx.fill(); circle(lx + T * 0.1, ly, T * 0.05, '#c19a6b'); }
     } else if (s.kind === 'torch') {
       circle(cx + T * 0.06, cy + T * 0.1, T * 0.14, 'rgba(0,0,0,0.2)');
       circle(cx, cy, T * 0.12, '#3a2716'); circle(cx, cy, T * 0.09, '#6b4a2e');
@@ -557,6 +560,72 @@ export function makeRenderer(canvas) {
     return { len: 1.8, col: '#a07a4a', tip: k === 'club' ? '#8f979e' : null };
   }
 
+  function badge(k, x, y, r, now) {
+    const pulse = k === 'bite' || k === 'flee' ? 1 + Math.sin(now * 6) * 0.08 : 1;
+    r *= pulse;
+    circle(x, y, r + 1.2, 'rgba(12,14,18,0.85)');
+    const col = { flee: '#e8b04a', bite: '#d8483a', hurt: '#e0675a', sick: '#8fbf6a', grief: '#7fa6d9', low: '#9a9fb8', hungry: '#d9a35a' }[k];
+    circle(x, y, r, col);
+    ctx.fillStyle = '#14171c'; ctx.strokeStyle = '#14171c'; ctx.lineWidth = Math.max(1, r * 0.22); ctx.lineCap = 'round';
+    if (k === 'hurt' || k === 'bite') { ctx.fillRect(x - r * 0.15, y - r * 0.55, r * 0.3, r * 1.1); ctx.fillRect(x - r * 0.55, y - r * 0.15, r * 1.1, r * 0.3); if (k === 'bite') { ctx.fillStyle = '#f3d2cd'; for (const sx2 of [-0.45, 0, 0.45]) { ctx.beginPath(); ctx.moveTo(x + r * sx2 - r * 0.12, y + r * 0.55); ctx.lineTo(x + r * sx2, y + r * 0.85); ctx.lineTo(x + r * sx2 + r * 0.12, y + r * 0.55); ctx.fill(); } } }
+    else if (k === 'flee') { ctx.fillRect(x - r * 0.13, y - r * 0.6, r * 0.26, r * 0.75); ctx.beginPath(); ctx.arc(x, y + r * 0.45, r * 0.15, 0, Math.PI * 2); ctx.fill(); }
+    else if (k === 'sick') { ctx.beginPath(); ctx.moveTo(x - r * 0.55, y); ctx.bezierCurveTo(x - r * 0.25, y - r * 0.5, x, y + r * 0.5, x + r * 0.25, y); ctx.bezierCurveTo(x + r * 0.35, y - r * 0.2, x + r * 0.45, y - r * 0.2, x + r * 0.55, y); ctx.stroke(); }
+    else if (k === 'grief') { ctx.beginPath(); ctx.moveTo(x, y - r * 0.6); ctx.bezierCurveTo(x + r * 0.55, y, x + r * 0.45, y + r * 0.6, x, y + r * 0.6); ctx.bezierCurveTo(x - r * 0.45, y + r * 0.6, x - r * 0.55, y, x, y - r * 0.6); ctx.fill(); }
+    else if (k === 'low') { for (const [dx, dy, rr] of [[-0.3, 0.08, 0.3], [0.05, -0.12, 0.36], [0.35, 0.1, 0.27]]) { ctx.beginPath(); ctx.arc(x + dx * r, y + dy * r, rr * r, 0, Math.PI * 2); ctx.fill(); } ctx.fillRect(x - r * 0.55, y + r * 0.05, r * 1.1, r * 0.3); }
+    else if (k === 'hungry') { ctx.beginPath(); ctx.arc(x, y - r * 0.05, r * 0.55, 0, Math.PI); ctx.fill(); ctx.fillRect(x - r * 0.65, y - r * 0.12, r * 1.3, r * 0.16); }
+    ctx.lineCap = 'butt';
+  }
+
+  function drawProp(p, x, y, T) {
+    ctx.save(); ctx.translate(x, y);
+    const rr = (x2, y2, w, h, r, col) => { ctx.fillStyle = col; roundRect(x2, y2, w, h, r); ctx.fill(); };
+    if (p.k === 'hbed') {
+      // a hospital bed: steel frame, mattress, pillow at the wall end, sheet thrown back
+      if (p.side === 1) ctx.scale(-1, 1);
+      rr(-T * 0.42, -T * 0.36, T * 0.9, T * 0.78, T * 0.06, 'rgba(0,0,0,0.22)');
+      rr(-T * 0.48, -T * 0.4, T * 0.92, T * 0.76, T * 0.07, '#8e959c');
+      rr(-T * 0.44, -T * 0.36, T * 0.84, T * 0.68, T * 0.06, '#d9dcd8');
+      rr(-T * 0.42, -T * 0.3, T * 0.22, T * 0.56, T * 0.06, '#f1f1ec');
+      ctx.fillStyle = p.mess > 0.5 ? '#8fa9b8' : '#9fb7a8'; ctx.beginPath(); ctx.moveTo(-T * 0.12, -T * 0.34); ctx.lineTo(T * 0.38, -T * 0.34); ctx.lineTo(T * 0.38, T * 0.3); ctx.lineTo(p.mess > 0.7 ? T * 0.05 : -T * 0.12, T * 0.3); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(-T * 0.12, -T * 0.34, T * 0.04, T * 0.64);
+      ctx.strokeStyle = '#5f666d'; ctx.lineWidth = Math.max(1, T * 0.04); ctx.beginPath(); ctx.moveTo(T * 0.44, -T * 0.4); ctx.lineTo(T * 0.44, T * 0.36); ctx.stroke();
+      if (p.mess > 0.85) { ctx.fillStyle = 'rgba(95,20,18,0.55)'; ctx.beginPath(); ctx.ellipse(T * 0.12, T * 0.02, T * 0.14, T * 0.1, 0.5, 0, Math.PI * 2); ctx.fill(); }
+    } else if (p.k === 'iv') {
+      circle(T * 0.04, T * 0.05, T * 0.1, 'rgba(0,0,0,0.2)');
+      circle(0, 0, T * 0.09, '#6d747b'); circle(0, 0, T * 0.04, '#aab1b7');
+      rr(-T * 0.07, -T * 0.2, T * 0.14, T * 0.16, T * 0.04, 'rgba(210,230,235,0.85)');
+    } else if (p.k === 'curtain') {
+      const len = T * (0.45 + (p.open || 0) * 0.45);
+      ctx.strokeStyle = 'rgba(0,0,0,0.2)'; ctx.lineWidth = T * 0.1; ctx.beginPath(); ctx.moveTo(0, T * 0.04); ctx.lineTo(-p.side * len, T * 0.04); ctx.stroke();
+      ctx.strokeStyle = '#8fb3a5'; ctx.lineWidth = T * 0.08; ctx.setLineDash([T * 0.09, T * 0.03]); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-p.side * len, 0); ctx.stroke(); ctx.setLineDash([]);
+    } else if (p.k === 'monitor') {
+      rr(-T * 0.13, -T * 0.1, T * 0.26, T * 0.2, T * 0.03, '#2b3035');
+      rr(-T * 0.1, -T * 0.07, T * 0.2, T * 0.12, T * 0.02, '#0f1a14');
+      ctx.strokeStyle = '#4fd28a'; ctx.lineWidth = Math.max(0.8, T * 0.02); ctx.beginPath(); ctx.moveTo(-T * 0.09, 0); ctx.lineTo(-T * 0.03, 0); ctx.lineTo(-T * 0.01, -T * 0.05); ctx.lineTo(T * 0.02, T * 0.03); ctx.lineTo(T * 0.04, 0); ctx.lineTo(T * 0.09, 0); ctx.stroke();
+    } else if (p.k === 'cart') {
+      rr(-T * 0.26, -T * 0.18, T * 0.56, T * 0.4, T * 0.05, 'rgba(0,0,0,0.2)');
+      rr(-T * 0.3, -T * 0.22, T * 0.56, T * 0.4, T * 0.05, '#b9bfc4');
+      rr(-T * 0.26, -T * 0.18, T * 0.48, T * 0.14, T * 0.03, '#d26a5c');
+      rr(-T * 0.26, T * 0.0, T * 0.48, T * 0.12, T * 0.03, '#8aa3b4');
+    } else if (p.k === 'desk') {
+      rr(-T * 0.36, -T * 0.22, T * 0.76, T * 0.48, T * 0.04, 'rgba(0,0,0,0.2)');
+      rr(-T * 0.4, -T * 0.26, T * 0.76, T * 0.46, T * 0.04, '#6b5440');
+      rr(-T * 0.3, -T * 0.2, T * 0.22, T * 0.16, T * 0.02, '#e9e6dc'); rr(T * 0.05, -T * 0.2, T * 0.22, T * 0.14, T * 0.02, '#2d3237');
+    } else if (p.k === 'chair') {
+      ctx.rotate(p.rot || 0); rr(-T * 0.14, -T * 0.14, T * 0.28, T * 0.28, T * 0.06, '#3d454d'); rr(-T * 0.14, -T * 0.2, T * 0.28, T * 0.08, T * 0.03, '#2b3137');
+    } else if (p.k === 'bay') {
+      ctx.fillStyle = 'rgba(225,222,200,0.35)'; ctx.fillRect(-T * 0.03, -T * 1, T * 0.06, T * 2);
+    } else if (p.k === 'ambulance') {
+      rr(-T * 1.15, -T * 0.5, T * 2.4, T * 1.1, T * 0.12, 'rgba(0,0,0,0.25)');
+      rr(-T * 1.2, -T * 0.55, T * 2.3, T * 1.05, T * 0.12, '#e6e4dc');
+      rr(T * 0.55, -T * 0.5, T * 0.5, T * 0.95, T * 0.08, '#a9c3cf');
+      ctx.fillStyle = '#c0392b'; ctx.fillRect(-T * 1.2, -T * 0.08, T * 1.75, T * 0.14);
+      ctx.fillRect(-T * 0.55, -T * 0.4, T * 0.12, T * 0.4); ctx.fillRect(-T * 0.69, -T * 0.26, T * 0.4, T * 0.12);
+      rr(T * 0.1, -T * 0.6, T * 0.3, T * 0.12, T * 0.04, '#3b6fd1');
+    }
+    ctx.restore();
+  }
+
   function drawColonist(state, c, x, y, T, now, sel, mv = 0, atkA = 0) {
     const r = T * 0.3;
     if (sel) {
@@ -591,15 +660,19 @@ export function makeRenderer(canvas) {
     }
     // squad dot
     if (c.squad) { const sq = state.squads.find((s2) => s2.id === c.squad); circle(x + r * 0.95, y - r * 0.95, Math.max(3, T * 0.08), '#1b2027'); circle(x + r * 0.95, y - r * 0.95, Math.max(2.2, T * 0.06), sq.color); }
-    // status
-    let mark = null;
-    if (c.job && c.job.type === 'flee') mark = '!';
-    else if (c.infected || c.patient) mark = '✚';
-    else if (c.illness) mark = '~';
-    if (mark) {
-      const mx = x - r * 1.1, my = y - r * 1.15;
-      circle(mx, my, Math.max(6, T * 0.2), 'rgba(20,24,30,0.85)');
-      ctx.fillStyle = mark === '!' ? '#e8b04a' : mark === '~' ? '#9fd27a' : '#e0675a'; ctx.font = `800 ${Math.max(9, T * 0.3)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(mark, mx, my + 0.5);
+    // status badges over the head: what is wrong, at a glance
+    const now2 = state.tick;
+    const badges = [];
+    if (c.job && c.job.type === 'flee') badges.push('flee');
+    if (c.infected || c.patient) badges.push('bite');
+    else if (c.hp < c.maxHp * 0.6 || Object.keys(c.parts || {}).some((k) => c.parts[k] > 8 && !(c.missing || []).includes(k))) badges.push('hurt');
+    if (c.illness) badges.push('sick');
+    if (c.grief && c.grief.until > now2) badges.push('grief');
+    else if (c.mood < 30) badges.push('low');
+    if (c.food < 0.2) badges.push('hungry');
+    if (badges.length && T >= 14) {
+      const br = Math.max(5.5, T * 0.17), gap = br * 2.2, by = y - r * 1.75 - (sel || T >= 30 ? T * 0.36 : 0);
+      badges.slice(0, 3).forEach((k, i, arr) => badge(k, x + (i - (arr.length - 1) / 2) * gap, by, br, now));
     }
     // health
     if (c.hp < c.maxHp) { const w2 = T * 0.7; ctx.fillStyle = 'rgba(0,0,0,0.6)'; roundRect(x - w2 / 2 - 1, y + r * 1.35 - 1, w2 + 2, 5, 2); ctx.fill(); ctx.fillStyle = c.hp > c.maxHp * 0.5 ? '#7cc47f' : c.hp > c.maxHp * 0.25 ? '#e8b04a' : '#e0675a'; ctx.fillRect(x - w2 / 2, y + r * 1.35, w2 * Math.max(0, c.hp / c.maxHp), 3); }
@@ -739,9 +812,7 @@ function bodyColor(kind, shirt) {
   return { hoodie: '#7a5ea7', jacket: '#8a6a3a', overalls: '#3f6aa0', raincoat: '#d9b23f', vest: '#2f3a48', scrapvest: '#7d8288' }[kind] || shirt;
 }
 
-export function icon(kind) {
-  return { wall: '🧱', door: '🚪', campfire: '🔥', torch: '🕯️', bed: '🛏️', workbench: '🛠️', salvage: '🪚', stockpile: '📦', rwall: '🧱', trap: '📌', coolbox: '🧊', garden: '🌱', tower: '🗼' }[kind] || '?';
-}
+export function icon(kind, px = 18) { return ico(kind, px); }
 
 function makeFogSprite() {
   const c = document.createElement('canvas');

@@ -7,7 +7,7 @@ import { bondOf, bondLabel, CAST, START_CAST, lastWords } from '../src/cast.js';
 import { TICK_RATE, HOUR, STRUCTS, BUILD_MENU, RECIPES, GEAR, RES, STATS, STAT_INFO, TRAITS, KEEPSAKES, STYLES, PLACES, CAMP_POS, GOAL_NIGHTS, PARTS, ILLS, RESEARCH, SPOIL , SALVAGE_KEYS, gearSalvage } from '../src/config.js';
 import { armsOk, legsOk, hourOf, dayOf, isNight, fogOf, packUsed, packCap, placeHours, structAt, nodeAt, mapSees, weaponOf } from '../src/core.js';
 import { makeRenderer, drawAvatar, icon } from './render.js';
-import { ico, CARD_ICON } from './icons.js';
+import { ico, icoImg, CARD_ICON } from './icons.js';
 import { createCinema } from './cinema.js';
 import { deathScene, youDieScene, prologue, campIntro, joelScene, piaScene } from './scenes.js';
 import { generateSite } from '../src/gen.js';
@@ -112,7 +112,7 @@ function nameScreen() {
 function howto() {
   overlay(`
     <h3>How to play</h3>
-    <p><b>Decisions</b> are how you play. The bar under the clock counts down to the next one, and <b>Now ▶</b> fast-forwards time to it. The game waits while you choose. Every option lists what it gives (＋) and what it costs (－). <b>Skip</b> lets the survivors carry on.</p>
+    <p><b>Decisions</b> are how you play. The bar under the clock counts down to the next one, and <b>Now</b> fast-forwards time to it. The game waits while you choose. Every option lists what it gives (＋) and what it costs (－). <b>Skip</b> lets the survivors carry on.</p>
     <p><b>Quick decisions</b> pop up when something happens: a find out scavenging, a bite, a sickness.</p>
     <p><b>Stories</b> come back over several days. How you answer changes what happens next, and stories unlock new places, buildings and research.</p>
     <p><b>Watch</b>: tap a survivor or their face below to see how they are doing. Drag to look around, pinch to zoom. The World map shows the places you know about.</p>
@@ -128,9 +128,9 @@ const first = () => { const c = (view.sel && view.sel.kind === 'colonist' && sta
 const hasStruct = (k, n = 1) => state.maps.camp.structs.filter((s) => s.kind === k).length >= n;
 const TUTORIAL = [
   { text: () => `Your survivors work, build and fight on their own. You steer them with <b>decisions</b>. The first one is waiting below: read the ＋ and －, then pick one.`, done: () => state.dec.count >= 1 },
-  { text: () => `Now watch them live with it. The bar at the top counts down to the next decision. <b>Now ▶</b> fast-forwards to it if you're ready.`, pulse: '#tnow', done: () => state.dec.count >= 2 },
+  { text: () => `Now watch them live with it. The bar at the top counts down to the next decision. <b>Now</b> fast-forwards to it if you're ready.`, pulse: '#tnow', done: () => state.dec.count >= 2 },
   { text: () => `<b>Tap a face</b> below to see how someone is doing: hunger, rest, mood, wounds and gear.`, pulse: '#people', done: () => view.sel && view.sel.kind === 'colonist' },
-  { text: () => `Tap <b>✕ Deselect</b> to close the card. Quick decisions will also pop up when something happens, like a find or a bite.`, pulse: '#desel', done: () => !view.sel },
+  { text: () => `Tap <b>${ico('close', 14)} Deselect</b> to close the card. Quick decisions will also pop up when something happens, like a find or a bite.`, pulse: '#desel', done: () => !view.sel },
   { text: () => `Open the <b>World</b> map to see the places you know about. Some decisions send people there, and stories reveal new ones.`, pulse: '[data-nav="world"]', done: () => view.world },
   { text: () => `That's it. The Fog rolls in at <b>20:00</b> every night. The strip under the timer shows the story goal: <b>find patient zero and make the cure</b>. If everyone dies, you wake at the start of the act. Only you remember.`, ok: true },
 ];
@@ -290,7 +290,21 @@ function wakeScreen() {
 const MEMORY_TEXT = {
   pia_bite: 'Pia hides a bite under her left sleeve.',
   joel_secret: 'Joel locked the gym door at St. Ana\'s with Paolo outside.',
+  bridge_out: 'The highway bridge to Kessel is gone.',
+  river_drown: 'The river took one of you. The current is too strong.',
+  kessel_road: 'The army road through the checkpoint is the way to Kessel.',
+  varga_dead: 'Dr. Varga has been dead for weeks. Someone else is on her radio.',
+  patient_two: 'You are Patient 0-2. You were the second one.',
+  kin_mall: 'The Kin at the mall take the guns at the door, then the food, then the youngest.',
+  shore: 'The coast is Fog all the way to the water.',
 };
+// The memory journal: everything you have carried back through the loop
+function journalBlock() {
+  const mem = [...new Set([...(loopMeta().memories || []), ...((state && state.story.memories) || [])])].filter((k) => MEMORY_TEXT[k]);
+  if (!mem.length) return '';
+  const carried = (state && state.story.carried) || [];
+  return `<div style="margin:8px 0 2px"><b>${ico('loop', 15)} What you remember</b> <span class="sub">Only you. Nobody else wakes up knowing.</span></div>` + mem.map((k) => `<div class="memj${carried.includes(k) ? '' : ' fresh'}">${esc(MEMORY_TEXT[k])}${carried.includes(k) ? '' : ' <span class="sub">(this time)</span>'}</div>`).join('');
+}
 // The cure is made: the loop is broken.
 function endingScreen() {
   if (state._ended) return; state._ended = true;
@@ -307,7 +321,8 @@ function onEvents(events) {
   R.addEvents(state, events, view.map);
   for (const e of events) {
     if (e.type === 'log' && ['bad', 'warn', 'dead', 'good', 'loot'].includes(e.kind)) toast(e.text, e.kind, e.map);
-    if (e.type === 'dawn') save();
+    if (e.type === 'dawn') { save(); timeBanner('Dawn', `Day ${dayOf(state)}. The Fog pulls back.`, 'dawn'); }
+    if (e.type === 'dusk') timeBanner('Night falls', 'The Fog is coming in.', 'dusk');
     if (e.type === 'lost') {
       state._lostWhy = e.why;
       const me = state.colonists.find((c) => c.player);
@@ -521,19 +536,19 @@ const placeName = (id) => (id === 'camp' ? 'camp' : PLACES[id] ? PLACES[id].name
 
 function miniBars(c) {
   const mb = (ic, v, col) => `<div class="mini"><span>${ic}</span>${bar(v, col)}</div>`;
-  return `<div class="minis">${mb('❤️', c.hp / c.maxHp, '#7cc47f')}${mb('🍞', c.food, '#d9a441')}${mb('💤', c.rest, '#5fb3d9')}${mb('🙂', c.mood / 100, c.mood >= 55 ? '#7cc47f' : c.mood >= 30 ? '#e8b04a' : '#e0675a')}</div>`;
+  return `<div class="minis">${mb(ico('heart', 14), c.hp / c.maxHp, '#7cc47f')}${mb(ico('food', 14), c.food, '#d9a441')}${mb(ico('rest', 14), c.rest, '#5fb3d9')}${mb(ico('mood', 14), c.mood / 100, c.mood >= 55 ? '#7cc47f' : c.mood >= 30 ? '#e8b04a' : '#e0675a')}</div>`;
 }
 
 // compact card: one line of who and what, four mini bars, urgent banners and the orders
 function colonistCompact(c, where) {
-  let h = `<div class="chead"><b>${esc(c.name.split(' ')[0])}</b><span class="sub ell">${esc(where)}${c.order && c.order.type === 'hold' ? ' · holding' : ''}</span><button class="sm" data-act="expand">More ▲</button><button class="sm" data-act="close">✕</button></div>`;
+  let h = `<div class="chead"><b>${esc(c.name.split(' ')[0])}</b><span class="sub ell">${esc(where)}${c.order && c.order.type === 'hold' ? ' · holding' : ''}</span><button class="sm" data-act="expand">More ${ico('up', 12)}</button><button class="sm" data-act="close">${ico('close', 14)}</button></div>`;
   if (c.dead) return h;
   h += miniBars(c);
   if (c.infected) {
     const limb = PARTS[c.infected.part].limb;
-    h += `<div class="banner slim">🦷 Bitten, turns in ${fmtH(c.infected.turnAt - state.tick)}${limb && !c.patient ? ` <button class="danger sm" data-act="amputate" data-id="${c.id}">Amputate the ${PARTS[c.infected.part].name.toLowerCase()}</button>` : limb ? ' · waiting for surgery' : ' · no cure'}</div>`;
+    h += `<div class="banner slim">${ico('bitten', 15)} Bitten, turns in ${fmtH(c.infected.turnAt - state.tick)}${limb && !c.patient ? ` <button class="danger sm" data-act="amputate" data-id="${c.id}">Amputate the ${PARTS[c.infected.part].name.toLowerCase()}</button>` : limb ? ' · waiting for surgery' : ' · no cure'}</div>`;
   }
-  if (c.illness) h += `<div class="banner slim warnb">🤒 ${ILLS[c.illness.kind].name}</div>`;
+  if (c.illness) h += `<div class="banner slim warnb">${ico('sick', 15)} ${ILLS[c.illness.kind].name}</div>`;
   h += ordersRow([c], true);
   return h;
 }
@@ -546,7 +561,7 @@ function storyBlock(c) {
   if (c.past) h += `<div class="past"><p><b>Was</b> ${esc(c.past.was)}</p><p><b>Lost</b> ${esc(c.past.lost)}</p><p><b>Carries</b> ${esc(c.past.carries)}</p><p><b>Wants</b> ${esc(c.past.want)}</p></div>`;
   const others = state.colonists.filter((o) => o !== c && (!o.dead || bondOf(state, c, o).v >= 30));
   if (others.length) {
-    h += `<div style="margin-top:6px"><b>People</b></div>` + others.map((o) => { const bd = bondOf(state, c, o); const col = bd.v >= 30 ? '#e88fa0' : bd.v <= -15 ? '#e0675a' : '#9aa3ad'; return `<div class="bond"><span class="nm">${o.dead ? '✝ ' : ''}${esc(o.name.split(' ')[0])}</span><span class="bl" style="color:${col}">${esc(bondLabel(bd))}</span><span class="bbar"><i style="left:${bd.v >= 0 ? 50 : 50 + bd.v / 2}%;width:${Math.abs(bd.v) / 2}%;background:${col}"></i></span>${bd.why ? `<span class="sub bwhy">${esc(bd.why)}</span>` : ''}</div>`; }).join('');
+    h += `<div style="margin-top:6px"><b>People</b></div>` + others.map((o) => { const bd = bondOf(state, c, o); const col = bd.v >= 30 ? '#e88fa0' : bd.v <= -15 ? '#e0675a' : '#9aa3ad'; return `<div class="bond"><span class="nm">${o.dead ? `${ico('grave', 13)} ` : ''}${esc(o.name.split(' ')[0])}</span><span class="bl" style="color:${col}">${esc(bondLabel(bd))}</span><span class="bbar"><i style="left:${bd.v >= 0 ? 50 : 50 + bd.v / 2}%;width:${Math.abs(bd.v) / 2}%;background:${col}"></i></span>${bd.why ? `<span class="sub bwhy">${esc(bd.why)}</span>` : ''}</div>`; }).join('');
   }
   if (c.diary && c.diary.length) h += `<div style="margin-top:6px"><b>Journal</b></div>` + [...c.diary].reverse().slice(0, 5).map((e) => `<div class="diary"><span class="sub">Day ${e.day}</span> ${esc(e.text)}</div>`).join('');
   return h;
@@ -554,14 +569,14 @@ function storyBlock(c) {
 function colonistSheet(c) {
   const where = c.dead ? (c.turned ? 'Turned' : 'Dead') : c.map === null ? `${c.act}, arrives in ${fmtH(c.travel.arriveAt - state.tick)}` : `${c.act}${c.map !== 'camp' ? ' · ' + placeName(c.map) : ''}`;
   if (!view.expanded) return colonistCompact(c, where);
-  let h = `<h3>${esc(c.name)} <span class="pill">${TRAITS[c.trait].name}</span><button class="x sm" data-act="expand">Less ▼</button><button class="sm" data-act="close">✕</button></h3>`;
+  let h = `<h3>${esc(c.name)} <span class="pill">${TRAITS[c.trait].name}</span><button class="x sm" data-act="expand">Less ${ico('down', 12)}</button><button class="sm" data-act="close">${ico('close', 14)}</button></h3>`;
   h += `<div class="sub">${esc(where)}${c.order && c.order.type === 'hold' ? ' · holding a spot' : ''}</div>`;
   if (c.dead) return h + (c.fate ? `<div class="sub">${esc(c.name.split(' ')[0])} ${esc(c.fate)}.</div>` : '') + storyBlock(c);
   if (c.infected) {
     const left = fmtH(c.infected.turnAt - state.tick);
     const limb = PARTS[c.infected.part].limb;
     const pn = PARTS[c.infected.part].name.toLowerCase();
-    h += `<div class="banner">🦷 Bitten on the ${c.infected.part === 'torso' ? 'side' : c.infected.part === 'head' ? 'neck' : pn}. Turns in about ${left}.` +
+    h += `<div class="banner">${ico('bitten', 16)} Bitten on the ${c.infected.part === 'torso' ? 'side' : c.infected.part === 'head' ? 'neck' : pn}. Turns in about ${left}.` +
       (limb ? (c.patient ? `<div class="sub">Waiting for someone to do the amputation.</div>` : `<div class="row"><button class="danger" data-act="amputate" data-id="${c.id}">Amputate the ${pn}</button></div>`) : `<div class="sub">There is no cure. Keep them away from the others before they turn.</div>`) + `</div>`;
   }
   const moodCol = c.mood >= 55 ? '#7cc47f' : c.mood >= 30 ? '#e8b04a' : '#e0675a';
@@ -571,7 +586,7 @@ function colonistSheet(c) {
   h += `<div class="need"><span>Mood</span>${bar(c.mood / 100, moodCol)}<span>${Math.round(c.mood)}</span></div>`;
   if (c.illness) {
     const d = ILLS[c.illness.kind];
-    h += `<div class="banner warnb">🤒 <b>${d.name}</b> <span class="sub">${d.desc}</span>` + (d.deadly ? `<div class="need" style="grid-template-columns:70px 1fr"><span>Sickness</span>${bar(c.illness.sev, '#e0675a')}</div><div class="need" style="grid-template-columns:70px 1fr"><span>Immunity</span>${bar(c.illness.imm, '#7cc47f')}</div><div class="sub">Immunity must win the race. Bed rest and medicine help.${state.stock.medicine ? '' : ' No medicine in camp.'}</div>` : '') + `</div>`;
+    h += `<div class="banner warnb">${ico('sick', 16)} <b>${d.name}</b> <span class="sub">${d.desc}</span>` + (d.deadly ? `<div class="need" style="grid-template-columns:70px 1fr"><span>Sickness</span>${bar(c.illness.sev, '#e0675a')}</div><div class="need" style="grid-template-columns:70px 1fr"><span>Immunity</span>${bar(c.illness.imm, '#7cc47f')}</div><div class="sub">Immunity must win the race. Bed rest and medicine help.${state.stock.medicine ? '' : ' No medicine in camp.'}</div>` : '') + `</div>`;
   }
   h += bodyDiagram(c);
   if (c.moodParts.length) h += `<div style="margin:4px 0 6px">${c.moodParts.filter((p) => p.val).map((p) => `<div class="thought"><span>${esc(p.label)}</span><span class="${p.val > 0 ? 'p' : 'm'}">${p.val > 0 ? '+' : ''}${p.val}</span></div>`).join('')}</div>`;
@@ -584,7 +599,7 @@ function colonistSheet(c) {
     const it = c.gear[slot];
     const nm = it ? GEAR[it.kind].name : slot === 'weapon' ? 'Fists' : 'Nothing';
     const extra = it && GEAR[it.kind].ranged ? ` · ${c.ammo} ammo` : '';
-    h += `<div class="gear"><span class="slot">${slot === 'weapon' ? 'Weapon' : slot === 'body' ? 'Body' : 'Head'}</span><span class="nm">${c.forced[slot] ? '🔒 ' : ''}${nm}${extra}</span>` +
+    h += `<div class="gear"><span class="slot">${slot === 'weapon' ? 'Weapon' : slot === 'body' ? 'Body' : 'Head'}</span><span class="nm">${c.forced[slot] ? `${ico('lock', 13)} ` : ''}${nm}${extra}</span>` +
       (c.forced[slot] ? `<button data-act="unforce" data-id="${c.id}" data-slot="${slot}">Let choose</button>` : '') +
       `<button data-act="gearpick" data-slot="${slot}">Change</button></div>`;
   }
@@ -614,7 +629,7 @@ function bodyDiagram(c) {
   const shape = { head: '<circle cx="30" cy="12" r="9"', torso: '<rect x="19" y="23" width="22" height="30" rx="5"', larm: '<rect x="8" y="24" width="9" height="28" rx="4"', rarm: '<rect x="43" y="24" width="9" height="28" rx="4"', lleg: '<rect x="19" y="55" width="10" height="31" rx="4"', rleg: '<rect x="31" y="55" width="10" height="31" rx="4"' };
   const svg = `<svg viewBox="0 0 60 90" width="54" height="81" aria-label="Body">${Object.keys(shape).map((p) => `${shape[p]} fill="${col(p)}" stroke="${stroke(p)}" stroke-width="${sw(p)}"${dash(p)}/>`).join('')}</svg>`;
   const hurt = Object.keys(PARTS).filter((p) => c.missing.includes(p) || c.parts[p] >= PARTS[p].hp * 0.05);
-  const lines = hurt.length ? hurt.map((p) => c.missing.includes(p) ? `<div class="thought"><span>${PARTS[p].name}</span><span class="m">Missing</span></div>` : `<div class="thought"><span>${PARTS[p].name}${c.infected && c.infected.part === p ? ' 🦷' : ''}</span><span class="${c.parts[p] > PARTS[p].hp * 0.5 ? 'm' : ''}">${Math.round((1 - c.parts[p] / PARTS[p].hp) * 100)}%</span></div>`).join('') : '<div class="sub">No wounds.</div>';
+  const lines = hurt.length ? hurt.map((p) => c.missing.includes(p) ? `<div class="thought"><span>${PARTS[p].name}</span><span class="m">Missing</span></div>` : `<div class="thought"><span>${PARTS[p].name}${c.infected && c.infected.part === p ? ` ${ico('bitten', 13)}` : ''}</span><span class="${c.parts[p] > PARTS[p].hp * 0.5 ? 'm' : ''}">${Math.round((1 - c.parts[p] / PARTS[p].hp) * 100)}%</span></div>`).join('') : '<div class="sub">No wounds.</div>';
   const fx = [];
   if (legsOk(c) < 0.95) fx.push(`walks at ${Math.round((0.55 + 0.45 * legsOk(c)) * 100)}% speed`);
   if (armsOk(c) < 0.95) fx.push(`works and fights at ${Math.round((0.6 + 0.4 * armsOk(c)) * 100)}%`);
@@ -626,7 +641,7 @@ function ordersRow() { return ''; }
 function squadSheet(sq) {
   const s = state.squads.find((q) => q.id === sq);
   const list = state.colonists.filter((c) => !c.dead && c.squad === sq);
-  let h = `<div class="chead"><b style="color:${s.color}">● ${s.name}</b><span class="sub ell">${list.length} survivor${list.length === 1 ? '' : 's'}</span><button class="sm" data-act="close">✕</button></div>`;
+  let h = `<div class="chead"><b style="color:${s.color}">● ${s.name}</b><span class="sub ell">${list.length} survivor${list.length === 1 ? '' : 's'}</span><button class="sm" data-act="close">${ico('close', 14)}</button></div>`;
   if (!list.length) return h + `<div class="sub">Nobody in this squad. Open a survivor and pick ${s.name}.</div>`;
   h += list.map((c) => `<div class="sqline" data-act="pick" data-id="${c.id}"><b>${esc(c.name.split(' ')[0])}</b> <span class="sub">${esc(c.map === null ? c.act : c.act + (c.map !== 'camp' ? ' · ' + placeName(c.map) : ''))}</span></div>`).join('');
   h += ordersRow(list, true);
@@ -634,15 +649,15 @@ function squadSheet(sq) {
 }
 
 function buildSheet() {
-  let h = `<h3>Build<button class="x" data-act="close">✕</button></h3>`;
+  let h = `<h3>Build<button class="x" data-act="close">${ico('close', 14)}</button></h3>`;
   if (view.map !== 'camp') return h + `<div class="sub">You can only build at camp.</div><div class="row"><button data-act="gocamp">Go to camp</button></div>`;
   if (view.buildKind) {
     const def = STRUCTS[view.buildKind];
     // while placing, keep the panel to one strip so the map stays visible
-    return `<div class="chead"><b>${view.buildRemove ? '🗑 Remove' : `${icon(view.buildKind)} ${def.name}`}</b><span class="sub ell">${view.buildRemove ? 'Tap a blueprint or building' : costTxt(def.cost) + ` · have ${state.stock.wood} wood, ${state.stock.scrap} scrap`}</span><button class="sm" data-act="buildback">Change</button><button class="primary sm" data-act="builddone">Done</button></div>`;
+    return `<div class="chead"><b>${view.buildRemove ? `${ico('trash', 15)} Remove` : `${icon(view.buildKind)} ${def.name}`}</b><span class="sub ell">${view.buildRemove ? 'Tap a blueprint or building' : costTxt(def.cost) + ` · have ${state.stock.wood} wood, ${state.stock.scrap} scrap`}</span><button class="sm" data-act="buildback">Change</button><button class="primary sm" data-act="builddone">Done</button></div>`;
   }
-  h += `<div class="grid3">${BUILD_MENU.map((k) => unlocked(state, k) ? `<button class="bcard" data-act="buildpick" data-kind="${k}"><span>${icon(k)} ${STRUCTS[k].name}</span><span class="c">${costTxt(STRUCTS[k].cost)}</span></button>` : `<button class="bcard" disabled><span>🔒 ${STRUCTS[k].name}</span><span class="c">Research ${RESEARCH[STRUCTS[k].research].name.toLowerCase()}</span></button>`).join('')}</div>`;
-  h += `<div class="row"><button class="${view.buildRemove ? 'on' : ''}" data-act="buildremove">🗑 Remove</button>${view.buildKind ? '<button class="primary" data-act="builddone">Done</button>' : ''}<span class="sub">Stock: ${state.stock.wood} wood, ${state.stock.scrap} scrap</span></div>`;
+  h += `<div class="grid3">${BUILD_MENU.map((k) => unlocked(state, k) ? `<button class="bcard" data-act="buildpick" data-kind="${k}"><span>${icon(k)} ${STRUCTS[k].name}</span><span class="c">${costTxt(STRUCTS[k].cost)}</span></button>` : `<button class="bcard" disabled><span>${ico('lock', 14)} ${STRUCTS[k].name}</span><span class="c">Research ${RESEARCH[STRUCTS[k].research].name.toLowerCase()}</span></button>`).join('')}</div>`;
+  h += `<div class="row"><button class="${view.buildRemove ? 'on' : ''}" data-act="buildremove">${ico('trash', 15)} Remove</button>${view.buildKind ? '<button class="primary" data-act="builddone">Done</button>' : ''}<span class="sub">Stock: ${state.stock.wood} wood, ${state.stock.scrap} scrap</span></div>`;
   return h;
 }
 
@@ -659,9 +674,10 @@ function researchBlock() {
 
 function campSheet() {
   const st = state.stock;
-  let h = `<h3>📦 Camp<button class="x" data-act="close">✕</button></h3>`;
+  let h = `<h3>${ico('camp', 20)} Camp<button class="x" data-act="close">${ico('close', 14)}</button></h3>`;
   const ob = objective(state);
   h += `<div class="banner storyb">${ico('story', 18)} <b>Act ${ob.act}: ${esc(ob.name)}</b> <span class="sub">${esc(ob.goal)}</span></div>`;
+  h += journalBlock();
   if (state.story.items.length) h += `<div style="margin:6px 0 2px"><b>Keepsakes</b> <span class="sub">They come back with you when you wake.</span></div>` + state.story.items.map((k) => `<div class="gear">${ico(k, 20)}<span class="nm">${esc(KEEPSAKES[k].name)}<br><span class="sub">${esc(KEEPSAKES[k].desc)}</span></span></div>`).join('');
   h += `<div class="stocktab">${Object.keys(RES).map((k) => `<span>${ico(k, 15)}${RES[k].name}</span><b>${st[k] || 0}</b>`).join('')}<span>Spare gear</span><b>${state.gear.length}</b></div>`;
   if (state.gear.length) h += `<div class="sub" style="margin-top:4px">${state.gear.map((g) => GEAR[g.kind].name).join(', ')}</div>`;
@@ -681,17 +697,17 @@ function campSheet() {
 }
 
 function peopleSheet() {
-  let h = `<h3>👥 People<button class="x" data-act="close">✕</button></h3>`;
+  let h = `<h3>${ico('people', 20)} People<button class="x" data-act="close">${ico('close', 14)}</button></h3>`;
   for (const c of state.colonists) {
     const status = c.dead ? (c.turned ? 'Turned' : 'Dead') : c.map === null ? c.act : `${c.act}${c.map !== 'camp' ? ' · ' + placeName(c.map) : ''}`;
-    h += `<div class="gear"><span class="nm"><b>${esc(c.name)}</b>${c.infected ? ' <span class="pill bad">Bitten</span>' : ''}<br><span class="sub">${esc(status)}</span></span>${c.dead ? '' : `<span class="sub">❤️${Math.round(c.hp)} 🍞${Math.round(c.food * 100)} 😊${Math.round(c.mood)}</span><button data-act="pick" data-id="${c.id}">Open</button>`}</div>`;
+    h += `<div class="gear"><span class="nm"><b>${esc(c.name)}</b>${c.infected ? ' <span class="pill bad">Bitten</span>' : ''}<br><span class="sub">${esc(status)}</span></span>${c.dead ? '' : `<span class="sub">${ico('heart', 13)}${Math.round(c.hp)} ${ico('food', 13)}${Math.round(c.food * 100)} ${ico('mood', 13)}${Math.round(c.mood)}</span><button data-act="pick" data-id="${c.id}">Open</button>`}</div>`;
   }
   return h;
 }
 
 function structSheet(s) {
   const def = STRUCTS[s.kind];
-  let h = `<h3>${icon(s.kind)} ${def.name}${s.built ? '' : ' (blueprint)'}<button class="x" data-act="close">✕</button></h3><div class="sub">${def.desc}</div>`;
+  let h = `<h3>${icon(s.kind)} ${def.name}${s.built ? '' : ' (blueprint)'}<button class="x" data-act="close">${ico('close', 14)}</button></h3><div class="sub">${def.desc}</div>`;
   if (!s.built) {
     h += `<div class="need"><span>Built</span>${bar(s.progress / def.work, '#5fb3d9')}<span>${Math.round((s.progress / def.work) * 100)}%</span></div>`;
     h += `<div class="sub">${s.delivered ? 'Materials are here.' : `Needs ${costTxt(def.cost)} brought from the stockpile.`}</div>`;
@@ -706,12 +722,12 @@ function structSheet(s) {
     h += `<div style="margin-top:6px"><b>Scavenged stuff</b></div>` + (have.length ? have.map((k) => `<div class="gear"><span class="nm">${RES[k].name} ×${state.stock[k]}</span><span class="sub">→ ${yields(RES[k].salvage)} each</span></div>`).join('') : '<div class="sub">Nothing to break down. Scavengers bring home broken gadgets, old clothes, furniture and car parts.</div>');
     h += `<div style="margin-top:8px"><b>Spare gear</b> <span class="sub">Pick what to break down.</span></div>`;
     h += state.gear.length ? state.gear.map((g) => { const q = (s.queue || []).includes(g.uid);
-      return `<div class="gear"><span class="nm">${GEAR[g.kind].name}<br><span class="sub">→ ${yields(gearSalvage(g.kind))}</span></span>${q ? `<button class="on" data-act="unbreak" data-sid="${s.id}" data-uid="${g.uid}">Queued ✕</button>` : `<button data-act="breakgear" data-sid="${s.id}" data-uid="${g.uid}">Break down</button>`}</div>`; }).join('') : '<div class="sub">No spare gear in the stockpile.</div>';
+      return `<div class="gear"><span class="nm">${GEAR[g.kind].name}<br><span class="sub">→ ${yields(gearSalvage(g.kind))}</span></span>${q ? `<button class="on" data-act="unbreak" data-sid="${s.id}" data-uid="${g.uid}">Queued ${ico('close', 14)}</button>` : `<button data-act="breakgear" data-sid="${s.id}" data-uid="${g.uid}">Break down</button>`}</div>`; }).join('') : '<div class="sub">No spare gear in the stockpile.</div>';
   }
   if (s.kind === 'workbench') {
     h += `<div style="margin-top:6px"><b>Queue</b></div>`;
-    h += s.bills.length ? s.bills.map((b, i) => `<div class="gear"><span class="nm">${RECIPES[b].name}${i === 0 ? ` <span class="sub">${Math.round(((s.billWork || 0) / RECIPES[b].work) * 100)}%</span>` : ''}</span><button data-act="unbill" data-sid="${s.id}" data-i="${i}">✕</button></div>`).join('') : '<div class="sub">Nothing queued.</div>';
-    h += `<div class="grid3" style="margin-top:6px">${Object.entries(RECIPES).map(([k, r]) => recipeUnlocked(state, k) ? `<button class="bcard" data-act="bill" data-sid="${s.id}" data-recipe="${k}"><span>${r.name}</span><span class="c">${costTxt(r.cost)}</span></button>` : `<button class="bcard" disabled><span>🔒 ${r.name}</span><span class="c">Research ${RESEARCH[r.research].name.toLowerCase()}</span></button>`).join('')}</div>`;
+    h += s.bills.length ? s.bills.map((b, i) => `<div class="gear"><span class="nm">${RECIPES[b].name}${i === 0 ? ` <span class="sub">${Math.round(((s.billWork || 0) / RECIPES[b].work) * 100)}%</span>` : ''}</span><button data-act="unbill" data-sid="${s.id}" data-i="${i}">${ico('close', 14)}</button></div>`).join('') : '<div class="sub">Nothing queued.</div>';
+    h += `<div class="grid3" style="margin-top:6px">${Object.entries(RECIPES).map(([k, r]) => recipeUnlocked(state, k) ? `<button class="bcard" data-act="bill" data-sid="${s.id}" data-recipe="${k}"><span>${r.name}</span><span class="c">${costTxt(r.cost)}</span></button>` : `<button class="bcard" disabled><span>${ico('lock', 14)} ${r.name}</span><span class="c">Research ${RESEARCH[r.research].name.toLowerCase()}</span></button>`).join('')}</div>`;
     const ks = Object.keys(RECIPES).filter((k) => recipeUnlocked(state, k));
     h += `<div style="margin-top:8px"><b>Keep in stock</b> <span class="sub">They queue more on their own when it runs low.</span></div>`;
     h += ks.map((k) => { const r = RECIPES[k], n = (state.keep && state.keep[k]) || 0, d = r.gear ? 1 : Object.values(r.res)[0];
@@ -726,7 +742,7 @@ function structSheet(s) {
 
 function nodeSheet(n) {
   const names = { wreck: 'Car wreck', junk: 'Junk pile', bush: 'Berry bush', crop: 'Vegetable patch', container: n.name, body: n.name, grave: n.name };
-  let h = `<h3>${esc(names[n.kind])}<button class="x" data-act="close">✕</button></h3>`;
+  let h = `<h3>${esc(names[n.kind])}<button class="x" data-act="close">${ico('close', 14)}</button></h3>`;
   if (n.kind === 'wreck' || n.kind === 'junk') h += `<div class="sub">About ${n.amt} scrap left. Survivors salvage it when scrap runs below the standing order.</div>`;
   if (n.kind === 'bush') h += `<div class="sub">${n.amt > 0 ? 'Berries ready. Picked when food runs low.' : 'Picked. Grows back in a couple of days.'}</div>`;
   if (n.kind === 'crop') h += `<div class="sub">${n.amt > 0 ? 'Ready to harvest.' : 'Harvested.'}</div>`;
@@ -736,16 +752,16 @@ function nodeSheet(n) {
 }
 
 function zombieSheet(z) {
-  if (!z || z.dead) return `<h3>Dead for good<button class="x" data-act="close">✕</button></h3>`;
+  if (!z || z.dead) return `<h3>Dead for good<button class="x" data-act="close">${ico('close', 14)}</button></h3>`;
   const nm = z.kind === 'turned' ? `${esc(z.name)}, turned` : z.kind === 'cop' ? 'Dead police officer' : 'Walker';
-  return `<h3>🧟 ${nm}<button class="x" data-act="close">✕</button></h3><div class="need"><span>Health</span>${bar(z.hp / z.maxHp, '#c75d4c')}<span>${Math.round(z.hp)}</span></div><div class="sub">${z.state === 'dormant' ? 'Standing still. Noise or getting close will wake it.' : z.state === 'hunt' ? 'Hunting.' : 'Wandering.'}${z.armor ? ' Wears body armor.' : ''}</div>`;
+  return `<h3>${ico('zombie', 20)} ${nm}<button class="x" data-act="close">${ico('close', 14)}</button></h3><div class="need"><span>Health</span>${bar(z.hp / z.maxHp, '#c75d4c')}<span>${Math.round(z.hp)}</span></div><div class="sub">${z.state === 'dormant' ? 'Standing still. Noise or getting close will wake it.' : z.state === 'hunt' ? 'Hunting.' : 'Wandering.'}${z.armor ? ' Wears body armor.' : ''}</div>`;
 }
 
 const CONTROL = 'amputate|wear|gearpick|unforce|squad|hold|release|rally|sendto|home|bill|unbill|keep|research|stopresearch|cancel|breakgear|unbreak|target|buildpick|buildremove|builddone|buildback|buildsheet|gocamp';
 const CONTROL_RE = new RegExp(`<button[^>]*data-act="(?:${CONTROL})"[^>]*>[\\s\\S]*?</button>`, 'g');
 function inspectOnly(h) {
   return h.replace(CONTROL_RE, '')
-    .replace(/<label class="chk"><input[^>]*data-act="(?:rule|salvauto)"([^>]*)>([^<]*)<\/label>/g, (_, attrs, text) => `<div class="sub">${/checked/.test(attrs) ? '✓' : '✗'}${text}</div>`)
+    .replace(/<label class="chk"><input[^>]*data-act="(?:rule|salvauto)"([^>]*)>([^<]*)<\/label>/g, (_, attrs, text) => `<div class="sub">${/checked/.test(attrs) ? ico('gain', 13) : ico('lose', 13)}${text}</div>`)
     .replace(/<div class="grid[23]"[^>]*>\s*<\/div>/g, '');
 }
 
@@ -827,16 +843,25 @@ $('#nav').addEventListener('click', (e) => {
 });
 // one pause button and one speed button that cycles 1x, 2x, 3x
 let lastSpeed = 1;
+$('#pause').innerHTML = ico('pause', 15);
 $('#pause').addEventListener('click', () => setSpeed(speed === 0 ? lastSpeed : 0));
 $('#spd').addEventListener('click', () => setSpeed(speed === 0 ? lastSpeed : (speed % 3) + 1));
 function setSpeed(s) {
   speed = s; if (s) lastSpeed = s;
-  $('#pause').classList.toggle('on', s === 0); $('#pause').textContent = s === 0 ? '▶' : '⏸';
+  $('#pause').classList.toggle('on', s === 0); $('#pause').innerHTML = ico(s === 0 ? 'play' : 'pause', 15);
   $('#spd').textContent = `${lastSpeed}×`;
   if (s === 0 && cmds.length) { for (const c of cmds.splice(0)) applyCommand(state, c); }
 }
 
 let peopleHtml = '', whereHtml = '';
+// A soft title over the map at dusk and dawn, with a colour wash, so the change of day is felt
+function timeBanner(title, sub, kind) {
+  if (!state || state.over || cine.active) return;
+  let el = $('#tband'); if (!el) { el = document.createElement('div'); el.id = 'tband'; $('#stage').appendChild(el); }
+  el.className = kind; el.innerHTML = `<b>${esc(title)}</b><span>${esc(sub)}</span>`;
+  void el.offsetWidth; el.classList.add('show');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
 // Resources, always on top like an RTS. Food is every kind added up; junk waiting for the salvage bench is one number.
 const RES_BAR = [['food', 'cans', 'Food'], ['wood', 'wood', 'Wood'], ['scrap', 'scrap', 'Scrap'], ['cloth', 'cloth', 'Cloth'], ['medicine', 'medicine', 'Medicine'], ['bandage', 'bandage', 'Bandages'], ['ammo', 'ammo', 'Ammo'], ['bolts', 'bolts', 'Bolts']];
 let resPrev = {}, resHtmlKey = '';
@@ -881,7 +906,8 @@ function renderDecision() {
   });
   if (pd.skip) h += `<button class="dskip" data-dec="-1">${ico('skip', 14)} <b>Skip: ${esc(pd.skip.label)}.</b> ${esc(pd.skip.text)}</button>`;
   h += '</div>';
-  box.innerHTML = h; box.classList.add('open');
+  box.innerHTML = h; box.classList.remove('closing'); box.classList.add('open');
+  if (box.querySelector('.dopt.mem')) { document.body.classList.remove('dejavu'); void document.body.offsetWidth; document.body.classList.add('dejavu'); setTimeout(() => document.body.classList.remove('dejavu'), 1400); }
 }
 $('#decision').addEventListener('click', (e) => {
   const b = e.target.closest('[data-dec]');
@@ -890,7 +916,7 @@ $('#decision').addEventListener('click', (e) => {
   if (speed === 0) { applyCommand(state, { type: 'decide', i }); } else cmds.push({ type: 'decide', i });
   state.dec.pending.answered = true;
   if (view.focus) { const c = view.cams[view.focus.map]; if (c && view.focus.z0) view.focus = { ...view.focus, release: true }; else view.focus = null; }
-  $('#decision').classList.remove('open'); decKey = 'answered';
+  const dbox = $('#decision'); dbox.classList.add('closing'); setTimeout(() => { if (dbox.classList.contains('closing')) dbox.classList.remove('open', 'closing'); }, 260); decKey = 'answered';
 });
 document.querySelectorAll('#nav [data-ico]').forEach((b) => { b.innerHTML = ico(b.dataset.ico, 22); });
 let objKey = '';
@@ -899,13 +925,13 @@ function renderTimer() {
   if (!d) return;
   const left = Math.max(0, d.next - state.tick), every = HOUR * DECISION_EVERY_HOURS;
   const hh = Math.floor(left / HOUR), mm = Math.floor((left % HOUR) / HOUR * 60 / 5) * 5;
-  $('#tnow').textContent = view.ff ? '⏩ Skipping' : 'Now ▶';
+  $('#tnow').innerHTML = view.ff ? `${ico('ff', 14)} Skipping` : `Now ${ico('play', 12)}`;
   $('#tlabel').innerHTML = ico('clock', 14) + (d.pending ? ' <b>Decide</b>' : ` <b>${hh ? hh + 'h ' : ''}${mm}m</b>`);
   const ob = objective(state), okey = ob.act + ob.goal + (state.story.loop || 0);
   if (okey !== objKey) { objKey = okey; $('#objective').innerHTML = `<div class="ob">${ico('story', 14)}<b>Act ${ob.act}</b><span>${esc(ob.goal)}</span>${state.story.loop ? `<i title="Times you woke">${ico('loop', 13)}${state.story.loop}</i>` : ''}</div>`; }
   $('#tbar i').style.width = `${Math.round((1 - left / every) * 100)}%`;
 }
-// Now ▶ fast-forwards the world to the next decision: time (and everything it brings) still passes
+// Now fast-forwards the world to the next decision: time (and everything it brings) still passes
 $('#tnow').addEventListener('click', () => {
   if (!state || state.dec.pending) return;
   view.ff = !view.ff; if (view.ff && speed === 0) setSpeed(1);
@@ -919,7 +945,7 @@ function refreshUI() {
   renderTimer();
   const h = hourOf(state);
   const hh = Math.floor(h), mm = Math.floor((h - hh) * 60 / 10) * 10;
-  $('#clock').textContent = `${isNight(state) ? '🌙' : h >= 17 ? '🌇' : '☀️'} D${dayOf(state)} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  $('#clock').innerHTML = `${ico(isNight(state) ? 'night' : h >= 17 ? 'dusk' : 'day', 17)} D${dayOf(state)} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
   const fog = fogOf(state);
   $('#fogtxt').textContent = fog > 0.7 ? 'Thick Fog' : fog > 0.3 ? 'Fog rising' : 'Thin Fog';
   $('#fogtxt').classList.toggle('thick', fog > 0.7);
@@ -932,9 +958,9 @@ function refreshUI() {
   let wh = locs.map((k) => {
     const n = state.colonists.filter((c) => !c.dead && c.map === k).length;
     const threat = k === 'camp' ? campThreat : state.zombies.some((z) => !z.dead && z.map === k && z.state === 'hunt');
-    return `<button data-loc="${k}" class="${view.map === k && !view.world ? 'on' : ''} ${threat && view.map !== k ? 'alert' : ''}">${k === 'camp' ? '🔥 Camp' : `${PLACES[k].icon} ${PLACES[k].name}`}<span class="n">${n}</span></button>`;
+    return `<button data-loc="${k}" class="${view.map === k && !view.world ? 'on' : ''} ${threat && view.map !== k ? 'alert' : ''}">${k === 'camp' ? `${ico('campfire', 15)} Camp` : `${ico(PLACES[k].icon, 15)} ${PLACES[k].name}`}<span class="n">${n}</span></button>`;
   }).join('');
-  if (road) wh += `<button data-loc="world">🚶 On the road<span class="n">${road}</span></button>`;
+  if (road) wh += `<button data-loc="world">${ico('walk', 15)} On the road<span class="n">${road}</span></button>`;
   if (wh !== whereHtml) { $('#where').innerHTML = wh; whereHtml = wh; }
   $('#where').classList.toggle('empty', locs.length === 1 && !road && view.map === 'camp' && !view.world);
   // people bar
@@ -945,10 +971,10 @@ function refreshUI() {
     ph += `<div class="squadchip ${g.s && view.selSquad === g.s.id ? 'sel' : ''}">` +
       g.list.map((c) => `<div class="ava ${view.selIds.includes(c.id) ? 'sel' : ''} ${c.map !== view.map ? 'away' : ''}" data-cid="${c.id}"><canvas width="64" height="64" data-face="${c.id}"></canvas>` +
         `<div class="hpring" style="box-shadow:inset 0 0 0 2px ${c.hp > c.maxHp * 0.6 ? 'transparent' : c.hp > c.maxHp * 0.3 ? '#e8b04a' : '#e0675a'}"></div>` +
-        `<span class="badge">${c.infected ? '🦷' : c.asleep ? '💤' : c.job && c.job.type === 'flee' ? '❗' : c.job && c.job.type === 'fight' ? '⚔️' : c.map === null ? '🚶' : c.food < 0.25 ? '🍞' : ''}</span></div>`).join('') + `</div>`;
+        `<span class="badge">${ico(c.infected ? 'bitten' : c.asleep ? 'rest' : c.job && c.job.type === 'flee' ? 'alert' : c.job && c.job.type === 'fight' ? 'fight' : c.map === null ? 'walk' : c.food < 0.25 ? 'food' : '', 14)}</span></div>`).join('') + `</div>`;
   }
   const dead = state.colonists.filter((c) => c.dead);
-  if (dead.length) ph += `<div class="squadchip"><span class="sq">✝</span>${dead.map((c) => `<div class="ava dead" data-cid="${c.id}"><canvas width="64" height="64" data-face="${c.id}"></canvas></div>`).join('')}</div>`;
+  if (dead.length) ph += `<div class="squadchip"><span class="sq">${ico('grave', 16)}</span>${dead.map((c) => `<div class="ava dead" data-cid="${c.id}"><canvas width="64" height="64" data-face="${c.id}"></canvas></div>`).join('')}</div>`;
   if (ph !== peopleHtml) {
     $('#people').innerHTML = ph; peopleHtml = ph;
     document.querySelectorAll('[data-face]').forEach((cv) => drawAvatar(cv, state.colonists.find((c) => c.id === Number(cv.dataset.face))));
@@ -1036,12 +1062,13 @@ function drawWorld() {
     const p = worldXY(id);
     g.fillStyle = sel ? '#e8b04a' : '#232a33'; g.strokeStyle = sel ? '#fff' : '#e8b04a'; g.lineWidth = 2;
     g.beginPath(); g.arc(p.x, p.y, 22, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.font = '20px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ic, p.x, p.y + 1);
+    const im = icoImg(ic); if (im) g.drawImage(im, p.x - 13, p.y - 13, 26, 26); else setTimeout(() => { if (view.world) drawWorld(); }, 80);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '600 12px system-ui'; g.fillStyle = '#e9ecef'; g.fillText(label, p.x, p.y + 34);
     const here = state.colonists.filter((q) => !q.dead && q.map === id);
     here.forEach((q, i) => { g.fillStyle = q.shirt || '#ccc'; g.beginPath(); g.arc(p.x - 12 + i * 8, p.y - 26, 4, 0, Math.PI * 2); g.fill(); });
   };
-  node('camp', 'Camp', '🔥', view.worldSel === 'camp');
+  node('camp', 'Camp', 'campfire', view.worldSel === 'camp');
   for (const [id, P] of Object.entries(PLACES).filter(([q]) => placeOpen(state, q))) node(id, `${P.name} · ${P.hours} h`, P.icon, view.worldSel === id);
   // travellers
   for (const q of state.colonists) {
@@ -1071,14 +1098,14 @@ function renderWorldCard(force) {
   const who = sendIds ? state.colonists.filter((c) => sendIds.includes(c.id) && !c.dead) : null;
   if (!id) h = `<div class="row" style="justify-content:space-between"><b>Tap a place</b><button data-wact="close">Close</button></div><div class="sub">Trips take hours each way. Squads go out when you decide to send them. Stories reveal new places.</div>`;
   else if (id === 'camp') {
-    h = `<div class="row" style="justify-content:space-between"><b>🔥 Camp</b><button data-wact="close">Close</button></div><div class="row"><button data-wact="view" data-id="camp">View camp</button></div>`;
+    h = `<div class="row" style="justify-content:space-between"><b>${ico('campfire', 18)} Camp</b><button data-wact="close">Close</button></div><div class="row"><button data-wact="view" data-id="camp">View camp</button></div>`;
   } else {
     const P = PLACES[id];
     const visited = !!state.maps[id];
     const here = state.colonists.filter((c) => !c.dead && c.map === id);
     const left = visited ? state.maps[id].nodes.filter((n) => (n.kind === 'container' || n.kind === 'body') && !n.searched).length : null;
-    h = `<div class="row" style="justify-content:space-between"><b>${P.icon} ${P.name}</b><button data-wact="close">Close</button></div>` +
-      `<div class="sub">${P.hours} h on the road each way · Danger ${'☠'.repeat(P.danger)} · ${P.loot}${visited ? ` · ${left} unsearched spot${left === 1 ? '' : 's'} left` : ' · Not visited yet'}</div>` +
+    h = `<div class="row" style="justify-content:space-between"><b>${ico(P.icon, 18)} ${P.name}</b><button data-wact="close">Close</button></div>` +
+      `<div class="sub">${P.hours} h on the road each way · ${['Quiet', 'Some danger', 'Dangerous', 'Very dangerous', 'Deadly'][Math.min(4, P.danger - 1)]} · ${P.loot}${visited ? ` · ${left} unsearched spot${left === 1 ? '' : 's'} left` : ' · Not visited yet'}</div>` +
       `<div class="row">` +
       `${here.length ? `<button data-wact="view" data-id="${id}">View (${here.length} there)</button>` : ''}</div>`;
   }
