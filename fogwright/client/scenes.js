@@ -70,13 +70,20 @@ export async function prologue(c, { pstate, map, ines, you }) {
   const pts = [near(1), near(4), near(5)].map(([x, y], i) => c.puppet('zombie', { id: 990100 + i, kind: 'walker', map: 'prologue', x: x + (i % 2 ? 0.7 : -0.7), y, fx: 0, fy: 1, hp: 100, maxHp: 100, state: 'dormant', dead: false }));
   c.camv = { x: near(2)[0], y: near(2)[1], z: 40 };
   await c.black(true, 0);
-  await c.card("St. Bram's Hospital", 'Three days before. The night shift.', 3);
+  await c.card("St. Bram's Hospital", 'Three days before. The night shift.', 3.4);
   c.bars(true);
-  await c.black(false, 1.4);
-  await c.say(null, 'Ward 4. Eleven patients with the same fever. Nobody knows what it is yet.', 2.4);
-  await c.say('Ines', 'Shh. You\'re okay. The doctor is coming.', 2);
+  await c.black(false, 1.8);
+  await c.say(null, 'The television in the corner has been on the same channel for two days. A weather map. A grey smear rolling in off the coast. The anchor keeps calling it a fog bank.', 3.4);
+  await c.say(null, 'Ward 4. Eleven patients with the same fever. Glassy eyes, black gums, a cough that sounds wet. Nobody knows what it is yet. Nobody has slept.', 3.4);
+  await c.say(null, 'You are in bed two. They brought you in this morning with no wallet, no phone, and no name. Just a fever, like everyone else.', 3.2);
+  c.move(ines.id, near(1)[0] + 0.6, near(1)[1], 1.6);
+  await c.wait(1);
+  await c.say('Ines', 'Shh. You\'re okay. Your fever is coming down, see? You\'re one of the lucky ones.', 2.6);
+  await c.say('Ines', 'I have a son about your age. Well. Younger. He thinks nurses just give people candy.', 2.6);
+  c.move(ines.id, near(2)[0] + 0.6, near(2)[1], 1.2);
+  await c.say(null, 'Down the hall, a phone rings and rings, and nobody picks it up.', 2.6);
   c.move(doc.id, near(6)[0], near(6)[1], 1.6);
-  await c.say('Dr. Lim', 'Santos. Bed six stopped breathing ten minutes ago. I need you to—', 1.4);
+  await c.say('Dr. Lim', 'Santos. Bed six stopped breathing ten minutes ago. Help me get him to the—', 1.6);
   c.hush();
   c.actor(pts[2].id, { state: 'hunt' });
   c.shake(6, 0.3);
@@ -84,27 +91,61 @@ export async function prologue(c, { pstate, map, ines, you }) {
   c.strike(pts[2].id, near(6)[0], near(6)[1]); c.bleed(near(6)[0], near(6)[1]);
   c.flash('rgba(200,30,30,0.7)', 0.6); c.shake(10, 0.5);
   c.actor(doc.id, { dead: true });
-  await c.wait(0.9);
-  await c.say(null, 'Bed six did not stop breathing. Bed six stopped being a person.', 2.2);
+  await c.wait(1.4);
+  await c.say(null, 'Bed six did not stop breathing. Bed six stopped being a person.', 2.8);
+  await c.say(null, 'Then bed nine sits up. Then bed eleven.', 2.2);
   c.actor(pts[0].id, { state: 'hunt' }); c.actor(pts[1].id, { state: 'hunt' });
   c.shake(5, 0.4);
   c.move(ines.id, wx + 0.6, wy, 0.8); c.cam(wx, wy, 46, 1);
-  await c.wait(0.9);
+  await c.wait(1.1);
   c.actor(you.id, { asleep: false });
-  await c.say('Ines', 'Hey. HEY. Can you walk? Get up. Get up!', 1.6);
-  await c.say('You', 'Who... who are you?', 1.2);
-  await c.say('Ines', 'It doesn\'t matter. RUN.', 1);
+  await c.say('Ines', 'Hey. HEY. Can you walk? Get up. Get up!', 1.8);
+  await c.say('You', 'What... what is happening? Who are you?', 1.6);
+  await c.say('Ines', 'I\'m your nurse. It doesn\'t matter. Hold my hand and RUN.', 1.6);
   c.hush();
-  const run = async (id, off) => { for (let i = 1; i < Math.min(path.length, 14); i++) await c.move(id, path[i][0] + off, path[i][1], 0.18); };
+  const run = async (id, off) => { for (let i = 1; i < Math.min(path.length, 14); i++) await c.move(id, path[i][0] + off, path[i][1], 0.2); };
   run(you.id, 0); run(ines.id, 0.5);
-  c.cam(near(8)[0], near(8)[1], 40, 2.4);
-  for (const z of pts) c.move(z.id, near(7)[0], near(7)[1], 3);
-  await c.wait(2.2);
-  await c.black(true, 1.2);
+  c.cam(near(8)[0], near(8)[1], 40, 2.6);
+  for (const z of pts) c.move(z.id, near(7)[0], near(7)[1], 3.2);
+  await c.wait(2.6);
+  await c.black(true, 1.4);
   c.bars(false);
-  await c.say(null, 'She never asked your name. You never remembered it. Three days later, you wake by a fire.', 3.2);
+  await c.say(null, 'The stairwell. The car park. The Fog outside, so thick the streetlights are just smudges. Ines does not let go of your hand once.', 3.6);
+  await c.say(null, 'She is not running away from the hospital. She is running toward somewhere. A school called St. Ana\'s, where her son was sent when the schools closed.', 3.6);
+  await c.say(null, 'You never get there. Your fever comes back on the road, and the world goes dark.', 3);
   c.hush();
-  await c.wait(0.4);
+  await c.wait(0.8);
+}
+
+// After the cold open, before the first decision: three days later, the people at the fire.
+export async function campIntro(c, { state }) {
+  const camp = state.maps.camp, f = camp.structs.find((s) => s.kind === 'campfire');
+  const fx = f ? f.tx + 0.5 : camp.w / 2, fy = f ? f.ty + 0.5 : camp.h / 2;
+  const who = (k) => state.colonists.find((q) => q.cast === k && !q.dead);
+  const ines = who('ines'), rey = who('rey'), joel = who('joel'), you = state.colonists.find((q) => q.player);
+  c.map = 'camp';
+  c.camv = { x: fx, y: fy, z: 30 };
+  await c.black(true, 0);
+  await c.card('Three days later', 'A clearing off the coast road.', 3);
+  c.bars(true);
+  await c.black(false, 1.6);
+  await c.say(null, 'You wake by a dying fire. Your head is full of fever and smoke. You still cannot remember your own name, only the hospital, and the hand pulling you through the dark.', 3.6);
+  if (ines) { c.cam(ines.x, ines.y - 0.3, 46, 1.6); await c.wait(1);
+    await c.say(null, 'Ines Santos. The nurse. She carried you here, the last mile on her back. She has not found her son.', 3);
+    await c.say('Ines', 'You\'re awake. Good. Don\'t try to stand yet. Your fever broke last night.', 2.6); }
+  if (rey) { c.cam(rey.x, rey.y - 0.3, 46, 1.6); await c.wait(1);
+    await c.say(null, 'Rey Santos. Her little brother. He found you both on the road with his delivery bike and a bag of stolen pharmacy food.', 3.2);
+    await c.say('Rey', 'Welcome to the best hotel on the coast road. Breakfast is beans. Lunch is also beans.', 2.6); }
+  if (joel) { c.cam(joel.x, joel.y - 0.3, 46, 1.6); await c.wait(1);
+    await c.say(null, 'Joel Hale. A police sergeant, once. He was already here when they came. He has not let go of his baton since.', 3.2);
+    await c.say('Joel', 'Hospital band. St. Bram\'s. That\'s where it started, you know. If you start coughing, I won\'t wait to find out.', 3);
+    if (ines) await c.say('Ines', 'Joel. Enough.', 1.6); }
+  if (you) c.cam(you.x, you.y - 0.3, 40, 1.6);
+  await c.wait(1);
+  await c.say(null, 'The Fog pulled back at dawn. It comes back every night, and the dead come with it. Four people, one fire, and no plan.', 3.4);
+  await c.say(null, 'You can\'t give orders here. You are the stranger. But they will ask what you think, and what you say will matter.', 3.4);
+  c.hush();
+  await c.black(true, 1);
 }
 
 // Joel's confession at the fire. gentle: he tells her himself, at dawn.

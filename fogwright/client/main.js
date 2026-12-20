@@ -9,7 +9,7 @@ import { armsOk, legsOk, hourOf, dayOf, isNight, fogOf, packUsed, packCap, place
 import { makeRenderer, drawAvatar, icon } from './render.js';
 import { ico, CARD_ICON } from './icons.js';
 import { createCinema } from './cinema.js';
-import { deathScene, youDieScene, prologue, joelScene, piaScene } from './scenes.js';
+import { deathScene, youDieScene, prologue, campIntro, joelScene, piaScene } from './scenes.js';
 import { generateSite } from '../src/gen.js';
 
 const SAVE_KEY = 'fogwright.save.v1';
@@ -56,7 +56,7 @@ function newGame(seed, fresh) {
     try { state = deserialize(m.checkpoint); } catch (e) { state = null; }
   } else state = null;
   if (state) {
-    state.story.loop = m.loop; state.story.memories = [...m.memories];
+    state.story.loop = m.loop; state.story.memories = [...m.memories]; state.story.carried = [...m.memories];
     grantKeepsakes(state, m.keepsakes);
     if (m.echo && GEAR[m.echo]) state.gear.push({ uid: state.nextId++, kind: m.echo });
     state.dec.pending = null; state.dec.queue = []; state.dec.next = state.tick + HOUR;
@@ -67,6 +67,7 @@ function newGame(seed, fresh) {
     const base = Object.create(state); base.maps = { ...state.maps, prologue: map };
     const ines = state.colonists.find((c) => c.cast === 'ines'), you = state.colonists.find((c) => c.player);
     if (ines && you && map.exit) playScene((c) => prologue(c, { pstate: base, map, ines, you }), base);
+    playScene((c) => campIntro(c, { state }), state);
   }
   let done = false; try { done = !!localStorage.getItem(TUT_KEY); } catch (e) { /* blocked */ }
   state.tut = done ? -1 : 0;
@@ -824,10 +825,14 @@ $('#nav').addEventListener('click', (e) => {
   view.selIds = []; view.selSquad = null; view.buildKind = null; view.buildRemove = false; view.gearSlot = null;
   openSheet(n);
 });
-document.querySelectorAll('[data-speed]').forEach((b) => b.addEventListener('click', () => setSpeed(Number(b.dataset.speed))));
+// one pause button and one speed button that cycles 1x, 2x, 3x
+let lastSpeed = 1;
+$('#pause').addEventListener('click', () => setSpeed(speed === 0 ? lastSpeed : 0));
+$('#spd').addEventListener('click', () => setSpeed(speed === 0 ? lastSpeed : (speed % 3) + 1));
 function setSpeed(s) {
-  speed = s;
-  document.querySelectorAll('[data-speed]').forEach((q) => q.classList.toggle('on', Number(q.dataset.speed) === s));
+  speed = s; if (s) lastSpeed = s;
+  $('#pause').classList.toggle('on', s === 0); $('#pause').textContent = s === 0 ? '▶' : '⏸';
+  $('#spd').textContent = `${lastSpeed}×`;
   if (s === 0 && cmds.length) { for (const c of cmds.splice(0)) applyCommand(state, c); }
 }
 
@@ -875,9 +880,9 @@ function renderTimer() {
   const left = Math.max(0, d.next - state.tick), every = HOUR * DECISION_EVERY_HOURS;
   const hh = Math.floor(left / HOUR), mm = Math.floor((left % HOUR) / HOUR * 60 / 5) * 5;
   $('#tnow').textContent = view.ff ? '⏩ Skipping' : 'Now ▶';
-  $('#tlabel').innerHTML = ico('clock', 15) + (d.pending ? ' <b>Decide now</b>' : ` Next decision in <b>${hh ? hh + 'h ' : ''}${mm}m</b>`);
+  $('#tlabel').innerHTML = ico('clock', 14) + (d.pending ? ' <b>Decide</b>' : ` <b>${hh ? hh + 'h ' : ''}${mm}m</b>`);
   const ob = objective(state), okey = ob.act + ob.goal + (state.story.loop || 0);
-  if (okey !== objKey) { objKey = okey; $('#objective').innerHTML = `${ico('story', 15)}<b>Act ${ob.act}: ${esc(ob.name)}</b><span>${esc(ob.goal)}</span>${state.story.loop ? `<i title="Times you woke on day 1">${ico('loop', 14)}${state.story.loop}</i>` : ''}`; }
+  if (okey !== objKey) { objKey = okey; $('#objective').innerHTML = `<div class="ob">${ico('story', 14)}<b>Act ${ob.act}</b><span>${esc(ob.goal)}</span>${state.story.loop ? `<i title="Times you woke">${ico('loop', 13)}${state.story.loop}</i>` : ''}</div>`; }
   $('#tbar i').style.width = `${Math.round((1 - left / every) * 100)}%`;
 }
 // Now ▶ fast-forwards the world to the next decision: time (and everything it brings) still passes
@@ -894,10 +899,10 @@ function refreshUI() {
   renderTimer();
   const h = hourOf(state);
   const hh = Math.floor(h), mm = Math.floor((h - hh) * 60 / 10) * 10;
-  $('#clock').textContent = `${isNight(state) ? '🌙' : h >= 17 ? '🌇' : '☀️'} Day ${dayOf(state)} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  $('#clock').textContent = `${isNight(state) ? '🌙' : h >= 17 ? '🌇' : '☀️'} D${dayOf(state)} · ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
   const fog = fogOf(state);
-  $('#fogbar i').style.width = `${Math.round(fog * 100)}%`;
   $('#fogtxt').textContent = fog > 0.7 ? 'Thick Fog' : fog > 0.3 ? 'Fog rising' : 'Thin Fog';
+  $('#fogtxt').classList.toggle('thick', fog > 0.7);
   // where
   const locs = ['camp', ...Object.keys(state.maps).filter((k) => k !== 'camp' && state.colonists.some((c) => !c.dead && c.map === k))];
   if (view.map !== 'camp' && !locs.includes(view.map)) locs.push(view.map);
@@ -910,6 +915,7 @@ function refreshUI() {
   }).join('');
   if (road) wh += `<button data-loc="world">🚶 On the road<span class="n">${road}</span></button>`;
   if (wh !== whereHtml) { $('#where').innerHTML = wh; whereHtml = wh; }
+  $('#where').classList.toggle('empty', locs.length === 1 && !road && view.map === 'camp' && !view.world);
   // people bar
   let ph = '';
   const groups = [{ s: null, list: state.colonists.filter((c) => !c.dead) }];

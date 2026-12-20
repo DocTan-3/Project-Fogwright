@@ -53,7 +53,7 @@ export function createGame(opts = {}) {
   state.gear.push({ uid: state.nextId++, kind: 'beanie' }, { uid: state.nextId++, kind: 'cap' });
   for (const k of Object.keys(RES)) if (state.stock[k] === undefined) state.stock[k] = 0;
   setupDirector(state);
-  state.story = { loop: opts.loop || 0, items: [...(opts.keepsakes || [])], found: [], echo: opts.echo || null, memories: [...(opts.memories || [])] };
+  state.story = { loop: opts.loop || 0, items: [...(opts.keepsakes || [])], found: [], echo: opts.echo || null, memories: [...(opts.memories || [])], carried: [...(opts.memories || [])] };
   // a piece of the last loop: sometimes you wake with something in hand
   if (opts.echo && GEAR[opts.echo]) state.gear.push({ uid: state.nextId++, kind: opts.echo });
   setupDecisions(state);
@@ -337,6 +337,7 @@ export function deserialize(text) {
   s.keep ||= {};
   s.story ||= { loop: 0, items: [], found: [] };
   s.story.memories ||= [];
+  s.story.carried ||= s.story.loop ? [...s.story.memories] : [];
   s.bonds ||= {};
   if (!s.dec) { setupDecisions(s); s.dec.next = s.tick + HOUR; }
   for (const k of Object.keys(RES)) if (s.stock[k] === undefined) s.stock[k] = 0;

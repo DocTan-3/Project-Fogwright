@@ -43,7 +43,7 @@ export const CAST = {
   you: {
     name: 'Alex', he: 'they', him: 'them', his: 'their', trait: 'brave',
     stats: { str: 5, agi: 6, grit: 6, wits: 6, care: 6 }, skin: SKIN[2], hair: HAIR[1], hairStyle: 1, shirt: SHIRT[3], fav: 'practical', gear: ['jacket', 'knife'],
-    was: 'Nobody knows, you included. Ines found you on the coast road three days ago, unconscious, with a hospital band on your wrist.',
+    was: 'Nobody knows, you included. Ines pulled you out of St. Bram\'s three days ago, half-conscious, with a hospital band on your wrist.',
     lost: 'Your memory of everything before the Fog. Everything after it, you keep. Every time.',
     carries: 'A hospital band from St. Bram\'s. The name on it has been scratched out.',
     want: 'To find one ending where they all live.',

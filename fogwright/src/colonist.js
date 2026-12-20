@@ -69,6 +69,7 @@ export function updateColonists(state) {
   for (const c of state.colonists) {
     if (c.dead) continue;
     if (c.map === null) { updateTravel(state, c); continue; }
+    if (c.order && c.order.until && state.tick >= c.order.until) { if (c.order.alone) log(state, `${c.name.split(' ')[0]} comes back to the fire. Nobody asks where ${c.pro ? c.pro.he : 'they'} went.`, 'info', c.map); c.order = null; c.job = null; }
     needs(state, c);
     if (c.dead) continue;
     if ((state.tick + c.id) % 20 === 0) mood(state, c);

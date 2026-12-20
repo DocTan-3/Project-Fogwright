@@ -300,3 +300,26 @@ test('dead ends: the bridge is out, and you remember it next loop', () => {
   step(t, []);
   assert.match(t.dec.pending.options[0].lock, /remember/);
 });
+
+test('memories learned this loop do not show as "from another loop" until you wake', async () => {
+  const { remember, remembers } = await import('../src/decisions.js');
+  const s = createGame({ seed: 'fresh-mem' });
+  remember(s, 'joel_secret');
+  assert.ok(s.story.memories.includes('joel_secret'));
+  assert.equal(remembers(s, 'joel_secret'), false);
+  const t = createGame({ seed: 'fresh-mem', loop: 1, memories: s.story.memories });
+  assert.equal(remembers(t, 'joel_secret'), true);
+});
+
+test('a survivor who walks off in the story is actually away from the fire, then comes back', async () => {
+  const { walkAway } = await import('../src/decisions.js');
+  const s = createGame({ seed: 'walk' });
+  const ines = s.colonists.find((c) => c.cast === 'ines');
+  walkAway(s, ines, 4);
+  assert.equal(ines.order.type, 'hold');
+  const f = s.maps.camp.structs.find((q) => q.kind === 'campfire');
+  for (let i = 0; i < HOUR * 2; i++) { s.dec.pending = null; s.dec.next = s.tick + HOUR * 99; step(s, []); }
+  if (!ines.dead) assert.ok(Math.hypot(ines.x - f.tx, ines.y - f.ty) > 4, 'Ines is out past the light');
+  for (let i = 0; i < HOUR * 3; i++) { s.dec.pending = null; s.dec.next = s.tick + HOUR * 99; step(s, []); }
+  assert.equal(ines.order, null);
+});

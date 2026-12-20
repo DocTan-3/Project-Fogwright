@@ -12,6 +12,7 @@ import { rand, randInt, randPick, randRange } from './rng.js';
 import { hourOf, dayOf, isNight, log, structAt } from './core.js';
 import { makeColonist, giveGear, spawnZero } from './colonist.js';
 import { spawnZombie } from './zombies.js';
+import { nearestWalkable } from './map.js';
 import { applyCommand, canPlace, unlocked } from './sim.js';
 import { CAST, castColonist, randomPast, bondOf, shiftBond, bondLabel, closest, worstPair, bestPair, write, grieve, lastWords, updateBonds } from './cast.js';
 
@@ -66,8 +67,9 @@ export function objective(state) {
 }
 
 // ---- memories: what only you carry between loops ----------------------------------------------
-export function remembers(state, k) { return !!(state.story && state.story.memories && state.story.memories.includes(k)); }
-export function remember(state, k) { if (remembers(state, k)) return; state.story.memories.push(k); state.events.push({ type: 'memory', id: k }); }
+// remembers: carried over from an earlier loop (what you woke up knowing), not learned this loop
+export function remembers(state, k) { const st = state.story; if (!st) return false; return !!(st.carried || []).includes(k); }
+export function remember(state, k) { if ((state.story.memories || []).includes(k)) return; state.story.memories.push(k); state.events.push({ type: 'memory', id: k }); }
 
 // a false ending: the run ends here, and the loop takes you back
 export const ENDINGS = {
@@ -152,11 +154,11 @@ export const CARDS = {
     title: () => 'The first morning',
     text: (s) => (s.story.loop
       ? `You open your eyes. The same dying fire. Joel coughing. Rey asking if anyone has a lighter, the same way, the same words. Ines checks your bandage like it's the first time. For her, it is. You watched every one of them die.`
-      : `You wake by a dying fire with no memory of anything before the Fog. Ines found you on the coast road three days ago. She and her brother Rey patched you up. Joel, an ex-cop, watches you like you might turn at any moment. The Fog pulled back at dawn. It comes back every night.`),
+      : `Ines puts a cup of boiled water in your hands. "We need to decide what we do with the daylight," she says, and everyone looks at you, because you are the only one who has not picked a side yet. Joel wants walls. Rey wants to raid the house up the road. Nobody wants another night like the last.`),
     options: [
       { label: () => 'Wall in the fire', uses: (s) => ({ wood: ringCost(s, 5) }), pros: () => ['Walls before the dead come', 'Everyone stays close'], cons: () => ['Far more wood than you have: most of today is chopping'], apply: (s) => planRing(s, 5), ai: 9 },
       { label: () => 'Beds and a workbench', uses: () => ({ wood: 17, scrap: 7 }), pros: () => ['Good sleep and crafting from day one'], cons: () => ['Nothing between you and the dead tonight'], apply: (s) => { planBuild(s, 'bed', 3, 3); planBuild(s, 'workbench', 1, 4); }, ai: 4 },
-      { label: () => 'Rey and Joel scout the house', cost: { cans: 2 }, pros: () => ['Food, clothes and cloth', 'Maybe a weapon', 'Maybe they learn to trust each other'], cons: () => ['They can barely stand each other', 'Ines alone at camp'], apply: (s) => { const r = castOf(s, 'rey'), j = castOf(s, 'joel'); if (r && j) applyCommand(s, { type: 'send', ids: [r.id, j.id], dest: 'house' }); }, ai: 3 },
+      { label: () => 'Rey and Joel scout the house', cost: { cans: 2 }, pros: () => ['Whatever the house holds', 'Time for the two of them to talk'], cons: () => ['Two men who do not get along', 'Fewer hands at camp'], apply: (s) => { const r = castOf(s, 'rey'), j = castOf(s, 'joel'); if (r && j) applyCommand(s, { type: 'send', ids: [r.id, j.id], dest: 'house' }); }, ai: 3 },
     ],
     skip: { label: 'Let them decide', text: 'They gather wood and food on their own.' },
   },
@@ -242,9 +244,9 @@ export const CARDS = {
       ? `She can't be more than sixteen. A school hoodie, a pharmacy bag, empty. "I'm Pia. I can work. I won't eat much. Please." Ines is already on her feet. Pia keeps her sleeves pulled down over her hands.${remembers(s, 'pia_bite') ? ' You know what is under the left sleeve. You watched her turn.' : ''}`
       : `A thin figure walks out of the trees with empty hands. "I'm ${p.name}. I can work. Please." They look ${TRAITS[p.trait].name.toLowerCase()}, and they keep their sleeves down.`),
     options: [
-      { memory: 'pia_bite', label: () => 'Ask to see her left arm', pros: () => ['The bite is fresh: there may still be time to cut it away', 'She lives, this time'], cons: () => ['She loses her hand', 'She is terrified of you, at first'], apply: (s, p) => { s.dec.flags.piaMet = true; const c = recruit(s, { ...p, bitten: false }); c.infected = { part: 'larm', at: s.tick, turnAt: s.tick + HOUR * 14 }; write(s, c, 'They knew. How did they know? I was going to tell them. I was. I think.'); s.dec.queue.unshift({ id: 'bitten', p: { cid: c.id, name: 'Pia', where: 'left arm', limb: true } }); s.dec.stories.stranger = { stage: 'joined', at: s.tick, name: 'Pia', cast: 'pia' }; }, ai: 10 },
-      { label: (s, p) => `Take ${p.name} in`, pros: (s, p) => (p.cast === 'pia' ? ['Ines needs someone to look after', 'Sharp, quick, and awake all night'] : ['Another pair of hands', 'Could fight, could build']), cons: () => ['Another mouth to feed', 'They might be hiding a bite'], apply: (s, p) => { if (p.cast) s.dec.flags.piaMet = true; recruit(s, p); s.dec.stories.stranger = { stage: 'joined', at: s.tick, name: p.name, cast: p.cast }; const ines = castOf(s, 'ines'); if (p.cast === 'pia' && ines) write(s, ines, 'A girl came today. Pia. She is too thin. She flinches when you raise your voice. I gave her my blanket.'); }, ai: 7 },
-      { label: () => 'Give food and send them on', cost: { cans: 2 }, pros: () => ['No risk to the camp', 'They will remember the kindness'], cons: (s, p) => (p.cast === 'pia' ? ['Food you might need', 'Ines doesn\'t speak to anyone the rest of the day'] : ['Food you might need']), apply: (s, p) => { if (p.cast) s.dec.flags.piaMet = true; s.dec.stories.stranger = { stage: 'kind', at: s.tick, name: p.name, cast: p.cast }; }, ai: 4 },
+      { memory: 'pia_bite', label: () => 'Ask to see her left arm', pros: () => ['You know what to look for', 'Maybe it is not too late'], cons: () => ['It will not be gentle'], apply: (s, p) => { s.dec.flags.piaMet = true; const c = recruit(s, { ...p, bitten: false }); c.infected = { part: 'larm', at: s.tick, turnAt: s.tick + HOUR * 14 }; write(s, c, 'They knew. How did they know? I was going to tell them. I was. I think.'); s.dec.queue.unshift({ id: 'bitten', p: { cid: c.id, name: 'Pia', where: 'left arm', limb: true } }); s.dec.stories.stranger = { stage: 'joined', at: s.tick, name: 'Pia', cast: 'pia' }; }, ai: 10 },
+      { label: (s, p) => `Take ${p.name} in`, pros: (s, p) => (p.cast === 'pia' ? ['Ines needs someone to look after', 'Sharp, quick, and awake all night'] : ['Another pair of hands', 'Could fight, could build']), cons: () => ['Another mouth to feed', 'You know nothing about them'], apply: (s, p) => { if (p.cast) s.dec.flags.piaMet = true; recruit(s, p); s.dec.stories.stranger = { stage: 'joined', at: s.tick, name: p.name, cast: p.cast }; const ines = castOf(s, 'ines'); if (p.cast === 'pia' && ines) write(s, ines, 'A girl came today. Pia. She is too thin. She flinches when you raise your voice. I gave her my blanket.'); }, ai: 7 },
+      { label: () => 'Give food and send them on', cost: { cans: 2 }, pros: () => ['No risk to the camp', 'Kindness has a way of coming back'], cons: (s, p) => (p.cast === 'pia' ? ['Food you might need', 'Ines doesn\'t speak to anyone the rest of the day'] : ['Food you might need']), apply: (s, p) => { if (p.cast) s.dec.flags.piaMet = true; s.dec.stories.stranger = { stage: 'kind', at: s.tick, name: p.name, cast: p.cast }; }, ai: 4 },
       { label: () => 'Turn them away', pros: () => ['No risk, nothing spent'], cons: () => ['They walk back into the Fog', 'Survivors feel worse about it'], apply: (s, p) => { if (p.cast) s.dec.flags.piaMet = true; s.dec.stories.stranger = { stage: 'cold', at: s.tick, name: p.name, cast: p.cast }; for (const c of alive(s)) if (c.stats.care >= 6) addMood(s, c, 'turnedAway', -6, 24, 'We turned someone away'); }, ai: 2 },
     ],
     skip: { label: 'Ignore them', text: 'They wait a while, then leave.', apply: (s, p) => { if (p.cast) s.dec.flags.piaMet = true; s.dec.stories.stranger = { stage: 'cold', at: s.tick, name: p.name, cast: p.cast }; } },
@@ -254,8 +256,8 @@ export const CARDS = {
     title: (s) => `${s.dec.stories.stranger.name} came back`,
     text: (s) => `${s.dec.stories.stranger.name} walks up the road with a full pack. "You fed me when you didn't have to. I found a place. A checkpoint up north, soldiers all gone. And this."`,
     options: [
-      { label: () => 'Ask them to stay', gain: { medicine: 2, scrap: 6 }, pros: () => ['They join you', 'The army checkpoint goes on the map'], cons: () => ['Another mouth to feed'], apply: (s) => { const st = s.dec.stories.stranger; recruit(s, { name: st.name, trait: 'brave', bitten: false }); s.stock.medicine += 2; s.stock.scrap += 6; unlock(s, 'place:checkpoint', 'The army checkpoint is now on the world map.'); st.stage = 'done'; }, ai: 8 },
-      { label: () => 'Take the gifts and the map', gain: { medicine: 2, scrap: 6 }, pros: () => ['The army checkpoint goes on the map'], cons: () => ['They go their own way'], apply: (s) => { s.stock.medicine += 2; s.stock.scrap += 6; unlock(s, 'place:checkpoint', 'The army checkpoint is now on the world map.'); s.dec.stories.stranger.stage = 'done'; }, ai: 6 },
+      { label: () => 'Ask them to stay', gain: { medicine: 2, scrap: 6 }, pros: () => ['They join you', 'They may know the roads'], cons: () => ['Another mouth to feed'], apply: (s) => { const st = s.dec.stories.stranger; recruit(s, { name: st.name, trait: 'brave', bitten: false }); s.stock.medicine += 2; s.stock.scrap += 6; unlock(s, 'place:checkpoint', 'The army checkpoint is now on the world map.'); st.stage = 'done'; }, ai: 8 },
+      { label: () => 'Take the gifts and the map', gain: { medicine: 2, scrap: 6 }, pros: () => ['They may know the roads'], cons: () => ['They go their own way'], apply: (s) => { s.stock.medicine += 2; s.stock.scrap += 6; unlock(s, 'place:checkpoint', 'The army checkpoint is now on the world map.'); s.dec.stories.stranger.stage = 'done'; }, ai: 6 },
     ],
   },
   strangerTurns: {
@@ -293,9 +295,9 @@ export const CARDS = {
     title: (s, p) => `${p.name} isn't eating`,
     text: (s, p) => { const c = s.colonists.find((q) => q.id === p.cid); return `${p.name} hasn't eaten since ${p.of} died. Tonight ${c && c.pro ? c.pro.he : 'they'} was found at the edge of the light, facing the Fog. "I can hear ${p.of}," ${c && c.pro ? c.pro.he : 'they'} said. "Out there. Calling."`; },
     dyn: (s, p) => { const c = s.colonists.find((q) => q.id === p.cid); const f = c && closest(s, c, 0); return [
-      ...(f ? [{ label: `Ask ${first(f)} to sit with ${p.name}`, pros: [`${first(f)} talks ${p.name} through the night`, 'They come out of it closer'], cons: [`${first(f)} loses a day of work and sleep`], ai: 8 }] : []),
+      ...(f ? [{ label: `Ask ${first(f)} to sit with ${p.name}`, pros: [`${first(f)} talks ${p.name} through the night`, 'It might bring them closer'], cons: [`${first(f)} loses a day of work and sleep`], ai: 8 }] : []),
       { label: `Take ${c && c.pro ? c.pro.his : 'their'} weapon. Keep watch`, pros: [`${p.name} stays alive`], cons: [`${p.name} feels like a prisoner`, 'Someone loses sleep watching'], ai: 5 },
-      { label: 'Let them go to it', pros: ['It is their choice'], cons: [`${p.name} walks into the Fog`, 'Everyone carries it'], ai: 0 },
+      { label: 'Let them go to it', pros: ['It is their choice'], cons: ['You may not see them again', 'Everyone carries it'], ai: 0 },
     ]; },
     applyDyn: (s, p, i) => { const c = s.colonists.find((q) => q.id === p.cid); if (!c || c.dead) return; const f = closest(s, c, 0); const opts = f ? ['sit', 'watch', 'go'] : ['watch', 'go']; const o = opts[i];
       if (o === 'sit') { shiftBond(s, c, f, 25, `${first(f)} sat with ${first(c)} the night ${p.of}'s grief broke ${c.pro ? c.pro.him : 'them'}`); f.restUntil = s.tick + HOUR * 10; c.restUntil = s.tick + HOUR * 10; if (c.grief) c.grief.until = s.tick + HOUR * 12; addMood(s, c, 'notAlone', 10, 48, `${first(f)} stayed up with me`); write(s, c, `${first(f)} sat with me all night. Didn't say much. Didn't have to.`); write(s, f, `Sat with ${first(c)} till the sun came. I thought I'd lose ${c.pro ? c.pro.him : 'them'} too.`); }
@@ -309,9 +311,9 @@ export const CARDS = {
     title: () => 'Joel corners you',
     text: (s) => `Joel grabs your wrist and turns it over. The hospital band. "St. Bram's. That's where it started. You were in there, and you walked out, and you don't remember a thing? Funny." Behind him, Rey has stopped chopping wood to watch.${remembers(s, 'joel_secret') ? ' You know what Joel is hiding too.' : ''}`,
     options: [
-      { label: () => 'Show him the band. Let him look', pros: () => ['Honesty: Joel trusts you a little'], cons: () => ['He keeps watching you'], apply: (s) => { s.dec.flags.joelDoubt = true; const j = castOf(s, 'joel'), me = s.colonists.find((c) => c.player); if (j && me) { shiftBond(s, j, me, 15, 'You let Joel look at the band. He didn\'t find anything. He stopped looking so hard.'); write(s, j, 'The kid let me look. Scratched-out name. Hospital band. I don\'t like it. I like them a little more.'); } }, ai: 7 },
-      { label: () => 'Tell him the truth: you have lived this day before', pros: () => ['Someone else knows'], cons: () => ['He thinks you are cracked, or worse'], apply: (s) => { s.dec.flags.joelDoubt = true; const j = castOf(s, 'joel'), me = s.colonists.find((c) => c.player); if (j && me) { shiftBond(s, j, me, -10, 'You told Joel you have lived this before. He told Ines to keep the knives away from you.'); write(s, j, 'Says they\'ve died before. Says they\'ve watched us die. Crazy talk. Then they told me what I was going to say next.'); } }, ai: 3 },
-      { memory: 'joel_secret', label: () => '"We both have a door we don\'t talk about, Joel"', pros: () => ['He lets go. He goes white', 'He never pushes you again'], cons: () => ['He is afraid of you now'], apply: (s) => { s.dec.flags.joelDoubt = true; const j = castOf(s, 'joel'), me = s.colonists.find((c) => c.player); if (j && me) { shiftBond(s, j, me, -5, 'You said the word "door," and Joel let go of your wrist like it burned.'); addMood(s, j, 'afraid', -8, 48, 'They know. How do they know?'); write(s, j, 'They know about the gym. Nobody knows about the gym.'); } }, ai: 4 },
+      { label: () => 'Show him the band. Let him look', pros: () => ['Nothing to hide'], cons: () => ['Joel does not stop looking'], apply: (s) => { s.dec.flags.joelDoubt = true; const j = castOf(s, 'joel'), me = s.colonists.find((c) => c.player); if (j && me) { shiftBond(s, j, me, 15, 'You let Joel look at the band. He didn\'t find anything. He stopped looking so hard.'); write(s, j, 'The kid let me look. Scratched-out name. Hospital band. I don\'t like it. I like them a little more.'); } }, ai: 7 },
+      { label: () => 'Tell him the truth: you have lived this day before', pros: () => ['You stop carrying it alone'], cons: () => ['How does it sound, out loud?'], apply: (s) => { s.dec.flags.joelDoubt = true; const j = castOf(s, 'joel'), me = s.colonists.find((c) => c.player); if (j && me) { shiftBond(s, j, me, -10, 'You told Joel you have lived this before. He told Ines to keep the knives away from you.'); write(s, j, 'Says they\'ve died before. Says they\'ve watched us die. Crazy talk. Then they told me what I was going to say next.'); } }, ai: 3 },
+      { memory: 'joel_secret', label: () => '"We both have a door we don\'t talk about, Joel"', pros: () => ['Joel knows exactly what you mean'], cons: () => ['Some doors are better left shut'], apply: (s) => { s.dec.flags.joelDoubt = true; const j = castOf(s, 'joel'), me = s.colonists.find((c) => c.player); if (j && me) { shiftBond(s, j, me, -5, 'You said the word "door," and Joel let go of your wrist like it burned.'); addMood(s, j, 'afraid', -8, 48, 'They know. How do they know?'); write(s, j, 'They know about the gym. Nobody knows about the gym.'); } }, ai: 4 },
     ],
   },
 
@@ -321,9 +323,9 @@ export const CARDS = {
     title: (s, p) => `${nm(s, p.a)} and ${nm(s, p.b)} are shouting`,
     text: (s, p) => `It starts over nothing and turns into everything. ${p.why} Everyone else has stopped working to watch. Someone is going to throw a punch.`,
     dyn: (s, p) => [
-      { label: `Side with ${nm(s, p.a)}`, pros: [`${nm(s, p.a)} trusts you more`], cons: [`${nm(s, p.b)} sulks for days`, 'They hate each other a little more'], ai: 3 },
-      { label: `Side with ${nm(s, p.b)}`, pros: [`${nm(s, p.b)} trusts you more`], cons: [`${nm(s, p.a)} sulks for days`, 'They hate each other a little more'], ai: 3 },
-      { label: 'Make them work it out, together', pros: ['A chance they settle it for good'], cons: ['Or it comes to blows'], ai: 6 },
+      { label: `Side with ${nm(s, p.a)}`, pros: [`${nm(s, p.a)} trusts you more`], cons: [`${nm(s, p.b)} sulks for days`, 'It does not fix anything'], ai: 3 },
+      { label: `Side with ${nm(s, p.b)}`, pros: [`${nm(s, p.b)} trusts you more`], cons: [`${nm(s, p.a)} sulks for days`, 'It does not fix anything'], ai: 3 },
+      { label: 'Make them work it out, together', pros: ['Maybe they settle it'], cons: ['Maybe they do not'], ai: 6 },
     ],
     applyDyn: (s, p, i) => { const a = s.colonists.find((q) => q.id === p.a), b = s.colonists.find((q) => q.id === p.b); if (!a || !b || a.dead || b.dead) return;
       if (i < 2) { const w = i === 0 ? a : b, l = i === 0 ? b : a; addMood(s, w, 'sidedWith', 6, 24, 'Someone took my side'); addMood(s, l, 'sidedAgainst', -10, 48, `Everyone took ${first(w)}'s side`); shiftBond(s, a, b, -10); write(s, l, `Nobody listens to me here. I could walk into the Fog and they'd just split my rations.`); }
@@ -337,7 +339,7 @@ export const CARDS = {
     title: (s, p) => `${nm(s, p.a)} and ${nm(s, p.b)}`,
     text: (s, p) => `They stay up after everyone else, sharing one blanket by the fire, talking low. ${nm(s, p.a)} laughs at something, and stops, surprised at the sound. Nobody has laughed in weeks.`,
     options: [
-      { label: () => 'Leave them be', pros: () => ['They have each other now', 'Both feel better, every day'], cons: () => ['If one of them dies, the other may not survive it'], apply: (s, p) => { const a = s.colonists.find((q) => q.id === p.a), b = s.colonists.find((q) => q.id === p.b); if (!a || !b) return; const bd = shiftBond(s, a, b, 20); bd.rel = 'Together'; write(s, a, `${first(b)}. I don't know what this is. I don't want it to stop.`); write(s, b, `It's stupid to start something now. The world ended. I don't care.`); }, ai: 7 },
+      { label: () => 'Leave them be', pros: () => ['Something good, for once'], cons: () => ['Love is a weight, out here'], apply: (s, p) => { const a = s.colonists.find((q) => q.id === p.a), b = s.colonists.find((q) => q.id === p.b); if (!a || !b) return; const bd = shiftBond(s, a, b, 20); bd.rel = 'Together'; write(s, a, `${first(b)}. I don't know what this is. I don't want it to stop.`); write(s, b, `It's stupid to start something now. The world ended. I don't care.`); }, ai: 7 },
       { label: () => 'Remind them someone has to keep watch', pros: () => ['Sharp eyes on the dark tonight'], cons: () => ['The moment passes'], apply: (s, p) => { const a = s.colonists.find((q) => q.id === p.a), b = s.colonists.find((q) => q.id === p.b); if (a && b) shiftBond(s, a, b, 5); }, ai: 3 },
     ],
   },
@@ -359,9 +361,9 @@ export const CARDS = {
     title: () => 'A name in the dark',
     text: (s) => `Joel wakes up shouting. "Paolo! Get back from the door, Paolo!" Ines goes very still. "How do you know my son's name?"${remembers(s, 'joel_secret') ? ' You know exactly how. You heard all of it, last time.' : ''}`,
     options: [
-      { memory: 'joel_secret', label: () => 'Talk to Joel alone first', pros: () => ['Joel tells her himself, gently, at dawn', 'There is a way back from this'], cons: () => ['It still breaks her heart'], apply: (s) => { const j = castOf(s, 'joel'), i = castOf(s, 'ines'), r = castOf(s, 'rey'); s.dec.stories.joel = { stage: 'confessed', at: s.tick }; s.events.push({ type: 'scene', id: 'joel', gentle: true }); if (j && i) { shiftBond(s, j, i, -30, 'Joel told her himself, about the gym door. She is still deciding what that means.').deep = true; addMood(s, i, 'paolo', -15, 72, 'Paolo was at the door'); write(s, i, 'He told me. He was crying. I didn\'t know a man like that could cry. I don\'t know what to do with my hands.'); write(s, j, 'Told her. Should have done it day one. Should have done a lot of things.'); } if (r && j) shiftBond(s, r, j, -10); }, ai: 9 },
-      { label: () => 'Let Joel explain', pros: () => ['The truth, finally'], cons: () => ['The truth'], apply: (s) => { const j = castOf(s, 'joel'), i = castOf(s, 'ines'), r = castOf(s, 'rey'); remember(s, 'joel_secret'); s.dec.stories.joel = { stage: 'told', at: s.tick }; s.events.push({ type: 'scene', id: 'joel' }); if (j && i) { shiftBond(s, j, i, -75, 'At St. Ana\'s, Joel locked the gym door with people still outside. Paolo was one of them.').deep = true; addMood(s, i, 'paolo', -25, 96, 'Joel locked the door on Paolo'); write(s, i, 'He locked the door. He locked the door and my baby was outside it. He sleeps ten feet from me.'); write(s, j, 'She knows. The way she looked at me. I deserve it. I deserve all of it.'); addMood(s, j, 'guilt', -15, 96, 'She knows'); } if (r && j) shiftBond(s, r, j, -40, 'Joel locked the door on his nephew.'); }, ai: 4 },
-      { label: () => 'Cover for him: "He heard it from me"', pros: () => ['Peace in camp, for now'], cons: () => ['Joel has to live with it', 'Lies come out'], apply: (s) => { const j = castOf(s, 'joel'); s.dec.stories.joel = { stage: 'lied', at: s.tick }; if (j) { addMood(s, j, 'guilt', -10, 120, 'Living a lie'); write(s, j, 'They lied for me. Now there are two of us carrying it.'); } }, ai: 5 },
+      { memory: 'joel_secret', label: () => 'Talk to Joel alone first', pros: () => ['Joel gets to say it himself'], cons: () => ['Some things cannot be said gently'], apply: (s) => { const j = castOf(s, 'joel'), i = castOf(s, 'ines'), r = castOf(s, 'rey'); s.dec.stories.joel = { stage: 'confessed', at: s.tick }; s.events.push({ type: 'scene', id: 'joel', gentle: true }); if (j && i) { shiftBond(s, j, i, -30, 'Joel told her himself, about the gym door. She is still deciding what that means.').deep = true; addMood(s, i, 'paolo', -15, 72, 'Paolo was at the door'); write(s, i, 'He told me. He was crying. I didn\'t know a man like that could cry. I don\'t know what to do with my hands.'); write(s, j, 'Told her. Should have done it day one. Should have done a lot of things.'); } if (r && j) shiftBond(s, r, j, -10); }, ai: 9 },
+      { label: () => 'Let Joel explain', pros: () => ['The truth, finally'], cons: () => ['The truth'], apply: (s) => { const j = castOf(s, 'joel'), i = castOf(s, 'ines'), r = castOf(s, 'rey'); remember(s, 'joel_secret'); s.dec.stories.joel = { stage: 'told', at: s.tick }; s.events.push({ type: 'scene', id: 'joel' }); walkAway(s, castOf(s, 'ines'), 10); if (j && i) { shiftBond(s, j, i, -75, 'At St. Ana\'s, Joel locked the gym door with people still outside. Paolo was one of them.').deep = true; addMood(s, i, 'paolo', -25, 96, 'Joel locked the door on Paolo'); write(s, i, 'He locked the door. He locked the door and my baby was outside it. He sleeps ten feet from me.'); write(s, j, 'She knows. The way she looked at me. I deserve it. I deserve all of it.'); addMood(s, j, 'guilt', -15, 96, 'She knows'); } if (r && j) shiftBond(s, r, j, -40, 'Joel locked the door on his nephew.'); }, ai: 4 },
+      { label: () => 'Cover for him: "He heard it from me"', pros: () => ['Peace in camp, for now'], cons: () => ['Joel has to live with it', 'Lies have a way of surfacing'], apply: (s) => { const j = castOf(s, 'joel'); s.dec.stories.joel = { stage: 'lied', at: s.tick }; if (j) { addMood(s, j, 'guilt', -10, 120, 'Living a lie'); write(s, j, 'They lied for me. Now there are two of us carrying it.'); } }, ai: 5 },
     ],
   },
   joelTruth: {
@@ -370,7 +372,7 @@ export const CARDS = {
     title: () => 'Ines found the keys',
     text: () => 'Ines found Joel\'s key ring. One tag says ST. ANA\'S GYM in marker. She is standing over him with the keys in her fist, and she isn\'t asking you anymore. She is asking him.',
     options: [
-      { label: () => 'Let him answer', pros: () => ['It is finally out'], cons: () => ['She knows you lied to her too'], apply: (s) => { const j = castOf(s, 'joel'), i = castOf(s, 'ines'), r = castOf(s, 'rey'); remember(s, 'joel_secret'); s.dec.stories.joel = { stage: 'told', at: s.tick }; s.events.push({ type: 'scene', id: 'joel' }); if (j && i) { shiftBond(s, j, i, -80, 'Joel locked the gym door with Paolo outside. Then they lied about it.').deep = true; addMood(s, i, 'paolo', -30, 96, 'Everyone lied to me about Paolo'); write(s, i, 'They all knew. They let me sit next to him and eat.'); } if (r && j) shiftBond(s, r, j, -40); }, ai: 6 },
+      { label: () => 'Let him answer', pros: () => ['It is finally out'], cons: () => ['And then the questions start'], apply: (s) => { const j = castOf(s, 'joel'), i = castOf(s, 'ines'), r = castOf(s, 'rey'); remember(s, 'joel_secret'); s.dec.stories.joel = { stage: 'told', at: s.tick }; s.events.push({ type: 'scene', id: 'joel' }); walkAway(s, castOf(s, 'ines'), 10); if (j && i) { shiftBond(s, j, i, -80, 'Joel locked the gym door with Paolo outside. Then they lied about it.').deep = true; addMood(s, i, 'paolo', -30, 96, 'Everyone lied to me about Paolo'); write(s, i, 'They all knew. They let me sit next to him and eat.'); } if (r && j) shiftBond(s, r, j, -40); }, ai: 6 },
     ],
   },
   joelAfter: {
@@ -381,9 +383,9 @@ export const CARDS = {
       ? 'Ines hasn\'t spoken to Joel in a day. Tonight she fills two bowls, stands there a long time, and looks at you.'
       : 'Ines won\'t eat at the same fire as Joel. Rey sleeps with the bat. Joel has started taking the worst watches, alone, without being asked.'),
     options: [
-      { label: () => 'Ask Joel to leave', pros: () => ['Ines can breathe again'], cons: () => ['One less fighter', 'Joel walks into the Fog without a word'], apply: (s) => { const j = castOf(s, 'joel'); s.dec.stories.joel.stage = 'gone'; if (j) exile(s, j.id); const i = castOf(s, 'ines'); if (i) write(s, i, 'He\'s gone. I thought I would feel something. I feel tired.'); }, ai: 3 },
-      { label: () => 'Ask Ines to try', lock: (s) => (s.dec.stories.joel.stage === 'told' && bondOf(s, castOf(s, 'joel'), castOf(s, 'ines')).v < -60 ? 'She can\'t. Not yet' : null), pros: () => ['She brings him a bowl', 'A first step back'], cons: () => ['It may never heal all the way'], apply: (s) => { const j = castOf(s, 'joel'), i = castOf(s, 'ines'); s.dec.stories.joel.stage = 'forgiving'; if (j && i) { bondOf(s, j, i).deep = false; bondOf(s, j, i).sore = null; shiftBond(s, j, i, 40, 'She brought him a bowl of soup and sat down. Neither of them said anything. It was a start.'); write(s, i, 'I sat with him. He didn\'t ask me to forgive him. I think that is why I might.'); write(s, j, 'She sat with me. I don\'t deserve it. I\'m going to try to.'); addMood(s, j, 'forgiven', 12, 96, 'Ines sat with me'); } }, ai: 7 },
-      { label: () => 'Keep them apart', pros: () => ['No blood tonight'], cons: () => ['The camp splits in two'], apply: (s) => { s.dec.stories.joel.stage = 'apart'; }, ai: 4 },
+      { label: () => 'Ask Joel to leave', pros: () => ['Ines does not have to look at him'], cons: () => ['One less fighter', 'Out there, alone'], apply: (s) => { const j = castOf(s, 'joel'); s.dec.stories.joel.stage = 'gone'; if (j) exile(s, j.id); const i = castOf(s, 'ines'); if (i) write(s, i, 'He\'s gone. I thought I would feel something. I feel tired.'); }, ai: 3 },
+      { label: () => 'Ask Ines to try', lock: (s) => (s.dec.stories.joel.stage === 'told' && bondOf(s, castOf(s, 'joel'), castOf(s, 'ines')).v < -60 ? 'She can\'t. Not yet' : null), pros: () => ['Maybe a way back'], cons: () => ['It may never heal all the way'], apply: (s) => { const j = castOf(s, 'joel'), i = castOf(s, 'ines'); s.dec.stories.joel.stage = 'forgiving'; if (j && i) { bondOf(s, j, i).deep = false; bondOf(s, j, i).sore = null; shiftBond(s, j, i, 40, 'She brought him a bowl of soup and sat down. Neither of them said anything. It was a start.'); write(s, i, 'I sat with him. He didn\'t ask me to forgive him. I think that is why I might.'); write(s, j, 'She sat with me. I don\'t deserve it. I\'m going to try to.'); addMood(s, j, 'forgiven', 12, 96, 'Ines sat with me'); } }, ai: 7 },
+      { label: () => 'Keep them apart', pros: () => ['No blood tonight'], cons: () => ['Nothing is settled'], apply: (s) => { s.dec.stories.joel.stage = 'apart'; }, ai: 4 },
     ],
   },
   piaLost: {
@@ -392,7 +394,7 @@ export const CARDS = {
     title: () => 'A school hoodie on the road',
     text: () => 'Coming back up the road, Rey stops. One of the dead is standing in the ditch, small, in a school hoodie. A pharmacy bag still hangs from its wrist. A school ID on a lanyard: PIA OKAFOR. Rey puts it down quickly, and takes the ID.',
     options: [
-      { label: () => 'Tell Ines', pros: () => ['No secrets in this camp'], cons: () => ['Ines blames herself'], apply: (s) => { remember(s, 'pia_bite'); s.dec.stories.stranger.stage = 'lost'; const i = castOf(s, 'ines'); if (i) { addMood(s, i, 'pia', -14, 72, 'We sent Pia away'); write(s, i, 'She was bitten. She was bitten and scared and we sent her off with two cans. I sent her off.'); } }, ai: 6 },
+      { label: () => 'Tell Ines', pros: () => ['No secrets in this camp'], cons: () => ['Ines has to hear it'], apply: (s) => { remember(s, 'pia_bite'); s.dec.stories.stranger.stage = 'lost'; const i = castOf(s, 'ines'); if (i) { addMood(s, i, 'pia', -14, 72, 'We sent Pia away'); write(s, i, 'She was bitten. She was bitten and scared and we sent her off with two cans. I sent her off.'); } }, ai: 6 },
       { label: () => 'Keep it from her', pros: () => ['Ines is spared, for now'], cons: () => ['Rey carries it alone'], apply: (s) => { remember(s, 'pia_bite'); s.dec.stories.stranger.stage = 'lost'; const r = castOf(s, 'rey'); if (r) { addMood(s, r, 'pia', -10, 72, 'Pia\'s ID in my pocket'); write(s, r, 'Pia\'s ID is in my pocket. Ate thinks she made it somewhere. Let her think it.'); } }, ai: 4 },
     ],
   },
@@ -413,9 +415,9 @@ export const CARDS = {
     title: () => 'Three roads to Kessel',
     text: () => 'Kessel station is two valleys east. Joel spreads the map on a crate. Rey taps the highway. Ines points at the river. Joel says nothing and taps the army road through the checkpoint.',
     options: [
-      { label: () => 'The highway bridge', lock: (s) => (s.dec.flags.bridgeOut ? 'The bridge is gone' : remembers(s, 'bridge_out') ? 'You remember: the bridge is gone' : null), pros: () => ['Fastest, if it holds', 'Rey knows it from his delivery runs'], cons: () => ['Open ground', 'A day there and back'], cost: { cans: 2 }, apply: (s) => { s.dec.stories.route = { stage: 'bridge', at: s.tick }; }, ai: 5 },
-      { label: () => 'The river, by boat', lock: (s) => (s.dec.flags.riverLost ? 'Not again' : remembers(s, 'river_drown') ? 'You remember the river. You remember who went under' : null), pros: () => ['Quiet. The dead don\'t swim', 'Ines grew up on that river'], cons: () => ['The boat is old', 'The current is strong after the rains'], apply: (s) => { s.dec.stories.route = { stage: 'river', at: s.tick }; }, ai: 5 },
-      { label: () => 'The army road, through the checkpoint', pros: () => ['Joel thinks it is the only road the army kept clear', 'The checkpoint might have a keycard'], cons: () => ['Soldiers turned are still soldiers'], apply: (s) => { s.dec.stories.route = { stage: 'army', at: s.tick }; unlock(s, 'place:quarantine', 'The army road to Kessel station is on the map.'); remember(s, 'kessel_road'); const j = castOf(s, 'joel'); if (j) write(s, j, 'They took my road. First time anyone here listened to me.'); }, ai: 4 },
+      { label: () => 'The highway bridge', lock: (s) => (s.dec.flags.bridgeOut ? 'The bridge is gone' : remembers(s, 'bridge_out') ? 'You remember: the bridge is gone' : null), pros: () => ['The fastest way', 'Rey knows it from his delivery runs'], cons: () => ['Open ground', 'A day there and back'], cost: { cans: 2 }, apply: (s) => { s.dec.stories.route = { stage: 'bridge', at: s.tick }; }, ai: 5 },
+      { label: () => 'The river, by boat', lock: (s) => (s.dec.flags.riverLost ? 'Not again' : remembers(s, 'river_drown') ? 'You remember the river. You remember who went under' : null), pros: () => ['Quiet. The dead don\'t swim', 'Ines grew up on that river'], cons: () => ['The boat is old', 'It rained all week'], apply: (s) => { s.dec.stories.route = { stage: 'river', at: s.tick }; }, ai: 5 },
+      { label: () => 'The army road, through the checkpoint', pros: () => ['Joel thinks it is the only road the army kept clear', 'The army leaves things behind'], cons: () => ['Checkpoints are where the worst of it happened'], apply: (s) => { s.dec.stories.route = { stage: 'army', at: s.tick }; unlock(s, 'place:quarantine', 'The army road to Kessel station is on the map.'); remember(s, 'kessel_road'); const j = castOf(s, 'joel'); if (j) write(s, j, 'They took my road. First time anyone here listened to me.'); }, ai: 4 },
     ],
   },
   routeBack: {
@@ -446,7 +448,7 @@ export const CARDS = {
     title: () => 'The relay tower',
     text: () => 'The tower door is chained from the inside. Dr. Ilse Varga is at the desk, and she has been dead for weeks. A tape recorder is wired to the transmitter, playing her voice on a loop. Next to it, her notes. One page has your hospital band number on it.',
     options: [
-      { label: () => 'Read the page', pros: () => ['You learn what you are'], cons: () => ['You can\'t unlearn it'], apply: (s) => { s.dec.stories.tower.done = true; remember(s, 'varga_dead'); remember(s, 'patient_two'); s.stock.medicine += 2; const me = s.colonists.find((c) => c.player); if (me) write(s, me, 'Patient 0-2. Exposed with Brandt. Survived. Discharged in error. That\'s me. That\'s why I keep coming back.'); log(s, 'Varga\'s notes: "Patient 0-2. Exposed with Brandt. Survived. Discharged in error." Your band number.', 'warn', null); }, ai: 8 },
+      { label: () => 'Read the page', pros: () => ['Answers'], cons: () => ['You can\'t unlearn it'], apply: (s) => { s.dec.stories.tower.done = true; remember(s, 'varga_dead'); remember(s, 'patient_two'); s.stock.medicine += 2; const me = s.colonists.find((c) => c.player); if (me) write(s, me, 'Patient 0-2. Exposed with Brandt. Survived. Discharged in error. That\'s me. That\'s why I keep coming back.'); log(s, 'Varga\'s notes: "Patient 0-2. Exposed with Brandt. Survived. Discharged in error." Your band number.', 'warn', null); }, ai: 8 },
     ],
   },
   kinOffer: {
@@ -454,7 +456,7 @@ export const CARDS = {
     title: () => 'Mother Agnes',
     text: (s) => `A woman in a clean coat walks up the road with two armed men. "I'm Agnes. We hold the old mall on the bypass: walls, a doctor, hot water. Forty of us. You'd be safe." Ines is already looking at the doctor part.${remembers(s, 'kin_mall') ? ' You remember the mall. You remember what they do at the door.' : ''}`,
     options: [
-      { label: () => 'Go with her, all of you', pros: () => ['Walls, food, a doctor', 'No more nights like these'], cons: () => ['You leave the camp, and the road to Kessel'], apply: (s) => { s.dec.flags.kin = true; ending(s, 'mall'); }, ai: 0 },
+      { label: () => 'Go with her, all of you', pros: () => ['Walls, food, a doctor'], cons: () => ['You leave the camp behind'], apply: (s) => { s.dec.flags.kin = true; ending(s, 'mall'); }, ai: 0 },
       { label: () => 'Trade with them', cost: { wood: 6 }, gain: { medicine: 2, ammo: 6 }, pros: () => ['Medicine and ammo'], cons: () => ['They know where you are now'], apply: (s) => { s.dec.flags.kin = true; s.stock.medicine += 2; s.stock.ammo += 6; }, ai: 6 },
       { label: () => 'Send her away', pros: () => ['Nobody new knows about you'], cons: () => ['Ines thinks you are making a mistake'], apply: (s) => { s.dec.flags.kin = true; const i = castOf(s, 'ines'); if (i) addMood(s, i, 'agnes', -4, 24, 'A doctor. We said no to a doctor'); }, ai: 4 },
     ],
@@ -465,8 +467,8 @@ export const CARDS = {
     title: () => 'Rey wants to run',
     text: (s) => `"Forget patient zero," Rey says. "Forget the cure. There's a fishing town on the coast. My bike's still there. The Fog can't be everywhere." He means it. ${castOf(s, 'ines') ? 'Ines doesn\'t say no.' : 'Nobody says no.'}${remembers(s, 'coast_fog') ? ' You have stood on that beach. You know.' : ''}`,
     options: [
-      { label: () => 'Go to the coast. All of you', pros: () => ['Rey smiles like a kid', 'No more patient zero'], cons: () => ['You give up on the cure'], apply: (s) => { s.dec.flags.coast = true; ending(s, 'shore'); }, ai: 0 },
-      { label: () => 'Not yet. After the cure', pros: () => ['The plan holds'], cons: () => ['Rey stops talking about the coast. That is worse'], apply: (s) => { s.dec.flags.coast = true; const r = castOf(s, 'rey'); if (r) { addMood(s, r, 'coast', -6, 48, 'We\'re never going to the coast'); write(s, r, 'After the cure. Sure. After the cure we\'ll all go to the beach and the Fog will say sorry.'); } }, ai: 6 },
+      { label: () => 'Go to the coast. All of you', pros: () => ['Rey smiles like a kid', 'The sea'], cons: () => ['And everything else?'], apply: (s) => { s.dec.flags.coast = true; ending(s, 'shore'); }, ai: 0 },
+      { label: () => 'Not yet. After the cure', pros: () => ['The plan holds'], cons: () => ['Rey goes quiet'], apply: (s) => { s.dec.flags.coast = true; const r = castOf(s, 'rey'); if (r) { addMood(s, r, 'coast', -6, 48, 'We\'re never going to the coast'); write(s, r, 'After the cure. Sure. After the cure we\'ll all go to the beach and the Fog will say sorry.'); } }, ai: 6 },
     ],
   },
 
@@ -477,7 +479,7 @@ export const CARDS = {
     text: (s, p) => (p.back ? 'The same cart, the same tired mule. "You were straight with us. We brought something special."' : 'Two traders and a mule cart stop at the edge of camp, hands where you can see them. "Wood and scrap for what we have?"'),
     dyn: (s, p) => (p.back
       ? [{ label: 'Trade for seeds', cost: { wood: 8 }, pros: ['Unlocks garden plots: food that grows'], cons: [], ai: 8 }, { label: 'Trade for a shotgun', cost: { scrap: 10 }, gain: { ammo: 6 }, pros: ['A shotgun'], cons: ['Loud: draws the dead'], ai: 5 }]
-      : [{ label: 'Trade for medicine', cost: { wood: 10 }, gain: { medicine: 3 }, pros: ['Medicine is hard to find'], cons: [], ai: 6 }, { label: 'Trade for a crossbow', cost: { scrap: 8 }, gain: { bolts: 6 }, pros: ['A quiet crossbow'], cons: [], ai: 5 }, { label: 'Rob them', gain: { medicine: 3, ammo: 6, bolts: 6 }, pros: ['A crossbow too'], cons: ['Someone could get hurt', 'They never come back', 'Caring survivors feel awful'], ai: 1 }]),
+      : [{ label: 'Trade for medicine', cost: { wood: 10 }, gain: { medicine: 3 }, pros: ['Medicine is hard to find'], cons: [], ai: 6 }, { label: 'Trade for a crossbow', cost: { scrap: 8 }, gain: { bolts: 6 }, pros: ['A quiet crossbow'], cons: [], ai: 5 }, { label: 'Rob them', gain: { medicine: 3, ammo: 6, bolts: 6 }, pros: ['A crossbow too'], cons: ['Someone could get hurt', 'You will not know what became of them', 'Caring survivors feel awful'], ai: 1 }]),
     applyDyn: (s, p, i) => {
       const st = s.dec.stories.traders || (s.dec.stories.traders = { stage: 'fair', at: s.tick });
       st.at = s.tick;
@@ -494,7 +496,7 @@ export const CARDS = {
     title: () => 'A voice on the radio',
     text: (s) => `${hasItem(s, 'frequency') ? 'You turn the dial to the numbers you woke up knowing. ' : ''}Static, then a woman, tired and steady: "This is Dr. Ilse Varga. The Fog started with one man, Elias Brandt. Patient zero. They took him to St. Bram's. His blood is the key to a cure. If anyone can hear this, find his file."`,
     options: [
-      { label: () => 'Mark St. Bram\'s on the map', pros: () => ["St. Bram's hospital goes on the map", 'You will remember the frequency'], cons: () => ['The hospital is crawling with the dead'], apply: (s) => { unlock(s, 'place:hospital', "St. Bram's hospital is now on the world map."); giveItem(s, 'frequency'); s.dec.stories.radio = { stage: 'marked', at: s.tick }; s.dec.stories.varga = { stage: 'heard', at: s.tick }; }, ai: 9 },
+      { label: () => 'Mark St. Bram\'s on the map', pros: () => ["St. Bram's hospital goes on the map", 'You will remember the frequency'], cons: () => ['Hospitals are where the sick went'], apply: (s) => { unlock(s, 'place:hospital', "St. Bram's hospital is now on the world map."); giveItem(s, 'frequency'); s.dec.stories.radio = { stage: 'marked', at: s.tick }; s.dec.stories.varga = { stage: 'heard', at: s.tick }; }, ai: 9 },
       { label: () => 'Answer her', pros: () => ["St. Bram's goes on the map", 'She tells you how to make syringe kits'], cons: () => ['Whoever else is listening knows where you are'], apply: (s) => { unlock(s, 'place:hospital', "St. Bram's hospital is now on the world map."); unlock(s, 'serum', 'Syringe kits can be researched now.'); giveItem(s, 'frequency'); s.dec.stories.radio = { stage: 'answered', at: s.tick }; s.dec.stories.varga = { stage: 'talked', at: s.tick }; }, ai: 8 },
     ],
   },
@@ -588,7 +590,7 @@ Object.assign(CARDS, {
     text: (s, p) => `He was a big man once. ${p.name} kneels by the body. His blood is dark and thick and still warm.`,
     options: [
       { label: () => 'Draw it with a syringe kit', cost: { syringe: 1 }, pros: () => ['A clean sample', 'You will remember this'], cons: () => [], apply: (s) => { giveItem(s, 'sample'); unlock(s, 'cure', 'The cure can be researched now.'); }, ai: 10 },
-      { label: () => 'Cut and take it raw', pros: () => ['A sample, kit or not'], cons: (s, p) => [`${p.name} may get infected`], apply: (s, p) => { giveItem(s, 'sample'); unlock(s, 'cure', 'The cure can be researched now.'); const c = s.colonists.find((q) => q.id === p.cid); if (c && !c.dead && !c.infected && rand(s.rng) < 0.4) { c.infected = { part: 'rarm', at: s.tick, turnAt: s.tick + HOUR * 16 }; log(s, `${first(c)} cut their hand on the blade. The blood got in.`, 'bad', c.map); s.dec.raised.push({ id: 'bitten', p: { cid: c.id, name: first(c), where: 'right arm', limb: true } }); } }, ai: 6 },
+      { label: () => 'Cut and take it raw', pros: () => ['A sample, kit or not'], cons: (s, p) => ['Risky, without the right kit'], apply: (s, p) => { giveItem(s, 'sample'); unlock(s, 'cure', 'The cure can be researched now.'); const c = s.colonists.find((q) => q.id === p.cid); if (c && !c.dead && !c.infected && rand(s.rng) < 0.4) { c.infected = { part: 'rarm', at: s.tick, turnAt: s.tick + HOUR * 16 }; log(s, `${first(c)} cut their hand on the blade. The blood got in.`, 'bad', c.map); s.dec.raised.push({ id: 'bitten', p: { cid: c.id, name: first(c), where: 'right arm', limb: true } }); } }, ai: 6 },
     ],
   },
   bitten: {
@@ -597,7 +599,7 @@ Object.assign(CARDS, {
     text: (s, p) => (p.limb ? `On the ${p.where}. There is no cure, but cutting off the limb before it spreads can save them.` : `On the ${p.where}. Nothing can be cut away. In about 16 hours, ${p.name} will turn.`),
     dyn: (s, p) => (p.limb
       ? [{ label: 'Amputate now', pros: ['They will most likely live'], cons: [`They lose the ${p.where} for good`, 'Someone has to do it'], ai: 9 }, { label: 'Clean it and hope', pros: ['They keep the limb, for now'], cons: ['They will turn'], ai: 0 }]
-      : [{ label: 'Send them away now', pros: ['Nobody gets bitten when they turn'], cons: ['Everyone takes it hard', 'One less pair of hands, today'], ai: 4 }, { label: 'Keep them close', pros: ['They spend their last hours with friends'], cons: ['Someone has to deal with them when they turn'], ai: 2 }, { label: 'Let them work, then say goodbye', pros: ['They keep working for about 15 hours', 'They walk out an hour before they turn'], cons: ['Everyone takes it hard', 'If they are far from camp, it may come early'], ai: 8 },
+      : [{ label: 'Send them away now', pros: ['Nobody gets bitten when they turn'], cons: ['Everyone takes it hard', 'One less pair of hands, today'], ai: 4 }, { label: 'Keep them close', pros: ['They spend their last hours with friends'], cons: ['Someone has to deal with them when they turn'], ai: 2 }, { label: 'Let them work, then say goodbye', pros: ['They keep working for about 15 hours', 'They choose when to go'], cons: ['Everyone takes it hard', 'If they are far from camp, it may come early'], ai: 8 },
         ...(() => { const c = s.colonists.find((q) => q.id === p.cid), b = c && closest(s, c, 50); return b ? [{ label: `${first(b)} stays with ${p.name} to the end`, pros: [`${p.name} isn't alone`, 'It is done gently, before the turn'], cons: [`${first(b)} has to be the one`, `${first(b)} may never be the same`], ai: 6 }] : []; })()]),
     applyDyn: (s, p, i) => { const c = s.colonists.find((q) => q.id === p.cid); if (!c || c.dead) return; if (p.limb && i === 0) applyCommand(s, { type: 'amputate', id: c.id }); if (!p.limb && i === 0) exile(s, c.id); if (!p.limb && i === 2 && c.infected) c.infected.leaveEarly = true; if (!p.limb && i === 3 && c.infected) { const b = closest(s, c, 50); if (b) { c.infected.leaveEarly = true; c.infected.mercy = b.id; write(s, c, `I asked ${first(b)} to do it when it's time. ${b.pro ? b.pro.he[0].toUpperCase() + b.pro.he.slice(1) : 'They'} said yes. ${b.pro ? b.pro.he[0].toUpperCase() + b.pro.he.slice(1) : 'They'} didn't look at me when ${b.pro ? b.pro.he : 'they'} said it.`); } } },
   },
@@ -639,6 +641,14 @@ function pickParty(s) {
   return { ids: [lead.id, mate.id], why };
 }
 function addMood(s, c, key, val, hours, label) { c.thoughts = c.thoughts.filter((t) => t.key !== key); c.thoughts.push({ key, val, until: s.tick + hours * HOUR, label }); }
+// story follow-through: someone walks off past the light and stays there for a while
+export function walkAway(s, c, hours, dx = 8, dy = -5) {
+  if (!c || c.dead || c.map !== 'camp') return;
+  const m = s.maps.camp, f = m.structs.find((q) => q.kind === 'campfire'); if (!f) return;
+  const t = nearestWalkable(m, Math.max(1, Math.min(m.w - 2, f.tx + dx)), Math.max(1, Math.min(m.h - 2, f.ty + dy)), 6); if (!t) return;
+  c.order = { type: 'hold', map: 'camp', x: t.tx + 0.5, y: t.ty + 0.5, until: s.tick + Math.round(hours * HOUR), alone: true };
+  c.job = null; c.asleep = false;
+}
 function exile(s, cid) {
   const c = s.colonists.find((q) => q.id === cid); if (!c || c.dead) return;
   c.dead = true; c.exiled = true; c.hp = 0; c.job = null;

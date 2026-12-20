@@ -20,10 +20,10 @@ export function createCinema({ R, root }) {
   }
   function next() {
     const job = queue.shift();
-    if (!job) { cur = null; root.classList.remove('on'); canvas.style.filter = ''; canvas.style.transform = ''; return; }
+    if (!job) { cur = null; root.classList.remove('on'); document.body.classList.remove('cine-on'); canvas.style.filter = ''; canvas.style.transform = ''; return; }
     const c = director(job);
     cur = c;
-    root.classList.add('on');
+    root.classList.add('on'); document.body.classList.add('cine-on');
     job.fn(c).catch((e) => console.error(e)).finally(() => { c.cleanup(); job.done(); next(); });
   }
   el('.cskip').addEventListener('click', () => { if (cur) cur.skipNow(); });
