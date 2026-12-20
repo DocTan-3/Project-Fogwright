@@ -1,8 +1,10 @@
-# Fogwright: colony builder (first playable)
+# Fogwright: roguelike decision survival (playable prototype)
 
 A portrait, one-handed, top-down 2D zombie colony sim for phones, played in the browser first. RimWorld-style systems (needs, moods, autonomous work, stockpiles, blueprints), set in a modern zombie apocalypse caused by the Fog. Design notes live in the brainstorm doc; this folder is the first playable version that tests whether the core loop is fun on a phone.
 
-**Goal of this build:** survive 5 nights with three survivors.
+**How it plays now:** you don't give orders, you make decisions, Frostpunk style. A timer counts down to each decision card (2 or 3 options, each with pros and cons, plus Skip); the game waits while you choose, then you watch the survivors live with it. Quick decisions pop up when something happens (a find, a bite, a sickness). Story chains (the stranger, the traders, the radio) come back over several days and unlock new places, buildings and research. Each run draws a new deck from the seed. Goal: survive 5 nights.
+
+Decision code: `src/decisions.js` (cards, stories, the camp planner, the countdown). The colony sim underneath is unchanged and still fully autonomous.
 
 ## Run it
 
@@ -12,7 +14,7 @@ No build step and no dependencies. Node 20+ for the tests and tools.
 cd fogwright
 npm run serve          # python3 -m http.server 8000, then open http://localhost:8000/
 npm test               # simulation tests
-npm run nights -- 16   # headless runs: how often a hands-off camp survives 5 nights
+npm run nights -- 16   # headless runs answering decisions sensibly (--skip skips all, --random picks anything)
 npm run build          # one self-contained file: dist/fogwright.html (works from file://)
 ```
 

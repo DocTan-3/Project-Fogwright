@@ -81,7 +81,7 @@ export function updateColonists(state) {
 
 function needs(state, c) {
   const perTick = 1 / HOUR;
-  c.food = Math.max(0, c.food - perTick / NEEDS.hungerHours * (trait(c).hunger || 1));
+  c.food = Math.max(0, c.food - perTick / NEEDS.hungerHours * (trait(c).hunger || 1) * ((state.policy && state.policy.rations) || 1));
   if (c.asleep) {
     const inBed = c.job && c.job.bed;
     c.rest = Math.min(1, c.rest + perTick / (inBed ? NEEDS.sleepBedHours : NEEDS.sleepGroundHours));
@@ -103,6 +103,7 @@ function needs(state, c) {
 export function fallIll(state, c, kind) {
   if (c.illness || c.dead) return;
   c.illness = { kind, sev: kind === 'poison' ? 0.5 : 0.08, imm: 0, at: state.tick, treatedAt: -99999 };
+  if (ILLS[kind].deadly && state.dec) state.dec.raised.push({ id: 'sick', p: { cid: c.id, name: c.name.split(' ')[0], ill: kind } });
   log(state, `${c.name.split(' ')[0]} has ${ILLS[kind].name.toLowerCase()}.`, kind === 'poison' ? 'warn' : 'bad', c.map);
 }
 
@@ -148,6 +149,7 @@ function mood(state, c) {
   const h = hourOf(state);
   const night = isNight(state);
   if (c.food <= 0) add('Starving', -20); else if (c.food < 0.25) add('Hungry', -8);
+  if (state.policy && state.policy.rations < 1) add('Half rations', -7);
   if (c.rest < 0.12) add('Exhausted', -10); else if (c.rest < 0.25) add('Tired', -5);
   if (c.hp < c.maxHp * 0.3) add('Badly hurt', -12); else if (c.hp < c.maxHp * 0.7) add('Hurt', -5);
   const map = state.maps[c.map];
@@ -299,6 +301,7 @@ function sleepy(state, c) {
   if (alarm) return c.rest < 0.08;
   if (c.rest < NEEDS.sleepAt) return true;
   if (c.illness && ILLS[c.illness.kind].deadly && c.rest < 0.7) return true; // the sick rest more
+  if (c.restUntil > state.tick && c.rest < 0.95) return true; // ordered to bed rest
   if (c.trait === 'nightowl') return h >= 8 && h < 15 && c.rest < 0.75;
   return isNight(state) && h < 4 && c.rest < NEEDS.nightSleepAt || (h >= 22 && c.rest < NEEDS.nightSleepAt);
 }
@@ -407,7 +410,7 @@ function workJob(state, c, map) {
   const h = hourOf(state);
   const late = h >= 19.5 || h < 5.5;
   const home = fire ? { x: fire.tx, y: fire.ty } : { x: map.camp.x, y: map.camp.y };
-  const near = (tx, ty) => !late || Math.hypot(tx - home.x, ty - home.y) <= 7.5;
+  const near = (tx, ty) => !late || Math.hypot(tx - home.x, ty - home.y) <= ((state.policy && state.policy.nightRadius) || 7.5);
   const add0 = add;
   const addN = (score, job, tx, ty) => { if (near(tx, ty)) add0(score, job, tx, ty); };
   return workPick(state, c, map, addN, cand, fire, st, tg, late);
@@ -425,7 +428,7 @@ function workPick(state, c, map, add, cand, fire, st, tg, late) {
   for (const n of map.nodes) {
     if (n.kind === 'body' && !n.searched && !reservedBy(state, c, 'node:' + n.id)) add(5, { type: 'search', nid: n.id, key: 'node:' + n.id }, n.tx, n.ty);
     if ((n.kind === 'wreck' || n.kind === 'junk') && n.amt > 0 && st.scrap < tg.scrap && !reservedBy(state, c, 'node:' + n.id)) add(3.6 * (workMult(c, 'str') + workMult(c, 'wits')) / 2 * (st.scrap < 4 ? 1.4 : 1), { type: 'salvage', nid: n.id, key: 'node:' + n.id }, n.tx, n.ty);
-    if (n.kind === 'bush' && n.amt > 0 && (st.cans + st.meal + st.veg) < 10 && !reservedBy(state, c, 'node:' + n.id)) add(3.5, { type: 'harvest', nid: n.id, key: 'node:' + n.id }, n.tx, n.ty);
+    if (n.kind === 'bush' && n.amt > 0 && ((st.cans + st.meal + st.veg) < 10 || (state.policy && state.policy.forage > state.tick)) && !reservedBy(state, c, 'node:' + n.id)) add(state.policy && state.policy.forage > state.tick ? 7 : 3.5, { type: 'harvest', nid: n.id, key: 'node:' + n.id }, n.tx, n.ty);
   }
   if (st.wood < tg.wood && !late) {
     const t = nearestTree(state, c, map);
@@ -850,6 +853,7 @@ export function completeStruct(state, map, s) {
 }
 
 function finishSearch(state, c, map, n) {
+  const notable = n.loot.find((it) => (it.gear && (GEAR[it.gear].ranged || (GEAR[it.gear].armor || 0) >= 0.15)) || it.res === 'medicine');
   const kept = [];
   let got = [];
   for (const it of n.loot) {
@@ -881,6 +885,11 @@ function finishSearch(state, c, map, n) {
   }
   n.loot = kept;
   n.searched = kept.length === 0;
+  if (state.dec && c.map !== 'camp' && n.kind === 'container') {
+    const who = c.name.split(' ')[0];
+    if (notable && got.length) state.dec.raised.push({ id: 'find', p: { cid: c.id, name: who, map: c.map, hour: hourOf(state), what: notable.gear ? 'a ' + GEAR[notable.gear].name.toLowerCase() : 'medicine' } });
+    else if (!state.dec.stories.radio && ['house', 'gas', 'police', 'farm'].includes(c.map) && rand(state.rng) < 0.12) state.dec.raised.push({ id: 'radioFind', p: { cid: c.id, name: who } });
+  }
   if (got.length) log(state, `${c.name.split(' ')[0]} found ${got.join(', ')} in ${n.kind === "body" ? n.name : "the " + n.name.toLowerCase()}.`, 'loot', c.map);
   else if (n.searched && c.map !== 'camp' && rand(state.rng) < 0.3) log(state, `${c.name.split(' ')[0]}: the ${n.name.toLowerCase()} was empty.`, 'info', c.map);
   c.job = null;
@@ -962,9 +971,9 @@ function squadChecks(state) {
     let why = null;
     const hurt = list.find((c) => c.hp < c.maxHp * 0.4 || c.infected);
     if (hurt && state.rules.comeHomeHurt) why = `${hurt.name.split(' ')[0]} is hurt`;
-    else if (list.every((c) => packUsed(c) >= packCap(c) - 1)) why = 'their bags are full';
+    else if (list.every((c) => packUsed(c) >= packCap(c) - 1) && !list.some((c) => c.stayUntil > state.tick)) why = 'their bags are full';
     else if (!map.nodes.some((n) => ((n.kind === 'container' || n.kind === 'body') && !n.searched) || (n.kind === 'crop' && n.amt > 0) || ((n.kind === 'wreck' || n.kind === 'junk') && n.amt > 0))) why = 'the place is picked clean';
-    else if (state.rules.homeBeforeDark && h >= 16.5 && h < 19) why = 'the Fog is coming';
+    else if (state.rules.homeBeforeDark && h >= 16.5 && h < 19 && !list.some((c) => c.stayUntil > state.tick)) why = 'the Fog is coming';
     if (!why) continue;
     for (const c of list) { c.order = { type: 'trip', dest: 'camp' }; c.job = null; }
     const sq = state.squads.find((s) => s.id === list[0].squad);

@@ -109,6 +109,29 @@
   #coach .skip { background: none; border: none; color: #9aa3ad; padding: 2px 4px; font-size: 12px; text-decoration: underline; }
   .pulse { animation: pulse 1.2s ease-in-out infinite; }
   @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(232,176,74,0.0); } 50% { box-shadow: 0 0 0 4px rgba(232,176,74,0.85); } }
+  #timer { display: flex; align-items: center; gap: 8px; padding: 5px 10px; background: #1d232b; border-bottom: 1px solid var(--line); font-size: 12px; z-index: 3; }
+  #tlabel { white-space: nowrap; color: var(--dim); min-width: 150px; }
+  #tlabel b { color: #e8b04a; }
+  #tbar { flex: 1; height: 6px; border-radius: 3px; background: #11161c; overflow: hidden; position: relative; }
+  #tbar i { position: absolute; inset: 0 auto 0 0; background: #e8b04a; border-radius: 3px; }
+  #tnow { padding: 4px 10px; font-size: 12px; border-radius: 12px; }
+  #decision { position: fixed; inset: 0; z-index: 9; display: none; flex-direction: column; justify-content: flex-end; background: linear-gradient(180deg, rgba(10,13,18,0.15), rgba(10,13,18,0.75) 45%); padding: 12px 10px calc(12px + var(--safe-b, 0px)); }
+  #decision.open { display: flex; }
+  #decision .dcard { background: #222932; border: 1px solid #3a4452; border-radius: 16px; padding: 14px 14px 12px; max-height: 78vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.5); animation: dcin 0.25s ease-out; }
+  @keyframes dcin { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  #decision .dtag { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: #e8b04a; margin-bottom: 2px; }
+  #decision .dtag.story { color: #b58cff; }
+  #decision .dtag.minor { color: #5fb3d9; }
+  #decision h2 { margin: 0 0 6px; font-size: 20px; }
+  #decision .dtext { color: #c9d0d8; font-size: 14px; line-height: 1.4; margin-bottom: 10px; }
+  #decision .dopt { display: block; width: 100%; text-align: left; background: #2b333e; border: 1px solid #3f4a58; border-radius: 12px; padding: 10px 12px; margin: 0 0 8px; color: #e9ecef; }
+  #decision .dopt:active { background: #36404d; }
+  #decision .dopt b { display: block; font-size: 15px; margin-bottom: 4px; }
+  #decision .pro, #decision .con { display: block; font-size: 13px; line-height: 1.35; }
+  #decision .pro { color: #8fd18f; }
+  #decision .con { color: #f0938a; }
+  #decision .dskip { display: block; width: 100%; background: none; border: 1px dashed #4a5563; border-radius: 12px; padding: 9px 12px; color: #aab3bd; font-size: 13px; text-align: left; }
+  #decision .dskip b { color: #dfe4ea; }
   #world { position: absolute; inset: 0; background: #20262e; z-index: 4; display: none; flex-direction: column; }
   #world.open { display: flex; }
   #world canvas { flex: 1; width: 100%; touch-action: none; }
@@ -130,6 +153,7 @@
       <button data-speed="3">3×</button>
     </div>
   </div>
+  <div id="timer"><span id="tlabel">Next decision</span><div id="tbar"><i></i></div><button id="tnow">Now ▶</button></div>
   <div id="where"></div>
   <div id="stage">
     <canvas id="view"></canvas>
@@ -143,11 +167,11 @@
   <div id="people"></div>
   <div id="nav">
     <button data-nav="people"><b>👥</b>People</button>
-    <button data-nav="build"><b>🔨</b>Build</button>
     <button data-nav="world"><b>🗺️</b>World</button>
     <button data-nav="camp"><b>📦</b>Camp</button>
   </div>
 </div>
+<div id="decision"></div>
 <div id="overlay"></div>
 <script type="module" src="client/main.js"></script>
 </body>

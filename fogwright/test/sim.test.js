@@ -7,7 +7,7 @@ import { generateSite } from '../src/gen.js';
 import { reachable, walkable } from '../src/map.js';
 import { autopilot } from '../tools/autopilot.mjs';
 
-const run = (s, ticks, ap) => { for (let i = 0; i < ticks && !s.over; i++) step(s, ap ? ap(s) : []); return s; };
+const run = (s, ticks, ap) => { for (let i = 0; i < ticks && !s.over; i++) step(s, ap ? ap(s) : s.dec.pending ? [{ type: 'decide', i: -1 }] : []); return s; };
 
 test('same seed and commands give the same game', () => {
   const a = createGame({ seed: 'det' }), b = createGame({ seed: 'det' });
@@ -72,7 +72,7 @@ test('a squad travels to a place, searches it and comes home with loot; camp kee
   applyCommand(s, { type: 'send', ids, dest: 'house' });
   let reached = false;
   for (let i = 0; i < HOUR * 14 && !s.over; i++) {
-    step(s, []);
+    step(s, s.dec.pending ? [{ type: 'decide', i: -1 }] : []);
     if (s.colonists.some((c) => c.map === 'house')) reached = true;
   }
   assert.ok(reached, 'reached the house');
@@ -146,4 +146,34 @@ test('the salvage bench breaks scavenged stuff and queued gear into base materia
   assert.equal(s.stock.oldclothes, 0);
   assert.ok(!s.gear.some((g) => g.uid === 9100), 'hoodie broken down');
   assert.ok(s.stock.cloth >= 4, `cloth ${s.stock.cloth}`);
+});
+
+test('decisions: a countdown brings cards, the sim waits for an answer, choices change the camp', () => {
+  const s = createGame({ seed: 'dec' });
+  for (let i = 0; i < HOUR && !s.dec.pending; i++) step(s, []);
+  assert.equal(s.dec.pending && s.dec.pending.id, 'firstday');
+  const t = s.tick;
+  step(s, []); step(s, []);
+  assert.equal(s.tick, t, 'the sim waits while a decision is pending');
+  step(s, [{ type: 'decide', i: 0 }]);
+  assert.ok(s.maps.camp.structs.filter((q) => q.kind === 'wall').length > 20, 'the wall ring was planned');
+  assert.equal(s.dec.pending, null);
+  // more cards keep coming over a day, each with options that have pros and cons
+  const seen = new Set();
+  const ap = autopilot(s);
+  for (let i = 0; i < HOUR * 24 && !s.over; i++) { if (s.dec.pending) { seen.add(s.dec.pending.id); for (const o of s.dec.pending.options) assert.ok(o.pros.length && o.cons.length, `${s.dec.pending.id} option has pros and cons`); } step(s, ap(s)); }
+  assert.ok(seen.size >= 3, `several kinds of decisions: ${[...seen]}`);
+});
+
+test('a bite raises a small decision, and amputating from it works', () => {
+  const s = createGame({ seed: 'bite' });
+  run(s, 10);
+  const c = s.colonists[0];
+  s.dec.pending = null; s.dec.next = s.tick + HOUR * 99;
+  c.infected = { part: 'larm', at: s.tick, turnAt: s.tick + HOUR * 16 };
+  s.dec.raised.push({ id: 'bitten', p: { cid: c.id, name: 'X', where: 'left arm', limb: true } });
+  step(s, []);
+  assert.equal(s.dec.pending.id, 'bitten');
+  step(s, [{ type: 'decide', i: 0 }]);
+  assert.equal(c.patient, true);
 });

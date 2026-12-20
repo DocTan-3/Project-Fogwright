@@ -200,6 +200,7 @@ export function hurtColonist(state, c, dmg, zombie) {
     c.infected = { part, at: state.tick, turnAt: state.tick + COMBAT.infectHours * HOUR };
     const where = part === 'head' ? 'neck' : part === 'torso' ? 'side' : BODY[part].name.toLowerCase();
     log(state, `${c.name} was bitten on the ${where}! ${BODY[part].limb ? 'Amputate soon or they will turn.' : 'There is no saving them.'}`, 'bad', c.map);
+    if (state.dec) state.dec.raised.push({ id: 'bitten', p: { cid: c.id, name: c.name.split(' ')[0], where, limb: !!BODY[part].limb } });
   }
   if (c.hp <= 0) killColonist(state, c, 'was killed by the dead');
   else if (part === 'head' && c.parts.head >= BODY.head.hp) killColonist(state, c, 'took a fatal blow to the head');

@@ -22,6 +22,7 @@ import { FLOOR, TREE, idx, walkable, inside } from './map.js';
 import { generateCamp, addStruct } from './gen.js';
 import { hourOf, dayOf, isNight, log, structAt, nodeAt, bumpMap } from './core.js';
 import { makeColonist, giveGear, updateColonists, completeStruct } from './colonist.js';
+import { setupDecisions, updateDecisions, decide } from './decisions.js';
 import { updateZombies, hurtZombie } from './zombies.js';
 import { setupDirector, updateDirector, nightNumber } from './director.js';
 
@@ -55,6 +56,7 @@ export function createGame(opts = {}) {
   });
   state.gear.push({ uid: state.nextId++, kind: 'beanie' }, { uid: state.nextId++, kind: 'cap' });
   setupDirector(state);
+  setupDecisions(state);
   log(state, 'Day 1. Three survivors, a fire and a few cans. The Fog comes back every night.', 'info', 'camp');
   return state;
 }
@@ -63,6 +65,7 @@ export function step(state, cmds = []) {
   if (state.over) return state;
   state.events = [];
   for (const c of cmds) applyCommand(state, c);
+  if (updateDecisions(state)) return state; // waiting on the player
   const wasNight = isNight(state);
   state.tick++;
   const h = hourOf(state);
@@ -74,6 +77,7 @@ export function step(state, cmds = []) {
   state.noises = state.noises.filter((n) => n.until > state.tick);
   spoilFood(state);
   springTraps(state);
+  if (state.tick % (HOUR * 4) === 0) for (const g of state.maps.camp.structs) if (g.kind === 'garden' && g.built) state.stock.veg++;
   if (state.tick % (TICK_RATE * 2) === 0) autoBills(state);
   updateDirector(state);
   updateColonists(state);
@@ -156,7 +160,7 @@ function springTraps(state) {
   }
 }
 
-export const unlocked = (state, kind) => !STRUCTS[kind].research || state.research.done.includes(STRUCTS[kind].research);
+export const unlocked = (state, kind) => (!STRUCTS[kind].research || state.research.done.includes(STRUCTS[kind].research)) && (!STRUCTS[kind].unlock || (state.dec && state.dec.unlocks.includes(STRUCTS[kind].unlock)));
 export const recipeUnlocked = (state, id) => !RECIPES[id].research || state.research.done.includes(RECIPES[id].research);
 
 function byIds(state, ids) { return state.colonists.filter((c) => ids.includes(c.id) && !c.dead); }
@@ -173,6 +177,8 @@ export function canPlace(state, kind, tx, ty) {
 export function applyCommand(state, cmd) {
   const camp = state.maps.camp;
   switch (cmd.type) {
+    case 'decide': decide(state, cmd.i); return;
+    case 'decidenow': if (state.dec && !state.dec.pending) state.dec.next = state.tick; return;
     case 'build': {
       if (!STRUCTS[cmd.kind] || STRUCTS[cmd.kind].fixed || !unlocked(state, cmd.kind)) return;
       let n = 0;
@@ -321,6 +327,7 @@ export function deserialize(text) {
   s.research ||= { current: null, progress: 0, done: [] };
   s.spoil ||= { veg: 0, meal: 0 };
   s.keep ||= {};
+  if (!s.dec) { setupDecisions(s); s.dec.next = s.tick + HOUR; }
   for (const k of Object.keys(RES)) if (s.stock[k] === undefined) s.stock[k] = 0;
   for (const c of s.colonists) {
     if (!c.parts) c.parts = { head: 0, torso: 0, larm: 0, rarm: 0, lleg: 0, rleg: 0 };

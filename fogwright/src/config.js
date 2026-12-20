@@ -130,6 +130,8 @@ export const STRUCTS = {
   rwall: { name: 'Strong wall', cost: { wood: 2, scrap: 2 }, work: 110, hp: 340, tile: 'wall', research: 'walls2', desc: 'A wall braced with scrap. Twice as tough.' },
   trap: { name: 'Spike trap', cost: { wood: 3, scrap: 2 }, work: 90, hp: 60, research: 'traps', uses: 4, trapDmg: 32, desc: 'Hurts the dead that step on it. Breaks after a few.' },
   coolbox: { name: 'Cool box', cost: { wood: 3, scrap: 3 }, work: 140, hp: 60, research: 'coolbox', desc: 'Food in camp spoils much slower.' },
+  garden: { name: 'Garden plot', cost: { wood: 3 }, work: 120, hp: 40, unlock: 'garden', desc: 'Grows a vegetable every few hours.' },
+  tower: { name: 'Watchtower', cost: { wood: 8, scrap: 2 }, work: 260, hp: 150, research: 'tower', light: 5, desc: 'Light and a long view over the Fog.' },
   stockpile: { name: 'Stockpile', cost: {}, work: 0, hp: 9999, desc: 'Where the camp keeps its things.', fixed: true },
 };
 export const BUILD_MENU = ['wall', 'door', 'campfire', 'torch', 'bed', 'salvage', 'workbench', 'rwall', 'trap', 'coolbox'];
@@ -153,6 +155,7 @@ export const RESEARCH = {
   coolbox: { name: 'Cool box', cost: { scrap: 4 }, work: 480, desc: 'Keeps food from spoiling so fast.' },
   medicine: { name: 'Herbal medicine', cost: { veg: 3, cloth: 1 }, work: 560, desc: 'Brew medicine for illness from vegetables and cloth.' },
   crossbow: { name: 'Crossbows', cost: { wood: 2, scrap: 5 }, work: 700, desc: 'A quiet ranged weapon and its bolts.' },
+  tower: { name: 'Watchtower', cost: { wood: 3, scrap: 2 }, work: 500, desc: 'A tall lookout with a lamp at the edge of camp.' },
 };
 
 export const JOBS = {
@@ -192,6 +195,7 @@ export const PLACES = {
   gas: { name: 'Gas station', at: 'the gas station', icon: '⛽', x: 72, y: 66, hours: 2, zombies: 5, danger: 1, loot: 'Snacks, scrap, tools' },
   farm: { name: 'Hollis farm', at: 'Hollis farm', icon: '🌾', x: 16, y: 30, hours: 3, zombies: 5, danger: 2, loot: 'Vegetables, wood, an axe' },
   pharmacy: { name: 'Pharmacy', at: 'the pharmacy', icon: '💊', x: 66, y: 34, hours: 3, zombies: 7, danger: 2, loot: 'Bandages, medicine, cloth' },
+  checkpoint: { name: 'Army checkpoint', at: 'the army checkpoint', icon: '🪖', x: 84, y: 16, hours: 5, zombies: 12, danger: 4, loot: 'Rifles, ammo, armor, rations' },
   police: { name: 'Police station', at: 'the police station', icon: '🚓', x: 46, y: 14, hours: 4, zombies: 10, danger: 3, loot: 'Guns, ammo, vests, helmets' },
 };
 export const CAMP_POS = { x: 48, y: 84 };
@@ -202,6 +206,7 @@ export const LOOT = {
   gas: [['cans', 6, 1, 3], ['carparts', 4, 1, 3], ['gadgets', 1, 1, 2], ['cloth', 1, 1, 2], ['pipe', 1.3], ['cap', 1], ['raincoat', 1], ['bandage', 1, 1, 1], ['ammo', 0.6, 3, 6]],
   farm: [['veg', 7, 2, 4], ['wood', 3, 3, 5], ['oldclothes', 1.5, 1, 2], ['furniture', 1, 1, 2], ['cans', 2, 1, 2], ['overalls', 1.4], ['axe', 1], ['beanie', 1], ['shotgun', 0.25], ['ammo', 0.6, 2, 5]],
   pharmacy: [['bandage', 6, 1, 3], ['medicine', 4, 1, 2], ['cloth', 1.5, 1, 2], ['cans', 3, 1, 2], ['hoodie', 0.8], ['gadgets', 1.5, 1, 2], ['cap', 0.6]],
+  checkpoint: [['ammo', 5, 5, 10], ['cans', 4, 2, 4], ['medicine', 2, 1, 2], ['bandage', 2, 2, 3], ['vest', 1.6], ['helmet', 1.6], ['shotgun', 0.8], ['pistol', 1], ['carparts', 2, 1, 3], ['cloth', 1, 2, 3]],
   police: [['ammo', 5, 4, 8], ['medicine', 0.8, 1, 1], ['pistol', 1.6], ['vest', 1.6], ['helmet', 1.4], ['baton', 1.6], ['shotgun', 0.6], ['bandage', 1.5, 1, 2], ['cans', 1.5, 1, 2], ['gadgets', 1, 1, 2]],
 };
 
