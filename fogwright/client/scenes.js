@@ -42,7 +42,7 @@ export async function youDieScene(c, { me, frames }) {
   await c.playFrames(frames, 0.3);
   c.flash('rgba(200,30,30,0.9)', 1); c.shake(12, 0.6); c.tint('grey');
   await c.wait(1.2);
-  await c.say(null, 'No. Not like this. Not again.', 1.6);
+  await c.say('You', 'No— wait, wait—', 1.2);
   c.hush();
   c.tint('rewind');
   await c.playFrames(frames, 3.2, true);
@@ -93,21 +93,25 @@ export async function prologue(c, { pstate, map, ines, you }) {
   const turn = (i) => { c.actor(sick[turners[i]].id, { map: 'gone' }); c.actor(pts[i].id, { map: 'prologue', state: 'hunt' }); };
   c.camv = { x: near(2)[0], y: near(2)[1], z: 40 };
   await c.black(true, 0);
-  await c.card("St. Bram's Hospital", 'Three days before. The night shift.', 3.4);
+  await c.card("St. Bram's Hospital", 'Ward 4. Night shift.', 3);
   c.bars(true);
-  await c.black(false, 1.8);
-  await c.say(null, 'The television in the corner has been on the same channel for two days. A weather map. A grey smear rolling in off the coast. The anchor keeps calling it a fog bank.', 3.4);
-  await c.say(null, 'Ward 4. Eleven patients with the same fever. Glassy eyes, black gums, a cough that sounds wet. Nobody knows what it is yet. Nobody has slept.', 3.4);
-  await c.say(null, 'You are in bed two, by the window. They brought you in this morning with no wallet, no phone, and no name. Just a fever, like everyone else.', 3.2);
+  await c.black(false, 1.6);
+  await c.say('TV', '...residents along the coast road are advised to stay indoors until the fog bank—', 2.4);
+  c.hush(); await c.wait(0.8);
   c.move(ines.id, near(1)[0] + 0.6, near(1)[1], 1.6);
-  await c.wait(1);
-  await c.say('Ines', 'Shh. You\'re okay. Your fever is coming down, see? You\'re one of the lucky ones.', 2.6);
-  await c.say('Ines', 'I have a son about your age. Well. Younger. He thinks nurses just give people candy.', 2.6);
+  await c.say('Bed 9', '(coughing)', 1.2);
+  await c.say('Ines', 'I hear you, nine. One second.', 1.6);
+  await c.move(ines.id, wx + 0.7, wy, 1.2);
+  c.face(ines.id, wx, wy);
+  await c.say('Ines', 'Okay... thirty-eight point one. Better than this morning, ha?', 2.2);
+  await c.say('Ines', 'You don\'t complain. My son complains about everything. Socks. Rice. Everything.', 2.6);
+  c.hush(); await c.wait(0.6);
   c.move(ines.id, near(2)[0] + 0.6, near(2)[1], 1.2);
-  await c.say(null, 'Down the hall, a phone rings and rings, and nobody picks it up.', 2.6);
   const six = [pts[2].x + (pts[2].x < wx ? 0.9 : -0.9), pts[2].y + 0.2];
-  c.move(doc.id, six[0], six[1], 1.6);
-  await c.say('Dr. Lim', 'Santos. Bed six stopped breathing ten minutes ago. Help me get him to the—', 1.6);
+  c.move(doc.id, six[0], six[1], 1.4);
+  await c.say('Dr. Lim', 'Santos. Six.', 1.2);
+  await c.say('Ines', 'What about six?', 1);
+  await c.say('Dr. Lim', 'I can\'t find a pulse, and his eyes are— can you just come and look at his—', 1.4);
   c.hush();
   turn(2);
   c.shake(6, 0.3);
@@ -115,17 +119,17 @@ export async function prologue(c, { pstate, map, ines, you }) {
   c.strike(pts[2].id, six[0], six[1]); c.bleed(six[0], six[1]);
   c.flash('rgba(200,30,30,0.7)', 0.6); c.shake(10, 0.5);
   c.actor(doc.id, { dead: true });
-  await c.wait(1.4);
-  await c.say(null, 'Bed six did not stop breathing. Bed six stopped being a person.', 2.8);
-  await c.say(null, 'Then bed nine sits up. Then bed eleven.', 2.2);
+  await c.say('Ines', 'DOC—', 0.8);
+  await c.wait(1.2);
   turn(0); turn(1);
   c.shake(5, 0.4);
+  await c.say('Ines', 'No. No no no no—', 1.2);
   c.move(ines.id, wx + 0.6, wy, 0.8); c.cam(wx, wy, 46, 1);
-  await c.wait(1.1);
+  await c.wait(0.9);
   c.actor(you.id, { asleep: false });
-  await c.say('Ines', 'Hey. HEY. Can you walk? Get up. Get up!', 1.8);
-  await c.say('You', 'What... what is happening? Who are you?', 1.6);
-  await c.say('Ines', 'I\'m your nurse. It doesn\'t matter. Hold my hand and RUN.', 1.6);
+  await c.say('Ines', 'Up. Up, come on. Can you stand?', 1.4);
+  await c.say('You', 'What— what\'s wrong with—', 1.2);
+  await c.say('Ines', 'Don\'t look at him. Look at me. Give me your hand.', 1.6);
   c.hush();
   const run = async (id, off) => { for (let i = 1; i < Math.min(path.length, 14); i++) await c.move(id, path[i][0] + off, path[i][1], 0.2); };
   run(you.id, 0); run(ines.id, 0.5);
@@ -134,11 +138,13 @@ export async function prologue(c, { pstate, map, ines, you }) {
   await c.wait(2.6);
   await c.black(true, 1.4);
   c.bars(false);
-  await c.say(null, 'The stairwell. The car park. The Fog outside, so thick the streetlights are just smudges. Ines does not let go of your hand once.', 3.6);
-  await c.say(null, 'She is not running away from the hospital. She is running toward somewhere. A school called St. Ana\'s, where her son was sent when the schools closed.', 3.6);
-  await c.say(null, 'You never get there. Your fever comes back on the road, and the world goes dark.', 3);
+  await c.say('Ines', 'St. Ana\'s is twenty minutes. My son is there. We just get to St. Ana\'s, okay?', 2.8);
+  await c.say('You', 'I can\'t... my legs...', 1.6);
+  await c.say('Ines', 'Then I\'ll carry you. Hoy. Stay awake. What\'s your name?', 2.2);
+  await c.say('You', 'I don\'t know.', 1.6);
+  await c.say('Ines', 'That\'s okay. That\'s okay. Just keep talking.', 2.2);
   c.hush();
-  await c.wait(0.8);
+  await c.wait(1.2);
 }
 
 // After the cold open, before the first decision: three days later, the people at the fire.
@@ -150,24 +156,34 @@ export async function campIntro(c, { state }) {
   c.map = 'camp';
   c.camv = { x: fx, y: fy, z: 30 };
   await c.black(true, 0);
-  await c.card('Three days later', 'A clearing off the coast road.', 3);
+  if (you) c.actor(you.id, { asleep: true });
+  await c.card('Three days later', '', 2.6);
   c.bars(true);
   await c.black(false, 1.6);
-  await c.say(null, 'You wake by a dying fire. Your head is full of fever and smoke. You still cannot remember your own name, only the hospital, and the hand pulling you through the dark.', 3.6);
-  if (ines) { c.cam(ines.x, ines.y - 0.3, 46, 1.6); await c.wait(1);
-    await c.say(null, 'Ines Santos. The nurse. She carried you here, the last mile on her back. She has not found her son.', 3);
-    await c.say('Ines', 'You\'re awake. Good. Don\'t try to stand yet. Your fever broke last night.', 2.6); }
-  if (rey) { c.cam(rey.x, rey.y - 0.3, 46, 1.6); await c.wait(1);
-    await c.say(null, 'Rey Santos. Her little brother. He found you both on the road with his delivery bike and a bag of stolen pharmacy food.', 3.2);
-    await c.say('Rey', 'Welcome to the best hotel on the coast road. Breakfast is beans. Lunch is also beans.', 2.6); }
-  if (joel) { c.cam(joel.x, joel.y - 0.3, 46, 1.6); await c.wait(1);
-    await c.say(null, 'Joel Hale. A police sergeant, once. He was already here when they came. He has not let go of his baton since.', 3.2);
-    await c.say('Joel', 'Hospital band. St. Bram\'s. That\'s where it started, you know. If you start coughing, I won\'t wait to find out.', 3);
-    if (ines) await c.say('Ines', 'Joel. Enough.', 1.6); }
-  if (you) c.cam(you.x, you.y - 0.3, 40, 1.6);
-  await c.wait(1);
-  await c.say(null, 'The Fog pulled back at dawn. It comes back every night, and the dead come with it. Four people, one fire, and no plan.', 3.4);
-  await c.say(null, 'You can\'t give orders here. You are the stranger. But they will ask what you think, and what you say will matter.', 3.4);
+  if (rey) { c.cam(fx, fy, 44, 1.2); c.move(rey.id, fx + 0.9, fy + 0.5, 1.2); await c.wait(1.2); c.face(rey.id, fx, fy);
+    await c.say('Rey', 'Ate, it\'s going out again.', 1.6);
+    if (ines) await c.say('Ines', 'So put wood on it. I\'m not your yaya.', 1.8);
+    await c.say('Rey', 'It\'s all wet...', 1.2); }
+  if (you) { c.cam(you.x, you.y - 0.3, 46, 1.4); await c.wait(1); }
+  if (rey && you) { c.face(rey.id, you.x, you.y); await c.say('Rey', 'Oy. Ate. They\'re up.', 1.4); }
+  if (ines && you) { c.move(ines.id, you.x + 0.8, you.y + 0.2, 1.4); await c.wait(1.2); c.face(ines.id, you.x, you.y);
+    await c.say('Ines', 'Don\'t sit up yet. Your fever only broke last night.', 2);
+    await c.say('Ines', 'You talked a lot in your sleep. None of it made sense.', 2.2);
+    c.actor(you.id, { asleep: false }); c.face(you.id, ines.x, ines.y); }
+  if (rey) { await c.say('Rey', 'I\'m Rey. She carried you, like, a whole kilometre. I offered.', 2.2);
+    if (ines) await c.say('Ines', 'You would\'ve dropped them.', 1.4);
+    await c.say('Rey', '...Probably.', 1.2); }
+  if (joel) { c.cam(joel.x, joel.y - 0.3, 44, 1.4); await c.wait(0.6);
+    await c.say('Joel', 'Ask about the band.', 1.4);
+    if (ines) await c.say('Ines', 'Joel.', 1);
+    await c.say('Joel', 'St. Bram\'s. That\'s where it started. Nobody walks out of there clean.', 2.4);
+    if (rey) await c.say('Rey', 'You walked out of a school, sarge. Nobody asks you how.', 2.2);
+    c.hush(); await c.wait(1.4);
+    if (ines) { c.face(ines.id, joel.x, joel.y); await c.say('Ines', 'St. Ana\'s. You were there. Did you see a boy, about this tall—', 2.2);
+      await c.say('Joel', 'I told you. It was dark.', 1.6); }
+    c.move(joel.id, joel.x + 3, joel.y - 2, 2.2); c.hush(); await c.wait(1.8); }
+  if (ines && you) { c.cam(you.x, you.y - 0.3, 46, 1.4); await c.wait(0.8);
+    await c.say('Ines', 'When it\'s light we decide what to do. You get a say. Whatever he thinks.', 2.6); }
   c.hush();
   await c.black(true, 1);
 }
@@ -185,27 +201,37 @@ export async function joelScene(c, { state, joel, ines, rey, gentle }) {
   c.bars(true);
   await c.black(false, 1.2);
   if (gentle) {
-    await c.say(null, 'Dawn. Joel asked her to walk with him. He did not make you do it.', 2.2);
-    await c.say('Joel', 'St. Ana\'s school. I ran the shelter. Third night, they came through the fence.', 2.2);
-    await c.say('Joel', 'There were kids outside the gym door. One of them had a dinosaur on his shirt.', 2.4);
-    await c.say('Joel', 'I turned the key, Ines. I\'ve been trying to say it for three days.', 2.4);
-    c.hush(); await c.wait(1.2);
-    await c.move(ines.id, fx + 0.6, fy + 0.3, 1.4);
-    await c.say(null, 'Ines does not say anything. She does not leave, either.', 2.6);
+    await c.move(joel.id, fx - 0.5, fy + 0.4, 1.4);
+    await c.say('Joel', 'Ines. Can we... can I talk to you.', 1.8);
+    await c.say('Joel', 'St. Ana\'s. I was running the shelter. Third night they came over the fence.', 2.4);
+    await c.say('Joel', 'There were kids still out by the gym doors. One of them had a dinosaur on his shirt.', 2.6);
+    c.hush(); await c.wait(1);
+    await c.say('Joel', 'I locked it. I\'ve been trying to tell you for three days.', 2.4);
+    c.hush(); await c.wait(1.6);
+    await c.move(ines.id, fx + 0.4, fy + 0.4, 1.6);
+    await c.wait(2.2);
+    await c.say('Ines', 'Was he scared?', 1.6);
+    await c.say('Joel', '...Yeah.', 1.4);
+    c.hush(); await c.wait(2);
   } else {
-    await c.say('Joel', 'St. Ana\'s. Third night. They came through the fence. I had forty-one people in that gym.', 2.4);
-    await c.say('Joel', 'There were kids still outside. Six, maybe seven. They were banging on the door.', 2.4);
-    await c.say('Joel', 'One of them kept calling for his mother. I turned the key.', 2.2);
-    c.hush(); await c.wait(1.4);
+    await c.say('Joel', 'St. Ana\'s. Third night. They came over the fence. I had forty-one people inside.', 2.4);
+    await c.say('Joel', 'There were kids still out by the doors. I could hear them.', 2.2);
+    await c.say('Joel', 'One of them kept yelling for his mom.', 1.8);
+    c.hush(); await c.wait(1.2);
+    await c.say('Joel', 'I locked it.', 1.4);
+    c.hush(); await c.wait(1.6);
     c.move(ines.id, fx + 1.8, fy - 0.4, 1);
-    await c.say('Ines', 'What was he wearing.', 1.8);
-    await c.say('Joel', 'A dinosaur. On his shirt.', 1.8);
+    await c.say('Ines', 'What was he wearing.', 1.6);
+    await c.say('Joel', 'Ines—', 0.9);
+    await c.say('Ines', 'What was he WEARING, Joel.', 1.6);
+    await c.say('Joel', 'A dinosaur shirt.', 1.6);
     c.hush(); c.shake(4, 0.3);
-    await c.wait(0.6);
+    await c.wait(0.8);
     c.tint('grey');
     c.move(ines.id, fx + 8, fy - 5, 4);
-    await c.say(null, 'Ines walks out past the light. She does not come back to the fire that night.', 2.6);
-    if (rey) { c.face(rey.id, fx - 1.3, fy + 0.3); await c.say('Rey', 'You should have let them in. You should have let them ALL in.', 2.4); }
+    await c.wait(1.8);
+    if (rey) { c.face(rey.id, fx - 1.3, fy + 0.3); await c.say('Rey', 'You locked the door on kids.', 1.8); await c.say('Rey', 'On my nephew.', 1.6); }
+    await c.wait(1);
   }
   c.hush();
   await c.black(true, 1);
@@ -223,10 +249,11 @@ export async function piaScene(c, { state, pia, ines, stays }) {
     c.camv = { x: fx + 0.9, y: fy + 1.2, z: 52 };
     c.tint('grey');
     await c.black(false, 1.4);
-    await c.say('Pia', ines ? 'Ines? Will you stay until I fall asleep?' : 'Will somebody stay until I fall asleep?', 2.2);
-    if (ines) await c.say('Ines', 'I\'m right here, anak. I\'m not going anywhere.', 2.2);
-    await c.say('Pia', 'My mom used to hum when I couldn\'t sleep.', 2.2);
-    await c.say(null, ines ? 'Ines hums. She doesn\'t know the song. It doesn\'t matter.' : 'Nobody knows her mother\'s song. Someone hums anyway.', 3);
+    await c.say('Pia', ines ? 'Ines? Can you stay till I fall asleep?' : 'Can someone stay? Just till I fall asleep.', 2.2);
+    if (ines) await c.say('Ines', 'Of course, anak. Scoot over.', 1.8);
+    await c.say('Pia', 'My mom had this song. I don\'t remember how it goes.', 2.2);
+    await c.say(ines ? 'Ines' : 'Rey', 'Hm. Like this?', 1.4);
+    await c.say(ines ? 'Ines' : 'Rey', '(humming)', 3);
   } else {
     const ex = state.maps.camp.exit;
     c.actor(pia.id, { map: 'camp', x: fx, y: fy - 2, asleep: false, travel: null, dead: false });
@@ -234,8 +261,8 @@ export async function piaScene(c, { state, pia, ines, stays }) {
     await c.black(false, 1.2);
     await c.move(pia.id, ex.tx + 0.5, Math.max(2, fy - 9), 3.2);
     c.face(pia.id, fx, fy);
-    await c.say(null, 'She looks back once.', 1.6);
-    await c.say('Pia', 'Thank you for the soup.', 2);
+    await c.wait(1.4);
+    await c.say('Pia', 'Thanks for the soup.', 1.8);
     c.hush();
     c.tint('grey');
     await c.move(pia.id, ex.tx + 0.5, 1, 2.6);
