@@ -8,7 +8,7 @@ import { TICK_RATE, HOUR, NEEDS, COMBAT, STATS, TRAITS, STYLES, GEAR, RES, FOOD_
 import { rand, randInt, randPick, shuffled, randRange } from './rng.js';
 import { FLOOR, TREE, WALL, DOOR, idx, walkable, inside, clearLine, nearestWalkable } from './map.js';
 import {
-  hourOf, isNight, fogOf, log, addNoise, structAt, stockpile, lights, litAt, placeHours, bumpMap, visionRadius, visibleZombies,
+  hourOf, dayOf, isNight, fogOf, log, addNoise, structAt, stockpile, lights, litAt, placeHours, bumpMap, visionRadius, visibleZombies,
   walkTo, moveToward, around, trait, armsOk, weaponOf, armorOf, warmthOf, speedOf, workMult, packCap, packUsed, hurtColonist, killColonist, addThought,
 } from './core.js';
 import { hurtZombie, spawnZombie } from './zombies.js';
@@ -430,7 +430,9 @@ function workJob(state, c, map) {
 function workPick(state, c, map, add, cand, fire, st, tg, late) {
   for (const s of map.structs) {
     if (s.kind === 'campfire' && s.built && s.fuel < 0.4 && st.wood >= 1 && !reservedBy(state, c, 'fuel:' + s.id)) add(10 * workMult(c, 'care'), { type: 'refuel', sid: s.id, key: 'fuel:' + s.id }, s.tx, s.ty);
-    if (!s.built && !reservedBy(state, c, 'struct:' + s.id) && (s.delivered || hasCost(state, STRUCTS[s.kind].cost))) add((s.kind === 'wall' || s.kind === 'door' ? 5 : 6.5) * workMult(c, 'wits'), { type: 'build', sid: s.id, key: 'struct:' + s.id }, s.tx, s.ty);
+    if (!s.built && !reservedBy(state, c, 'struct:' + s.id) && (s.delivered || hasCost(state, STRUCTS[s.kind].cost))) add((s.broken ? 8 : s.kind === 'wall' || s.kind === 'door' ? 5 : 6.5) * workMult(c, 'wits'), { type: 'build', sid: s.id, key: 'struct:' + s.id }, s.tx, s.ty)
+    // patch up walls and doors the dead have been clawing at
+    if (s.built && STRUCTS[s.kind].tile && st.wood >= 1 && !reservedBy(state, c, 'repair:' + s.id)) { const hp = map.hp[idx(map, s.tx, s.ty)]; if (hp !== undefined && hp < STRUCTS[s.kind].hp * 0.7) add(6.5 * workMult(c, 'str'), { type: 'repair', sid: s.id, key: 'repair:' + s.id }, s.tx, s.ty); };
     if (s.kind === 'workbench' && s.built && state.research.current && !reservedBy(state, c, 'research')) add(4 * workMult(c, 'wits'), { type: 'research', sid: s.id, key: 'research' }, s.tx, s.ty);
     if (s.kind === 'salvage' && s.built && !reservedBy(state, c, 'salv:' + s.id) && breakPick(state, s)) add(4.2 * (workMult(c, 'str') + workMult(c, 'wits')) / 2, { type: 'breakdown', sid: s.id, key: 'salv:' + s.id }, s.tx, s.ty);
     if (s.kind === 'workbench' && s.built && s.bills.length && !reservedBy(state, c, 'struct:' + s.id) && (s.delivered || hasCost(state, RECIPES[s.bills[0]].cost))) add(4.5 * workMult(c, 'wits'), { type: 'craft', sid: s.id, key: 'struct:' + s.id }, s.tx, s.ty);
@@ -481,7 +483,7 @@ function scavengeJob(state, c, map) {
 const ACT = {
   fight: 'Fighting', flee: 'Running away', hold: 'Holding position', trip: 'Travelling', eat: 'Eating', sleep: 'Sleeping', wander: 'Wandering',
   watch: 'Keeping watch', chop: 'Chopping wood', salvage: 'Salvaging scrap', harvest: 'Harvesting', deposit: 'Hauling to the stockpile',
-  build: 'Building', craft: 'Crafting', cook: 'Cooking', refuel: 'Feeding the fire', tend: 'Bandaging', amputate: 'Amputating',
+  build: 'Building', repair: 'Patching the wall', craft: 'Crafting', cook: 'Cooking', refuel: 'Feeding the fire', tend: 'Bandaging', amputate: 'Amputating',
   search: 'Searching', research: 'Researching', dress: 'Changing gear', ammo: 'Grabbing ammo', patient: 'Waiting for surgery', idle: 'Waiting',
 };
 
@@ -567,6 +569,12 @@ function runJob(state, c) {
       j.leaving = true;
       const r = go(state, c, [map.exit]);
       if (r === null) { c.x = map.exit.tx + 0.5; c.y = map.exit.ty + 0.5; }
+      if (r) {
+        // the party leaves together: wait at the road (up to an hour) for anyone still coming
+        const late = c.squad && state.colonists.some((q) => q !== c && !q.dead && q.squad === c.squad && q.map === c.map && q.order && q.order.type === 'trip' && q.order.dest === o.dest && Math.hypot(q.x - map.exit.tx - 0.5, q.y - map.exit.ty - 0.5) > 1.6);
+        j.waitFrom ??= state.tick;
+        if (late && state.tick - j.waitFrom < HOUR) return;
+      }
       if (r || r === null) depart(state, c, o.dest);
       return;
     }
@@ -660,6 +668,20 @@ function runJob(state, c) {
       if (!r) return;
       addStock(state, c.carry.res);
       c.carry = null;
+      return done();
+    }
+    case 'repair': {
+      const s = map.structs.find((q) => q.id === j.sid);
+      const k = s ? idx(map, s.tx, s.ty) : -1;
+      if (!s || !s.built || map.hp[k] === undefined || state.stock.wood < 1) return done();
+      const r = go(state, c, around(map, s.tx, s.ty, false));
+      if (r === null) return done();
+      if (!r) return;
+      c.fx = s.tx + 0.5 - c.x; c.fy = s.ty + 0.5 - c.y;
+      if (state.tick % 14 === 0) state.events.push({ type: 'build', map: c.map, x: s.tx + 0.5, y: s.ty + 0.5 });
+      if (!work(state, c, 70, 'str')) return;
+      state.stock.wood -= 1;
+      map.hp[k] = STRUCTS[s.kind].hp;
       return done();
     }
     case 'build': case 'craft': case 'cook': case 'refuel': {
@@ -871,7 +893,7 @@ function zeroScene(state) {
 
 export function completeStruct(state, map, s) {
   const def = STRUCTS[s.kind];
-  s.built = true;
+  s.built = true; s.broken = false;
   s.hp = def.hp;
   if (s.kind === 'campfire') s.fuel = 0.5;
   if (def.tile) {
@@ -888,11 +910,14 @@ export function completeStruct(state, map, s) {
   bumpMap(map);
 }
 
+// St. Bram's takes more than one trip: the file is upstairs, and the stairs need clearing
+function fileTooSoon(state) { const a = state.story && state.story.actDay; return dayOf(state) < ((a && a[1]) || 0) + 3; }
 function finishSearch(state, c, map, n) {
   const notable = n.loot.find((it) => (it.gear && (GEAR[it.gear].ranged || (GEAR[it.gear].armor || 0) >= 0.15)) || it.res === 'medicine');
   const kept = [];
   let got = [];
   for (const it of n.loot) {
+    if (it.story === 'file' && fileTooSoon(state)) { map.fileLater = true; log(state, `${c.name.split(' ')[0]} finds the B drawer empty. A sign-out slip: "BRANDT, E. to 3rd floor records." The stairwell is blocked. Another day.`, 'warn', c.map); continue; }
     if (it.story) { if (state.dec) state.dec.raised.push({ id: 'story_' + it.story, p: { cid: c.id, name: c.name.split(' ')[0], map: c.map } }); got.push(it.story === 'blood' ? 'patient zero\'s blood' : it.story === 'file' ? 'a patient file' : 'an army keycard'); continue; }
     if (it.gear) {
       const slot = GEAR[it.gear].slot;
@@ -998,6 +1023,8 @@ function arrive(state, c, dest) {
       const tw = state.dec && state.dec.stories.tower;
       if (dest === 'relay' && tw && !tw.done && !tw.asked) { tw.asked = true; state.dec.raised.push({ id: 'vargaDead', p: { cid: c.id, name: c.name.split(' ')[0] } }); }
       if (dest === 'quarantine') zeroScene(state);
+      const hm = state.maps.hospital;
+      if (dest === 'hospital' && hm && hm.fileLater && !fileTooSoon(state)) { const n = hm.nodes.filter((q) => q.kind === 'container' && q.searched).pop() || hm.nodes.find((q) => q.kind === 'container'); if (n) { n.searched = false; n.loot = [{ story: 'file' }]; n.name = '3rd floor records'; hm.fileLater = false; log(state, 'They clear the stairwell this time. The third floor is dark and quiet.', 'info', dest); } }
     }
   }
 }
@@ -1015,11 +1042,12 @@ function squadChecks(state) {
     const map = state.maps[list[0].map];
     let why = null;
     if (state.colonists.some((p) => !p.dead && p.map === map.id && p.patient)) continue; // surgery first, then home
+    if (state.colonists.some((o) => !o.dead && o.squad === list[0].squad && o.travel && o.travel.to === map.id)) continue; // wait for the rest of the party
     const hurt = list.find((c) => c.hp < c.maxHp * 0.4 || c.infected);
     if (hurt && state.rules.comeHomeHurt) why = `${hurt.name.split(' ')[0]} is hurt`;
     else if (list.every((c) => packUsed(c) >= packCap(c) - 1) && !list.some((c) => c.stayUntil > state.tick)) why = 'their bags are full';
     else if (!map.nodes.some((n) => ((n.kind === 'container' || n.kind === 'body') && !n.searched) || (n.kind === 'crop' && n.amt > 0) || ((n.kind === 'wreck' || n.kind === 'junk') && n.amt > 0))) why = 'the place is picked clean';
-    else if (state.rules.homeBeforeDark && h >= 16.5 && h < 19 && !list.some((c) => c.stayUntil > state.tick)) why = 'the Fog is coming';
+    else if (state.rules.homeBeforeDark && (h >= 16.5 || h < 6) && !list.some((c) => c.stayUntil > state.tick)) why = h >= 16.5 && h < 19 ? 'the Fog is coming' : 'it is too dark to search'; // arriving late still means going home
     if (!why) continue;
     for (const c of list) { c.order = { type: 'trip', dest: 'camp' }; c.job = null; }
     log(state, `${list.map((q) => q.name.split(' ')[0]).join(' and ')} ${list.length > 1 ? 'are' : 'is'} heading home from ${PLACES[map.id].at}: ${why}.`, 'info', map.id);

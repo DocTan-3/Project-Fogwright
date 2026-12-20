@@ -207,11 +207,10 @@ test('options you cannot pay for are locked, and the deck respects keepsakes fro
   while (t++ < HOUR * 8 && !(s.dec.pending && s.dec.pending.id === 'sick')) step(s, s.dec.pending ? [{ type: 'decide', i: -1 }] : []);
   const pd = s.dec.pending;
   assert.ok(pd && pd.id === 'sick', 'sickness decision raised');
-  const med = pd.options.find((o) => o.cost && o.cost.medicine);
-  assert.ok(med && med.lock, 'medicine option locked with none in stock');
+  assert.ok(!pd.options.some((o) => o.cost && o.cost.medicine), 'with no medicine, the medicine choice is not shown');
+  assert.ok(pd.options.every((o) => !o.lock), 'no locked choices are shown');
   const before = s.stock.medicine;
-  step(s, [{ type: 'decide', i: pd.options.indexOf(med) }]);
-  assert.ok(s.dec.pending && s.dec.pending.id === 'sick', 'locked option cannot be picked');
+  step(s, [{ type: 'decide', i: 0 }]);
   assert.equal(s.stock.medicine, before);
 });
 
@@ -298,7 +297,7 @@ test('dead ends: the bridge is out, and you remember it next loop', () => {
   const t = createGame({ seed: 'route2', keepsakes: ['frequency', 'file'], memories: ['bridge_out'] });
   t.dec.queue.push({ id: 'kesselRoute', p: {} });
   step(t, []);
-  assert.match(t.dec.pending.options[0].lock, /remember/);
+  assert.ok(!t.dec.pending.options.some((o) => /bridge/i.test(o.label)), 'the bridge you remember is gone from the choices');
 });
 
 test('memories learned this loop do not show as "from another loop" until you wake', async () => {

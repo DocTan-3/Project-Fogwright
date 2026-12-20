@@ -13,7 +13,7 @@ import { hourOf, dayOf, isNight, log, structAt } from './core.js';
 import { makeColonist, giveGear, spawnZero } from './colonist.js';
 import { spawnZombie } from './zombies.js';
 import { nearestWalkable } from './map.js';
-import { applyCommand, canPlace, unlocked } from './sim.js';
+import { applyCommand, canPlace, propAt, unlocked } from './sim.js';
 import { CAST, castColonist, randomPast, bondOf, shiftBond, bondLabel, closest, worstPair, bestPair, write, grieve, lastWords, updateBonds } from './cast.js';
 
 export const DECISION_EVERY_HOURS = 3.5;
@@ -124,7 +124,7 @@ function spotsNear(state, kind, n, maxR = 4) {
   for (let r = 2; r <= maxR && out.length < n; r++) for (let y = f.ty - r; y <= f.ty + r && out.length < n; y++) for (let x = f.tx - r; x <= f.tx + r && out.length < n; x++) {
     if (Math.max(Math.abs(x - f.tx), Math.abs(y - f.ty)) !== r || x === f.tx) continue;
     if ((x + y) % 2 && kind !== 'trap') continue; // leave walking room
-    if (canPlace(state, kind, x, y)) out.push([x, y]);
+    if (canPlace(state, kind, x, y) && !propAt(state.maps.camp, x, y)) out.push([x, y]); // beds and benches go around the camp's things, not on them
   }
   return out;
 }
@@ -174,7 +174,7 @@ export const CARDS = {
   },
 
   scavenge: {
-    kind: 'major', weight: (s) => (hourOf(s) >= 6 && hourOf(s) < 13 && pickParty(s) ? 7 : 0),
+    kind: 'major', weight: (s) => (hourOf(s) >= 6 && hourOf(s) < 14 && pickParty(s) ? (s.dec.seen.scavDay !== dayOf(s) ? 500 : 7) : 0), // a run is on the table every morning
     make: (s) => {
       const places = Object.keys(PLACES).filter((id) => placeOpen(s, id) && placeWorth(s, id) > 0);
       if (!places.length) return null;
@@ -186,8 +186,8 @@ export const CARDS = {
     title: (s, p) => `${names(s, p.ids)}: a supply run?`,
     text: (s, p) => `${p.why} ${atCamp(s).length - p.ids.length} stay back with the fire. They'll turn around if someone gets hurt, the bags fill up, or the light starts to go.`,
     dyn: (s, p) => p.pick.map((id) => { const P = PLACES[id]; const n = p.ids.length; return { label: `Go to ${P.at}`, cost: { cans: n }, pros: [P.loot, s.maps[id] ? `${placeWorth(s, id)} spots left to search` : 'Nobody has been there yet'], cons: [['Quiet', 'Some danger', 'Dangerous', 'Very dangerous', 'Deadly'][Math.min(4, P.danger - 1)], `${P.hours} h on the road each way`, `${n} away from camp`], ai: 6 - P.danger + (s.maps[id] ? 0 : 1) + (['hospital', 'quarantine', 'checkpoint'].includes(id) ? 6 : 0) }; }),
-    applyDyn: (s, p, i) => applyCommand(s, { type: 'send', ids: p.ids.filter((id) => alive(s).some((c) => c.id === id)), dest: p.pick[i] }),
-    skip: { label: 'Stay home', text: 'Nobody goes out today.' },
+    applyDyn: (s, p, i) => { s.dec.seen.scavDay = dayOf(s); applyCommand(s, { type: 'send', ids: p.ids.filter((id) => alive(s).some((c) => c.id === id)), dest: p.pick[i] }); },
+    skip: { label: 'Stay home', text: 'Nobody goes out this morning.', apply: (s) => { s.dec.seen.scavDay = dayOf(s); } },
   },
 
   research: {
@@ -435,7 +435,7 @@ export const CARDS = {
     ],
   },
   vargaTower: {
-    kind: 'major', story: 'main', weight: (s) => { const v = s.dec.stories.varga; return v && (v.stage === 'heard' || v.stage === 'talked') && s.tick - v.at > HOUR * 30 && !s.dec.flags.vargaTower ? 25 : 0; },
+    kind: 'major', story: 'main', weight: (s) => { const v = s.dec.stories.varga; return v && (v.stage === 'heard' || v.stage === 'talked') && s.tick - v.at > HOUR * 30 && !s.dec.flags.vargaTower && hourOf(s) >= 5 && hourOf(s) < 11 ? 25 : 0; }, // a morning broadcast, so the walk is in daylight
     title: () => 'Varga wants to meet',
     text: (s) => `Dawn, and the radio crackles. Varga. "...survivors. I'm at the relay tower on Ridge Road. I have medicine. I have answers. Come alone or come careful..." Static. Then the same words again, the same pause before "careful."${remembers(s, 'varga_dead') ? ' You know what is in the tower.' : ''}`,
     options: [
@@ -492,7 +492,7 @@ export const CARDS = {
   },
 
   varga: {
-    kind: 'major', story: 'main', weight: (s) => { const st = s.dec.stories.radio, v = s.dec.stories.varga; if (s.dec.unlocks.includes('place:hospital')) return 0; if (v && v.stage === 'known' && s.dec.count >= 1) return 200; return st && st.stage === 'home' && s.tick - st.at > HOUR * 10 ? 40 : 0; },
+    kind: 'major', story: 'main', weight: (s) => { const st = s.dec.stories.radio, v = s.dec.stories.varga; if (s.dec.unlocks.includes('place:hospital')) return 0; if (v && v.stage === 'known' && s.dec.count >= 1) return 200; return st && st.stage === 'home' && s.tick - st.at > HOUR * 10 && dayOf(s) >= 4 ? 40 : 0; }, // act I runs at least three days
     title: () => 'A voice on the radio',
     text: (s) => `${hasItem(s, 'frequency') ? 'You turn the dial to the numbers you woke up knowing. ' : ''}Static. Then a woman, hoarse, very calm. "...Dr. Ilse Varga. If anyone can hear this. It started with one man. Elias Brandt. They took him to St. Bram's. His blood is, his blood is the way back. Find his file. Repeat. This is Dr. Ilse Varga..."`,
     options: [
@@ -501,7 +501,7 @@ export const CARDS = {
     ],
   },
   radioWreck: {
-    kind: 'major', story: 'main', weight: (s) => (dayOf(s) >= 2 && !s.dec.stories.radio && !s.dec.unlocks.includes('place:hospital') && !isNight(s) ? 25 : 0),
+    kind: 'major', story: 'main', weight: (s) => (dayOf(s) >= 3 && !s.dec.stories.radio && !s.dec.unlocks.includes('place:hospital') && !isNight(s) ? 25 : 0),
     title: () => 'A radio in the wreck',
     text: (s) => `${first(randPick(s.rng, alive(s)) || alive(s)[0])} drags a cracked car radio out of a wreck by the road and shakes it. Something rattles. "Could work. Maybe."`,
     options: [
@@ -633,7 +633,7 @@ function towerParty(s) {
 }
 function castOf(s, id) { return s.colonists.find((c) => c.cast === id && !c.dead); }
 function names(s, ids) { const l = ids.map((id) => s.colonists.find((c) => c.id === id)).filter(Boolean).map(first); return l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0] || 'Nobody'; }
-function pickParty(s) {
+export function pickParty(s) {
   const fit = atCamp(s).filter((c) => !c.infected && c.hp > c.maxHp * 0.5 && !c.grief);
   if (fit.length < 2 && !(fit.length === 1 && atCamp(s).length >= 2)) return null;
   const lead = [...fit].sort((a, b) => (b.stats.agi + b.stats.str + b.stats.grit) - (a.stats.agi + a.stats.str + a.stats.grit))[0];
@@ -693,7 +693,7 @@ export function updateDecisions(state) {
   updateBonds(state);
   // acts: each one is a new place to wake up
   const act = actOf(state);
-  if (act > (state.story.act || 0)) { state.story.act = act; state.events.push({ type: 'act', act }); }
+  if (act > (state.story.act || 0)) { state.story.act = act; (state.story.actDay ||= {})[act] = dayOf(state); state.events.push({ type: 'act', act }); }
   if (state.story.loop && !d.flags.dejavu && state.tick > HOUR * 5 && !isNight(state) && state.colonists.some((c) => c.cast === 'rey' && !c.dead && c.map === 'camp')) { d.flags.dejavu = true; d.queue.push({ id: 'dejavu', p: {} }); }
   // every death is mourned: last words, grief by how much each survivor loved them
   for (const c of state.colonists) if (c.dead && !c.mourned && !c.player) {
@@ -753,11 +753,18 @@ function open(state, id, p) {
   for (const o of opts) {
     if (!o.lock && o.cost) { const short = Object.entries(o.cost).filter(([k, v]) => (state.stock[k] || 0) < v); if (short.length) o.lock = 'Need ' + short.map(([k, v]) => `${v} ${RES[k].name.toLowerCase()} (have ${state.stock[k] || 0})`).join(', '); }
   }
+  // choices you can't take aren't shown at all (unless nothing would be left to pick)
+  const keep = opts.map((o, i) => i).filter((i) => !opts[i].lock);
+  if (!keep.length && c.skip) { if (c.kind === 'minor' && c.skip.apply) c.skip.apply(state, p); return false; } // nothing you could pick: don't ask
+  const show = keep.length ? keep : opts.map((o, i) => i);
+  const idxShown = c.dyn ? null : show.map((i) => idx[i]);
+  const dmap = c.dyn ? show : null;
+  const shown = show.map((i) => opts[i]);
   state.dec.pending = {
     id, p, kind: c.kind, story: c.story || null,
     title: c.title(state, p), text: c.text(state, p),
-    options: opts.map((o) => ({ label: o.label, pros: o.pros || [], cons: o.cons || [], ai: o.lock ? -1 : o.ai ?? 0, cost: o.cost || null, gain: o.gain || null, uses: o.uses || null, lock: o.lock || null, memory: o.memory || null })),
-    map: c.dyn ? null : idx,
+    options: shown.map((o) => ({ label: o.label, pros: o.pros || [], cons: o.cons || [], ai: o.lock ? -1 : o.ai ?? 0, cost: o.cost || null, gain: o.gain || null, uses: o.uses || null, lock: o.lock || null, memory: o.memory || null })),
+    map: idxShown, dmap,
     act: actOf(state),
     // who the camera should look at while you decide
     focus: (c.focus ? c.focus(state, p) : [p.cid, p.a, p.b, p.mourner, ...(p.ids || [])]).filter((x) => x != null),
@@ -778,7 +785,7 @@ export function decide(state, i) {
   if (i >= 0) {
     const cost = pd.options[i].cost;
     if (cost) { for (const [k, v] of Object.entries(cost)) if ((state.stock[k] || 0) < v) return; for (const [k, v] of Object.entries(cost)) state.stock[k] -= v; }
-    if (c.applyDyn) c.applyDyn(state, pd.p, i); else c.options[pd.map ? pd.map[i] : i].apply(state, pd.p);
+    if (c.applyDyn) c.applyDyn(state, pd.p, pd.dmap ? pd.dmap[i] : i); else c.options[pd.map ? pd.map[i] : i].apply(state, pd.p);
     log(state, `Decision: ${pd.options[i].label}.`, 'info', null);
   } else if (c.skip && c.skip.apply) c.skip.apply(state, pd.p);
   d.history.push(pd.id);
@@ -791,6 +798,7 @@ export function decide(state, i) {
 export function aiChoice(state) {
   const pd = state.dec && state.dec.pending;
   if (!pd) return null;
+  if (!pd.options.length) return -1;
   let best = 0;
   pd.options.forEach((o, i) => { if (o.ai > pd.options[best].ai) best = i; });
   return (pd.options[best].ai <= 0 || pd.options[best].lock) ? (pd.skip ? -1 : pd.options.findIndex((o) => !o.lock)) : best;

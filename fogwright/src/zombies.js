@@ -48,7 +48,8 @@ export function hitWall(state, map, tx, ty, dmg) {
     map.tiles[k] = FLOOR;
     delete map.hp[k];
     const s = structAt(map, tx, ty);
-    if (s) map.structs.splice(map.structs.indexOf(s), 1);
+    // a broken wall stays planned: survivors rebuild it when they can
+    if (s && map.id === 'camp') { s.built = false; s.delivered = false; s.progress = 0; s.broken = true; } else if (s) map.structs.splice(map.structs.indexOf(s), 1);
     bumpMap(map);
     state.events.push({ type: 'wallBroken', map: map.id, x: tx + 0.5, y: ty + 0.5 });
     if (map.id === 'camp' && s) log(state, `The dead broke through a ${STRUCTS[s.kind].name.toLowerCase()}!`, 'bad', 'camp');

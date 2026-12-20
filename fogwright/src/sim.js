@@ -169,6 +169,11 @@ export const recipeUnlocked = (state, id) => !RECIPES[id].research || state.rese
 
 function byIds(state, ids) { return state.colonists.filter((c) => ids.includes(c.id) && !c.dead); }
 
+// camp clutter under a tile (visual props: the car, the tarp, crates...). Lights and washing lines don't count.
+const PROP_R = { car: [1.3, 0.8], tarp: [1.2, 1.1], tyres: [0.6, 0.6] };
+export function propAt(map, tx, ty) {
+  return (map.props || []).find((p) => { if (p.k === 'light' || p.k === 'line') return false; const [rx, ry] = PROP_R[p.k] || [0.45, 0.45]; return Math.abs(p.x - (tx + 0.5)) < rx + 0.5 && Math.abs(p.y - (ty + 0.5)) < ry + 0.5; });
+}
 export function canPlace(state, kind, tx, ty) {
   const map = state.maps.camp;
   if (!inside(map, tx, ty) || map.tiles[idx(map, tx, ty)] !== FLOOR) return false;
@@ -185,7 +190,7 @@ export function applyCommand(state, cmd) {
     case 'build': {
       if (!STRUCTS[cmd.kind] || STRUCTS[cmd.kind].fixed || !unlocked(state, cmd.kind)) return;
       let n = 0;
-      for (const [tx, ty] of cmd.tiles) if (canPlace(state, cmd.kind, tx, ty)) { addStruct(camp, cmd.kind, tx, ty, false); n++; }
+      for (const [tx, ty] of cmd.tiles) if (canPlace(state, cmd.kind, tx, ty)) { addStruct(camp, cmd.kind, tx, ty, false); n++; let pr; while ((pr = propAt(camp, tx, ty))) camp.props.splice(camp.props.indexOf(pr), 1); /* they clear the clutter off first */ }
       if (n) bumpMap(camp);
       return;
     }
