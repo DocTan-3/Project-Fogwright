@@ -191,7 +191,7 @@ export function makeRenderer(canvas) {
     }
 
     // props: set dressing that nothing bumps into
-    if (map.props) for (const pr of map.props) drawProp(pr, sx(pr.x), sy(pr.y), T);
+    if (map.props) for (const pr of map.props) { if (pr.k !== 'light' && pr.k !== 'line' && map.structs.some((q) => q.built && q.tx === Math.floor(pr.x) && q.ty === Math.floor(pr.y))) continue; drawProp(pr, sx(pr.x), sy(pr.y), T); }
     // structures
     for (const s of map.structs) {
       if (s.tx < x0 - 1 || s.tx > x1 + 1 || s.ty < y0 - 1 || s.ty > y1 + 1) continue;
@@ -428,10 +428,10 @@ export function makeRenderer(canvas) {
   function drawStruct(state, s, x, y, T, now) {
     const def = STRUCTS[s.kind];
     if (!s.built) {
-      ctx.fillStyle = 'rgba(95,179,217,0.22)'; ctx.fillRect(x + 1, y + 1, T - 2, T - 2);
-      ctx.strokeStyle = 'rgba(95,179,217,0.9)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.strokeRect(x + 1.5, y + 1.5, T - 3, T - 3); ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(150,190,215,0.08)'; ctx.fillRect(x + 1, y + 1, T - 2, T - 2);
+      ctx.strokeStyle = 'rgba(150,190,215,0.38)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.strokeRect(x + 1.5, y + 1.5, T - 3, T - 3); ctx.setLineDash([]);
       if (s.progress > 0) { ctx.fillStyle = 'rgba(95,179,217,0.8)'; ctx.fillRect(x + 2, y + T - 5, (T - 4) * Math.min(1, s.progress / def.work), 3); }
-      if (!s.delivered) { const im = icoImg(s.kind); if (im) { ctx.globalAlpha = 0.7; ctx.drawImage(im, x + T * 0.25, y + T * 0.25, T * 0.5, T * 0.5); ctx.globalAlpha = 1; } }
+      if (!s.delivered) { const im = icoImg(s.kind); if (im) { ctx.globalAlpha = 0.35; ctx.drawImage(im, x + T * 0.25, y + T * 0.25, T * 0.5, T * 0.5); ctx.globalAlpha = 1; } }
       return;
     }
     if (def.tile) return;
@@ -659,6 +659,42 @@ export function makeRenderer(canvas) {
       rr(-T * 0.36, -T * 0.66, T * 0.68, T * 1.26, T * 0.06, '#9aa1a8');
       rr(-T * 0.3, -T * 0.6, T * 0.56, T * 1.14, T * 0.05, '#e5e7e3');
       ctx.fillStyle = 'rgba(95,20,18,0.5)'; ctx.beginPath(); ctx.ellipse(T * 0.02, T * 0.1, T * 0.16, T * 0.24, 0.3, 0, Math.PI * 2); ctx.fill();
+    } else if (p.k === 'car') {
+      // the car someone sleeps in: dull paint, a blanket in the back window, one flat tyre
+      ctx.rotate(p.rot || 0);
+      rr(-T * 0.95, -T * 0.48, T * 2, T * 1.02, T * 0.24, 'rgba(0,0,0,0.25)');
+      for (const [wx, wy] of [[-0.6, -0.5], [0.6, -0.5], [-0.6, 0.42], [0.6, 0.42]]) rr(T * wx - T * 0.18, T * wy, T * 0.36, T * 0.1, T * 0.04, '#1e2023');
+      rr(-T * 1, -T * 0.46, T * 2, T * 0.94, T * 0.24, '#5b6b6e');
+      rr(-T * 0.45, -T * 0.38, T * 0.95, T * 0.78, T * 0.14, '#3b4547');
+      rr(-T * 0.4, -T * 0.33, T * 0.38, T * 0.68, T * 0.08, '#8a5a44');
+      rr(T * 0.55, -T * 0.4, T * 0.4, T * 0.82, T * 0.12, '#6a7a7d');
+      ctx.fillStyle = 'rgba(120,60,40,0.35)'; ctx.fillRect(-T * 0.9, T * 0.1, T * 0.4, T * 0.1);
+    } else if (p.k === 'tarp') {
+      rr(-T * 1.05, -T * 0.75, T * 2.2, T * 1.6, T * 0.06, 'rgba(0,0,0,0.25)');
+      ctx.fillStyle = '#3f5f7a'; ctx.beginPath(); ctx.moveTo(-T * 1.1, -T * 0.8); ctx.lineTo(T * 1.1, -T * 0.7); ctx.lineTo(T * 1.0, T * 0.8); ctx.lineTo(-T * 1.05, T * 0.75); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = T * 0.05; ctx.beginPath(); ctx.moveTo(-T * 1.08, 0); ctx.lineTo(T * 1.05, T * 0.05); ctx.stroke();
+      for (const [cx2, cy2] of [[-1.1, -0.8], [1.1, -0.7], [1, 0.8], [-1.05, 0.75]]) circle(T * cx2, T * cy2, T * 0.06, '#c9b27a');
+    } else if (p.k === 'crate') {
+      ctx.rotate(p.rot || 0);
+      rr(-T * 0.26, -T * 0.22, T * 0.56, T * 0.5, T * 0.04, 'rgba(0,0,0,0.22)');
+      rr(-T * 0.3, -T * 0.26, T * 0.56, T * 0.5, T * 0.04, '#7a5a3a');
+      ctx.strokeStyle = '#5a4028'; ctx.lineWidth = Math.max(1, T * 0.04); ctx.strokeRect(-T * 0.26, -T * 0.22, T * 0.48, T * 0.42); ctx.beginPath(); ctx.moveTo(-T * 0.26, -T * 0.22); ctx.lineTo(T * 0.22, T * 0.2); ctx.stroke();
+    } else if (p.k === 'line') {
+      ctx.restore(); ctx.save();
+      const x2 = x + (p.x2 - p.x) * T, y2 = y + (p.y2 - p.y) * T;
+      ctx.strokeStyle = 'rgba(30,30,30,0.6)'; ctx.lineWidth = Math.max(0.8, T * 0.025); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo((x + x2) / 2, (y + y2) / 2 + T * 0.25, x2, y2); ctx.stroke();
+      circle(x, y, T * 0.08, '#5a4028'); circle(x2, y2, T * 0.08, '#5a4028');
+      const cols = ['#8a8f99', '#a8463a', '#3d5a80', '#c9b27a'];
+      for (let i = 1; i <= 4; i++) { const t = i / 5, lx = x + (x2 - x) * t, ly = y + (y2 - y) * t + Math.sin(t * Math.PI) * T * 0.2; ctx.fillStyle = cols[i - 1]; ctx.fillRect(lx - T * 0.12, ly, T * 0.24, T * 0.3); }
+    } else if (p.k === 'jerry') {
+      rr(-T * 0.14, -T * 0.2, T * 0.3, T * 0.4, T * 0.04, 'rgba(0,0,0,0.2)');
+      rr(-T * 0.17, -T * 0.23, T * 0.3, T * 0.4, T * 0.04, '#9a3a2e'); rr(-T * 0.08, -T * 0.3, T * 0.12, T * 0.08, T * 0.02, '#3a3a3a');
+    } else if (p.k === 'tyres') {
+      for (const [dx2, dy2] of [[0, 0], [0.35, 0.15], [0.1, 0.38]]) { circle(T * dx2 + T * 0.04, T * dy2 + T * 0.05, T * 0.26, 'rgba(0,0,0,0.2)'); circle(T * dx2, T * dy2, T * 0.25, '#232527'); circle(T * dx2, T * dy2, T * 0.11, '#4a4e52'); }
+    } else if (p.k === 'log') {
+      ctx.rotate(p.rot || 0);
+      rr(-T * 0.42, -T * 0.1, T * 0.88, T * 0.26, T * 0.12, 'rgba(0,0,0,0.2)');
+      rr(-T * 0.45, -T * 0.13, T * 0.88, T * 0.24, T * 0.12, '#6b4f36'); circle(T * 0.4, -T * 0.01, T * 0.11, '#a07e58');
     } else if (p.k === 'bay') {
       ctx.fillStyle = 'rgba(225,222,200,0.35)'; ctx.fillRect(-T * 0.03, -T * 1, T * 0.06, T * 2);
     } else if (p.k === 'ambulance') {

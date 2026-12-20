@@ -679,7 +679,9 @@ function campSheet() {
   h += `<div class="banner storyb">${ico('story', 18)} <b>Act ${ob.act}: ${esc(ob.name)}</b> <span class="sub">${esc(ob.goal)}</span></div>`;
   h += journalBlock();
   if (state.story.items.length) h += `<div style="margin:6px 0 2px"><b>Keepsakes</b> <span class="sub">They come back with you when you wake.</span></div>` + state.story.items.map((k) => `<div class="gear">${ico(k, 20)}<span class="nm">${esc(KEEPSAKES[k].name)}<br><span class="sub">${esc(KEEPSAKES[k].desc)}</span></span></div>`).join('');
-  h += `<div class="stocktab">${Object.keys(RES).map((k) => `<span>${ico(k, 15)}${RES[k].name}</span><b>${st[k] || 0}</b>`).join('')}<span>Spare gear</span><b>${state.gear.length}</b></div>`;
+  const GROUPS = [['Food', ['cans', 'meal', 'veg']], ['Materials', ['wood', 'scrap', 'cloth']], ['Medical', ['bandage', 'medicine', 'syringe']], ['Weapons', ['ammo', 'bolts']], ['Junk to salvage', SALVAGE_KEYS]];
+  h += GROUPS.map(([gname, keys]) => { const have = keys.filter((k) => (st[k] || 0) > 0); if (!have.length) return ''; return `<div class="stockgrp"><b>${gname}</b><div class="stocktab">${have.map((k) => `<span>${ico(k, 17)}${RES[k].name}</span><b>${st[k]}</b>`).join('')}</div></div>`; }).join('');
+  if (state.gear.length) h += `<div class="stockgrp"><b>Spare gear</b> <span class="sub">${state.gear.length}</span></div>`;
   if (state.gear.length) h += `<div class="sub" style="margin-top:4px">${state.gear.map((g) => GEAR[g.kind].name).join(', ')}</div>`;
   h += `<div style="margin-top:8px"><b>Standing orders</b> <span class="sub">Keep this much in stock; survivors work toward it on their own.</span></div>`;
   for (const [k, name] of [['wood', 'Wood'], ['scrap', 'Scrap'], ['meal', 'Meals']]) {
@@ -876,12 +878,12 @@ function renderRes() {
   el.innerHTML = RES_BAR.filter(([k]) => ['food', 'wood', 'scrap'].includes(k) || val[k] > 0).map(([k, icon, name]) => {
     const d = resHtmlKey && resPrev[k] !== undefined ? Math.sign(val[k] - resPrev[k]) : 0;
     const low = k === 'food' ? val.food < alive * 2 : false;
-    return `<span class="${low ? 'low' : ''} ${d > 0 ? 'up' : d < 0 ? 'down' : ''}" title="${name}">${ico(icon, 15)}${val[k]}</span>`;
-  }).join('') + (junk ? `<span class="junk" title="Scavenged junk for the salvage bench">${ico('gadgets', 15)}${junk}</span>` : '');
+    return `<span class="${low ? 'low' : ''} ${d > 0 ? 'up' : d < 0 ? 'down' : ''}" data-rname="${name}" title="${name}">${ico(icon, 19)}${val[k]}</span>`;
+  }).join('') + (junk ? `<span class="junk" data-rname="Junk for the salvage bench" title="Scavenged junk for the salvage bench">${ico('gadgets', 19)}${junk}</span>` : '');
   setTimeout(() => el.querySelectorAll('.up,.down').forEach((q) => q.classList.remove('up', 'down')), 700);
   resPrev = val; resHtmlKey = key;
 }
-$('#res').addEventListener('click', () => { if (!state) return; if (view.world) closeWorld(); if (view.panel === 'camp') { closeSheet(); return; } openSheet('camp'); });
+$('#res').addEventListener('click', (e) => { if (!state) return; const chip = e.target.closest('[data-rname]'); if (chip && !chip.classList.contains('named')) { $('#res').querySelectorAll('.named').forEach((q) => q.classList.remove('named')); chip.classList.add('named'); flashHint(`${chip.dataset.rname}: ${chip.textContent.trim()}`); setTimeout(() => chip.classList.remove('named'), 1800); return; } if (view.world) closeWorld(); if (view.panel === 'camp') { closeSheet(); return; } openSheet('camp'); });
 // ---- Decisions ---------------------------------------------------------------------------------
 let decKey = '';
 function renderDecision() {
@@ -1045,28 +1047,51 @@ function drawWorld() {
   if (wcv.width !== Math.round(r.width * dpr) || wcv.height !== Math.round(r.height * dpr)) { wcv.width = Math.round(r.width * dpr); wcv.height = Math.round(r.height * dpr); }
   const g = wcv.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.fillStyle = '#2a332b'; g.fillRect(0, 0, r.width, r.height);
-  // patches of forest and fields
-  for (let i = 0; i < 40; i++) { const x = (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1 * r.width, y = (Math.sin(i * 78.233) * 12345.678 % 1 + 1) % 1 * r.height; g.fillStyle = i % 3 ? 'rgba(60,90,55,0.6)' : 'rgba(110,110,70,0.35)'; g.beginPath(); g.arc(x, y, 18 + (i % 5) * 8, 0, Math.PI * 2); g.fill(); }
-  // roads
-  g.strokeStyle = '#5a5f63'; g.lineWidth = 5; g.lineCap = 'round';
+  const W2 = r.width, H2 = r.height, hz = (i, k) => ((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1;
+  // land
+  g.fillStyle = '#2c3229'; g.fillRect(0, 0, W2, H2);
+  for (let i = 0; i < 70; i++) { g.fillStyle = i % 4 ? 'rgba(52,66,46,0.55)' : 'rgba(78,74,52,0.35)'; g.beginPath(); g.ellipse(hz(i, 1) * W2, hz(i, 2) * H2, 20 + hz(i, 3) * 40, 14 + hz(i, 4) * 26, hz(i, 5) * 3, 0, Math.PI * 2); g.fill(); }
+  // forests: clusters of little trees
+  for (let i = 0; i < 26; i++) { const fx = hz(i, 7) * W2, fy = hz(i, 8) * H2; for (let j = 0; j < 9; j++) { const tx = fx + (hz(i * 9 + j, 9) - 0.5) * 46, ty = fy + (hz(i * 9 + j, 10) - 0.5) * 36; g.fillStyle = 'rgba(20,30,22,0.5)'; g.beginPath(); g.arc(tx + 1.5, ty + 2, 5, 0, Math.PI * 2); g.fill(); g.fillStyle = j % 2 ? '#2f4a33' : '#36533a'; g.beginPath(); g.arc(tx, ty, 5, 0, Math.PI * 2); g.fill(); } }
+  // the sea, east
+  g.fillStyle = '#1d2f3b'; g.beginPath(); g.moveTo(W2, 0);
+  for (let y = 0; y <= H2; y += 12) g.lineTo(W2 * 0.955 + Math.sin(y * 0.03) * 8 + Math.sin(y * 0.011) * 10, y);
+  g.lineTo(W2, H2); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(200,215,220,0.25)'; g.lineWidth = 1.5; g.beginPath();
+  for (let y = 0; y <= H2; y += 12) { const x = W2 * 0.955 + Math.sin(y * 0.03) * 8 + Math.sin(y * 0.011) * 10; if (y) g.lineTo(x, y); else g.moveTo(x, y); }
+  g.stroke();
+  // the river, down to the sea
+  g.strokeStyle = '#2c4a5c'; g.lineWidth = 6; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(W2 * 0.05, 0); g.bezierCurveTo(W2 * 0.3, H2 * 0.25, W2 * 0.15, H2 * 0.5, W2 * 0.45, H2 * 0.58); g.bezierCurveTo(W2 * 0.7, H2 * 0.65, W2 * 0.8, H2 * 0.55, W2 * 0.96, H2 * 0.62); g.stroke();
+  g.strokeStyle = 'rgba(140,180,200,0.25)'; g.lineWidth = 1.5; g.stroke();
+  // roads: curved, with a dark casing and a faded centre line
   const c = worldXY('camp');
-  for (const id of Object.keys(PLACES).filter((q) => placeOpen(state, q))) { const p = worldXY(id); g.beginPath(); g.moveTo(c.x, c.y); g.lineTo(p.x, p.y); g.stroke(); }
-  g.setLineDash([6, 6]); g.strokeStyle = '#8a8f93'; g.lineWidth = 1;
-  for (const id of Object.keys(PLACES).filter((q) => placeOpen(state, q))) { const p = worldXY(id); g.beginPath(); g.moveTo(c.x, c.y); g.lineTo(p.x, p.y); g.stroke(); }
-  g.setLineDash([]);
-  // fog at night
+  const open = Object.keys(PLACES).filter((q) => placeOpen(state, q));
+  const road = (id) => { const p = worldXY(id), mx = (c.x + p.x) / 2, my = (c.y + p.y) / 2, dx = p.x - c.x, dy = p.y - c.y, L = Math.hypot(dx, dy) || 1, bend = (hz(id.length * 7 + id.charCodeAt(0), 11) - 0.5) * 0.5 * L; g.beginPath(); g.moveTo(c.x, c.y); g.quadraticCurveTo(mx - dy / L * bend, my + dx / L * bend, p.x, p.y); g.stroke(); };
+  g.strokeStyle = '#1b1e1f'; g.lineWidth = 7; for (const id of open) road(id);
+  g.strokeStyle = '#575c5f'; g.lineWidth = 4.5; for (const id of open) road(id);
+  g.setLineDash([5, 7]); g.strokeStyle = 'rgba(220,210,170,0.45)'; g.lineWidth = 1; for (const id of open) road(id); g.setLineDash([]);
+  // the Fog over everything you haven't seen
+  const fc = (drawWorld._fog ||= document.createElement('canvas'));
+  if (fc.width !== wcv.width || fc.height !== wcv.height) { fc.width = wcv.width; fc.height = wcv.height; }
+  const f2 = fc.getContext('2d'); f2.setTransform(dpr, 0, 0, dpr, 0, 0); f2.globalCompositeOperation = 'source-over';
+  f2.clearRect(0, 0, W2, H2); f2.fillStyle = 'rgba(128,138,148,0.72)'; f2.fillRect(0, 0, W2, H2);
+  for (let i = 0; i < 30; i++) { f2.fillStyle = `rgba(${170 + hz(i, 13) * 30},${178 + hz(i, 13) * 30},${188 + hz(i, 13) * 30},0.25)`; f2.beginPath(); f2.arc(hz(i, 14) * W2, hz(i, 15) * H2, 30 + hz(i, 16) * 50, 0, Math.PI * 2); f2.fill(); }
+  f2.globalCompositeOperation = 'destination-out';
+  for (const id of ['camp', ...open]) { const p = worldXY(id); const gr = f2.createRadialGradient(p.x, p.y, 10, p.x, p.y, 78); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.85)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); f2.fillStyle = gr; f2.beginPath(); f2.arc(p.x, p.y, 78, 0, Math.PI * 2); f2.fill(); }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(fc, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // and the night Fog on top of that
   const fog = fogOf(state);
-  g.fillStyle = `rgba(190,200,210,${fog * 0.25})`; g.fillRect(0, 0, r.width, r.height);
+  g.fillStyle = `rgba(190,200,210,${fog * 0.18})`; g.fillRect(0, 0, W2, H2);
   const node = (id, label, ic, sel) => {
     const p = worldXY(id);
     g.fillStyle = sel ? '#e8b04a' : '#232a33'; g.strokeStyle = sel ? '#fff' : '#e8b04a'; g.lineWidth = 2;
     g.beginPath(); g.arc(p.x, p.y, 22, 0, Math.PI * 2); g.fill(); g.stroke();
     const im = icoImg(ic); if (im) g.drawImage(im, p.x - 13, p.y - 13, 26, 26); else setTimeout(() => { if (view.world) drawWorld(); }, 80);
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '600 12px system-ui'; g.fillStyle = '#e9ecef'; g.fillText(label, p.x, p.y + 34);
+    g.font = '600 12px system-ui'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(15,18,22,0.9)'; g.lineJoin = 'round'; g.strokeText(label, p.x, p.y + 34); g.fillStyle = '#e9ecef'; g.fillText(label, p.x, p.y + 34);
     const here = state.colonists.filter((q) => !q.dead && q.map === id);
-    here.forEach((q, i) => { g.fillStyle = q.shirt || '#ccc'; g.beginPath(); g.arc(p.x - 12 + i * 8, p.y - 26, 4, 0, Math.PI * 2); g.fill(); });
+    here.forEach((q, i) => { g.fillStyle = q.shirt || '#ccc'; g.strokeStyle = '#111'; g.lineWidth = 1; g.beginPath(); g.arc(p.x - 12 + i * 8, p.y - 26, 4, 0, Math.PI * 2); g.fill(); });
   };
   node('camp', 'Camp', 'campfire', view.worldSel === 'camp');
   for (const [id, P] of Object.entries(PLACES).filter(([q]) => placeOpen(state, q))) node(id, `${P.name} · ${P.hours} h`, P.icon, view.worldSel === id);

@@ -109,6 +109,16 @@ export function generateCamp(seed) {
   map.camp = { x: cx + 0.5, y: cy + 0.5 };
   map.spawns = edgeSpawns(map, cx, cy, ['left', 'right', 'bottom', 'top']);
   if (!map.spawns.length) map.spawns.push({ x: map.exit.tx + 0.5, y: 0.5, side: 'top' }); // the road always leads in
+  // lived-in clutter (visual only; anything built on top hides it)
+  map.props = [
+    { k: 'car', x: cx - 5.5, y: cy + 4.8, rot: 0.25 },
+    { k: 'tarp', x: cx + 3.2, y: cy - 5.2 },
+    { k: 'crate', x: cx + 3.6, y: cy + 1.2, rot: 0.1 }, { k: 'crate', x: cx + 4.3, y: cy + 1.6, rot: -0.3 }, { k: 'crate', x: cx + 3.9, y: cy - 0.6, rot: 0.5 },
+    { k: 'line', x: cx - 6, y: cy - 4, x2: cx - 2.5, y2: cy - 5.2 },
+    { k: 'jerry', x: cx - 4.2, y: cy + 3.6 }, { k: 'jerry', x: cx - 3.8, y: cy + 3.3 },
+    { k: 'tyres', x: cx + 7, y: cy + 3.5 },
+    { k: 'log', x: cx - 2.6, y: cy - 0.2, rot: 1.4 }, { k: 'log', x: cx + 0.6, y: cy - 2.6, rot: 0.1 },
+  ];
   map.start = [{ x: cx - 2.5, y: cy + 1.5 }, { x: cx + 0.5, y: cy + 2.5 }, { x: cx - 0.5, y: cy - 2.5 }, { x: cx + 2.5, y: cy + 2.5 }];
   return map;
 }
