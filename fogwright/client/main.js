@@ -122,7 +122,7 @@ function onEvents(events) {
     if (e.type === 'log' && ['bad', 'warn', 'dead', 'good', 'loot'].includes(e.kind)) toast(e.text, e.kind, e.map);
     if (e.type === 'dawn') save();
     if (e.type === 'won') setTimeout(() => { setSpeed(0); overlay(`<h1>Dawn</h1><p>${GOAL_NIGHTS} nights survived with ${state.colonists.filter((c) => !c.dead).length} of your group alive. ${state.stats.kills} of the dead put down.</p><p>The first playable ends here, but the camp can keep going.</p><div class="row"><button class="primary" data-act="keep">Keep playing</button><button data-act="new">New game</button></div>`); }, 50);
-    if (e.type === 'lost') setTimeout(() => { overlay(`<h1>The Fog wins</h1><p>Everyone is gone. You lasted ${state.nightsSurvived} night${state.nightsSurvived === 1 ? '' : 's'} and put down ${state.stats.kills} of the dead.</p><div class="row"><button class="primary" data-act="new">Try again</button></div>`); localStorage.removeItem(SAVE_KEY); }, 50);
+    if (e.type === 'lost') setTimeout(() => { overlay(`<h1>The Fog wins</h1><p>Everyone is gone. You lasted ${state.nightsSurvived} night${state.nightsSurvived === 1 ? '' : 's'} and put down ${state.stats.kills} of the dead.</p><div class="row"><button class="primary" data-act="new">Try again</button></div>`); try { localStorage.removeItem(SAVE_KEY); } catch (err) { /* storage blocked */ } }, 50);
   }
   const h = Math.floor(state.tick / (HOUR * 2));
   if (h !== lastSaveHour) { lastSaveHour = h; save(); }
