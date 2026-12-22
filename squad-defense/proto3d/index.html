@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Vanguard 3D</title>
+<style>
+  :root { --panel: rgba(17,23,28,.86); --line: #2a3138; --text: #fff; --dim: #8b959d; --accent: #f0b43c; --vw: 100vw; --vh: 100vh; }
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; background: #0b0d10; color: var(--text); font: 14px/1.4 system-ui, -apple-system, Segoe UI, sans-serif; touch-action: none; }
+  #wrap { position: fixed; left: 0; top: 0; width: var(--vw); height: var(--vh); overflow: hidden; }
+  #game { display: block; width: 100%; height: 100%; }
+  #hud { position: absolute; inset: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-top: 2px solid var(--accent); }
+  .bar { height: 6px; background: #252c33; margin-top: 4px; } .bar i { display: block; height: 100%; width: 0; background: #fff; }
+  .bar.thin { height: 3px; }
+  #wave { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); padding: 4px 16px; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; }
+  #squad { position: absolute; top: 8px; left: 8px; width: 156px; padding: 4px 10px 8px; font-size: 12px; font-weight: 700; }
+  #squad div > span { display: block; margin-top: 3px; } #squad .bar { margin-top: 2px; } #squad .out { color: var(--dim); }
+  #radar { position: absolute; top: 8px; right: 8px; width: 132px; height: 132px; }
+  #vit { position: absolute; left: 8px; bottom: 8px; width: 210px; padding: 6px 12px 10px; }
+  #vit b { font-size: 30px; font-weight: 800; line-height: 1; } #vit .bar i { background: #e8ecef; } #vit .thin i { background: #9fb8c8; } #vit .thin i.ex { background: #a05a3a; }
+  #vit.low b { color: #ff6b55; } #vit.low .bar:not(.thin) i { background: #ff6b55; }
+  #wpn { position: absolute; right: 8px; bottom: 8px; width: 180px; padding: 6px 12px 8px; text-align: right; }
+  #wpn .nm { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); }
+  #wpn b { font-size: 36px; font-weight: 800; line-height: 1.05; } #wpn span { color: var(--dim); font-weight: 600; margin-left: 6px; }
+  #wpn.low b { color: var(--accent); } #wpn .bar i { background: var(--accent); }
+  #cross { position: absolute; left: 50%; top: 50%; --gap: 5px; }
+  #cross i { position: absolute; background: #fff; box-shadow: 0 0 2px #000; }
+  #cross i:nth-child(1) { width: 2px; height: 8px; left: -1px; bottom: var(--gap); } #cross i:nth-child(2) { width: 2px; height: 8px; left: -1px; top: var(--gap); }
+  #cross i:nth-child(3) { width: 8px; height: 2px; top: -1px; right: var(--gap); } #cross i:nth-child(4) { width: 8px; height: 2px; top: -1px; left: var(--gap); }
+  #cross s { position: absolute; width: 2px; height: 2px; left: -1px; top: -1px; background: #fff; box-shadow: 0 0 2px #000; }
+  #cross.blocked i { background: #ff6b55; opacity: .7; }
+  #mark { position: absolute; width: 22px; height: 22px; left: -11px; top: -11px; opacity: 0; }
+  #mark::before, #mark::after { content: ''; position: absolute; left: 10px; top: -2px; width: 2px; height: 26px; transform: rotate(45deg); background: linear-gradient(#fff 0 8px, transparent 8px 18px, #fff 18px); }
+  #mark::after { transform: rotate(-45deg); }
+  #mark.hit { opacity: 1; } #mark.kill { opacity: 1; transform: scale(1.4); filter: brightness(1) sepia(1) saturate(8) hue-rotate(-35deg); }
+  #hurt { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(170,20,10,.75) 100%); }
+  .dir { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
+  .dir::before { content: ''; position: absolute; left: -34px; top: -112px; width: 68px; height: 18px; background: #ff4a34; clip-path: polygon(0 100%, 50% 0, 100% 100%, 50% 55%); }
+  #down { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); padding: 6px 18px; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; display: none; } #down.on { display: block; }
+  #hint { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); padding: 5px 12px; font-size: 12px; white-space: nowrap; opacity: 0; transition: opacity .8s; } #hint.on { opacity: 1; }
+  #card { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(6,8,10,.6); z-index: 5; }
+  #card.on { display: flex; }
+  #card .box { padding: 14px 22px 18px; max-height: 100%; overflow: auto; touch-action: pan-y; min-width: 300px; }
+  #card h2 { margin: 0 0 8px; font-size: 16px; letter-spacing: 3px; text-transform: uppercase; }
+  #card table { border-collapse: collapse; font-size: 13px; width: 100%; } #card td { padding: 2px 0; border-bottom: 1px solid var(--line); } #card td:first-child { color: var(--accent); font-weight: 700; padding-right: 22px; }
+  #card .row { display: flex; gap: 10px; margin-top: 12px; align-items: center; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 2px; padding: 8px 18px; background: var(--accent); color: #1a1405; cursor: pointer; }
+  select { font: inherit; background: #11171c; color: #fff; border: 1px solid var(--line); padding: 6px; margin-left: auto; }
+  .touchonly { display: none; } body.touch .touchonly { display: table; } body.touch .keys { display: none; }
+  #touch { position: absolute; inset: 0; display: none; touch-action: none; } body.touch #touch { display: block; }
+  #touch button { position: absolute; border-radius: 50%; background: rgba(17,23,28,.6); color: #fff; border: 2px solid rgba(255,255,255,.35); padding: 0; font-size: 11px; letter-spacing: 1px; }
+  #touch button.on { border-color: var(--accent); background: rgba(240,180,60,.35); }
+  #tFire { width: 82px; height: 82px; right: 34px; bottom: 96px; } #tAim { width: 54px; height: 54px; right: 130px; bottom: 82px; }
+  #tReload { width: 54px; height: 54px; right: 24px; bottom: 192px; } #tPause { width: 36px; height: 36px; left: 178px; top: 8px; }
+  #stick { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); display: none; pointer-events: none; }
+  #stick.on { display: block; } #stick.run { border-color: var(--accent); } #stick i { position: absolute; left: 36px; top: 36px; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.4); }
+  #turn { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #0b0d10; z-index: 9; font-weight: 700; letter-spacing: 1px; }
+  @media (orientation: portrait) { body.touch #turn { display: flex; } }
+  body.touch #vit { width: 150px; } body.touch #vit b { font-size: 24px; } body.touch #wpn { width: 140px; right: auto; left: 166px; } body.touch #wpn b { font-size: 24px; }
+  body.touch #radar { width: 104px; height: 104px; } body.touch #hint { bottom: 24%; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game"></canvas>
+  <div id="touch"></div>
+  <div id="hud"></div>
+  <div id="card">
+    <div class="box panel">
+      <h2>Paused</h2>
+      <table class="keys">
+        <tr><td>W A S D</td><td>Move</td></tr>
+        <tr><td>Mouse</td><td>Look</td></tr>
+        <tr><td>Left button, F</td><td>Fire</td></tr>
+        <tr><td>Right button</td><td>Aim (hold)</td></tr>
+        <tr><td>Shift</td><td>Sprint</td></tr>
+        <tr><td>R</td><td>Reload</td></tr>
+        <tr><td>E</td><td>Revive</td></tr>
+        <tr><td>V</td><td>Swap shoulder</td></tr>
+        <tr><td>Esc, P</td><td>Pause</td></tr>
+      </table>
+      <table class="touchonly">
+        <tr><td>Left thumb</td><td>Move; to the edge to sprint</td></tr>
+        <tr><td>Right side</td><td>Drag to look</td></tr>
+        <tr><td>FIRE</td><td>Hold; drag to look</td></tr>
+        <tr><td>AIM</td><td>On / off</td></tr>
+      </table>
+      <div class="row">
+        <button id="resume" type="button">Resume</button>
+        <button id="restart" type="button">Restart</button>
+        <select id="quality" aria-label="Quality"><option value="auto">Quality: auto</option><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option></select>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="turn">Turn your phone</div>
+<!--app-->
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.module.js", "three/examples/": "../node_modules/three/examples/" } }</script>
+<script type="module">import { boot } from './game.js'; boot();</script>
+<!--/app-->
+</body>
+</html>
