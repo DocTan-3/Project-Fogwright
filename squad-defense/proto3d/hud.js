@@ -1,4 +1,5 @@
 // Live state only: health, ammo, stamina, wave, squad, radar, crosshair. DOM writes happen only on change.
+import { WEAPONS } from '../src/config.js';
 const RADAR_M = 40;
 export function createHud(root) {
   root.innerHTML = `
@@ -6,13 +7,13 @@ export function createHud(root) {
     <div id="squad" class="panel"></div>
     <canvas id="radar" width="264" height="264"></canvas>
     <div id="vit" class="panel"><b id="hp"></b><div class="bar"><i id="hpBar"></i></div><div class="bar thin"><i id="stBar"></i></div></div>
-    <div id="wpn" class="panel"><div class="nm">AR98 Vanguard</div><div><b id="mag"></b><span id="res"></span></div><div class="bar thin"><i id="rlBar"></i></div></div>
+    <div id="wpn" class="panel"><div class="nm" id="gun"></div><div><b id="mag"></b><span id="res"></span></div><div class="bar thin"><i id="rlBar"></i></div></div>
     <div id="cross"><i></i><i></i><i></i><i></i><s></s><u id="mark"></u></div>
     <div id="hurt"></div><div id="dirs"></div>
     <div id="down" class="panel"></div>
     <div id="hint" class="panel"></div>`;
   const $ = (id) => root.querySelector('#' + id);
-  const el = { wave: $('wave'), squad: $('squad'), radar: $('radar'), hp: $('hp'), hpBar: $('hpBar'), stBar: $('stBar'), mag: $('mag'), res: $('res'), rlBar: $('rlBar'), cross: $('cross'), mark: $('mark'), hurt: $('hurt'), dirs: $('dirs'), down: $('down'), hint: $('hint'), wpn: $('wpn') };
+  const el = { wave: $('wave'), gun: $('gun'), squad: $('squad'), radar: $('radar'), hp: $('hp'), hpBar: $('hpBar'), stBar: $('stBar'), mag: $('mag'), res: $('res'), rlBar: $('rlBar'), cross: $('cross'), mark: $('mark'), hurt: $('hurt'), dirs: $('dirs'), down: $('down'), hint: $('hint'), wpn: $('wpn') };
   const last = new Map();
   const set = (key, v, fn) => { if (last.get(key) !== v) { last.set(key, v); fn(v); } };
   const text = (key, node, v) => set(key, v, (s) => { node.textContent = s; });
@@ -33,7 +34,9 @@ export function createHud(root) {
     },
     blocked(v) { set('blocked', v, (b) => el.cross.classList.toggle('blocked', b)); },
     update(dt, { state, me, players, yaw, wave, breather, downLeft, spread }) {
-      const gun = me.guns[0];
+      const gun = me.guns[me.slot], w = WEAPONS[gun.id];
+      text('gun', el.gun, w.name);
+      set('melee', !!w.melee, (v) => { el.wpn.classList.toggle('melee', v); el.cross.classList.toggle('melee', v); });
       text('hp', el.hp, String(Math.max(0, Math.ceil(me.hp))));
       width('hpw', el.hpBar, Math.max(0, me.hp / me.maxHp));
       set('low', me.hp < me.maxHp * 0.35, (v) => el.hpBar.parentElement.parentElement.classList.toggle('low', v));
@@ -41,8 +44,8 @@ export function createHud(root) {
       set('ex', !!me.exhausted, (v) => el.stBar.classList.toggle('ex', v));
       text('mag', el.mag, String(gun.mag));
       text('res', el.res, `/ ${gun.reserve}`);
-      set('empty', gun.mag <= 6, (v) => el.wpn.classList.toggle('low', v));
-      width('rl', el.rlBar, gun.reloadLeft > 0 ? 1 - gun.reloadLeft / 36 : 0);
+      set('empty', !w.melee && gun.mag <= 6, (v) => el.wpn.classList.toggle('low', v));
+      width('rl', el.rlBar, gun.reloadLeft > 0 ? 1 - gun.reloadLeft / w.reload : 0);
       text('wave', el.wave, wave ? `Wave ${wave}${breather > 0 ? `  ·  next in ${Math.ceil(breather)}` : ''}` : `Wave 1 in ${Math.ceil(breather)}`);
       let sq = '';
       for (const p of players) if (p !== me) sq += `${p.name}|${Math.max(0, Math.ceil((p.hp / p.maxHp) * 100))}|${p.alive ? 1 : 0};`;

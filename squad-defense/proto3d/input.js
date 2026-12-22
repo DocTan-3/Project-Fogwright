@@ -35,7 +35,7 @@ export function resolveAim(player, yaw, hit, bug = null) {
 
 export function createInput(canvas, rig, handlers) {
   const keys = new Set();
-  const api = { keys, fire: false, aim: false, reload: false, interact: false, dragMode: false, locked: false };
+  const api = { keys, fire: false, aim: false, reload: false, interact: false, slot: null, swap: false, click: false, dragMode: false, locked: false };
   let drag = null, lockTimer = 0, everLocked = false;
   const look = (dx, dy) => {
     const k = AIM.lookSpeed * (1 - (1 - AIM.aimLookScale) * rig.aim);
@@ -55,7 +55,7 @@ export function createInput(canvas, rig, handlers) {
     lockTimer = setTimeout(() => { if (!api.locked) useDrag(); }, 600); // a sandboxed frame can fail silently
   };
   api.lock = lock;
-  api.release = () => { api.fire = api.aim = false; keys.clear(); drag = null; };
+  api.release = () => { api.fire = api.aim = api.click = false; keys.clear(); drag = null; };
   api.unlock = () => { try { if (document.pointerLockElement) document.exitPointerLock(); } catch { /* not allowed here */ } };
   document.addEventListener('pointerlockchange', () => {
     const was = api.locked;
@@ -71,7 +71,7 @@ export function createInput(canvas, rig, handlers) {
     if (handlers.isPaused()) return;
     if (!api.locked && !api.dragMode) { lock(); return; }
     if (e.button === 2) api.aim = true;
-    if (api.locked) { if (e.button === 0) api.fire = true; return; }
+    if (api.locked) { if (e.button === 0) api.fire = api.click = true; return; }
     if (!drag) {
       // drag mode: move = look; holding still fires (and you can keep dragging while it does)
       drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, button: e.button, moved: false, timer: 0 };
@@ -89,7 +89,7 @@ export function createInput(canvas, rig, handlers) {
   addEventListener('mouseup', (e) => {
     if (e.button === 0) api.fire = false;
     if (e.button === 2) api.aim = false;
-    if (drag && e.button === drag.button) { clearTimeout(drag.timer); drag = null; }
+    if (drag && e.button === drag.button) { clearTimeout(drag.timer); if (e.button === 0 && !drag.moved) api.click = true; drag = null; }
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('keydown', (e) => {
@@ -99,9 +99,13 @@ export function createInput(canvas, rig, handlers) {
     keys.add(e.code);
     if (e.repeat) return;
     if (e.code === 'KeyR') api.reload = true;
+    if (e.code === 'Digit1' || e.code === 'Digit2') api.slot = Number(e.code[5]) - 1;
+    if (e.code === 'KeyF') api.click = true;
     if (e.code === 'KeyE') api.interact = true;
     if (e.code === 'KeyV') rig.side = -rig.side;
   });
+  let wheelAt = 0; // one notch, one switch, however many events the wheel sends
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (handlers.isPaused() || !e.deltaY) return; if (e.timeStamp - wheelAt > 180) api.swap = true; wheelAt = e.timeStamp; }, { passive: false });
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('blur', () => api.release());
   return api;

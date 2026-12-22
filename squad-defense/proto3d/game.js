@@ -11,6 +11,7 @@ import { buildTerrain } from './models/terrain3d.js';
 import { buildProps } from './models/props3d.js';
 import { createSoldier } from './models/soldier3d.js';
 import { createBug, BUG_TYPES, BUG_SIZE } from './models/bugs3d.js';
+import { SWING } from './models/melee3d.js';
 import { CAMERA, createRig, updateRig, clampPitch, basis, soldierOpacity, rayCylinder, marchRay } from './camera.js';
 import { createInput, moveFromStick, stickFromKeys, resolveAim } from './input.js';
 import { createTouch, wantTouch } from './touch.js';
@@ -30,7 +31,9 @@ export const PROTO_TUNING = {
   corpseSeconds: 12, corpseCap: 20,
   // how far a bug's middle stays from a soldier: the reach of its jaws, blades or horns (the sim lets bodies overlap)
   standoff: { skitter: 0.75, warrior: 1.2, spitter: 0.95, ravager: 1.9 },
+  drawTicks: 5, // changing weapons takes this long before the new one can be used
 };
+export const PRIMARIES = ['assault_rifle', 'hammer']; // what the pause card offers
 const DT = 1 / TICK_RATE;
 
 // ---- Scenario (no DOM, no three) ----------------------------------------------------------------------------------
@@ -67,10 +70,10 @@ function openSpot(map) {
 export function createScenario(opts = {}) {
   const T = PROTO_TUNING;
   Object.assign(WEAPONS.assault_rifle, { range: T.arRange, spread: T.arSpread, view: T.squadView.slice() });
-  const loadout = () => ({ primary: 'assault_rifle', items: [], stratagems: [], backpack: 'none' });
+  const loadout = (i) => ({ primary: 'assault_rifle', ...(i === 0 && { primary: opts.primary ?? 'assault_rifle', secondary: 'saber' }), items: [], stratagems: [], backpack: 'none' });
   const state = createMission({
     mode: 'op', seed: opts.seed ?? T.seed, mapW: T.mapW, mapH: T.mapH, biomes: 1, pods: false,
-    players: ['You', 'Hawk', 'Moss', 'Rook'].map((name, i) => ({ name, bot: i > 0, personality: i > 0 ? 'steady' : null, loadout: loadout() })),
+    players: ['You', 'Hawk', 'Moss', 'Rook'].map((name, i) => ({ name, bot: i > 0, personality: i > 0 ? 'steady' : null, loadout: loadout(i) })),
   });
   // Keep only what has a finished 3D model: soldiers, the four bugs, terrain, map props and ruin walls.
   const map = state.map;
@@ -103,6 +106,7 @@ export function createScenario(opts = {}) {
     respawnLeft: (p) => Math.max(0, T.respawnSeconds - (state.tick - p.downAt) * DT),
   };
 
+  const stash = {}; // primaries the human has put away
   const centre = () => {
     if (human.alive) return human;
     return state.players.find((p) => p.alive) ?? human;
@@ -173,7 +177,7 @@ export function createScenario(opts = {}) {
     if (!state.enemies.length || (state.enemies.length <= 3 && state.tick - sc.lastSpawnTick > TICK_RATE * 60)) {
       sc.breather = T.breatherSeconds;
       for (const p of state.players) {
-        p.guns[0].reserve = WEAPONS.assault_rifle.reserve;
+        for (const g of p === human ? [p.guns[0], ...Object.values(stash)] : [p.guns[0]]) g.reserve = WEAPONS[g.id].reserve;
         if (p.alive) p.hp = Math.min(p.maxHp, p.hp + T.waveHeal);
       }
     }
@@ -184,12 +188,47 @@ export function createScenario(opts = {}) {
     let x = mate ? mate.x : start.x, y = mate ? mate.y : start.y;
     for (const [ox, oy] of [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]) if (!solidAt(map, x + ox, y + oy) && !solidAt(map, x + ox * 0.6, y + oy * 0.6)) { x += ox; y += oy; break; }
     p.x = x; p.y = y; p.hp = p.maxHp; p.alive = true; p.gibbed = false; p.reviving = 0; p._px = x; p._py = y;
-    const g = p.guns[0]; g.mag = WEAPONS.assault_rifle.mag; g.reserve = WEAPONS.assault_rifle.reserve; g.reloadLeft = 0;
+    const g = p.guns[0], w = WEAPONS[g.id]; g.mag = w.mag; g.reserve = w.reserve; g.reloadLeft = 0;
     state.events.push({ type: 'proto_respawn', id: p.id, x, y });
   }
 
+  // Melee: the sim deals a melee weapon's damage on the tick of the click. Here the click starts the swing and the sim
+  // is told to strike on the tick the blade gets there. The full cycle is still the weapon's own rate.
+  sc.swing = null; sc.drawnAt = -99;
+  let wantSlot = null, wantSwing = false;
+  function meleeInput(inp) {
+    const out = { ...inp }, now = state.tick + 1; // the tick this input belongs to
+    if (!human.alive) { sc.swing = null; wantSlot = null; wantSwing = false; return out; }
+    if (inp.slot !== undefined) wantSlot = inp.slot;
+    delete out.slot;
+    if (sc.swing && now > sc.swing.start + sc.swing.hit && wantSlot !== null) sc.swing = null; // past the blow, a switch may cut the recovery short
+    if (sc.swing && now >= sc.swing.start + sc.swing.len) sc.swing = null;
+    if (!sc.swing && wantSlot !== null) {
+      if (wantSlot !== human.slot && human.guns[wantSlot]) { out.slot = wantSlot; out.fire = false; sc.drawnAt = now; human.guns[wantSlot].cd = Math.max(human.guns[wantSlot].cd, T.drawTicks); wantSwing = false; }
+      wantSlot = null;
+    }
+    const g = human.guns[out.slot ?? human.slot], w = WEAPONS[g.id];
+    if (!w.melee) return out;
+    const late = sc.swing && now > sc.swing.start + sc.swing.hit;
+    if (inp.fire && (!sc.swing || late)) wantSwing = true; // a click during the recovery is kept for the next swing
+    out.fire = out.reload = false;
+    if (!sc.swing && wantSwing && now >= sc.drawnAt + T.drawTicks) { const kind = g.id, len = w.rate; sc.swing = { kind, start: now, len, hit: Math.round(len * SWING[kind].hit) }; wantSwing = false; }
+    if (sc.swing) { const t = now - sc.swing.start; if (t === sc.swing.hit) { out.fire = true; g.cd = 0; } }
+    return out;
+  }
+  // a different primary from the pause card; the one put away keeps its rounds
+  sc.setPrimary = (id) => {
+    const old = human.guns[0], w = WEAPONS[id];
+    if (old.id === id) return;
+    stash[old.id] = old; old.reloadLeft = 0;
+    human.guns[0] = stash[id] ?? { id, mag: w.mag, reserve: w.reserve, cd: 0, reloadLeft: 0, burstLeft: 0 };
+    human.slot = 0; sc.swing = null; wantSlot = null; wantSwing = false; sc.drawnAt = state.tick;
+    human.guns[0].cd = Math.max(human.guns[0].cd, T.drawTicks);
+  };
+
   // one 20 Hz tick; `inp` is the human's input object
   sc.step = (inp = {}) => {
+    inp = meleeInput(inp);
     const inputs = sc.inputs = { [human.id]: inp };
     for (const p of state.players) {
       if (!p.bot) continue;
@@ -205,6 +244,7 @@ export function createScenario(opts = {}) {
     step(state, inputs);
     delete list.push;
     contact();
+    if (sc.swing && state.tick === sc.swing.start + sc.swing.hit - 2) state.events.push({ type: 'proto_whoosh', id: human.id, kind: sc.swing.kind });
     state.pickups.length = 0; // loot has no model here
     if (state.result) { state.result = null; delete state.endReason; state.events = state.events.filter((e) => e.type !== 'end'); }
     for (const p of state.players) if (!p.alive && sc.respawnLeft(p) <= 0) respawn(p);
@@ -265,7 +305,7 @@ export function boot() {
   setupReflections(renderer, scene);
 
   let sc, state, me;
-  let terrain, props, obstacles, baseMap = null;
+  let terrain, props, obstacles, baseMap = null, primary = 'assault_rifle';
   const rig = createRig();
   const hud = createHud($('hud'));
   const sound = createSound();
@@ -305,6 +345,8 @@ export function boot() {
   window.visualViewport?.addEventListener('resize', resize);
   $('quality').onchange = (e) => { qualityMode = e.target.value; if (qualityMode !== 'auto') applyQuality(Number(qualityMode)); };
   $('resume').onclick = () => { setPaused(false); if (!touchMode) input.lock(); };
+  $('primary').innerHTML = PRIMARIES.map((id) => `<option value="${id}">${WEAPONS[id].name}</option>`).join('');
+  $('primary').onchange = (e) => { primary = e.target.value; sc.setPrimary(primary); };
   $('restart').onclick = () => { restart(); setPaused(false); if (!touchMode) input.lock(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden && !paused && !held) setPaused(true); });
 
@@ -348,7 +390,7 @@ export function boot() {
     corpses.length = 0;
     for (const t of tracked) t.s = null;
     fx.clear(); hud.reset();
-    sc = createScenario({ seed }); state = sc.state; me = sc.human;
+    sc = createScenario({ seed, primary }); state = sc.state; me = sc.human;
     // the map is the same every time, but walls may have fallen
     const walls = state.map.tiles.join('');
     if (baseMap !== walls) { baseMap = walls; buildWorld(); } else if (terrain.dirtyWalls) { buildWorld(); }
@@ -385,7 +427,8 @@ export function boot() {
   function syncCamera(dt, alpha) {
     feet.set(lerp(me._px ?? me.x, me.x, alpha), 0, lerp(me._py ?? me.y, me.y, alpha));
     feet.y = terrain.heightAt(feet.x, feet.z);
-    const aiming = aimForced ?? (input.aim || !!touch?.aim);
+    const melee = !!WEAPONS[me.guns[me.slot].id].melee, aiming = !melee && (aimForced ?? (input.aim || !!touch?.aim));
+    rig.wideTo = melee ? 1 : 0;
     updateRig(rig, feet, aiming && me.alive, dt, blocked);
     camera.position.set(rig.x, rig.y, rig.z);
     const b = basis(rig.yaw, rig.pitch + rig.kick);
@@ -417,7 +460,7 @@ export function boot() {
     const dx = to.x - me.x, dy = to.y - me.y, d = Math.hypot(dx, dy), lvl = shotLevel(state, me.x, me.y, to.x, to.y).lvl;
     let stop = false;
     for (let s = 0.4; s < d - 2.2 && !stop; s += 0.25) stop = blocksShotAt(state.map, me.x + (dx / d) * s, me.y + (dy / d) * s, lvl);
-    hud.blocked(stop);
+    hud.blocked(stop && !WEAPONS[me.guns[me.slot].id].melee);
   }
 
   // ---- one sim tick ------------------------------------------------------------------------------------------------
@@ -426,8 +469,9 @@ export function boot() {
     let run = input.keys.has('ShiftLeft') || input.keys.has('ShiftRight');
     if (touch && (touch.sx || touch.sy)) { sx = touch.sx; sy = touch.sy; run = touch.run; }
     const { mx, my } = moveFromStick(sx, sy, rig.yaw);
-    const inp = { mx, my, run, ax: aim.ax, ay: aim.ay, fire: fireForced || input.fire || input.keys.has('KeyF') || !!touch?.fire, reload: input.reload || !!touch?.reload, interact: input.interact };
-    input.reload = input.interact = false; if (touch) touch.reload = false;
+    const inp = { mx, my, run, ax: aim.ax, ay: aim.ay, fire: fireForced || input.fire || input.click || !!touch?.click || input.keys.has('KeyF') || !!touch?.fire, reload: input.reload || !!touch?.reload, interact: input.interact };
+    if (input.slot !== null) inp.slot = input.slot; else if (input.swap || touch?.swap) inp.slot = me.slot === 0 ? 1 : 0;
+    input.reload = input.interact = input.swap = input.click = false; input.slot = null; if (touch) touch.reload = touch.swap = touch.click = false;
     return inp;
   }
 
@@ -494,8 +538,15 @@ export function boot() {
       } else if (t.done) fx.acidSplash(t.x, y, t.z);
     }
     // events
+    const blow = events.find((e) => e.type === 'shot' && e.id === me.id && WEAPONS[e.kind].melee); // your weapon lands this tick
+    let struck = 0, killed = false;
     for (const e of events) {
-      if (e.type === 'shot') {
+      if (e.type === 'proto_whoosh') sound.whoosh(e.kind === 'hammer' ? 1 : 0);
+      else if (e === blow) {
+        const heavy = e.kind === 'hammer', x = me.x + me.fx * 1.35, z = me.y + me.fy * 1.35, y = terrain.heightAt(x, z);
+        if (heavy) { fx.dust(x, y, z, struck ? 8 : 14); rig.kick = Math.min(0.05, rig.kick + 0.035); } else if (struck) rig.kick = Math.min(0.03, rig.kick + 0.012);
+        if (struck || heavy) sound.thud(heavy ? 1 : 0, struck ? 1 : 0.6);
+      } else if (e.type === 'shot') {
         const p = state.players[e.id - 1], v = soldiers[e.id - 1];
         v.s.fire(); v.s.root.updateMatrixWorld(true);
         const mz = v.s.muzzle.getWorldPosition(TMP);
@@ -508,6 +559,10 @@ export function boot() {
       } else if (e.type === 'hit' || e.type === 'kill') {
         const v = bugViews.get(e.id), s = BUG_SIZE[e.enemy];
         const by = (v ? v.y : terrain.heightAt(e.x, e.y)) + s.h * 0.55;
+        if (blow && Math.hypot(e.x - me.x, e.y - me.y) < WEAPONS[blow.kind].melee.range + 1.4) { // close enough to be yours
+          struck++; killed ||= e.type === 'kill'; hud.hit(killed);
+          fx.spark(e.x - e.dx * 0.2, by, e.y - e.dy * 0.2, -e.dx, -e.dy);
+        }
         fx.blood(e.x - e.dx * e.max * 0, by, e.y, e.dx, e.dy, e.type === 'kill');
         const [loud, pan] = hear(e.x, e.y, 34), rate = e.enemy === 'ravager' ? 0.75 : e.enemy === 'skitter' ? 1.15 : 1;
         if (e.type === 'kill') {
@@ -579,11 +634,13 @@ export function boot() {
       const s = Math.sin(v.rot), c = Math.cos(v.rot);
       v.vz = wx * s + wz * c; v.vx = wx * c - wz * s; // exact, so planted feet hold still; the model does its own smoothing
       setSlope(pose, x, z, s, c);
-      const g = p.guns[0], inp = sc.inputs[p.id];
+      const g = p.guns[p.slot], w = WEAPONS[g.id], inp = sc.inputs[p.id], sg = mine ? sc.swing : null;
       pose.vx = v.vx; pose.vz = v.vz; pose.dead = !p.alive; pose.running = p.running;
       pose.pitch = mine ? clampPitch(bodyAim.pitch) : 0;
-      pose.aiming = mine ? rig.aim > 0.4 || !!inp?.fire : !!inp?.fire;
-      pose.reload = g.reloadLeft > 0 ? 1 - g.reloadLeft / WEAPONS.assault_rifle.reload : null;
+      pose.melee = w.melee ? g.id : null; pose.rifle = !WEAPONS[p.guns[0].id].melee;
+      pose.swing = sg && p.alive ? Math.min(1, Math.max(0, (state.tick - sg.start + alpha) / sg.len)) : null;
+      pose.aiming = !w.melee && (mine ? rig.aim > 0.4 || !!inp?.fire : !!inp?.fire);
+      pose.reload = g.reloadLeft > 0 ? 1 - g.reloadLeft / w.reload : null;
       v.s.update(dt, pose);
       if (mine) {
         const op = soldierOpacity(rig.headDist);

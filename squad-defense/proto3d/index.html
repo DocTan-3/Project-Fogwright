@@ -26,12 +26,14 @@
   #wpn .nm { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); }
   #wpn b { font-size: 36px; font-weight: 800; line-height: 1.05; } #wpn span { color: var(--dim); font-weight: 600; margin-left: 6px; }
   #wpn.low b { color: var(--accent); } #wpn .bar i { background: var(--accent); }
+  #wpn.melee div:not(.nm) { display: none; }
   #cross { position: absolute; left: 50%; top: 50%; --gap: 5px; }
   #cross i { position: absolute; background: #fff; box-shadow: 0 0 2px #000; }
   #cross i:nth-child(1) { width: 2px; height: 8px; left: -1px; bottom: var(--gap); } #cross i:nth-child(2) { width: 2px; height: 8px; left: -1px; top: var(--gap); }
   #cross i:nth-child(3) { width: 8px; height: 2px; top: -1px; right: var(--gap); } #cross i:nth-child(4) { width: 8px; height: 2px; top: -1px; left: var(--gap); }
   #cross s { position: absolute; width: 2px; height: 2px; left: -1px; top: -1px; background: #fff; box-shadow: 0 0 2px #000; }
   #cross.blocked i { background: #ff6b55; opacity: .7; }
+  #cross.melee i { display: none; } #cross.melee s { width: 5px; height: 5px; left: -2.5px; top: -2.5px; border-radius: 50%; }
   #mark { position: absolute; width: 22px; height: 22px; left: -11px; top: -11px; opacity: 0; }
   #mark::before, #mark::after { content: ''; position: absolute; left: 10px; top: -2px; width: 2px; height: 26px; transform: rotate(45deg); background: linear-gradient(#fff 0 8px, transparent 8px 18px, #fff 18px); }
   #mark::after { transform: rotate(-45deg); }
@@ -54,7 +56,7 @@
   #touch button { position: absolute; border-radius: 50%; background: rgba(17,23,28,.6); color: #fff; border: 2px solid rgba(255,255,255,.35); padding: 0; font-size: 11px; letter-spacing: 1px; }
   #touch button.on { border-color: var(--accent); background: rgba(240,180,60,.35); }
   #tFire { width: 82px; height: 82px; right: 34px; bottom: 96px; } #tAim { width: 54px; height: 54px; right: 130px; bottom: 82px; }
-  #tReload { width: 54px; height: 54px; right: 24px; bottom: 192px; } #tPause { width: 36px; height: 36px; left: 178px; top: 8px; }
+  #tReload { width: 54px; height: 54px; right: 24px; bottom: 192px; } #tSwap { width: 54px; height: 54px; right: 100px; bottom: 192px; } #tPause { width: 36px; height: 36px; left: 178px; top: 8px; }
   #stick { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); display: none; pointer-events: none; }
   #stick.on { display: block; } #stick.run { border-color: var(--accent); } #stick i { position: absolute; left: 36px; top: 36px; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.4); }
   #turn { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #0b0d10; z-index: 9; font-weight: 700; letter-spacing: 1px; }
@@ -74,7 +76,8 @@
       <table class="keys">
         <tr><td>W A S D</td><td>Move</td></tr>
         <tr><td>Mouse</td><td>Look</td></tr>
-        <tr><td>Left button, F</td><td>Fire</td></tr>
+        <tr><td>Left button, F</td><td>Fire, swing</td></tr>
+        <tr><td>1, 2, wheel</td><td>Primary, secondary</td></tr>
         <tr><td>Right button</td><td>Aim (hold)</td></tr>
         <tr><td>Shift</td><td>Sprint</td></tr>
         <tr><td>R</td><td>Reload</td></tr>
@@ -87,7 +90,9 @@
         <tr><td>Right side</td><td>Drag to look</td></tr>
         <tr><td>FIRE</td><td>Hold; drag to look</td></tr>
         <tr><td>AIM</td><td>On / off</td></tr>
+        <tr><td>SWAP</td><td>Primary / secondary</td></tr>
       </table>
+      <div class="row"><label for="primary">Primary</label><select id="primary"></select></div>
       <div class="row">
         <button id="resume" type="button">Resume</button>
         <button id="restart" type="button">Restart</button>

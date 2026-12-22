@@ -15,9 +15,9 @@ export function stickVector(dx, dy, travel = STICK.travel) {
 }
 
 export function createTouch(root, look, handlers) {
-  const api = { sx: 0, sy: 0, run: false, fire: false, aim: false, reload: false, release() {} };
+  const api = { sx: 0, sy: 0, run: false, fire: false, aim: false, reload: false, swap: false, click: false, release() {} };
   document.body.classList.add('touch');
-  root.innerHTML = '<div id="stick"><i></i></div><button id="tFire" type="button">FIRE</button><button id="tAim" type="button">AIM</button><button id="tReload" type="button">RELOAD</button><button id="tPause" type="button">II</button>';
+  root.innerHTML = '<div id="stick"><i></i></div><button id="tFire" type="button">FIRE</button><button id="tAim" type="button">AIM</button><button id="tReload" type="button">RELOAD</button><button id="tSwap" type="button">SWAP</button><button id="tPause" type="button">II</button>';
   const $ = (id) => root.querySelector(id), stick = $('#stick'), knob = stick.firstElementChild;
   const fingers = new Map(); // pointerId -> { kind, x, y, ox, oy }
   const endStick = () => { api.sx = api.sy = 0; api.run = false; stick.classList.remove('on', 'run'); };
@@ -27,12 +27,13 @@ export function createTouch(root, look, handlers) {
     const id = e.target.id;
     if (id === 'tPause') { handlers.togglePause(); return; }
     if (id === 'tAim') { api.aim = !api.aim; e.target.classList.toggle('on', api.aim); return; }
+    if (id === 'tSwap') { api.swap = true; return; }
     if (id === 'tReload') { api.reload = true; return; }
     const kind = id === 'tFire' ? 'fire' : e.clientX < root.clientWidth * 0.45 ? 'move' : 'look';
     if (kind !== 'look' && [...fingers.values()].some((f) => f.kind === kind)) return;
     try { root.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
     fingers.set(e.pointerId, { kind, x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY });
-    if (kind === 'fire') { api.fire = true; $('#tFire').classList.add('on'); }
+    if (kind === 'fire') { api.fire = api.click = true; $('#tFire').classList.add('on'); }
     if (kind === 'move') { stick.style.left = `${e.clientX}px`; stick.style.top = `${e.clientY}px`; stick.classList.add('on'); knob.style.transform = ''; }
   });
   root.addEventListener('pointermove', (e) => {

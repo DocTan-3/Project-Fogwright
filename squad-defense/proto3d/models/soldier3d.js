@@ -153,7 +153,7 @@ export function createSoldier({ trim = '#b23a2c', slots = [null, null, null, nul
   slots.slice(0, 5).forEach((r, i, l) => { const c = r && (RING[r] ?? r); const mat = c ? (mt.lens[c] ??= new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(0.35), emissive: c, emissiveIntensity: 0.85, roughness: 0.3 })) : mt.dark; head.add(new THREE.Mesh((g[`lens${i}/${l.length}`] ??= g.lens(i, l.length)), mat)); });
   const rifle = createRifle(), gun = rifle.root; body.add(gun); const rh = piece('rh', gun), lh = piece('lh', gun), cR = piece('cuff'), cL = piece('cuff');
   const wR0 = V().set(-0.032, -0.02, -0.105), wL0 = V().set(0.047, 0.014, 0.205);
-  const s = { t: Math.random() * 9, vx: 0, vz: 0, ax: 0, az: 0, run: 0, aim: 0, hold: 0, dead: 0, kick: 0, hip: 0, back: false, yaw: null, over: 0, ready: 0, turn: 0, stp: 0, mid: 0 };
+  const s = { t: Math.random() * 9, vx: 0, vz: 0, ax: 0, az: 0, run: 0, aim: 0, hold: 0, dead: 0, kick: 0, hip: 0, back: false, yaw: null, over: 0, ready: 0, turn: 0, stp: 0, mid: 0, held: null, draw: 0 };
   const gait = createGait([0, 0.5]); gait.phase = Math.random();
   const sL = V(), sR = V(), hL = V(), hR = V(), fL = V(), fR = V(), wL = V(), wR = V(), el = V(), pole = V(), qc = Qn(), qe = new THREE.Euler(), q2 = Qn(), qb = Qn(), tmp = V(), hipAt = V();
   root.userData.soldier = s; let blade = null; const sw = swingState(); // melee weapon in hand, built the first time one is drawn
@@ -172,7 +172,7 @@ export function createSoldier({ trim = '#b23a2c', slots = [null, null, null, nul
     out.set(f.x, 0.1 + y + gx * f.x + gz * f.z, f.z); out.pitch = pitch; out.yaw = f.yaw;
   }
   function update(dt, pose = {}) {
-    const { vx = 0, vz = 0, pitch = 0, aiming = false, running = false, reload = null, dead = false, slopeX = 0, slopeZ = 0, melee = null, swing = null } = pose, e = (r) => 1 - Math.exp(-r * dt);
+    const { vx = 0, vz = 0, pitch = 0, aiming = false, running = false, reload = null, dead = false, slopeX = 0, slopeZ = 0, melee = null, swing = null, rifle: owned = true } = pose, e = (r) => 1 - Math.exp(-r * dt);
     const ry = root.rotation.y, dyaw = s.yaw == null ? 0 : wrap(ry - s.yaw); s.yaw = ry;
     s.swing = swing ?? 0; s.t += dt; const ovx = s.vx, ovz = s.vz; s.vx += (vx - s.vx) * e(16); s.vz += (vz - s.vz) * e(16);
     if (dt > 0) { s.ax += (Math.max(-12, Math.min(12, (s.vx - ovx) / dt)) - s.ax) * e(7); s.az += (Math.max(-12, Math.min(12, (s.vz - ovz) / dt)) - s.az) * e(7); }
@@ -181,7 +181,8 @@ export function createSoldier({ trim = '#b23a2c', slots = [null, null, null, nul
     s.run += ((running && sp > 1 && reload == null && !dead ? 1 : 0) - s.run) * e(8); s.aim += ((aiming ? 1 : 0) - s.aim) * e(11); s.kick *= Math.exp(-15 * dt); s.ready += ((up || reload != null ? 0 : 0.45 + 0.55 * w) - s.ready) * e(up ? 18 : 5);
     s.dead = dead ? s.dead + dt : 0;
     if (melee && blade?.kind !== melee) { if (blade) body.remove(blade.root, blade.trail, blade.left); blade = createMelee(melee); body.add(blade.root, blade.trail, blade.left); }
-    const mel = melee ? 1 : 0; if (blade) blade.root.visible = blade.left.visible = !!mel; if (mel) swingAt(melee, swing ?? 0, sw); rh.visible = lh.visible = !mel;
+    if (s.held !== melee) { s.held = melee; s.draw = dt > 0 && !dead ? 1 : 0; } s.draw = Math.max(0, s.draw - dt / 0.28); // a change of weapon: the new one comes over the right shoulder
+    const mel = melee ? 1 : 0; if (blade) blade.root.visible = blade.left.visible = !!mel; if (mel) swingAt(melee, swing ?? 0, sw); rh.visible = lh.visible = !mel; gun.visible = owned; // no rifle on the back of someone who left it behind
     // legs run where the body is going: hips turn toward the movement, or straight away from it when backing up
     const ang = Math.atan2(s.vx, s.vz); if (sp > 0.4) s.back = Math.abs(ang) > (s.back ? 1.65 : 1.95);
     const go = s.back ? wrap(ang + PI) : ang, hipTo = -0.28 * (1 - w) + go * 0.78 * w;
@@ -212,6 +213,7 @@ export function createSoldier({ trim = '#b23a2c', slots = [null, null, null, nul
     tmp.set(-0.105, 0.302 + 0.045 * s.aim, 0.36).applyAxisAngle(v1.set(1, 0, 0), -gp * 0.95); // swings about the shoulder line
     gun.position.set(tmp.x * (1 - X) + -0.13 * X + sway, chest.position.y + 0.03 + tmp.y * (1 - X) + 0.12 * X - s.bob * 0.35 - rl * 0.02, chest.position.z + tmp.z * (1 - X) + (0.27 - 0.05 * slack) * X - s.kick * 0.03);
     gun.rotation.set(-gp * (1 - X) + (0.42 - 0.34 * fall) * X - s.kick * 0.035 - rl * 0.3, (0.95 + 0.4 * fall) * X + rl * 0.12 - step * 0.05 * R, rl * 0.4 + 0.15 * X, 'YXZ');
+    if (!mel && s.draw > 0) { const k = smooth(s.draw); gun.position.lerp(tmp.set(-0.24, chest.position.y + 0.34, 0.14), k); gun.quaternion.slerp(q2.setFromEuler(qe.set(-1.25, 0.25, 0, 'YXZ')), k); }
     // support hand: on the handguard, or working the magazine
     let ox = 0, oy = 0, oz = 0; rifle.mag.visible = true; rifle.mag.position.set(0, 0, 0); rifle.mag.rotation.set(0, 0, 0);
     if (reload != null) {
@@ -239,14 +241,17 @@ export function createSoldier({ trim = '#b23a2c', slots = [null, null, null, nul
   }
   // melee: the weapon follows its swing path and both arms are solved back from the hands, as with the rifle
   function meleeArms() {
-    const two = blade.kind === 'hammer'; sw.p.x += chest.position.x; sw.p.y += s.bob; orient(blade.root, sw); blade.root.updateMatrix(); blade.sweep(s.swing);
-    blade.right.position.z = two ? Math.max(0.1, sw.off) : 0; wR.copy(blade.wrist); wR.z += blade.right.position.z; wR.applyMatrix4(blade.root.matrix);
-    if (two) { blade.left.position.copy(sw.p); blade.left.quaternion.copy(blade.root.quaternion); wL.copy(blade.wrist).applyMatrix4(blade.root.matrix); } else { // off hand: a closed fist held in front, thrown back as the cut goes through
-      tmp.set(0.2 + 0.1 * sw.off, 1.05 + 0.04 * sw.off + s.bob, 0.3 - 0.34 * sw.off); blade.left.position.copy(tmp); blade.left.quaternion.setFromEuler(qe.set(-1.2, 0.35, 0.3)); wL.copy(blade.wrist).applyQuaternion(blade.left.quaternion).add(tmp);
+    const two = blade.kind === 'hammer'; sw.p.x += chest.position.x; sw.p.y += s.bob; const k = smooth(s.draw); if (k > 0) { sw.p.lerp(tmp.set(-0.3, 1.5, 0.12), k); sw.d.lerp(v1.set(-0.15, 0.75, -0.65), k).normalize(); }
+    const limp = smooth(s.dead / 0.6); if (limp > 0) { sw.p.lerp(tmp.set(-0.5, chest.position.y + 0.12, -0.02), limp); sw.d.lerp(v1.set(-0.75, 0.6, -0.02), limp).normalize(); sw.e.lerp(v1.set(-0.6, -0.75, 0), limp); } // the arms fall open and the weapon lies flat
+    orient(blade.root, sw); blade.root.updateMatrix(); blade.sweep(s.swing);
+    blade.right.position.z = two ? Math.max(0.1, sw.off) * (1 - 0.6 * limp) : 0; wR.copy(blade.wrist); wR.z += blade.right.position.z; wR.applyMatrix4(blade.root.matrix);
+    if (two) { blade.left.position.copy(sw.p); blade.left.quaternion.copy(blade.root.quaternion); if (limp > 0) blade.left.position.lerp(tmp.set(0.52, chest.position.y + 0.16, -0.02), limp); wL.copy(blade.wrist).applyQuaternion(blade.left.quaternion).add(blade.left.position); } else { // off hand: a closed fist held in front, thrown back as the cut goes through
+      tmp.set(0.2 + 0.1 * sw.off, 1.05 + 0.04 * sw.off + s.bob, 0.3 - 0.34 * sw.off); tmp.lerp(v1.set(0.52, chest.position.y + 0.16, -0.02), limp); blade.left.position.copy(tmp); blade.left.quaternion.setFromEuler(qe.set(-1.2, 0.35, 0.3)); wL.copy(blade.wrist).applyQuaternion(blade.left.quaternion).add(tmp);
     }
     s.over = Math.max(solveArm('L', sL, wL, pole.set(0.6, -0.8, -0.2)), solveArm('R', sR, wR, pole.set(-0.75, -0.6, -0.35)));
     // the rifle rides on the back, muzzle down, beside the pack
     tmp.set(0.235, 0.17, -0.2).applyQuaternion(qc); gun.position.copy(chest.position).add(tmp); gun.quaternion.copy(qc).multiply(q2.setFromEuler(qe.set(PI / 2 + 0.04, 0.1, PI / 2, 'XYZ')));
+    if (k > 0) { gun.position.lerp(tmp.set(0.36, chest.position.y + 0.1, 0.25), k); gun.quaternion.slerp(q2.setFromEuler(qe.set(0.9, 0.5, 0.3, 'YXZ')), k); } // passed round the left side
   }
   function solveArm(sd, a, t, pl) { const over = solve(a, t, L.ua, L.fa, pl, el), up = P[`ua${sd}`], lo = P[`fa${sd}`]; aim(up, a, el, pl); aim(lo, el, t, pl); const c = sd === 'L' ? cL : cR; c.position.copy(t); c.quaternion.copy(lo.quaternion); const p = P[`pd${sd}`]; p.position.copy(a); tmp.set(sd === 'L' ? 0.012 : -0.012, 0.012, 0).applyQuaternion(qc); p.position.add(tmp); q2.copy(qc); p.quaternion.copy(q2); v1.subVectors(el, a).normalize().applyQuaternion(qe2(qc)); const lift = Math.max(0, v1.z) * 0.95; p.quaternion.multiply(q3.setFromEuler(qe.set(-lift, 0, (sd === 'L' ? 1 : -1) * 0.2))); return over; }
   const q3 = Qn(), q4 = Qn(), qe2 = (q) => q4.copy(q).invert();

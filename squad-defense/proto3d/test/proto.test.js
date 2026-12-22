@@ -171,3 +171,44 @@ test('switching left and right does not slide the feet or leave the body hanging
   const r = walk([0, 0.5], HUMAN, { stride: 2.25, duty: 0.38 }, 8, (t) => ({ vx: Math.floor(t / 0.55) % 2 ? 3.2 : -3.2, vz: 0 }));
   assert.ok(r.slide < 0.01); assert.ok(r.air < 0.35, `both feet up ${(r.air * 100).toFixed(0)}% of the time`);
 });
+
+// one bug held in front of a lone player; returns the ticks (from the click) at which it lost health
+function duel(type, primary, slot, ticks, input = () => ({ fire: true })) {
+  const sc = createScenario({ seed: 'v3d-8', primary }), me = sc.human;
+  for (const p of sc.state.players) if (p !== me) { p.alive = false; p.downAt = 1e9; }
+  sc.step({ slot }); for (let i = 0; i < 12; i++) { me.hp = 1000; sc.step({ ax: me.x + me.fx * 8, ay: me.y + me.fy * 8 }); }
+  const e = sc.spawn(type, { x: me.x + me.fx * 2.4, y: me.y + me.fy * 2.4 }); e.hp = 1e6;
+  for (let i = 0; i < 60; i++) { me.hp = 1000; sc.step({ ax: e.x, ay: e.y }); }
+  const near = PROTO_TUNING.standoff[type] + 0.1, d = Math.hypot(e.x - me.x, e.y - me.y); // a Spitter keeps its distance: walk up to it
+  if (d > near) { me.x = e.x + ((me.x - e.x) / d) * near; me.y = e.y + ((me.y - e.y) / d) * near; }
+  const hits = [], t0 = sc.state.tick + 1; let rang = false;
+  for (let i = 0; i < ticks; i++) { me.hp = 1000; const hp = e.hp; sc.step({ ax: e.x, ay: e.y, ...input(i) }); if (e.hp < hp) hits.push(sc.state.tick - t0); rang ||= sc.state.events.some((q) => q.type === 'deflect'); }
+  return { sc, me, hits, rang };
+}
+
+test('each melee weapon reaches every bug on the tick the blade gets there', () => {
+  for (const type of BUG_TYPES) {
+    // the Saber cannot cut the Ravager's front plates (the sim's armour rule), but it does ring off them
+    const cut = duel(type, 'assault_rifle', 1, 9);
+    if (type === 'ravager') { assert.deepEqual(cut.hits, []); assert.ok(cut.rang); } else assert.deepEqual(cut.hits, [5], `saber on ${type}`);
+    assert.deepEqual(duel(type, 'hammer', 0, 29).hits, [18], `pounder on ${type}`);
+  }
+});
+
+test('one click is one swing, a click in the recovery is kept, and a switch waits for the blow', () => {
+  assert.deepEqual(duel('warrior', 'hammer', 0, 90, (i) => ({ fire: i === 0 })).hits, [18]);
+  assert.deepEqual(duel('warrior', 'hammer', 0, 90, (i) => ({ fire: i === 0 || i === 22 })).hits, [18, 48]);
+  const d = duel('warrior', 'hammer', 0, 40, (i) => ({ fire: i === 0, slot: i === 4 ? 1 : undefined }));
+  assert.deepEqual(d.hits, [18]); assert.equal(d.me.slot, 1); assert.equal(d.sc.swing, null);
+});
+
+test('the rifle keeps its rounds while the Pounder is out, and fires again after a switch back', () => {
+  const sc = createScenario({ seed: 'v3d-8' }), me = sc.human, aim = () => ({ ax: me.x + me.fx * 9, ay: me.y + me.fy * 9 });
+  for (let i = 0; i < 10; i++) sc.step({ ...aim(), fire: true });
+  const mag = me.guns[0].mag; assert.ok(mag < WEAPONS.assault_rifle.mag);
+  sc.setPrimary('hammer'); assert.equal(me.guns[0].id, 'hammer'); for (let i = 0; i < 40; i++) sc.step({ ...aim(), fire: true });
+  sc.setPrimary('assault_rifle'); assert.equal(me.guns[0].mag, mag);
+  sc.step({ ...aim(), slot: 1 }); assert.equal(me.slot, 1); sc.step({ ...aim(), slot: 0 });
+  for (let i = 0; i < 12; i++) sc.step({ ...aim(), fire: true });
+  assert.ok(me.guns[0].mag < mag);
+});

@@ -3,6 +3,7 @@
 export const CAMERA = {
   hip: { back: 2.6, side: 0.55, up: 1.65, fov: 65 },
   aim: { back: 1.5, side: 0.55, up: 1.65, fov: 48 },
+  wide: { back: 0.75, up: 0.3 }, // added with a melee weapon out, so the whole swing is in view
   pitchMin: (-60 * Math.PI) / 180,
   pitchMax: (55 * Math.PI) / 180,
   clear: 0.22, // room kept around the lens
@@ -33,7 +34,7 @@ export function freeFraction(ax, ay, az, bx, by, bz, blocked, r = CAMERA.clear) 
 }
 
 export function createRig() {
-  return { yaw: 0, pitch: -0.08, side: 1, sideNow: 1, aim: 0, k: 1, shoulderK: 1, kick: 0, fov: CAMERA.hip.fov, x: 0, y: 0, z: 0, headDist: 3 };
+  return { yaw: 0, pitch: -0.08, side: 1, sideNow: 1, aim: 0, k: 1, shoulderK: 1, kick: 0, wide: 0, wideTo: 0, fov: CAMERA.hip.fov, x: 0, y: 0, z: 0, headDist: 3 };
 }
 
 // Move the rig for one frame. feet = the soldier's position. Writes rig.x/y/z/fov and returns the rig.
@@ -41,9 +42,10 @@ export function updateRig(rig, feet, aiming, dt, blocked) {
   const lerp = (a, b, t) => a + (b - a) * t, step = (rate) => (dt <= 0 ? 1 : 1 - Math.exp(-rate * dt));
   rig.aim = lerp(rig.aim, aiming ? 1 : 0, step(CAMERA.aimRate));
   rig.sideNow = lerp(rig.sideNow, rig.side, step(CAMERA.aimRate));
+  rig.wide = lerp(rig.wide, rig.wideTo, step(6));
   rig.kick *= Math.exp(-14 * Math.max(0, dt));
   const H = CAMERA.hip, A = CAMERA.aim, a = rig.aim;
-  const back = lerp(H.back, A.back, a), side = lerp(H.side, A.side, a) * rig.sideNow, up = lerp(H.up, A.up, a);
+  const back = lerp(H.back, A.back, a) + CAMERA.wide.back * rig.wide, side = lerp(H.side, A.side, a) * rig.sideNow, up = lerp(H.up, A.up, a) + CAMERA.wide.up * rig.wide;
   rig.fov = lerp(H.fov, A.fov, a);
   const b = basis(rig.yaw, rig.pitch + rig.kick);
   const hx = feet.x, hy = feet.y + up, hz = feet.z;
