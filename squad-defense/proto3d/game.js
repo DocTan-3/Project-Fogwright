@@ -549,6 +549,7 @@ export function boot() {
   }
 
   // ---- visuals at display rate -------------------------------------------------------------------------------------
+  const bodyAim = { d: 0, pitch: 0 };
   const pose = { vx: 0, vz: 0, pitch: 0, aiming: false, running: false, reload: null, dead: false };
   const bugAnim = { vx: 0, vz: 0, attack: 0, slopeX: 0, slopeZ: 0 }, STILL = {}, STRIKE_TIME = { skitter: 0.42, warrior: 0.6, spitter: 0.6, ravager: 0.85 }; // seconds
   const angleTo = (from, to, t) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * t;
@@ -564,7 +565,14 @@ export function boot() {
       const v = soldiers[i], x = lerp(p._px ?? p.x, p.x, alpha), z = lerp(p._py ?? p.y, p.y, alpha), mine = p === me;
       v.s.root.position.set(x, terrain.heightAt(x, z), z);
       const face = mine ? rig.yaw : Math.atan2(p.fx, p.fy);
-      v.rot = mine ? (p.alive ? Math.atan2(aim.ax - x, aim.ay - z) : v.rot) : angleTo(v.rot, face, k);
+      // your own soldier turns with the camera on every drawn frame. The point being faced glides in and out with the
+      // crosshair's distance, so sweeping past a near rock does not jerk the body; shots still go to the exact point.
+      if (mine && p.alive) {
+        const want = Math.max(5, rig.headDist * 0.85 + aim.dist); bodyAim.d = dt > 0 ? bodyAim.d + (want - bodyAim.d) * (1 - Math.exp(-7 * dt)) : bodyAim.d || want;
+        const b = basis(rig.yaw, rig.pitch), px = rig.x + b.fx * bodyAim.d, py = rig.y + b.fy * bodyAim.d, pz = rig.z + b.fz * bodyAim.d;
+        bodyAim.pitch = Math.atan2(py - (feet.y + 1.4), Math.max(2, Math.hypot(px - x, pz - z)));
+        v.rot = angleTo(v.rot, Math.atan2(px - x, pz - z), dt > 0 ? 1 - Math.exp(-32 * dt) : 1);
+      } else if (!mine) v.rot = angleTo(v.rot, face, k);
       v.s.root.rotation.y = v.rot;
       let wx = (p.x - (p._px ?? p.x)) * TICK_RATE, wz = (p.y - (p._py ?? p.y)) * TICK_RATE;
       if (Math.hypot(wx, wz) > 12) wx = wz = 0;
@@ -573,7 +581,7 @@ export function boot() {
       setSlope(pose, x, z, s, c);
       const g = p.guns[0], inp = sc.inputs[p.id];
       pose.vx = v.vx; pose.vz = v.vz; pose.dead = !p.alive; pose.running = p.running;
-      pose.pitch = mine ? clampPitch(Math.atan2(aim.y - (feet.y + 1.4), Math.max(2, Math.hypot(aim.x - x, aim.z - z)))) : 0;
+      pose.pitch = mine ? clampPitch(bodyAim.pitch) : 0;
       pose.aiming = mine ? rig.aim > 0.4 || !!inp?.fire : !!inp?.fire;
       pose.reload = g.reloadLeft > 0 ? 1 - g.reloadLeft / WEAPONS.assault_rifle.reload : null;
       v.s.update(dt, pose);
@@ -638,15 +646,18 @@ export function boot() {
 
   // ---- loop ------------------------------------------------------------------------------------------------------
   let acc = 0, last = performance.now(), hinted = false;
+  function advance(dt) {
+    acc += dt;
+    while (acc >= DT) { tick(); acc -= DT; }
+    visuals(dt, acc / DT);
+    renderer.render(scene, camera);
+  }
   function frame(now) {
     requestAnimationFrame(frame);
     const raw = (now - last) / 1000, dt = Math.min(0.1, raw);
     last = now;
     if (held || paused) return;
-    acc += dt;
-    while (acc >= DT) { tick(); acc -= DT; }
-    visuals(dt, acc / DT);
-    renderer.render(scene, camera);
+    advance(dt);
     if (qualityMode === 'auto' && raw < 0.5) {
       frameSum += raw; if (++frameN >= 90) {
         const avg = frameSum / frameN; frameSum = frameN = 0;
@@ -684,6 +695,7 @@ export function boot() {
       if (e) visuals(0, 1);
       return e?.id ?? null;
     },
+    advance(dt) { held = true; advance(dt); }, // one drawn frame, as in play
     setPaused,
     hold() { held = true; },
     release() { held = false; last = performance.now(); },

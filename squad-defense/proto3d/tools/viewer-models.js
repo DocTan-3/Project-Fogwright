@@ -8,7 +8,7 @@ import { createRifle } from '../models/rifle3d.js';
 // film strips: the same model simulated for `T` seconds through `seq` = [[seconds, pose, turn rate], ...], so a row of items shows one motion over time
 function film(scene, it) {
   const rnd = Math.random; Math.random = () => 0.3; const o = it.film === 'soldier' ? createSoldier({ trim: '#ffb52e' }) : createBug(it.film); Math.random = rnd;
-  let left = it.T, yaw = it.a ?? 0; for (const [d, pose, turn = 0] of it.seq) { if (pose.die && left > 0 && o.die) o.die(1, 0); for (let k = 0; k < Math.round(d * 60) && left > 1e-6; k++) { left -= 1 / 60; yaw += turn / 60; o.root.rotation.y = yaw; const p = { ...pose }; if (p.attackT) p.attack = Math.min(0.999, (k + 1) / 60 / p.attackT); if (p.reloadT) p.reload = Math.min(0.999, (k + 1) / 60 / p.reloadT); o.update(1 / 60, p); } }
+  let left = it.T, yaw = it.a ?? 0; for (const [d, pose, turn = 0] of it.seq) { if (pose.die && left > 0 && o.die) o.die(1, 0); for (let k = 0; k < Math.round(d * 60) && left > 1e-6; k++) { left -= 1 / 60; yaw += turn / 60; o.root.rotation.y = yaw; const p = { ...pose }; if (p.attackT) p.attack = Math.min(0.999, (k + 1) / 60 / p.attackT); if (p.reloadT) p.reload = Math.min(0.999, (k + 1) / 60 / p.reloadT); if (p.swingT) p.swing = Math.min(1, (k + 1) / 60 / p.swingT); o.update(1 / 60, p); } }
   o.root.rotation.y += (it.view ?? 0); o.root.position.set(...it.at); scene.add(o.root);
 }
 export function add(scene, it, T) {

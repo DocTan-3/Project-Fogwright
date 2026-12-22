@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { at, chamferBox, crease, cyl, displace, extrude, loft, merge, mirrorX, noise3, paint, poly, shell, tube } from './util3d.js';
 import { createGait, wrap } from './gait.js';
+import { createMelee, orient, swingAt, swingState } from './melee3d.js';
 import { createRifle, RIFLE_ANCHORS } from './rifle3d.js';
 
 const PI = Math.PI, C = { plate: '#474c53', plateD: '#30353b', plateL: '#5f666e', suit: '#5a5650', suitD: '#403d39', steel: '#8b949c', steelD: '#565e66', boot: '#26211d', sole: '#141210', strap: '#4a4236', glove: '#26292d', amber: '#e8a02a' };
@@ -152,10 +153,13 @@ export function createSoldier({ trim = '#b23a2c', slots = [null, null, null, nul
   slots.slice(0, 5).forEach((r, i, l) => { const c = r && (RING[r] ?? r); const mat = c ? (mt.lens[c] ??= new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(0.35), emissive: c, emissiveIntensity: 0.85, roughness: 0.3 })) : mt.dark; head.add(new THREE.Mesh((g[`lens${i}/${l.length}`] ??= g.lens(i, l.length)), mat)); });
   const rifle = createRifle(), gun = rifle.root; body.add(gun); const rh = piece('rh', gun), lh = piece('lh', gun), cR = piece('cuff'), cL = piece('cuff');
   const wR0 = V().set(-0.032, -0.02, -0.105), wL0 = V().set(0.047, 0.014, 0.205);
-  const s = { t: Math.random() * 9, vx: 0, vz: 0, ax: 0, az: 0, run: 0, aim: 0, hold: 0, dead: 0, kick: 0, hip: 0, back: false, yaw: null, over: 0, ready: 0 };
+  const s = { t: Math.random() * 9, vx: 0, vz: 0, ax: 0, az: 0, run: 0, aim: 0, hold: 0, dead: 0, kick: 0, hip: 0, back: false, yaw: null, over: 0, ready: 0, turn: 0, stp: 0, mid: 0 };
   const gait = createGait([0, 0.5]); gait.phase = Math.random();
   const sL = V(), sR = V(), hL = V(), hR = V(), fL = V(), fR = V(), wL = V(), wR = V(), el = V(), pole = V(), qc = Qn(), qe = new THREE.Euler(), q2 = Qn(), qb = Qn(), tmp = V(), hipAt = V();
-  root.userData.soldier = s;
+  root.userData.soldier = s; let blade = null; const sw = swingState(); // melee weapon in hand, built the first time one is drawn
+  function apart(i, p) { // a landing foot stays on its own side of the hips
+    const leg = i ? -1 : 1, c = Math.cos(s.hip), n = Math.sin(s.hip), side = (p.x * c - p.z * n) * leg, miss = -0.02 + 0.1 * (s.shuffle ?? 0) - side; if (miss > 0) { p.x += c * miss * leg; p.z -= n * miss * leg; }
+  }
   function ankle(out, f, leg, run, mv, back, gx, gz) { // height and pitch of one foot from where it is in its step
     let y = 0, pitch = 0; const toe = (back ? 0.12 : 0.55 + 0.4 * run);
     const off = (q) => Math.pow(Math.max(0, (q - 0.5) / 0.5), 1.6) * toe; // the heel peels off the ground before the toe leaves
@@ -168,29 +172,36 @@ export function createSoldier({ trim = '#b23a2c', slots = [null, null, null, nul
     out.set(f.x, 0.1 + y + gx * f.x + gz * f.z, f.z); out.pitch = pitch; out.yaw = f.yaw;
   }
   function update(dt, pose = {}) {
-    const { vx = 0, vz = 0, pitch = 0, aiming = false, running = false, reload = null, dead = false, slopeX = 0, slopeZ = 0 } = pose, e = (r) => 1 - Math.exp(-r * dt);
+    const { vx = 0, vz = 0, pitch = 0, aiming = false, running = false, reload = null, dead = false, slopeX = 0, slopeZ = 0, melee = null, swing = null } = pose, e = (r) => 1 - Math.exp(-r * dt);
     const ry = root.rotation.y, dyaw = s.yaw == null ? 0 : wrap(ry - s.yaw); s.yaw = ry;
-    s.t += dt; const ovx = s.vx, ovz = s.vz; s.vx += (vx - s.vx) * e(16); s.vz += (vz - s.vz) * e(16);
+    s.swing = swing ?? 0; s.t += dt; const ovx = s.vx, ovz = s.vz; s.vx += (vx - s.vx) * e(16); s.vz += (vz - s.vz) * e(16);
     if (dt > 0) { s.ax += (Math.max(-12, Math.min(12, (s.vx - ovx) / dt)) - s.ax) * e(7); s.az += (Math.max(-12, Math.min(12, (s.vz - ovz) / dt)) - s.az) * e(7); }
     const sp = Math.hypot(s.vx, s.vz), w = smooth(sp / 1.1), g2r = smooth((sp - 1.5) / 1.3);
     s.hold = aiming ? 0.9 : Math.max(0, s.hold - dt); const up = aiming || s.hold > 0; // the rifle stays up for a moment after the last shot
     s.run += ((running && sp > 1 && reload == null && !dead ? 1 : 0) - s.run) * e(8); s.aim += ((aiming ? 1 : 0) - s.aim) * e(11); s.kick *= Math.exp(-15 * dt); s.ready += ((up || reload != null ? 0 : 0.45 + 0.55 * w) - s.ready) * e(up ? 18 : 5);
     s.dead = dead ? s.dead + dt : 0;
+    if (melee && blade?.kind !== melee) { if (blade) body.remove(blade.root, blade.trail, blade.left); blade = createMelee(melee); body.add(blade.root, blade.trail, blade.left); }
+    const mel = melee ? 1 : 0; if (blade) blade.root.visible = blade.left.visible = !!mel; if (mel) swingAt(melee, swing ?? 0, sw); rh.visible = lh.visible = !mel;
     // legs run where the body is going: hips turn toward the movement, or straight away from it when backing up
     const ang = Math.atan2(s.vx, s.vz); if (sp > 0.4) s.back = Math.abs(ang) > (s.back ? 1.65 : 1.95);
-    const go = s.back ? wrap(ang + PI) : ang, hipTo = -0.28 * (1 - w) + go * 0.78 * w; s.hip = Math.max(-1.35, Math.min(1.35, s.hip - dyaw * 0.85)); s.hip += (hipTo - s.hip) * e(gait.moving ? 11 : 5);
-    const S = 0.65 + 0.5 * sp, duty = 0.62 - 0.24 * g2r - 0.045 * Math.max(0, sp - 3.2), ch = Math.cos(hipTo), sh = Math.sin(hipTo);
-    gait.update(dt, { vx: s.vx, vz: s.vz, gx: vx, gz: vz, yawRate: dt > 0 ? dyaw / dt : 0, stride: S * (s.back ? 0.8 : 1), duty, lead: 0.5 - 0.09 * g2r, limit: 0.62, idleYaw: 0.42 }, (i, f) => {
-      const leg = i ? -1 : 1, wx = leg * (0.085 - 0.03 * g2r); f.rx = leg * 0.125 * (1 - w) + wx * ch * w; f.rz = (leg > 0 ? 0.13 : -0.15) * (1 - w) - wx * sh * w; f.ryaw = (leg > 0 ? 0.1 : -0.5) * (1 - w) + (go * 0.88 + leg * 0.06) * w;
+    const go = s.back ? wrap(ang + PI) : ang, hipTo = -0.28 * (1 - w) + go * 0.78 * w;
+    // hips cannot snap round: they swing at a human rate, through the front, and lag a little behind a turn of the shoulders
+    s.hip = Math.max(-1.3, Math.min(1.3, s.hip - dyaw * 0.6)); const need = hipTo - s.hip, most = 7.5 * dt; s.hip += Math.max(-most, Math.min(most, need * e(gait.moving ? 12 : 7)));
+    // while they swing round, take short quick shuffling steps instead of full strides
+    const shuffle = gait.moving ? smooth((Math.abs(need) - 0.3) / 0.6) : 0; s.shuffle = (s.shuffle ?? 0) + (shuffle - (s.shuffle ?? 0)) * e(shuffle > (s.shuffle ?? 0) ? 40 : 9); const calm = 1 - s.shuffle;
+    const S = 0.65 + 0.5 * sp, duty = 0.62 - 0.24 * g2r - 0.045 * Math.max(0, sp - 3.2), ch = Math.cos(s.hip), sh = Math.sin(s.hip);
+    gait.update(dt, { vx: s.vx, vz: s.vz, gx: vx, gz: vz, yawRate: dt > 0 ? dyaw / dt : 0, stride: S * (s.back ? 0.8 : 1) * (1 - 0.42 * s.shuffle), duty: duty + 0.1 * s.shuffle * g2r, lead: 0.5 - 0.09 * g2r, limit: 0.62, idleYaw: 0.42, place: apart }, (i, f) => {
+      const leg = i ? -1 : 1, wx = leg * (0.085 - 0.03 * g2r); f.rx = leg * 0.125 * (1 - w) + wx * ch * w; f.rz = ((leg > 0 ? 0.13 : -0.15) + mel * sw.lunge * (leg > 0 ? 1 : -0.35)) * (1 - w) - wx * sh * w; f.ryaw = (leg > 0 ? 0.1 : -0.5) * (1 - w) + (s.hip * 1.1 + leg * 0.06) * w;
     });
-    const cyc = 2 * PI * gait.phase, R = s.run, mid = Math.cos(2 * (cyc - PI * duty)), bob = (gait.moving ? w : 0) * mid * (0.016 * (1 - g2r) - (0.03 + 0.008 * R) * g2r), br = Math.sin(s.t * 1.7) * 0.004 * (1 - w), swayS = gait.moving ? w : 0; s.bob = (s.bob ?? 0) + (bob - (s.bob ?? 0)) * e(30);
+    for (const f of gait.feet) { const d = wrap(f.yaw - s.hip); if (Math.abs(d) > 0.75) f.yaw = s.hip + Math.sign(d) * 0.75; } // a boot pivots on its ball before the knee twists
+    const cyc = 2 * PI * gait.phase, R = s.run, mid = (s.mid += (Math.cos(2 * (cyc - PI * duty)) - s.mid) * e(26)), bob = (gait.moving ? w : 0) * mid * (0.016 * (1 - g2r) - (0.03 + 0.008 * R) * g2r), br = Math.sin(s.t * 1.7) * 0.004 * (1 - w), swayS = gait.moving ? w : 0; s.bob = (s.bob ?? 0) + (bob - (s.bob ?? 0)) * e(30);
     const lnZ = Math.max(-0.16, Math.min(0.16, s.az * 0.016)), lnX = Math.max(-0.12, Math.min(0.12, s.ax * 0.012));
     // hips and chest: blade the body to the rifle, lean into a run, counter-turn the shoulders against the legs
-    const step = Math.sin(cyc - PI * duty + PI / 2), twist = -0.62 * (1 - R) - 0.1 * R, spread = Math.min(0.1, Math.abs(gait.feet[0].z - gait.feet[1].z) * 0.09), hy = 0.95 - 0.02 * s.aim - 0.05 * w - spread * (1 - g2r) - 0.02 * R + s.bob - 0.1 * Math.min(0.6, Math.hypot(slopeX, slopeZ));
+    const step = (s.stp += (Math.sin(cyc - PI * duty + PI / 2) - s.stp) * e(26)), twist = mel ? sw.yaw : -0.62 * (1 - R) - 0.1 * R, spread = Math.min(0.1, Math.abs(gait.feet[0].z - gait.feet[1].z) * 0.09), hy = 0.95 - 0.02 * s.aim - 0.05 * w - spread * (1 - g2r) - 0.02 * R + s.bob - 0.1 * Math.min(0.6, Math.hypot(slopeX, slopeZ)) - mel * sw.drop;
     const cx = (gait.feet[0].x + gait.feet[1].x) * 0.25 * (1 - w);
     hips.position.set(cx - step * 0.014 * swayS, hy + 0.06, 0.01 * w); hips.rotation.set(0.04 + 0.1 * R + 0.05 * g2r, s.hip - step * 0.13 * swayS * (s.back ? -1 : 1), step * 0.035 * swayS, 'YXZ');
     const pt = Math.max(-0.9, Math.min(0.9, pitch)) * (1 - R), rd = s.ready * (1 - R);
-    chest.rotation.set(0.1 + 0.05 * s.aim + 0.16 * R + 0.07 * g2r * (s.back ? -0.4 : Math.cos(ang)) - pt * 0.45 + lnZ, twist + step * 0.07 * swayS, -lnX - 0.05 * g2r * Math.sin(ang), 'YXZ'); chest.position.set(hips.position.x, hy + 0.105 + br, 0.012 + 0.03 * g2r * dirZ(ang));
+    chest.rotation.set(0.1 + 0.05 * s.aim + 0.16 * R + 0.07 * g2r * (s.back ? -0.4 : Math.cos(ang)) - pt * 0.45 * (1 - mel) + lnZ + mel * sw.lean, twist + step * 0.07 * swayS, -lnX - 0.05 * g2r * Math.sin(ang), 'YXZ'); chest.position.set(hips.position.x, hy + 0.105 + br, 0.012 + 0.03 * g2r * dirZ(ang));
     // going down: knees buckle, then the weight pulls the body over backwards and it settles
     const t = s.dead, buck = smooth(t / 0.4), f = Math.min(1, Math.max(0, (t - 0.24) / 0.52)), fall = f * f, set = Math.max(0, Math.min(1, (t - 0.76) / 0.32)), slack = smooth(t / 0.55);
     if (t > 0) { hips.position.y = 0.95 + 0.06 - 0.4 * buck * (1 - fall) - 0.55 * fall; chest.position.y = hips.position.y + 0.045; chest.rotation.x += 0.5 * buck * (1 - fall) - 0.12 * fall; chest.rotation.z += 0.1 * slack; hips.rotation.x += -0.35 * buck * (1 - fall); }
@@ -213,21 +224,33 @@ export function createSoldier({ trim = '#b23a2c', slots = [null, null, null, nul
     // shoulders roll toward the rifle
     sL.set(0.2, 0.335, 0.03 + 0.03 * (1 - R)).applyQuaternion(qc).add(chest.position); sR.set(-0.2, 0.335, 0.0).applyQuaternion(qc).add(chest.position);
     s.over = Math.max(solveArm('L', sL, wL, pole.set(0.55, -0.85, -0.1)), solveArm('R', sR, wR, pole.set(-0.62, -0.75, -0.25)));
+    if (mel) meleeArms();
     // legs
     hL.set(0.095, -0.1, 0).applyQuaternion(hips.quaternion).add(hips.position); hR.set(-0.095, -0.1, 0).applyQuaternion(hips.quaternion).add(hips.position);
-    const [a, b] = gait.feet; ankle(fL, a, 1, g2r, gait.moving, s.back, slopeX, slopeZ); ankle(fR, b, -1, g2r, gait.moving, s.back, slopeX, slopeZ);
+    const [a, b] = gait.feet; ankle(fL, a, 1, g2r * calm, gait.moving, s.back, slopeX, slopeZ); ankle(fR, b, -1, g2r * calm, gait.moving, s.back, slopeX, slopeZ);
     if (t > 0) { // boots stay on the ground while the body goes over; then the heels take over, toes falling outward
       fL.set(fL.x + (0.17 - fL.x) * fall, 0.1 - 0.03 * fall, fL.z + (0.36 - fL.z) * fall); fR.set(fR.x + (-0.2 - fR.x) * fall, 0.1 - 0.0 * fall, fR.z + (0.06 - fR.z) * fall);
       const rock = Math.sin(PI * set) * 0.07 * (1 - set); body.rotation.set(-1.4 * fall + rock, 0, 0.1 * fall); qb.setFromEuler(body.rotation);
       hipAt.copy(hips.position); hipAt.y -= 0.06; tmp.copy(hipAt).applyQuaternion(qb); body.position.set(hipAt.x - tmp.x, 0.95 - 0.4 * buck * (1 - fall) - 0.76 * fall - tmp.y, -0.06 * buck - 0.42 * fall - tmp.z);
       qb.invert(); fL.sub(body.position).applyQuaternion(qb); fR.sub(body.position).applyQuaternion(qb);
     } else { body.rotation.set(0, 0, 0); body.position.set(0, 0, 0); }
-    solveLeg('L', hL, fL, fL.yaw); solveLeg('R', hR, fR, fR.yaw);
+    solveLeg('L', hL, fL, fL.yaw, s.hip); solveLeg('R', hR, fR, fR.yaw, s.hip);
     if (t > 0) { P.ftL.quaternion.copy(qb).multiply(q2.setFromEuler(qe.set(-1.15 * fall, fL.yaw + 0.5 * fall, 0, 'YXZ'))); P.ftR.quaternion.copy(qb).multiply(q2.setFromEuler(qe.set(-0.1 * fall, fR.yaw - 0.3 * fall, 0, 'YXZ'))); }
+  }
+  // melee: the weapon follows its swing path and both arms are solved back from the hands, as with the rifle
+  function meleeArms() {
+    const two = blade.kind === 'hammer'; sw.p.x += chest.position.x; sw.p.y += s.bob; orient(blade.root, sw); blade.root.updateMatrix(); blade.sweep(s.swing);
+    blade.right.position.z = two ? Math.max(0.1, sw.off) : 0; wR.copy(blade.wrist); wR.z += blade.right.position.z; wR.applyMatrix4(blade.root.matrix);
+    if (two) { blade.left.position.copy(sw.p); blade.left.quaternion.copy(blade.root.quaternion); wL.copy(blade.wrist).applyMatrix4(blade.root.matrix); } else { // off hand: a closed fist held in front, thrown back as the cut goes through
+      tmp.set(0.2 + 0.1 * sw.off, 1.05 + 0.04 * sw.off + s.bob, 0.3 - 0.34 * sw.off); blade.left.position.copy(tmp); blade.left.quaternion.setFromEuler(qe.set(-1.2, 0.35, 0.3)); wL.copy(blade.wrist).applyQuaternion(blade.left.quaternion).add(tmp);
+    }
+    s.over = Math.max(solveArm('L', sL, wL, pole.set(0.6, -0.8, -0.2)), solveArm('R', sR, wR, pole.set(-0.75, -0.6, -0.35)));
+    // the rifle rides on the back, muzzle down, beside the pack
+    tmp.set(0.235, 0.17, -0.2).applyQuaternion(qc); gun.position.copy(chest.position).add(tmp); gun.quaternion.copy(qc).multiply(q2.setFromEuler(qe.set(PI / 2 + 0.04, 0.1, PI / 2, 'XYZ')));
   }
   function solveArm(sd, a, t, pl) { const over = solve(a, t, L.ua, L.fa, pl, el), up = P[`ua${sd}`], lo = P[`fa${sd}`]; aim(up, a, el, pl); aim(lo, el, t, pl); const c = sd === 'L' ? cL : cR; c.position.copy(t); c.quaternion.copy(lo.quaternion); const p = P[`pd${sd}`]; p.position.copy(a); tmp.set(sd === 'L' ? 0.012 : -0.012, 0.012, 0).applyQuaternion(qc); p.position.add(tmp); q2.copy(qc); p.quaternion.copy(q2); v1.subVectors(el, a).normalize().applyQuaternion(qe2(qc)); const lift = Math.max(0, v1.z) * 0.95; p.quaternion.multiply(q3.setFromEuler(qe.set(-lift, 0, (sd === 'L' ? 1 : -1) * 0.2))); return over; }
   const q3 = Qn(), q4 = Qn(), qe2 = (q) => q4.copy(q).invert();
-  function solveLeg(sd, a, t, yaw) { pole.set(Math.sin(yaw) + (sd === 'L' ? 0.1 : -0.1), 0, Math.cos(yaw)); solve(a, t, L.th, L.sh, pole, el); aim(P[`th${sd}`], a, el, pole); aim(P[`sh${sd}`], el, t, pole); const f = P[`ft${sd}`]; f.position.copy(t); f.rotation.set(t.pitch || 0, yaw, 0, 'YXZ'); }
+  function solveLeg(sd, a, t, yaw, hip) { const kn = hip + wrap(yaw - hip) * 0.5; pole.set(Math.sin(kn) + (sd === 'L' ? 0.1 : -0.1) * Math.cos(kn), 0, Math.cos(kn) - (sd === 'L' ? 0.1 : -0.1) * Math.sin(kn)); solve(a, t, L.th, L.sh, pole, el); aim(P[`th${sd}`], a, el, pole); aim(P[`sh${sd}`], el, t, pole); const f = P[`ft${sd}`]; f.position.copy(t); f.rotation.set(t.pitch || 0, yaw, 0, 'YXZ'); }
   update(0.016, {});
   return { root, muzzle: rifle.muzzle, eject: rifle.eject, update, fire() { s.kick = 1; }, reset() { s.dead = 0; s.kick = 0; gait.reset(); }, gait, debug: s };
 }

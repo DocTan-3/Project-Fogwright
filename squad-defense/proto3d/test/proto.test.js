@@ -167,3 +167,7 @@ test('bugs stay out of soldiers and every close fighter can hurt one', () => {
     assert.ok(hurt > 0, `${type} never landed a hit`); assert.ok(close > PROTO_TUNING.standoff[type] - 0.25, `${type} came to ${close.toFixed(2)}`);
   }
 });
+test('switching left and right does not slide the feet or leave the body hanging', () => {
+  const r = walk([0, 0.5], HUMAN, { stride: 2.25, duty: 0.38 }, 8, (t) => ({ vx: Math.floor(t / 0.55) % 2 ? 3.2 : -3.2, vz: 0 }));
+  assert.ok(r.slide < 0.01); assert.ok(r.air < 0.35, `both feet up ${(r.air * 100).toFixed(0)}% of the time`);
+});
