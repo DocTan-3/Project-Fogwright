@@ -1,11 +1,11 @@
 // The prototype: a scenario wrapper round the unchanged simulation (pure, runs headless), and the 3D front end.
 import * as THREE from 'three';
-import { createMission, step, spawnEnemy, shotLevel, isDowned } from '../src/sim.js';
+import { createMission, step, spawnEnemy, shotLevel, isDowned, damagePlayer, moveWithCollision, solidForPlayer } from '../src/sim.js';
 import { botInput } from '../src/bots.js';
 import { bfs } from '../src/guards.js';
 import { FLOOR, FS, WALL, solidAt, heightAt as levelAt, blocksShotAt } from '../src/map.js';
 import { makeRng, rand, randInt } from '../src/rng.js';
-import { WEAPONS, ENEMIES, TICK_RATE } from '../src/config.js';
+import { WEAPONS, ENEMIES, RULES, TICK_RATE } from '../src/config.js';
 import { setupRenderer, setupScene, setupReflections } from './models/scene3d.js';
 import { buildTerrain } from './models/terrain3d.js';
 import { buildProps } from './models/props3d.js';
@@ -28,6 +28,8 @@ export const PROTO_TUNING = {
   maxLiveBugs: 45, spawnMin: 18, spawnMax: 30, firstWaveSeconds: 5, breatherSeconds: 9, groupEverySeconds: 2.4,
   respawnSeconds: 5, waveHeal: 40,
   corpseSeconds: 12, corpseCap: 20,
+  // how far a bug's middle stays from a soldier: the reach of its jaws, blades or horns (the sim lets bodies overlap)
+  standoff: { skitter: 0.75, warrior: 1.2, spitter: 0.95, ravager: 1.9 },
 };
 const DT = 1 / TICK_RATE;
 
@@ -125,6 +127,33 @@ export function createScenario(opts = {}) {
     return state.enemies[state.enemies.length - 1];
   };
 
+  // Bodies are solid here: a bug is held off at its standoff, faces the soldier and bites from there with the sim's own
+  // damage and rate. This also lets the Ravager attack people; the sim only sends it at walls and devices.
+  const blocked = (x, y, q) => solidAt(state.map, x - q, y) || solidAt(state.map, x + q, y) || solidAt(state.map, x, y - q) || solidAt(state.map, x, y + q);
+  function contact() {
+    for (const e of state.enemies) {
+      if (e.dead) continue;
+      const keep = T.standoff[e.type]; let near = null, nd = Infinity;
+      for (const p of state.players) {
+        if (!p.alive) continue;
+        const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1e-3;
+        if (d < nd) { nd = d; near = p; }
+        if (d >= keep) continue;
+        let give = Math.min(0.2, keep - d); // a Ravager is not shoved about: the soldier gives way
+        if (e.type === 'ravager') { moveWithCollision(state, p, (-dx / d) * give * 0.75, (-dy / d) * give * 0.75, RULES.playerRadius, solidForPlayer); give *= 0.25; }
+        const nx = e.x + (dx / d) * give, ny = e.y + (dy / d) * give;
+        if (!blocked(nx, ny, e.r)) { e.x = nx; e.y = ny; } else if (!blocked(nx, e.y, e.r)) e.x = nx; else if (!blocked(e.x, ny, e.r)) e.y = ny;
+      }
+      if (!near || nd > keep + 0.25 || e.stunUntil > state.tick) continue;
+      const want = Math.atan2(near.x - e.x, near.y - e.y), have = Math.atan2(e.fx, e.fy), off = Math.atan2(Math.sin(want - have), Math.cos(want - have)), a = have + Math.max(-0.2, Math.min(0.2, off));
+      e.fx = Math.sin(a); e.fy = Math.cos(a); e.lastHit = state.tick; e.stuck = 0;
+      if (e.type === 'spitter' || e.cd > 0 || Math.abs(off) > 0.7) continue;
+      e.cd = ENEMIES[e.type].rate;
+      state.events.push({ type: 'bug_attack', x: e.x, y: e.y, bug: e.type });
+      damagePlayer(state, near, e.dmg, e);
+    }
+  }
+
   function director() {
     if (sc.breather > 0) {
       sc.breather -= DT;
@@ -175,6 +204,7 @@ export function createScenario(opts = {}) {
     list.push = function (...s) { for (const q of s) { q._x0 = q.x; q._y0 = q.y; born.push(q); } return Array.prototype.push.apply(this, s); };
     step(state, inputs);
     delete list.push;
+    contact();
     state.pickups.length = 0; // loot has no model here
     if (state.result) { state.result = null; delete state.endReason; state.events = state.events.filter((e) => e.type !== 'end'); }
     for (const p of state.players) if (!p.alive && sc.respawnLeft(p) <= 0) respawn(p);
@@ -488,7 +518,7 @@ export function boot() {
       else if (e.type === 'bug_attack') {
         let best = null, bd = 0.6;
         for (const v of bugViews.values()) { const d = Math.hypot(v.e.x - e.x, v.e.y - e.y); if (v.type === e.bug && d < bd) { bd = d; best = v; } }
-        if (best) best.attack = 0.001;
+        if (best) { best.attack = 0.42; best.since = best.held = 0; }
         const [loud, pan] = hear(e.x, e.y, 30);
         sound.play(e.bug === 'ravager' ? 'bug_low' : e.bug === 'spitter' ? 'bug_alien1' : 'bug_attack', loud * 0.55, pan, e.bug === 'skitter' ? 1.15 : 1, 0.09);
       } else if (e.type === 'reload_start') { const p = state.players[e.id - 1]; const [loud, pan] = hear(p.x, p.y, 20); sound.play('ar_reload', p === me ? 0.6 : loud * 0.3, pan); }
@@ -520,8 +550,13 @@ export function boot() {
 
   // ---- visuals at display rate -------------------------------------------------------------------------------------
   const pose = { vx: 0, vz: 0, pitch: 0, aiming: false, running: false, reload: null, dead: false };
-  const bugAnim = { speed: 0, attack: 0 };
+  const bugAnim = { vx: 0, vz: 0, attack: 0, slopeX: 0, slopeZ: 0 }, STILL = {}, STRIKE_TIME = { skitter: 0.42, warrior: 0.6, spitter: 0.6, ravager: 0.85 }; // seconds
   const angleTo = (from, to, t) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * t;
+  // how the ground rises to the side and ahead of a body at (x, z) facing (s, c)
+  function setSlope(o, x, z, s, c) {
+    const d = 0.35, gx = (terrain.heightAt(x + d, z) - terrain.heightAt(x - d, z)) / (2 * d), gz = (terrain.heightAt(x, z + d) - terrain.heightAt(x, z - d)) / (2 * d);
+    o.slopeX = Math.max(-0.7, Math.min(0.7, gx * c - gz * s)); o.slopeZ = Math.max(-0.7, Math.min(0.7, gx * s + gz * c));
+  }
   function visuals(dt, alpha) {
     syncCamera(dt, alpha);
     const k = dt > 0 ? 1 - Math.exp(-14 * dt) : 1;
@@ -534,7 +569,8 @@ export function boot() {
       let wx = (p.x - (p._px ?? p.x)) * TICK_RATE, wz = (p.y - (p._py ?? p.y)) * TICK_RATE;
       if (Math.hypot(wx, wz) > 12) wx = wz = 0;
       const s = Math.sin(v.rot), c = Math.cos(v.rot);
-      v.vz = lerp(v.vz, wx * s + wz * c, k); v.vx = lerp(v.vx, wx * c - wz * s, k);
+      v.vz = wx * s + wz * c; v.vx = wx * c - wz * s; // exact, so planted feet hold still; the model does its own smoothing
+      setSlope(pose, x, z, s, c);
       const g = p.guns[0], inp = sc.inputs[p.id];
       pose.vx = v.vx; pose.vz = v.vz; pose.dead = !p.alive; pose.running = p.running;
       pose.pitch = mine ? clampPitch(Math.atan2(aim.y - (feet.y + 1.4), Math.max(2, Math.hypot(aim.x - x, aim.z - z)))) : 0;
@@ -557,14 +593,18 @@ export function boot() {
       v.bug.root.position.set(v.x, v.y, v.z);
       v.rot = angleTo(v.rot, Math.atan2(e.fx, e.fy), k);
       v.bug.root.rotation.y = v.rot;
-      if (v.attack > 0) { v.attack += dt / 0.45; if (v.attack >= 1) v.attack = 0; }
-      bugAnim.speed = Math.hypot(e.x - (e._px ?? e.x), e.y - (e._py ?? e.y)) * TICK_RATE; bugAnim.attack = v.attack;
+      // a biting bug draws back while its next bite is about to be ready, holds, and strikes on the tick the damage lands
+      const len = STRIKE_TIME[v.type]; v.since = (v.since ?? 9) + dt;
+      if (v.attack === 0 && v.since < 2.5 && e.cd > 0 && e.cd / TICK_RATE <= len * 0.4) v.attack = 0.001;
+      if (v.attack > 0) { const wait = v.attack < 0.4; v.attack += dt / len; if (wait && v.attack >= 0.4) { v.attack = 0.399; v.held = (v.held ?? 0) + dt; if (v.held > 0.25) v.attack = v.held = 0; } if (v.attack >= 1) v.attack = 0; }
+      const bx = (e.x - (e._px ?? e.x)) * TICK_RATE, bz = (e.y - (e._py ?? e.y)) * TICK_RATE, bs = Math.sin(v.rot), bc = Math.cos(v.rot);
+      bugAnim.vz = bx * bs + bz * bc; bugAnim.vx = bx * bc - bz * bs; bugAnim.attack = v.attack; setSlope(bugAnim, v.x, v.z, bs, bc);
       v.bug.update(dt, bugAnim);
     }
     for (let i = corpses.length - 1; i >= 0; i--) {
       const c = corpses[i];
       c.t += dt;
-      if (c.t < 2.5) c.bug.update(dt, bugAnim.speed === 0 ? bugAnim : (bugAnim.speed = bugAnim.attack = 0, bugAnim));
+      if (c.t < 2.5) c.bug.update(dt, STILL);
       const over = corpses.length - i > PROTO_TUNING.corpseCap;
       if (c.t > PROTO_TUNING.corpseSeconds || over) {
         c.sink += dt * 0.6; c.bug.root.position.y = c.y - c.sink;

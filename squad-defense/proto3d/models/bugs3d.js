@@ -6,6 +6,7 @@
 // (Spitter: stretched sac showing between the plates), rhinoceros beetle (Ravager: pronotum shield, ribbed wing cases
 // split down the back, head horns; front legs on the prothorax, the other two pairs behind it).
 import * as THREE from 'three';
+import { createGait, wrap } from './gait.js';
 import { at, chamferBox, crease, loft, merge, mirrorX, noise3, paint, shell, tube } from './util3d.js';
 
 export const BUG_TYPES = ['skitter', 'warrior', 'spitter', 'ravager'];
@@ -36,19 +37,17 @@ const fang = (pts, rad, dark = C.dark) => { const z = pts.map((p) => p[2]); retu
 
 const DEF = {};
 DEF.skitter = () => {
-  const body = [
-    ...segments(-0.02, -0.4, 5, (t) => ({ w: 0.135 * Math.sin(PI * (0.2 + t * 0.7)) ** 0.7, h: 0.115 * Math.sin(PI * (0.2 + t * 0.7)) ** 0.7, y: 0.02 + 0.03 * Math.sin(t * PI) })),
-    flat(ball(0.055, 0, 0.0, -0.4, 1, 0.85, 0.7), C.rear), chitin(ball(0.045, 0, 0.0, 0.0)), chitin(crease(loft([[-0.02, 0.05], [0.02, 0.1], [0.09, 0.112], [0.16, 0.08], [0.2, 0.05]].map(([z, w]) => ({ p: [0, 0.01, z], rx: w, ry: w * 0.86 })), 18), 0.8)),
+  const abd = [...segments(-0.02, -0.4, 5, (t) => ({ w: 0.135 * Math.sin(PI * (0.2 + t * 0.7)) ** 0.7, h: 0.115 * Math.sin(PI * (0.2 + t * 0.7)) ** 0.7, y: 0.02 + 0.03 * Math.sin(t * PI) })),
+    flat(ball(0.055, 0, 0.0, -0.4, 1, 0.85, 0.7), C.rear)], body = [chitin(ball(0.045, 0, 0.0, 0.0)), chitin(crease(loft([[-0.02, 0.05], [0.02, 0.1], [0.09, 0.112], [0.16, 0.08], [0.2, 0.05]].map(([z, w]) => ({ p: [0, 0.01, z], rx: w, ry: w * 0.86 })), 18), 0.8)),
     chitin(shell([{ y: 0.05, a0: -1.2, a1: 1.2, rx: 0.1, rz: 0.1 }, { y: 0.0, a0: -1.35, a1: 1.35, rx: 0.115, rz: 0.115 }], 0.012, 12).rotateX(-PI / 2 - 0.25).translate(0, 0.0, 0.1), C.hi)];
   const head = [chitin(crease(loft([[-0.05, 0.045], [-0.01, 0.085], [0.06, 0.09], [0.12, 0.07], [0.15, 0.04]].map(([z, w]) => ({ p: [0, 0, z], rx: w * 1.05, ry: w * 0.78 })), 18), 0.8)), ...eyes([[0.062, 0.038, 0.075], [0.07, 0.02, 0.105, 0.75], [0.045, 0.055, 0.045, 0.7]], 0.021)];
   for (const s of [-1, 1]) head.push(tip(tube([[s * 0.035, 0.05, 0.11], [s * 0.075, 0.13, 0.17], [s * 0.12, 0.15, 0.26], [s * 0.16, 0.12, 0.34]], [0.01, 0.007, 0.005, 0.002], 6), C.dark, C.mid, 0, 0.16));
   const jaw = merge([fang([[0, 0, 0], [0.045, -0.005, 0.05], [0.05, -0.012, 0.11], [0.022, -0.018, 0.16], [-0.012, -0.02, 0.18]], [0.026, 0.026, 0.02, 0.012, 0.002])]);
-  return { parts: { body: merge2(body), head: merge2(head), jawL: jaw, jawR: mirrorX(jaw) }, h: 0.3, head: [0, 0.03, 0.19], jaw: [0.045, -0.022, 0.12], S: 0.85, lift: 0.09,
+  return { parts: { body: merge2(body), abd: merge2(abd), head: merge2(head), jawL: jaw, jawR: mirrorX(jaw) }, waist: [0, 0, 0], h: 0.3, head: [0, 0.03, 0.19], jaw: [0.045, -0.022, 0.12], S: 0.85, lift: 0.09,
     legs: [[0.07, -0.01, 0.13, 0.4, 0.36], [0.085, -0.01, 0.07, 0.5, 0.03], [0.07, -0.01, 0.0, 0.42, -0.36]].map(([x, y, z, fx, fz]) => ({ hip: [x, y, z], foot: [fx, fz], l1: 0.27, l2: 0.42, r: 0.034 })) };
 };
 DEF.warrior = () => {
-  const body = [
-    ...segments(-0.16, -0.95, 6, (t) => ({ w: 0.25 * Math.sin(PI * (0.17 + t * 0.72)) ** 0.75, h: 0.21 * Math.sin(PI * (0.17 + t * 0.72)) ** 0.75, y: -0.03 - 0.1 * t })), flat(ball(0.1, 0, -0.14, -0.95, 1, 0.85, 0.7), C.rear),
+  const abd = [...segments(-0.16, -0.95, 6, (t) => ({ w: 0.25 * Math.sin(PI * (0.17 + t * 0.72)) ** 0.75, h: 0.21 * Math.sin(PI * (0.17 + t * 0.72)) ** 0.75, y: -0.03 - 0.1 * t })), flat(ball(0.1, 0, -0.14, -0.95, 1, 0.85, 0.7), C.rear)].map((g) => g.translate(0, 0.01, 0.14)), body = [
     chitin(ball(0.085, 0, -0.01, -0.14)), chitin(crease(loft([[-0.17, 0.09], [-0.1, 0.17], [0.03, 0.19], [0.13, 0.15], [0.2, 0.1]].map(([z, w]) => ({ p: [0, 0.02 + Math.max(0, z) * 0.35, z], rx: w, ry: w * 0.92 })), 20), 0.8)), // meso + metathorax: both walking pairs start here
     chitin(crease(loft([[0.1, 0.03, 0.1], [0.2, 0.13, 0.115], [0.32, 0.27, 0.105], [0.42, 0.4, 0.115], [0.49, 0.49, 0.1], [0.53, 0.53, 0.06]].map(([z, y, w]) => ({ p: [0, y, z], rx: w, ry: w * 0.92 })), 18), 0.8))]; // raised prothorax
   // rank 1 front armour: a tan saddle over the prothorax, laid on its slope
@@ -60,7 +59,7 @@ DEF.warrior = () => {
   const armU = [femur(0.5, 0.075, 0)]; for (let i = 0; i < 4; i++) armU.push(tip(tube([[0, -0.16 - i * 0.075, -0.06], [0, -0.18 - i * 0.075, -0.1], [0, -0.21 - i * 0.075, -0.13]], [0.016, 0.01, 0.002], 6), C.dark, C.bone, 0.06, 0.13, 2)); // spines on the gripping side
   const bl = []; for (let i = 0; i <= 14; i++) { const t = i / 14; bl.push({ p: [0, -0.72 * t, -0.2 * Math.sin(t * PI * 0.62) * t * 1.2 + 0.03 * Math.sin(t * PI)], rx: 0.03 * (1 - t) ** 0.6 + 0.002, ry: (0.062 + 0.03 * Math.sin(t * PI)) * (1 - t) ** 0.55 + 0.002 }); }
   const blade = [paint(crease(loft(bl, 10, (a) => (Math.sin(a) < -0.6 || Math.sin(a) > 0.6 ? 1 : 0.75), 1.4), 0.6), C.bone, (x, y, z) => col(C.mid).lerp(col(C.bone), Math.min(1, Math.max(0, (-y - 0.06) / 0.2))).multiplyScalar(0.82 + 0.25 * noise3(x * 20, y * 6, z * 20))), flat(ball(0.056, 0, 0, 0), C.dark), chitin(loft([[0.035, 0.03], [0.0, 0.058], [-0.07, 0.052], [-0.13, 0.036]].map(([y, w]) => ({ p: [0, y, 0], rx: w * 0.9, ry: w * 1.25 })), 12), C.mid)];
-  return { parts: { body: merge2(body), head: merge2(head), jawL: jaw, jawR: mirrorX(jaw), armL: merge(armU), armR: merge(armU), bladeL: merge(blade), bladeR: merge(blade) }, h: 0.72, head: [0, 0.58, 0.55], jaw: [0.06, -0.055, 0.17], S: 1.5, lift: 0.18, arms: { hip: [0.1, 0.45, 0.47], l1: 0.5, l2: 0.7 },
+  return { parts: { body: merge2(body), abd: merge2(abd), head: merge2(head), jawL: jaw, jawR: mirrorX(jaw), armL: merge(armU), armR: merge(armU), bladeL: merge(blade), bladeR: merge(blade) }, waist: [0, -0.01, -0.14], h: 0.72, head: [0, 0.58, 0.55], jaw: [0.06, -0.055, 0.17], S: 1.5, lift: 0.18, arms: { hip: [0.1, 0.45, 0.47], l1: 0.5, l2: 0.7 },
     legs: [[0.14, 0.02, 0.06, 0.72, 0.5], [0.14, 0.0, -0.08, 0.74, -0.62]].map(([x, y, z, fx, fz]) => ({ hip: [x, y, z], foot: [fx, fz], l1: 0.58, l2: 0.92, r: 0.075 })) };
 };
 DEF.spitter = () => {
@@ -138,34 +137,50 @@ export function createBug(type) {
   const bones = D.names.map(() => new THREE.Bone()), B = {}; D.names.forEach((n, i) => { B[n] = bones[i]; flip.add(bones[i]); });
   const mat = material(), mesh = new THREE.SkinnedMesh(D.geo, mat); mesh.castShadow = mesh.receiveShadow = true; root.add(mesh); mesh.bind(new THREE.Skeleton(bones, bones.map(() => I.clone())), I);
   const sz = BUG_SIZE[type]; mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, sz.h * 0.5, 0), sz.r * 2.2 + 0.4);
-  const s = { ph: Math.random() * 6, t: Math.random() * 9, w: 0, d: 0, fl: 0, sp: 0, side: 1, fy: 0 }, q = new THREE.Quaternion(), u = mat.userData.u;
-  const bug = { root, type, mesh, dead: false,
+  const s = { t: Math.random() * 9, d: 0, fl: 0, vx: 0, vz: 0, yaw: null, turn: 0, wi: 0, st: 0, side: 1, sx: 0, sz: 0, ax: 0, ay: 0, vy: 0, vw: 0 }, q = new THREE.Quaternion(), qa = new THREE.Quaternion(), ea = new THREE.Euler(), u = mat.userData.u;
+  // legs work in two groups of three (or crossed pairs), one always carrying the body
+  const L = []; D.legs.forEach((l, i) => { for (const [k, sd] of [['L', 1], ['R', -1]]) L.push({ l, i, k, sd }); });
+  const gait = createGait(L.map((o) => (((o.i + (o.sd > 0 ? 0 : 1)) % 2) * 0.5 + (D.legs.length > 2 ? o.i * 0.035 : 0)) % 1)); gait.phase = Math.random();
+  const heavy = type === 'ravager', ROLL = { skitter: 2.8, warrior: 1.45, spitter: 2.6, ravager: 0.3 }[type], REST = { skitter: 0.13, warrior: 0.21, spitter: 0.43, ravager: 0.53 }[type], DIE = heavy ? 1.5 : 1.05;
+  const bug = { root, type, mesh, gait, dead: false,
     hit() { s.fl = 1; }, die(dx = 0, dz = 1) { bug.dead = true; s.side = Math.random() < 0.5 ? 1 : -1; const c = Math.cos(root.rotation.y), n = Math.sin(root.rotation.y), lx = dx * c - dz * n; if (Math.abs(lx) > 0.2) s.side = Math.sign(lx); },
-    reset() { bug.dead = false; s.d = 0; s.fl = 0; u.life.value = 1; s.w = 0; },
-    update(dt, { speed = 0, attack = 0 } = {}) {
-      s.t += dt; s.fl *= Math.exp(-14 * dt); u.flash.value = s.fl > 0.02 ? s.fl : 0; if (bug.dead) { s.d = Math.min(1, s.d + dt / (type === 'ravager' ? 1.1 : 0.7)); speed = 0; attack = 0; }
-      const e = 1 - Math.exp(-10 * dt); s.sp += (speed - s.sp) * e; const w = Math.min(1, s.sp / 0.5); s.ph += (dt * s.sp * 2 * PI) / D.S;
-      const dk = smooth(s.d), wind = attack > 0 ? Math.sin(Math.min(1, attack / 0.45) * PI * 0.5) * (1 - smooth((attack - 0.45) / 0.15)) : 0, strike = attack > 0.4 ? Math.sin(Math.min(1, (attack - 0.4) / 0.6) * PI) : 0;
-      const br = Math.sin(s.t * 2.3) * 0.012 * D.h, bob = Math.sin(s.ph * 2) * 0.03 * D.h * w; let lung = 0, pit = 0, up = 0;
-      if (type === 'skitter') { lung = strike * 0.2 - wind * 0.08; pit = wind * -0.2 + strike * 0.12; up = strike * 0.06; } else if (type === 'warrior') { lung = strike * 0.16 - wind * 0.1; pit = wind * -0.16 + strike * 0.18; } else if (type === 'spitter') { pit = wind * -0.22 + strike * 0.1; lung = -strike * 0.06; } else { pit = wind * 0.13 - strike * 0.14; lung = strike * 0.28 - wind * 0.1; }
-      const b = B.body, H = D.h * (1 - (type === 'ravager' ? 0.42 : 0.3) * dk) + br * (1 - dk) + bob + up;
-      b.position.set(Math.sin(s.ph) * 0.02 * D.h * w, H, lung); b.rotation.set(pit, Math.sin(s.ph) * 0.04 * w, Math.sin(s.ph) * 0.025 * w); q.setFromEuler(b.rotation);
+    reset() { bug.dead = false; s.d = s.fl = s.wi = s.st = s.vx = s.vz = 0; s.yaw = null; u.life.value = 1; gait.reset(); },
+    // vx, vz: velocity in the bug's own space (or just speed, straight ahead). slopeX, slopeZ: rise of the ground per metre
+    update(dt, { speed = 0, vx = 0, vz = speed, attack = 0, slopeX = 0, slopeZ = 0 } = {}) {
+      const dead = bug.dead, e = (r) => 1 - Math.exp(-r * dt), ry = root.rotation.y, dyaw = s.yaw == null ? 0 : wrap(ry - s.yaw); s.yaw = ry;
+      s.t += dt; s.fl *= Math.exp(-14 * dt); u.flash.value = s.fl > 0.02 ? s.fl : 0; if (dead) { s.d = Math.min(1, s.d + dt / DIE); vx = vz = attack = 0; }
+      s.vx += (vx - s.vx) * e(14); s.vz += (vz - s.vz) * e(14); s.sx += (slopeX - s.sx) * e(9); s.sz += (slopeZ - s.sz) * e(9); s.turn += ((dt > 0 ? dyaw / dt : 0) - s.turn) * e(8);
+      const sp = Math.hypot(s.vx, s.vz), w = smooth(sp / 0.5), duty = 0.6 - 0.08 * smooth(sp / 3);
+      if (!dead) gait.update(dt, { vx: s.vx, vz: s.vz, gx: vx, gz: vz, yawRate: dt > 0 ? dyaw / dt : 0, stride: D.S, duty, idleReach: D.S * 0.12, idleYaw: 9, idleStep: heavy ? 0.34 : 0.17, limit: D.S * 0.42, support: true }, (n, f) => { f.rx = L[n].sd * L[n].l.foot[0]; f.rz = L[n].l.foot[1]; });
+      // attack: 0 to 0.4 draws back, then the blow lands fast and recovers slowly
+      const wT = attack > 0 ? smooth(attack / 0.38) * (attack < 0.42 ? 1 : 0) : 0, x = (attack - 0.4) / 0.6, sT = x > 0 ? (x < 0.2 ? 1 : 1 - smooth((x - 0.35) / 0.65)) : 0;
+      s.wi += (wT - s.wi) * e(attack >= 0.42 ? 34 : 22); s.st += (sT - s.st) * e(sT > s.st ? (heavy ? 22 : 38) : 16); const wind = s.wi, strike = s.st;
+      const cyc = 2 * PI * gait.phase, mv = gait.moving && !dead ? w : 0, alive = 1 - smooth(s.d * 6), br = Math.sin(s.t * 2.3) * 0.01 * D.h * alive, bob = -Math.cos(2 * (cyc - PI * duty)) * (heavy ? 0.022 : 0.014) * D.h * mv;
+      let lung = 0, pit = 0, up = 0; if (type === 'skitter') { lung = strike * 0.24 - wind * 0.1; pit = wind * -0.22 + strike * 0.16; up = strike * 0.05 - wind * 0.04; } else if (type === 'warrior') { lung = strike * 0.2 - wind * 0.13; pit = wind * -0.17 + strike * 0.2; } else if (type === 'spitter') { pit = wind * -0.24 + strike * 0.12; lung = wind * -0.06 - strike * 0.05; } else { pit = wind * 0.12 - strike * 0.14; lung = strike * 0.3 - wind * 0.12; up = wind * -0.05; }
+      pit -= s.fl * 0.045 * alive;
+      // death: legs give out, the body drops, tips over with its own weight and rocks to rest; then the legs curl
+      const td = s.d * DIE, drop = smooth(td / 0.22), tip2 = Math.min(1, Math.max(0, (td - 0.08) / (heavy ? 0.75 : 0.42))), over = tip2 * tip2, settle = Math.max(0, td - (heavy ? 0.83 : 0.5)), rock = settle > 0 ? Math.sin(settle * 13) * Math.exp(-settle * 6) * (heavy ? 0.05 : 0.2) : 0, curl = smooth((td - (heavy ? 0.1 : 0.22)) / (heavy ? 1.1 : 0.75));
+      const b = B.body, H = D.h * (1 - (heavy ? 0.42 : 0.45 * (1 - over) + 0.3 * over) * drop) + br + bob + up * D.h - Math.min(0.12, Math.hypot(s.sx, s.sz) * 0.12) * D.h;
+      const tr = Math.max(-0.12, Math.min(0.12, s.turn * sp * 0.02));
+      b.position.set(Math.sin(cyc) * 0.012 * D.h * mv, H, lung); b.rotation.set(pit - Math.atan(s.sz) * 0.85 * alive, Math.sin(cyc) * 0.05 * mv, Math.sin(cyc) * 0.02 * mv + Math.atan(s.sx) * 0.85 * alive - tr, 'YXZ'); q.setFromEuler(b.rotation);
       const on = (o, x, y, z) => { o.position.set(x, y, z).applyQuaternion(q).add(b.position); o.quaternion.copy(q); };
-      if (B.sac) { on(B.sac, 0, 0, 0); const k = 1 + Math.sin(s.t * 3.1) * 0.012 + wind * 0.08 - strike * 0.12 - dk * 0.25; B.sac.scale.set(k, k, 1 + (1 - k) * 0.4); }
-      on(B.head, ...D.head); B.head.rotateX((type === 'ravager' ? wind * 0.4 - strike * 0.55 : type === 'warrior' ? 0.18 + wind * 0.25 - strike * 0.1 : -wind * 0.25 + strike * 0.2) + 0.35 * dk); B.head.rotateY(Math.sin(s.t * 1.3) * 0.12 * (1 - w) * (1 - dk));
-      if (B.jawL) for (const [n, sd] of [['jawL', 1], ['jawR', -1]]) { B[n].position.set(sd * D.jaw[0], D.jaw[1], D.jaw[2]).applyQuaternion(B.head.quaternion).add(B.head.position); B[n].quaternion.copy(B.head.quaternion); B[n].rotateY(sd * (0.12 + 0.06 * Math.sin(s.t * 5) + wind * 0.55 - strike * 0.25)); }
-      if (D.arms) for (const [k, sd] of [['L', 1], ['R', -1]]) { // scythes: folded in front, thrown up, then stabbed down and forward
-        hipv.set(sd * D.arms.hip[0], D.arms.hip[1], D.arms.hip[2]).applyQuaternion(q).add(b.position); const lag = sd > 0 ? 0 : 0.06, wi = Math.max(0, wind - lag), st = strike;
-        const ex = sd * (0.32 - 0.1 * st), ey = 0.3 + 0.08 * Math.sin(s.t * 1.9 + sd) * 0.3 + wi * 0.18 - st * 0.3 - dk * 0.5, ez = 0.3 - wi * 0.2 + st * 0.12; el.set(ex, ey, ez).normalize().multiplyScalar(D.arms.l1).add(hipv);
-        footv.set(sd * (-0.03 - 0.03 * st), -0.6 + wi * 1.25 - st * 0.12, 0.42 + st * 0.35 - wi * 0.1 - dk * 0.5).normalize().multiplyScalar(D.arms.l2).add(el); pole.set(0, 0.7, 0.8); aim(B[`arm${k}`], hipv, el, pole.set(0, 0.4, 0.6 - 1.2)); aim(B[`blade${k}`], el, footv, pole.set(0, 0.55, 0.9)); }
-      D.legs.forEach((l, i) => { for (const [k, sd] of [['L', 1], ['R', -1]]) {
-        const p = ((s.ph / (2 * PI) + ((i + (sd > 0 ? 0 : 1)) % 2) * 0.5 + i * 0.04) % 1 + 1) % 1, A = D.S * 0.275; let off, lf = 0; if (p < 0.55) off = 1 - (2 * p) / 0.55; else { const v = (p - 0.55) / 0.45; off = -1 + 2 * smooth(v); lf = Math.sin(PI * v) * D.lift; }
-        hipv.set(sd * l.hip[0], l.hip[1], l.hip[2]).applyQuaternion(q).add(b.position); footv.set(sd * l.foot[0], lf * w, l.foot[1] + off * A * w);
-        if (i === 0 && type === 'skitter') footv.y += strike * 0.1; if (dk > 0) footv.lerp(x_.set(sd * l.foot[0] * 0.42, H - l.l2 * 0.35 - 0.02, l.foot[1] * 0.35 + hipv.z * 0.4), dk);
+      if (B.sac) { on(B.sac, 0, 0, 0); const k = 1 + Math.sin(s.t * 3.1) * 0.012 * alive + wind * 0.08 - strike * 0.12 - drop * 0.2; B.sac.scale.set(k, k, 1 + (1 - k) * 0.4); B.sac.rotateX(Math.sin(2 * cyc) * 0.015 * mv + wind * 0.06); }
+      // the abdomen follows the body on a loose waist: it swings out in turns and dips with each step
+      if (B.abd) { const ty = -s.turn * 0.07 - Math.sin(cyc) * 0.09 * mv, tx = Math.sin(2 * cyc + 0.8) * 0.03 * mv + Math.sin(s.t * 2.3 - 0.6) * 0.02 * alive - wind * 0.28 + strike * 0.2 - pit * 0.5 + 0.35 * curl * (type === 'skitter' ? -1 : 0.4); s.vy += ((ty - s.ay) * 160 - s.vy * 15) * Math.min(dt, 0.033); s.ay += s.vy * Math.min(dt, 0.033); s.vw += ((tx - s.ax) * 160 - s.vw * 15) * Math.min(dt, 0.033); s.ax += s.vw * Math.min(dt, 0.033); on(B.abd, ...D.waist); B.abd.quaternion.multiply(qa.setFromEuler(ea.set(s.ax, Math.max(-0.5, Math.min(0.5, s.ay)), 0))); }
+      const look = Math.max(-0.3, Math.min(0.3, s.turn * 0.12)) * alive; on(B.head, ...D.head); B.head.rotateX((heavy ? wind * 0.45 - strike * 0.6 : type === 'warrior' ? 0.18 + wind * 0.25 - strike * 0.1 : -wind * 0.25 + strike * 0.2) + 0.35 * drop - pit * 0.35 + (heavy ? Math.sin(2 * cyc + 1) * 0.03 * mv : 0)); B.head.rotateY(look + (Math.sin(s.t * 1.3) + Math.sin(s.t * 0.47 + 2)) * 0.07 * (1 - mv) * alive);
+      if (B.jawL) for (const [n, sd] of [['jawL', 1], ['jawR', -1]]) { B[n].position.set(sd * D.jaw[0], D.jaw[1], D.jaw[2]).applyQuaternion(B.head.quaternion).add(B.head.position); B[n].quaternion.copy(B.head.quaternion); B[n].rotateY(sd * (0.12 + 0.05 * Math.sin(s.t * 5) * alive + wind * 0.6 - strike * 0.28 + 0.25 * curl)); }
+      if (D.arms) for (const [k, sd] of [['L', 1], ['R', -1]]) { // scythes: carried folded, raised together, then stabbed down and forward
+        hipv.set(sd * D.arms.hip[0], D.arms.hip[1], D.arms.hip[2]).applyQuaternion(q).add(b.position); const sw = Math.sin(cyc + (sd > 0 ? 0 : PI)) * 0.05 * mv;
+        const ex = sd * (0.32 - 0.1 * strike), ey = 0.3 + 0.024 * Math.sin(s.t * 1.9 + sd) * alive + wind * 0.18 - strike * 0.34 - curl * 0.5, ez = 0.3 - wind * 0.2 + strike * 0.16 + sw; el.set(ex, ey, ez).normalize().multiplyScalar(D.arms.l1).add(hipv);
+        footv.set(sd * (-0.03 - 0.03 * strike), -0.6 + wind * 1.25 - strike * 0.1, 0.42 + strike * 0.42 - wind * 0.1 - curl * 0.5 + sw * 0.6).normalize().multiplyScalar(D.arms.l2).add(el); aim(B[`arm${k}`], hipv, el, pole.set(0, 0.4, -0.6)); aim(B[`blade${k}`], el, footv, pole.set(0, 0.55, 0.9)); }
+      L.forEach(({ l, i, k, sd }, n) => {
+        const f = gait.feet[n], lf = f.swing ? Math.sin(PI * Math.pow(f.u, 0.75)) * D.lift * (gait.moving ? 1 : 0.6) : 0;
+        hipv.set(sd * l.hip[0], l.hip[1], l.hip[2]).applyQuaternion(q).add(b.position); footv.set(f.x, lf + s.sx * f.x + s.sz * f.z, f.z);
+        if (i === 0 && type === 'skitter') { footv.y += strike * 0.09; footv.z += strike * 0.06; }
+        if (td > 0) { const c = Math.min(1, curl * (1.15 - 0.12 * ((n * 7) % 3))), tw = Math.sin(s.t * 31 + n * 2.1) * Math.max(0, 1 - s.d * 1.25) * drop * D.h; footv.x += sd * D.h * 0.25 * drop * (1 - c); footv.lerp(x_.set(sd * l.foot[0] * 0.42, H - l.l2 * 0.35 - 0.02, l.foot[1] * 0.35 + hipv.z * 0.4), c); footv.y += tw * 0.07; footv.z += tw * 0.05; }
         pole.set(sd * 0.75, 1, l.foot[1] * 0.35); solve(hipv, footv, l.l1, l.l2, pole, el); aim(B[`f${i}${k}`], hipv, el, pole); aim(B[`t${i}${k}`], el, footv, pole);
-      } });
-      // death: the small ones roll onto their backs with curled legs, the Ravager slumps to one side
-      if (s.d > 0) { const roll = (type === 'ravager' ? 0.3 : type === 'warrior' ? 1.45 : 2.75) * s.side * dk, rest = { skitter: 0.13, warrior: 0.21, spitter: 0.43, ravager: H }[type]; flip.rotation.z = -roll; flip.position.set(-H * Math.sin(roll), H + (rest - H) * dk - H * Math.cos(roll), 0); u.life.value = 1 - 0.95 * dk; } else { flip.rotation.z = 0; flip.position.set(0, 0, 0); }
+      });
+      if (s.d > 0) { const roll = (ROLL * over + rock) * s.side, rest = heavy ? H : REST; flip.rotation.z = -roll; flip.position.set(-H * Math.sin(roll), H + (rest - H) * over + (heavy ? 0 : Math.sin(PI * tip2) * 0.1 * D.h) - H * Math.cos(roll), 0); u.life.value = 1 - 0.95 * smooth(td / 0.8); } else { flip.rotation.z = 0; flip.position.set(0, 0, 0); }
     } };
   bug.update(0.016, {}); return bug;
 }

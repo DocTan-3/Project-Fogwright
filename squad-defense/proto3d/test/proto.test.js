@@ -5,6 +5,7 @@ import { moveFromStick, stickFromKeys, resolveAim } from '../input.js';
 import { stickVector } from '../touch.js';
 import { createScenario, waveList, PROTO_TUNING } from '../game.js';
 import { BUG_TYPES } from '../models/bugs3d.js';
+import { createGait, wrap } from '../models/gait.js';
 import { solidAt } from '../../src/map.js';
 import { makeRng } from '../../src/rng.js';
 import { ENEMIES, WEAPONS } from '../../src/config.js';
@@ -126,5 +127,43 @@ test('bugs from the edge of the spawn ring reach the squad', () => {
     for (let i = 0; i < 20 * 8; i++) sc.step({});
     assert.ok(walk() < d0 - ENEMIES[type].speed * 8 * 0.5 || walk() < 7, `${type} closes in: ${d0} -> ${walk()}`);
     sc.state.enemies.length = 0;
+  }
+});
+
+// walks a body through the world and returns how far planted feet moved over the ground
+function walk(offsets, rests, o, seconds, path) {
+  const g = createGait(offsets), dt = 1 / 60; let x = 0, z = 0, yaw = 0, slide = 0, steps = 0, air = 0, n = 0; const last = [];
+  for (let t = 0; t < seconds; t += dt) {
+    const { vx, vz, turn = 0 } = path(t);
+    x += (vx * Math.cos(yaw) + vz * Math.sin(yaw)) * dt; z += (-vx * Math.sin(yaw) + vz * Math.cos(yaw)) * dt; yaw += turn * dt;
+    g.update(dt, { vx, vz, yawRate: turn, ...o }, (i, f) => { [f.rx, f.rz] = rests[i]; f.ryaw = 0; });
+    g.feet.forEach((f, i) => { const wx = x + f.x * Math.cos(yaw) + f.z * Math.sin(yaw), wz = z - f.x * Math.sin(yaw) + f.z * Math.cos(yaw); if (last[i] && !last[i].swing && !f.swing) slide = Math.max(slide, Math.hypot(wx - last[i].wx, wz - last[i].wz)); if (last[i]?.swing && !f.swing) steps++; last[i] = { wx, wz, swing: f.swing }; });
+    n++; if (g.feet.every((f) => f.swing)) air++;
+  }
+  return { slide, steps, air: air / n, feet: g.feet };
+}
+const HUMAN = [[0.09, 0], [-0.09, 0]], TRIPOD = [0, 0.5, 0.5, 0, 0, 0.5], BUG = [[0.4, 0.4], [-0.4, 0.4], [0.5, 0], [-0.5, 0], [0.4, -0.4], [-0.4, -0.4]];
+
+test('planted feet do not slide, straight, sideways or turning', () => {
+  const run = { stride: 2.25, duty: 0.38 };
+  for (const p of [() => ({ vx: 0, vz: 3.2 }), () => ({ vx: 3.2, vz: 0 }), () => ({ vx: 0, vz: 3.2, turn: 1.5 }), (t) => ({ vx: 0, vz: t % 2 < 1 ? 3.2 : 0 })]) assert.ok(walk([0, 0.5], HUMAN, run, 6, p).slide < 0.01);
+  assert.ok(walk(TRIPOD, BUG, { stride: 0.85, duty: 0.52 }, 6, () => ({ vx: 0, vz: 3.2, turn: 1 })).slide < 0.01);
+});
+test('a jog is about 170 steps a minute and leaves the ground; turning on the spot takes steps', () => {
+  const j = walk([0, 0.5], HUMAN, { stride: 2.25, duty: 0.38 }, 10, () => ({ vx: 0, vz: 3.2 }));
+  assert.ok(j.steps > 25 && j.steps < 32, `${j.steps} steps in 10 s`); assert.ok(j.air > 0.1 && j.air < 0.4);
+  const t = walk([0, 0.5], [[0.12, 0.13], [-0.12, -0.15]], { stride: 1.2, duty: 0.62 }, 3, (s) => ({ vx: 0, vz: 0, turn: s < 1.5 ? 2 : 0 }));
+  assert.ok(t.steps >= 4 && t.slide < 0.01 && t.air === 0); for (const f of t.feet) assert.ok(Math.abs(wrap(f.yaw)) < 0.55);
+});
+test('a tripod always carries a bug', () => { const b = walk(TRIPOD, BUG, { stride: 0.85, duty: 0.55, support: true }, 5, () => ({ vx: 0, vz: 3.2 })); assert.equal(b.air, 0); assert.ok(b.steps > 60); });
+
+test('bugs stay out of soldiers and every close fighter can hurt one', () => {
+  for (const type of ['skitter', 'warrior', 'ravager']) {
+    const sc = createScenario({}), me = sc.human; sc.breather = 1e9;
+    for (const p of sc.state.players) if (p !== me) { p.alive = false; p.downAt = 1e9; }
+    const e = sc.spawn(type, { x: me.x + Math.sin(sc.startYaw) * 5, y: me.y + Math.cos(sc.startYaw) * 5 }); e.hp = 1e6;
+    let hurt = 0, close = Infinity;
+    for (let i = 0; i < 300; i++) { me.hp = 1000; sc.step({ mx: 0, my: 0, ax: me.x + 1, ay: me.y }); if (me.hp < 1000) hurt++; if (i > 20) close = Math.min(close, Math.hypot(e.x - me.x, e.y - me.y)); }
+    assert.ok(hurt > 0, `${type} never landed a hit`); assert.ok(close > PROTO_TUNING.standoff[type] - 0.25, `${type} came to ${close.toFixed(2)}`);
   }
 });

@@ -6,8 +6,11 @@
 //
 // The body is posed in code each frame: hips, chest and head follow the aim; the hands are modelled on the rifle's own
 // grip and handguard, and both arms are solved back from the hands to the shoulders, so a hand can never leave the gun.
+// Motion references: human running gait (stance about a third of the cycle, both feet off the ground in between, about
+// 170 steps a minute at a jog, trail heel folding up behind), the low-ready carry, and turning by stepping.
 import * as THREE from 'three';
 import { at, chamferBox, crease, cyl, displace, extrude, loft, merge, mirrorX, noise3, paint, poly, shell, tube } from './util3d.js';
+import { createGait, wrap } from './gait.js';
 import { createRifle, RIFLE_ANCHORS } from './rifle3d.js';
 
 const PI = Math.PI, C = { plate: '#474c53', plateD: '#30353b', plateL: '#5f666e', suit: '#5a5650', suitD: '#403d39', steel: '#8b949c', steelD: '#565e66', boot: '#26211d', sole: '#141210', strap: '#4a4236', glove: '#26292d', amber: '#e8a02a' };
@@ -130,7 +133,7 @@ function mats() {
 }
 const V = () => new THREE.Vector3(), Qn = () => new THREE.Quaternion(), UPY = new THREE.Vector3(0, 1, 0);
 const v1 = V(), v2 = V(), v3 = V(), v4 = V(), v5 = V(), m1 = new THREE.Matrix4();
-const smooth = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+const dirZ = (a) => Math.cos(a), smooth = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 const span = (u, a, b) => smooth((u - a) / (b - a));
 function aim(mesh, a, b, front) { // stand a limb segment between two joints, its +Z toward `front`
   v3.subVectors(a, b).normalize(); v4.copy(front).addScaledVector(v3, -front.dot(v3)).normalize(); v5.crossVectors(v3, v4); m1.makeBasis(v5, v3, v4); mesh.quaternion.setFromRotationMatrix(m1); mesh.position.copy(a);
@@ -149,33 +152,55 @@ export function createSoldier({ trim = '#b23a2c', slots = [null, null, null, nul
   slots.slice(0, 5).forEach((r, i, l) => { const c = r && (RING[r] ?? r); const mat = c ? (mt.lens[c] ??= new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(0.35), emissive: c, emissiveIntensity: 0.85, roughness: 0.3 })) : mt.dark; head.add(new THREE.Mesh((g[`lens${i}/${l.length}`] ??= g.lens(i, l.length)), mat)); });
   const rifle = createRifle(), gun = rifle.root; body.add(gun); const rh = piece('rh', gun), lh = piece('lh', gun), cR = piece('cuff'), cL = piece('cuff');
   const wR0 = V().set(-0.032, -0.02, -0.105), wL0 = V().set(0.047, 0.014, 0.205);
-  const s = { phase: Math.random() * 6, move: 0, run: 0, aim: 0, dead: 0, kick: 0, vx: 0, vz: 0, t: Math.random() * 9, yaw: 0, over: 0 };
-  const sL = V(), sR = V(), hL = V(), hR = V(), fL = V(), fR = V(), wL = V(), wR = V(), el = V(), pole = V(), qc = Qn(), qe = new THREE.Euler(), q2 = Qn(), tmp = V();
-  const foot = (out, leg, ph, sp, dx, dz, w) => { // one foot's ankle target in root space; w = walk blend
-    const S = 0.72 + 0.23 * sp, a = 0.275 * S, p = ((ph / (2 * PI) + (leg > 0 ? 0 : 0.5)) % 1 + 1) % 1; let k, lift = 0, pitch = 0;
-    if (p < 0.55) { k = 1 - (2 * p) / 0.55; pitch = p < 0.1 ? -0.25 * (1 - p / 0.1) : p > 0.4 ? (p - 0.4) * 3.4 : 0; lift = p > 0.4 ? (p - 0.4) * 0.35 : 0; } else { const u = (p - 0.55) / 0.45; k = -1 + 2 * smooth(u); lift = Math.sin(PI * u) * (0.07 + 0.045 * sp) + 0.052 * (1 - u); pitch = 0.75 * (1 - u) * (1 - u) - 0.25 * u * u; }
-    const restZ = leg > 0 ? 0.13 : -0.15, restX = leg * 0.125;
-    out.set(restX * (1 - w) + (leg * 0.085 + dx * a * k) * w, 0.1 + lift * w, restZ * (1 - w) + dz * a * k * w); out.pitch = pitch * w * (dz >= -0.2 ? 1 : -0.5);
-  };
+  const s = { t: Math.random() * 9, vx: 0, vz: 0, ax: 0, az: 0, run: 0, aim: 0, hold: 0, dead: 0, kick: 0, hip: 0, back: false, yaw: null, over: 0, ready: 0 };
+  const gait = createGait([0, 0.5]); gait.phase = Math.random();
+  const sL = V(), sR = V(), hL = V(), hR = V(), fL = V(), fR = V(), wL = V(), wR = V(), el = V(), pole = V(), qc = Qn(), qe = new THREE.Euler(), q2 = Qn(), qb = Qn(), tmp = V(), hipAt = V();
   root.userData.soldier = s;
+  function ankle(out, f, leg, run, mv, back, gx, gz) { // height and pitch of one foot from where it is in its step
+    let y = 0, pitch = 0; const toe = (back ? 0.12 : 0.55 + 0.4 * run);
+    const off = (q) => Math.pow(Math.max(0, (q - 0.5) / 0.5), 1.6) * toe; // the heel peels off the ground before the toe leaves
+    const land = back ? 0.32 : -0.24 + 0.16 * run;
+    if (f.swing) {
+      const u = f.u, p0 = f.idle ? 0 : off(f.q0 ?? 0), fold = f.idle ? 0 : back ? 0.15 : 0.25 + 0.75 * run, bump = Math.sin(PI * Math.pow(u, 0.62));
+      y = (f.idle ? 0.055 : back ? 0.11 : 0.06 + 0.2 * run) * bump; pitch = p0 * (1 - smooth(u / 0.35)) + fold * Math.pow(Math.sin(PI * Math.min(1, u * 1.15)), 1.4) + (f.idle ? 0 : land * smooth((u - 0.62) / 0.38));
+    } else if (mv) pitch = off(f.q) + land * (1 - smooth(f.q / 0.16));
+    y += 0.17 * Math.max(0, Math.sin(pitch)) * (f.swing ? 1 - smooth(f.u / 0.5) : 1) + 0.05 * Math.max(0, -Math.sin(pitch));
+    out.set(f.x, 0.1 + y + gx * f.x + gz * f.z, f.z); out.pitch = pitch; out.yaw = f.yaw;
+  }
   function update(dt, pose = {}) {
-    const { vx = 0, vz = 0, pitch = 0, aiming = false, running = false, reload = null, dead = false } = pose, e = (r) => 1 - Math.exp(-r * dt);
-    s.t += dt; s.vx += (vx - s.vx) * e(12); s.vz += (vz - s.vz) * e(12); const sp = Math.hypot(s.vx, s.vz), w = Math.min(1, sp / 1.1);
-    s.run += ((running && sp > 1 && reload == null ? 1 : 0) - s.run) * e(8); s.aim += ((aiming ? 1 : 0) - s.aim) * e(11); s.kick *= Math.exp(-15 * dt); s.dead = dead ? Math.min(1, s.dead + dt / 0.75) : 0;
-    s.phase += (dt * sp * 2 * PI) / (0.72 + 0.23 * sp);
-    const R = s.run, bob = Math.cos(s.phase * 2) * 0.018 * w * (1 + 0.6 * R), br = Math.sin(s.t * 1.7) * 0.004 * (1 - w), dx = sp > 0.05 ? s.vx / sp : 0, dz = sp > 0.05 ? s.vz / sp : 1;
-    // hips and chest: blade the body to the rifle, lean into a run
-    const twist = -0.62 * (1 - R) - 0.1 * R, hy = 0.955 - 0.02 * s.aim - 0.045 * w - 0.02 * R + bob, hipYaw = -0.28 * (1 - w) + (dz < -0.2 ? -dx : dx) * 0.55 * w + Math.sin(s.phase) * 0.12 * w;
-    hips.position.set(Math.cos(s.phase) * 0.012 * w, hy + 0.06, 0.0); hips.rotation.set(0.04 + 0.1 * R, hipYaw, Math.sin(s.phase) * 0.03 * w, 'YXZ');
-    const pt = Math.max(-0.9, Math.min(0.9, pitch)) * (1 - R);
-    chest.rotation.set(0.1 + 0.05 * s.aim + 0.2 * R + 0.05 * w - pt * 0.45, twist + Math.sin(s.phase) * -0.05 * w, 0, 'YXZ'); chest.position.set(hips.position.x, hy + 0.105 + br, 0.012);
-    qc.copy(chest.quaternion);
-    head.position.set(0, 0.43, 0.012).applyQuaternion(qc).add(chest.position); head.rotation.set(0.05 + 0.1 * s.aim + 0.08 * R - pt * 0.72, -0.05 * (1 - R), -0.13 * s.aim, 'YXZ'); if (s.aim > 0.01) head.position.x -= 0.035 * s.aim, head.position.z += 0.02 * s.aim;
-    // rifle: butt in the right shoulder pocket; lowered across the body on a sprint; canted for a reload
-    const rl = reload == null ? 0 : span(reload, 0, 0.12) * (1 - span(reload, 0.88, 1)), sway = Math.sin(s.phase) * 0.012 * w;
-    tmp.set(-0.105, 0.302 + 0.045 * s.aim, 0.36).applyAxisAngle(v1.set(1, 0, 0), -pt * 0.95); // swings about the shoulder line
-    gun.position.set(tmp.x * (1 - R) + -0.13 * R + sway, chest.position.y + 0.03 + tmp.y * (1 - R) + 0.12 * R + bob * 0.4 - rl * 0.02, chest.position.z + tmp.z * (1 - R) + 0.27 * R - s.kick * 0.03);
-    gun.rotation.set(-pt * (1 - R) + 0.42 * R - s.kick * 0.035 - rl * 0.3, 0.95 * R + rl * 0.12, rl * 0.4 + 0.15 * R, 'YXZ');
+    const { vx = 0, vz = 0, pitch = 0, aiming = false, running = false, reload = null, dead = false, slopeX = 0, slopeZ = 0 } = pose, e = (r) => 1 - Math.exp(-r * dt);
+    const ry = root.rotation.y, dyaw = s.yaw == null ? 0 : wrap(ry - s.yaw); s.yaw = ry;
+    s.t += dt; const ovx = s.vx, ovz = s.vz; s.vx += (vx - s.vx) * e(16); s.vz += (vz - s.vz) * e(16);
+    if (dt > 0) { s.ax += (Math.max(-12, Math.min(12, (s.vx - ovx) / dt)) - s.ax) * e(7); s.az += (Math.max(-12, Math.min(12, (s.vz - ovz) / dt)) - s.az) * e(7); }
+    const sp = Math.hypot(s.vx, s.vz), w = smooth(sp / 1.1), g2r = smooth((sp - 1.5) / 1.3);
+    s.hold = aiming ? 0.9 : Math.max(0, s.hold - dt); const up = aiming || s.hold > 0; // the rifle stays up for a moment after the last shot
+    s.run += ((running && sp > 1 && reload == null && !dead ? 1 : 0) - s.run) * e(8); s.aim += ((aiming ? 1 : 0) - s.aim) * e(11); s.kick *= Math.exp(-15 * dt); s.ready += ((up || reload != null ? 0 : 0.45 + 0.55 * w) - s.ready) * e(up ? 18 : 5);
+    s.dead = dead ? s.dead + dt : 0;
+    // legs run where the body is going: hips turn toward the movement, or straight away from it when backing up
+    const ang = Math.atan2(s.vx, s.vz); if (sp > 0.4) s.back = Math.abs(ang) > (s.back ? 1.65 : 1.95);
+    const go = s.back ? wrap(ang + PI) : ang, hipTo = -0.28 * (1 - w) + go * 0.78 * w; s.hip = Math.max(-1.35, Math.min(1.35, s.hip - dyaw * 0.85)); s.hip += (hipTo - s.hip) * e(gait.moving ? 11 : 5);
+    const S = 0.65 + 0.5 * sp, duty = 0.62 - 0.24 * g2r - 0.045 * Math.max(0, sp - 3.2), ch = Math.cos(hipTo), sh = Math.sin(hipTo);
+    gait.update(dt, { vx: s.vx, vz: s.vz, gx: vx, gz: vz, yawRate: dt > 0 ? dyaw / dt : 0, stride: S * (s.back ? 0.8 : 1), duty, lead: 0.5 - 0.09 * g2r, limit: 0.62, idleYaw: 0.42 }, (i, f) => {
+      const leg = i ? -1 : 1, wx = leg * (0.085 - 0.03 * g2r); f.rx = leg * 0.125 * (1 - w) + wx * ch * w; f.rz = (leg > 0 ? 0.13 : -0.15) * (1 - w) - wx * sh * w; f.ryaw = (leg > 0 ? 0.1 : -0.5) * (1 - w) + (go * 0.88 + leg * 0.06) * w;
+    });
+    const cyc = 2 * PI * gait.phase, R = s.run, mid = Math.cos(2 * (cyc - PI * duty)), bob = (gait.moving ? w : 0) * mid * (0.016 * (1 - g2r) - (0.03 + 0.008 * R) * g2r), br = Math.sin(s.t * 1.7) * 0.004 * (1 - w), swayS = gait.moving ? w : 0; s.bob = (s.bob ?? 0) + (bob - (s.bob ?? 0)) * e(30);
+    const lnZ = Math.max(-0.16, Math.min(0.16, s.az * 0.016)), lnX = Math.max(-0.12, Math.min(0.12, s.ax * 0.012));
+    // hips and chest: blade the body to the rifle, lean into a run, counter-turn the shoulders against the legs
+    const step = Math.sin(cyc - PI * duty + PI / 2), twist = -0.62 * (1 - R) - 0.1 * R, spread = Math.min(0.1, Math.abs(gait.feet[0].z - gait.feet[1].z) * 0.09), hy = 0.95 - 0.02 * s.aim - 0.05 * w - spread * (1 - g2r) - 0.02 * R + s.bob - 0.1 * Math.min(0.6, Math.hypot(slopeX, slopeZ));
+    const cx = (gait.feet[0].x + gait.feet[1].x) * 0.25 * (1 - w);
+    hips.position.set(cx - step * 0.014 * swayS, hy + 0.06, 0.01 * w); hips.rotation.set(0.04 + 0.1 * R + 0.05 * g2r, s.hip - step * 0.13 * swayS * (s.back ? -1 : 1), step * 0.035 * swayS, 'YXZ');
+    const pt = Math.max(-0.9, Math.min(0.9, pitch)) * (1 - R), rd = s.ready * (1 - R);
+    chest.rotation.set(0.1 + 0.05 * s.aim + 0.16 * R + 0.07 * g2r * (s.back ? -0.4 : Math.cos(ang)) - pt * 0.45 + lnZ, twist + step * 0.07 * swayS, -lnX - 0.05 * g2r * Math.sin(ang), 'YXZ'); chest.position.set(hips.position.x, hy + 0.105 + br, 0.012 + 0.03 * g2r * dirZ(ang));
+    // going down: knees buckle, then the weight pulls the body over backwards and it settles
+    const t = s.dead, buck = smooth(t / 0.4), f = Math.min(1, Math.max(0, (t - 0.24) / 0.52)), fall = f * f, set = Math.max(0, Math.min(1, (t - 0.76) / 0.32)), slack = smooth(t / 0.55);
+    if (t > 0) { hips.position.y = 0.95 + 0.06 - 0.4 * buck * (1 - fall) - 0.55 * fall; chest.position.y = hips.position.y + 0.045; chest.rotation.x += 0.5 * buck * (1 - fall) - 0.12 * fall; chest.rotation.z += 0.1 * slack; hips.rotation.x += -0.35 * buck * (1 - fall); }
+    qc.copy(chest.quaternion.setFromEuler(chest.rotation));
+    head.position.set(0, 0.43, 0.012).applyQuaternion(qc).add(chest.position); head.rotation.set(0.05 + 0.1 * s.aim + 0.08 * R - pt * 0.72 + 0.55 * buck * (1 - fall) - 0.12 * fall, -0.05 * (1 - R) + 0.55 * fall, -0.13 * s.aim, 'YXZ'); if (s.aim > 0.01) head.position.x -= 0.035 * s.aim, head.position.z += 0.02 * s.aim;
+    // rifle: butt in the right shoulder pocket, muzzle down at the ready; across the body on a sprint; canted for a reload
+    const rl = reload == null ? 0 : span(reload, 0, 0.12) * (1 - span(reload, 0.88, 1)), sway = step * 0.012 * swayS, gp = pt * (1 - R) - rd * 0.42 - (1 - s.aim) * mid * 0.012 * swayS, X = Math.max(R, slack);
+    tmp.set(-0.105, 0.302 + 0.045 * s.aim, 0.36).applyAxisAngle(v1.set(1, 0, 0), -gp * 0.95); // swings about the shoulder line
+    gun.position.set(tmp.x * (1 - X) + -0.13 * X + sway, chest.position.y + 0.03 + tmp.y * (1 - X) + 0.12 * X - s.bob * 0.35 - rl * 0.02, chest.position.z + tmp.z * (1 - X) + (0.27 - 0.05 * slack) * X - s.kick * 0.03);
+    gun.rotation.set(-gp * (1 - X) + (0.42 - 0.34 * fall) * X - s.kick * 0.035 - rl * 0.3, (0.95 + 0.4 * fall) * X + rl * 0.12 - step * 0.05 * R, rl * 0.4 + 0.15 * X, 'YXZ');
     // support hand: on the handguard, or working the magazine
     let ox = 0, oy = 0, oz = 0; rifle.mag.visible = true; rifle.mag.position.set(0, 0, 0); rifle.mag.rotation.set(0, 0, 0);
     if (reload != null) {
@@ -189,15 +214,20 @@ export function createSoldier({ trim = '#b23a2c', slots = [null, null, null, nul
     sL.set(0.2, 0.335, 0.03 + 0.03 * (1 - R)).applyQuaternion(qc).add(chest.position); sR.set(-0.2, 0.335, 0.0).applyQuaternion(qc).add(chest.position);
     s.over = Math.max(solveArm('L', sL, wL, pole.set(0.55, -0.85, -0.1)), solveArm('R', sR, wR, pole.set(-0.62, -0.75, -0.25)));
     // legs
-    foot(fL, 1, s.phase, sp, dx, dz, w); foot(fR, -1, s.phase, sp, dx, dz, w);
     hL.set(0.095, -0.1, 0).applyQuaternion(hips.quaternion).add(hips.position); hR.set(-0.095, -0.1, 0).applyQuaternion(hips.quaternion).add(hips.position);
-    solveLeg('L', hL, fL, 0.16 + hipYaw * 0.4); solveLeg('R', hR, fR, -0.42 * (1 - w) - 0.1 * w + hipYaw * 0.4);
-    // going down: knees give, the body falls back and to the side
-    if (s.dead) { const k = s.dead * s.dead * (3 - 2 * s.dead); body.rotation.set(-1.5 * k, 0.3 * k, 0.12 * k); body.position.set(0, 0.17 * k, -0.25 * k); } else { body.rotation.set(0, 0, 0); body.position.set(0, 0, 0); }
+    const [a, b] = gait.feet; ankle(fL, a, 1, g2r, gait.moving, s.back, slopeX, slopeZ); ankle(fR, b, -1, g2r, gait.moving, s.back, slopeX, slopeZ);
+    if (t > 0) { // boots stay on the ground while the body goes over; then the heels take over, toes falling outward
+      fL.set(fL.x + (0.17 - fL.x) * fall, 0.1 - 0.03 * fall, fL.z + (0.36 - fL.z) * fall); fR.set(fR.x + (-0.2 - fR.x) * fall, 0.1 - 0.0 * fall, fR.z + (0.06 - fR.z) * fall);
+      const rock = Math.sin(PI * set) * 0.07 * (1 - set); body.rotation.set(-1.4 * fall + rock, 0, 0.1 * fall); qb.setFromEuler(body.rotation);
+      hipAt.copy(hips.position); hipAt.y -= 0.06; tmp.copy(hipAt).applyQuaternion(qb); body.position.set(hipAt.x - tmp.x, 0.95 - 0.4 * buck * (1 - fall) - 0.76 * fall - tmp.y, -0.06 * buck - 0.42 * fall - tmp.z);
+      qb.invert(); fL.sub(body.position).applyQuaternion(qb); fR.sub(body.position).applyQuaternion(qb);
+    } else { body.rotation.set(0, 0, 0); body.position.set(0, 0, 0); }
+    solveLeg('L', hL, fL, fL.yaw); solveLeg('R', hR, fR, fR.yaw);
+    if (t > 0) { P.ftL.quaternion.copy(qb).multiply(q2.setFromEuler(qe.set(-1.15 * fall, fL.yaw + 0.5 * fall, 0, 'YXZ'))); P.ftR.quaternion.copy(qb).multiply(q2.setFromEuler(qe.set(-0.1 * fall, fR.yaw - 0.3 * fall, 0, 'YXZ'))); }
   }
   function solveArm(sd, a, t, pl) { const over = solve(a, t, L.ua, L.fa, pl, el), up = P[`ua${sd}`], lo = P[`fa${sd}`]; aim(up, a, el, pl); aim(lo, el, t, pl); const c = sd === 'L' ? cL : cR; c.position.copy(t); c.quaternion.copy(lo.quaternion); const p = P[`pd${sd}`]; p.position.copy(a); tmp.set(sd === 'L' ? 0.012 : -0.012, 0.012, 0).applyQuaternion(qc); p.position.add(tmp); q2.copy(qc); p.quaternion.copy(q2); v1.subVectors(el, a).normalize().applyQuaternion(qe2(qc)); const lift = Math.max(0, v1.z) * 0.95; p.quaternion.multiply(q3.setFromEuler(qe.set(-lift, 0, (sd === 'L' ? 1 : -1) * 0.2))); return over; }
   const q3 = Qn(), q4 = Qn(), qe2 = (q) => q4.copy(q).invert();
-  function solveLeg(sd, a, t, yaw) { pole.set(Math.sin(yaw) + (sd === 'L' ? 0.12 : -0.12), 0, 1); solve(a, t, L.th, L.sh, pole, el); aim(P[`th${sd}`], a, el, pole); aim(P[`sh${sd}`], el, t, pole); const f = P[`ft${sd}`]; f.position.copy(t); f.rotation.set(t.pitch || 0, yaw, 0, 'YXZ'); }
+  function solveLeg(sd, a, t, yaw) { pole.set(Math.sin(yaw) + (sd === 'L' ? 0.1 : -0.1), 0, Math.cos(yaw)); solve(a, t, L.th, L.sh, pole, el); aim(P[`th${sd}`], a, el, pole); aim(P[`sh${sd}`], el, t, pole); const f = P[`ft${sd}`]; f.position.copy(t); f.rotation.set(t.pitch || 0, yaw, 0, 'YXZ'); }
   update(0.016, {});
-  return { root, muzzle: rifle.muzzle, eject: rifle.eject, update, fire() { s.kick = 1; }, reset() { s.dead = 0; s.kick = 0; }, debug: s };
+  return { root, muzzle: rifle.muzzle, eject: rifle.eject, update, fire() { s.kick = 1; }, reset() { s.dead = 0; s.kick = 0; gait.reset(); }, gait, debug: s };
 }
