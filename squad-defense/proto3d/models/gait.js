@@ -8,7 +8,7 @@ export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // while standing, so there is always support.
 export function createGait(offsets) {
   const feet = offsets.map((offset) => ({ offset, x: 0, z: 0, yaw: 0, swing: false, u: 0, dur: 0.2, x0: 0, z0: 0, yaw0: 0, q: 0, late: false, armed: true, rx: 0, rz: 0, ryaw: 0, set: false }));
-  const g = { feet, phase: 0, moving: false, ox: 0, oz: 0 };
+  const g = { feet, phase: 0, moving: false, ox: 0, oz: 0, brake: 0 };
   const spot = { x: 0, z: 0 }, frac = (p) => ((p % 1) + 1) % 1;
   // vx, vz: smoothed velocity that shapes the steps. gx, gz: the exact speed over the ground, which moves planted feet.
   // support: never lift a foot while the other half-cycle is in the air (insects; a running soldier does leave the ground).
@@ -20,6 +20,7 @@ export function createGait(offsets) {
     feet.forEach((f, i) => rest(i, f));
     // setting off, or turning sharply to a new direction: go with the foot that trails furthest behind
     const swerve = g.moving && was && feet.length === 2 && dx * g.ox + dz * g.oz < 0.35; if (g.moving && (!was || swerve || dx * g.ox + dz * g.oz > 0.9)) { g.ox = dx; g.oz = dz; }
+    g.brake = swerve ? 0.4 : Math.max(0, g.brake - dt); // just after a sharp switch, one foot is always down
     if (g.moving && (!was || swerve)) {
       let best = 0, bd = Infinity; feet.forEach((f, i) => { if (swerve && f.swing) return; const d = (f.x - f.rx) * dx + (f.z - f.rz) * dz; if (d < bd - 1e-6) { bd = d; best = i; } });
       g.phase = duty - 1e-3 - feet[best].offset; for (const f of feet) f.armed = true;
@@ -34,7 +35,7 @@ export function createGait(offsets) {
       if (!f.swing) {
         f.q = g.moving ? Math.min(1, f.q + dt / tSt) : Math.max(0, f.q - dt * 5);
         // two legs: the next foot lifts only when the other is nearly down, so the body never hangs in the air
-        const ready = feet.length > 2 || feet.every((o) => o === f || !o.swing || o.u > 0.7);
+        const ready = feet.length > 2 || feet.every((o) => o === f || !o.swing || (o.u > 0.7 && g.brake === 0));
         const free = feet.every((o) => !o.swing || Math.abs(frac(o.offset - f.offset + 0.25) - 0.25) < 0.2);
         const due = g.moving ? (p >= duty && f.armed && ready && (!support || free)) || (err > limit && free) : (err > idleReach || Math.abs(wrap(f.yaw - f.ryaw)) > idleYaw) && free;
         f.late = g.moving && !due && p >= duty && f.armed;
