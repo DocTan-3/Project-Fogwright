@@ -1,6 +1,6 @@
 // Model viewer used for the art self-checks: window.shot({ ... }) renders one frame.
 import * as THREE from 'three';
-import { setupScene, setupRenderer } from '../models/scene3d.js';
+import { setupScene, setupRenderer, setupReflections } from '../models/scene3d.js';
 import { buildTerrain } from '../models/terrain3d.js';
 import { generateOpMap } from '../../src/opmap.js';
 import * as M from './viewer-models.js';
@@ -9,6 +9,7 @@ let cache = {};
 window.shot = (o) => {
   const { w = 1280, h = 720, pos, look, fov = 50 } = o; renderer.setSize(w, h);
   const scene = new THREE.Scene(), env = setupScene(scene, { range: o.range ?? 34 });
+  setupReflections(renderer, scene);
   const cam = new THREE.PerspectiveCamera(fov, w / h, 0.05, 500);
   let T = null;
   if (o.seed) { T = cache[o.seed] ??= (() => { const map = generateOpMap(o.seed, { w: 112, h: 84, objectives: 2, biomes: 1 }); return { map, t: buildTerrain(map) }; })(); scene.add(T.t.group); if (M.dress) M.dress(scene, T.map, T.t); }

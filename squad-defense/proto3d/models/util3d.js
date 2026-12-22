@@ -1,7 +1,7 @@
 // Shared helpers for the 3D models: seeded noise, geometry building blocks and merging with baked vertex colours.
 // Model convention everywhere: 1 unit = 1 tile = 1 metre, y is up, a model faces +Z, its origin is on the ground.
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export function rng(seed) { let s = (seed * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
 export function hash2(ix, iy, sd = 0) { let h = (sd ^ Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
@@ -96,3 +96,23 @@ export function rock(seed, detail = 2) { // a cut, faceted boulder of about radi
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); for (const [n, d] of planes) { const q = v.dot(n); if (q > d) v.addScaledVector(n, d - q); } v.multiplyScalar(1.12 + noise3(v.x * 3 + 9, v.y * 3 + 9, v.z * 3 + 9, seed) * 0.14); p.setXYZ(i, v.x, v.y, v.z); }
   const f = g.toNonIndexed(); f.computeVertexNormals(); return f;
 }
+
+// A curved armour plate with real thickness and bevelled edges. rows run bottom to top (or any order):
+// { y, a0, a1, rx, rz, cx?, cz? }, an arc from angle a0 to a1 on an ellipse (0 = +Z front, + = toward +X), outer surface.
+export function shell(rows, thick = 0.02, seg = 10) {
+  const R = [], lerp = (a, b, t) => a + (b - a) * t, mix = (p, q, t) => ({ y: lerp(p.y, q.y, t), a0: lerp(p.a0, q.a0, t), a1: lerp(p.a1, q.a1, t), rx: lerp(p.rx, q.rx, t), rz: lerp(p.rz, q.rz, t), cx: lerp(p.cx ?? 0, q.cx ?? 0, t), cz: lerp(p.cz ?? 0, q.cz ?? 0, t) });
+  const n = rows.length, e = (i, j) => Math.min(0.45, (thick * 0.55) / Math.max(1e-4, Math.hypot(rows[j].y - rows[i].y, rows[j].rx - rows[i].rx)));
+  R.push([rows[0], 0], [mix(rows[0], rows[1], e(0, 1)), 1]); for (let i = 1; i < n - 1; i++) R.push([rows[i], 1]); R.push([mix(rows[n - 1], rows[n - 2], e(n - 1, n - 2)), 1], [rows[n - 1], 0]);
+  const cols = (r) => { const w = Math.abs(r.a1 - r.a0) * (r.rx + r.rz) / 2, b = Math.min(0.2, (thick * 0.55) / Math.max(1e-4, w)), c = [[0, 0], [b, 1]]; for (let i = 1; i < seg; i++) c.push([b + (1 - 2 * b) * (i / seg), 1]); c.push([1 - b, 1], [1, 0]); return c; };
+  const P = (r, t, off) => { const a = lerp(r.a0, r.a1, t); return [(r.cx ?? 0) + Math.sin(a) * (r.rx - off), r.y, (r.cz ?? 0) + Math.cos(a) * (r.rz - off)]; };
+  const pos = [], idx = [], C = seg + 3, flip = rows[n - 1].y < rows[0].y !== (rows[0].a1 < rows[0].a0);
+  for (const [r, ir] of R) for (const [t, ic] of cols(r)) pos.push(...P(r, t, ir && ic ? 0 : thick * 0.5));
+  const o = pos.length / 3; for (const [r] of R) for (const [t] of cols(r)) pos.push(...P(r, t, thick));
+  const quad = (a, b, c, d) => (flip ? idx.push(a, c, b, b, c, d) : idx.push(a, b, c, b, d, c));
+  for (let i = 0; i < R.length - 1; i++) for (let j = 0; j < C - 1; j++) { const a = i * C + j; quad(a, a + 1, a + C, a + C + 1); quad(o + a + 1, o + a, o + a + C + 1, o + a + C); }
+  const last = (R.length - 1) * C;
+  for (let j = 0; j < C - 1; j++) { quad(o + j, o + j + 1, j, j + 1); quad(last + j, last + j + 1, o + last + j, o + last + j + 1); }
+  for (let i = 0; i < R.length - 1; i++) { const a = i * C, b = a + C - 1; quad(o + a, a, o + a + C, a + C); quad(b, o + b, b + C, o + b + C); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return crease(g);
+}
+export const crease = (g, ang = 0.6) => { if (!g.attributes.normal) g.computeVertexNormals(); return toCreasedNormals(g, ang); };

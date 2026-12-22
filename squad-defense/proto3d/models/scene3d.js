@@ -7,7 +7,7 @@ export function setupScene(scene, { shadow = 2048, range = 34 } = {}) {
   sun.castShadow = shadow > 0;
   if (shadow) { sun.shadow.mapSize.set(shadow, shadow); const c = sun.shadow.camera; c.left = -range; c.right = range; c.top = range; c.bottom = -range; c.near = 1; c.far = 140; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.035; }
   scene.add(sun, sun.target);
-  const hemi = new THREE.HemisphereLight('#b4c4da', '#8a6248', 1.9); scene.add(hemi);
+  const hemi = new THREE.HemisphereLight('#b4c4da', '#8a6248', 1.35); scene.add(hemi);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 18), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sunDir: { value: dir }, fogC: { value: FOG } },
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position,1.); gl_Position = p.xyww; }',
@@ -25,3 +25,9 @@ export function setupScene(scene, { shadow = 2048, range = 34 } = {}) {
   return { sun, hemi, sky, follow, sunDir: dir };
 }
 export function setupRenderer(renderer) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; }
+// Soft reflections for metal and shell: the sky and warm ground, prefiltered once.
+export function setupReflections(renderer, scene, strength = 0.55) {
+  const s = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer), { sky } = setupScene(s, { shadow: 0 }); s.fog = null; sky.scale.setScalar(0.1);
+  const g = new THREE.Mesh(new THREE.CircleGeometry(39, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#5e4433' })); g.position.y = -1.5; s.add(g);
+  scene.environment = pm.fromScene(s, 0.03, 0.1, 100).texture; scene.environmentIntensity = strength; pm.dispose();
+}

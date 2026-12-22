@@ -156,10 +156,11 @@ float h31(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p,p.yzx+33.33)
 float vn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float gBump;
+float bumpH(vec3 p, float r){ return mix(vn3(p*6.)*.6 + vn3(p*15.)*.3, vn3(vec3(p.x*.6, p.y*5.2 + vn3(p*.9)*1.6, p.z*.6))*.5 + vn3(vec3(p.x*1.7, p.y*15. + vn3(p*.9)*4.6, p.z*1.7))*.2 + vn3(p*5.)*.3 + vn3(p*13.)*.16 + vn3(p*31.)*.055, r); }
 float grain(vec3 p, float r){ float n = vn3(p*2.3)*.5 + vn3(p*7.)*.3 + vn3(p*21.)*.2;
   float s = vn3(vec3(p.x*.6, p.y*5.2 + vn3(p*.9)*1.6, p.z*.6)); float cr = smoothstep(.0,.07,abs(vn3(p*vec3(1.1,.45,1.1)+vn3(p*3.)*.35+4.)-.5));
-  gBump = mix(n, s*.7 + n*.5 - (1.-cr)*.2, r); float peb = PEBK * smoothstep(.72,.86,vn3(p*9.+11.)); return mix(n*.85 + peb*.28 + .06, s*.62 + n*.5 - (1.-cr)*.2, r); }`;
+  float s2 = vn3(vec3(p.x*1.7, p.y*15. + vn3(p*.9)*4.6, p.z*1.7));
+  float peb = PEBK * smoothstep(.72,.86,vn3(p*9.+11.)); return mix(n*.85 + peb*.28 + .06, s*.3 + s2*.22 + n*.42 + vn3(p*34.)*.14 - (1.-cr)*.16, r); }`;
 export function groundMaterial(rocky = false, opts = {}) { // rocky: false = read the per-vertex mask, a number = that much rock everywhere
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0, ...opts });
   m.onBeforeCompile = (s) => {
@@ -167,7 +168,7 @@ export function groundMaterial(rocky = false, opts = {}) { // rocky: false = rea
       .replace('#include <project_vertex>', `#include <project_vertex>\n vec4 wpp = vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wpp = instanceMatrix*wpp;\n#endif\n vWp = (modelMatrix*wpp).xyz; vRk = ${rocky !== false ? Number(rocky).toFixed(2) : 'rockiness'};`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp; varying float vRk;\n#define PEBK ${rocky === false ? '1.' : '0.'}\n${GLSL_NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n float gfar = smoothstep(55.,18.,length(vViewPosition)); float gr0 = grain(vWp, vRk);\n diffuseColor.rgb *= mix(1., .66 + gr0*.72, mix(.45,1.,gfar));`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n if (gfar > .01) { vec3 dx_ = dFdx(vViewPosition), dy_ = dFdy(vViewPosition); float amp = mix(.035,.13,vRk)*gfar; float dgx = dFdx(gBump)*amp, dgy = dFdy(gBump)*amp;\n vec3 r1 = cross(dy_, normal), r2 = cross(normal, dx_); float det = dot(dx_, r1); vec3 sg = sign(det)*(dgx*r1 + dgy*r2); normal = normalize(abs(det)*normal + sg); }`);
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n if (gfar > .01) { float e_ = .025, b0 = bumpH(vWp, vRk); vec3 g_ = (vec3(bumpH(vWp+vec3(e_,0.,0.), vRk), bumpH(vWp+vec3(0.,e_,0.), vRk), bumpH(vWp+vec3(0.,0.,e_), vRk)) - b0) / e_; g_ = (viewMatrix*vec4(g_,0.)).xyz; normal = normalize(normal - mix(.05,.11,vRk)*gfar*(g_ - dot(g_,normal)*normal)); }`);
   };
   m.customProgramCacheKey = () => `ground${rocky}`;
   return m;

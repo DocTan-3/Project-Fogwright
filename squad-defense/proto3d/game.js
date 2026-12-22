@@ -6,7 +6,7 @@ import { bfs } from '../src/guards.js';
 import { FLOOR, FS, WALL, solidAt, heightAt as levelAt, blocksShotAt } from '../src/map.js';
 import { makeRng, rand, randInt } from '../src/rng.js';
 import { WEAPONS, ENEMIES, TICK_RATE } from '../src/config.js';
-import { setupRenderer, setupScene } from './models/scene3d.js';
+import { setupRenderer, setupScene, setupReflections } from './models/scene3d.js';
 import { buildTerrain } from './models/terrain3d.js';
 import { buildProps } from './models/props3d.js';
 import { createSoldier } from './models/soldier3d.js';
@@ -84,12 +84,12 @@ export function createScenario(opts = {}) {
   map.drop = { ...start };
   const spots = [[0, 0], [-1.6, -0.9], [1.6, -1.1], [0.2, -2.2]];
   state.players.forEach((p, i) => { p.x = start.x + spots[i][0]; p.y = start.y + spots[i][1]; });
-  // look down the longest open line
+  // look down the longest open view: a whole fan has to be clear, so the game never starts against a cliff
+  const open = (a) => { let d = 0; while (d < 40 && !solidAt(map, start.x + Math.sin(a) * d, start.y + Math.cos(a) * d)) d += 0.5; return d; };
   let yaw = 0, far = -1;
   for (let k = 0; k < 24; k++) {
     const a = (k / 24) * Math.PI * 2;
-    let d = 0;
-    while (d < 40 && !solidAt(map, start.x + Math.sin(a) * d, start.y + Math.cos(a) * d)) d += 0.5;
+    const d = [-0.6, -0.3, 0, 0.3, 0.6].reduce((n, o) => n + Math.min(24, open(a + o)), 0);
     if (d > far) { far = d; yaw = a; }
   }
   for (const p of state.players) { p.fx = Math.sin(yaw); p.fy = Math.cos(yaw); }
@@ -232,6 +232,7 @@ export function boot() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(65, 1, 0.08, 900);
   const lights = setupScene(scene, { shadow: 2048, range: 34 });
+  setupReflections(renderer, scene);
 
   let sc, state, me;
   let terrain, props, obstacles, baseMap = null;
